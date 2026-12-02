@@ -1,0 +1,182 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -24,6 +24,9 @@
+ from research.dq_pilot_generation_transaction_v1 import GenerationTransaction, GenerationTransactionError
+ from research.dq_pilot_runtime_manifest_v2 import RuntimeManifestSpec
+ from research.dq_pilot_zero_shot_v1 import DQPilotHostError, INSTRUCTIONS, SYSTEM_PROMPT, validate_native_question
++
++
++from src.tfg_phase0 import dq_flexible_abstention as abstention
+ 
+ 
+ REQUEST_CONTRACT = "dq-pilot13-native-round-request-v1"
+@@ -124,6 +127,18 @@
+     refs = ["I1", "I2", "I3", "I4"] if profile else [row["image_ref"] for row in images]
+     native = build_concise_messages(image_refs=refs, dialogue_history=request["history"]["native_text"],
+                                     spanish=is_spanish_request(request))
++    if request.get("automatic_abstention") is True:
++        if profile != "DEV" or is_batch(request):
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "abstención exclusiva de Flexible B")
++        accumulated = request.get("accumulated_description")
++        if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
++        instruction = "Decide si hay una pregunta adicional útil siguiendo el formato indicado."
++        native["messages"][0]["content"] = abstention.SYSTEM_PROMPT
++        native["messages"][1]["content"][0]["text"] = instruction
++        native["messages"][1]["content"][-1]["text"] += "\nDescripción acumulada:\n" + accumulated
++        native["system_prompt_sha256"] = sha256_bytes(abstention.SYSTEM_PROMPT.encode())
++        native["instruction_sha256"] = sha256_bytes(instruction.encode())
+     if is_batch(request):
+         native["messages"][0]["content"] = BATCH_PROMPT
+         native["system_prompt_sha256"] = hashlib.sha256(BATCH_PROMPT.encode()).hexdigest()
+@@ -168,6 +183,9 @@
+         raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "historial divergente")
+     prompt_identity = request.get("native_prompt_identity", {})
+     instruction_index = prompt_identity.get("instruction_index")
++    if (type(request.get("automatic_abstention", False)) is not bool
++            or request.get("automatic_abstention") and (profile != "DEV" or is_batch(request))):
++        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil de abstención inválido")
+     if is_concise_request(request):
+         regenerated = concise_request_messages(request)
+         if (request.get("native_messages") != regenerated.pop("messages")
+@@ -475,8 +493,23 @@
+             private = transaction.commit_private(generation["raw_output"], {key: value for key, value in generation.items() if key != "raw_output"})
+             transaction.validation_started()
+             prior_questions = request.get("history", {}).get("prior_questions", [])
++            abstention_reason = None
+             try:
+-                if is_batch(request):
++                if request.get("automatic_abstention"):
++                    try:
++                        kind, body = abstention.parse_output(
++                            generation["raw_output"], generation.get("termination_reason"),
++                        )
++                    except ValueError as error:
++                        raise DQPilotHostError(["native_output:invalid_flexible_decision"]) from error
++                    if kind == "no_useful_question":
++                        abstention_reason = body
++                        checked = {"public_question": None}
++                    else:
++                        checked = project_flexible_round(
++                            generation["raw_output"], request=request, request_sha256=request_sha,
++                        )
++                elif is_batch(request):
+                     if generation.get("termination_reason") not in (BATCH_REASON,"eos_or_stop_token"):
+                         raise DQPilotHostError(["batch:termination_incomplete"])
+                     checked = project_batch(generation["raw_output"], request=request, request_sha256=request_sha)
+@@ -494,7 +527,7 @@
+                 transaction.host_decision(decision="REJECT", reasons=list(error.reasons), question=None, raw_commit_sha256=private["raw_commit_sha256"])
+                 transaction.terminal(status="HOST_REJECTED")
+                 raise DQPilotRuntimeError("PUBLIC_OUTPUT_INVALID", "validation", ",".join(error.reasons)) from error
+-            host_decision = transaction.host_decision(decision="ACCEPT", reasons=[], question=checked["public_question"], raw_commit_sha256=private["raw_commit_sha256"])
++            host_decision = transaction.host_decision(decision="ACCEPT", reasons=[abstention_reason] if abstention_reason else [], question=checked["public_question"], raw_commit_sha256=private["raw_commit_sha256"])
+             result = {
+                 "schema_version": "1.0", "contract_version": RESULT_CONTRACT,
+                 "status": "generated", "request_id": request["request_id"],
+@@ -506,6 +539,12 @@
+                 "reasoning_public": False, "ground_truth_used": False,
+                 "host_validation": {"format": True, "text_safety": True, "exact_redundancy": True},
+             }
++            if abstention_reason:
++                result.update(
++                    contract_version=abstention.CONTRACT, kind="no_useful_question",
++                    reason=abstention_reason,
++                    host_validation={"structure": "accepted", "semantic": "not_evaluated"},
++                )
+             self.request_sequence += 1
+             self.completed_request_ids.add(request["request_id"])
+             self.completed_rounds.add(request["round_index"])
+@@ -764,7 +803,12 @@
+                 raise DQPilotRuntimeError("REQUEST_INVALID", "generation", "parada experimental exclusiva CPU")
+             from transformers import StoppingCriteriaList
+             from research.dq_pilot_question_stop import GeneratedQuestionStop
+-            stop = GeneratedQuestionStop(self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"], batch=is_batch(request))
++            if request.get("automatic_abstention"):
++                stop = abstention.generation_stopper(
++                    self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"],
++                )
++            else:
++                stop = GeneratedQuestionStop(self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"], batch=is_batch(request))
+             stop_options["stopping_criteria"] = StoppingCriteriaList([stop])
+         started = time.perf_counter()
+         with self.torch.inference_mode():
+@@ -781,7 +825,10 @@
+         metrics = {"raw_output": raw, "image_preparation_ms": preparation_ms, "input_tokens": input_tokens, "generated_tokens": generated, "generation_ms": generation_ms, "time_to_first_token_ms": (timer.first_token_at - started) * 1000 if timer.first_token_at else None, "tokens_per_second": generated / (generation_ms / 1000) if generation_ms > 0 else None, "image_grid_thw": inputs.image_grid_thw.detach().cpu().tolist(), "pixel_values_shape": list(inputs.pixel_values.shape), "termination_reason": "eos_or_stop_token" if token_ids and token_ids[-1] in GENERATION["eos_token_ids"] else "maximum_new_tokens" if generated >= 1024 else "other"}
+         if stop is not None and stop.matched_at == generated and token_ids[-1] not in GENERATION["eos_token_ids"]:
+             from research.dq_pilot_question_stop import QUESTION_CLOSED
+-            metrics["termination_reason"] = BATCH_REASON if is_batch(request) else QUESTION_CLOSED
++            metrics["termination_reason"] = (
++                stop.termination_reason if request.get("automatic_abstention")
++                else BATCH_REASON if is_batch(request) else QUESTION_CLOSED
++            )
+             if stop.token_overhang:
+                 if not raw.endswith(stop.token_overhang):
+                     raise DQPilotRuntimeError("BACKEND_GENERATE_FAILED", "generation", "frontera de cierre divergente")
+--- a/research/dq_pilot_supervised_visual_v1.py
++++ b/research/dq_pilot_supervised_visual_v1.py
+@@ -136,20 +136,33 @@
+ 
+ 
+ def project_question(expected, result):
++    from src.tfg_phase0 import dq_flexible_abstention as abstention
++
++    abstained = result.get("kind") == "no_useful_question"
+     inp = expected['input']
+     required = {'schema_version', 'contract_version', 'status', 'request_id', 'request_sha256', 'panel_sha256',
+                 'source_ranking_sha256', 'question', 'raw_output_sha256', 'private_output_retained', 'private_output_sha256',
+                 'raw_commit_sha256', 'host_decision_sha256', 'reasoning_public', 'ground_truth_used', 'host_validation',
+                 'telemetry_sha256', 'release_sha256'}
++    if abstained:
++        required.update(("kind", "reason"))
++    checks = ({"structure": "accepted", "semantic": "not_evaluated"} if abstained
++              else {'format': True, 'text_safety': True, 'exact_redundancy': True})
++    contract = abstention.CONTRACT if abstained else 'dq-pilot14-public-generation-v1'
+     require(set(result) == required and result['schema_version'] == '1.0'
+             and result['request_id'] == inp['request']['request_id'] and result['ground_truth_used'] is False
+-            and result['status'] == 'generated' and result['host_validation'] == {'format': True, 'text_safety': True, 'exact_redundancy': True},
++            and result['status'] == 'generated' and result['host_validation'] == checks,
+             'proyección nativa DQ incompleta')
+-    require(result['contract_version'] == 'dq-pilot14-public-generation-v1' and result['request_sha256'] == inp['request_sha256']
++    require(result['contract_version'] == contract and result['request_sha256'] == inp['request_sha256']
+             and result['panel_sha256'] == inp['panel_sha256'] and result['source_ranking_sha256'] == inp['ranking_sha256']
+             and result['reasoning_public'] is False and result['private_output_retained'] is True
+             and all(HEX_RE.fullmatch(result[key] or '') for key in required if key.endswith('_sha256')), 'ligadura o privacidad DQ inválida')
+     question = result['question']
++    if abstained:
++        require(inp["request"].get("automatic_abstention") is True and not is_batch(inp["request"])
++                and question is None and isinstance(result["reason"], str)
++                and result["reason"] in abstention.REASONS, "abstención DQ fuera de contrato")
++        return dict(result)
+     if is_batch(inp['request']):
+         try:
+             validate_public_batch(question,inp['request'],inp['request_sha256'])
+--- a/research/dq_pilot53_supervisor.py
++++ b/research/dq_pilot53_supervisor.py
+@@ -7,7 +7,7 @@
+ import fcntl
+ import json
+ import os
+-from pathlib import PurePosixPath
++from pathlib import Path, PurePosixPath
+ import re
+ from typing import Protocol
+ 
+@@ -70,6 +70,10 @@
+             and all(HEX_RE.fullmatch(value) for value in files.values())
+             and (image_id is None and 'host_runtime' in files or isinstance(image_id, str)
+                  and image_id.startswith('sha256:') and HEX_RE.fullmatch(image_id[7:])), 'identidad de imagen/archivos divergente')
++    if inp['request'].get('automatic_abstention') is True:
++        from src.tfg_phase0 import dq_flexible_abstention as abstention
++        require(files.get('abstention_contract') == file_digest(Path(abstention.__file__).read_bytes()),
++                'código del contrato de abstención fuera del plan')
+     return dict(contract_version='atlas-dq53-one-shot-plan-v1', operation_sha256=digest(expected),
+                 **{k:expected[k] for k in ('session_id','operation_id','stage','mode','model_revision','configuration_sha256',
+                                            'policy_sha256','input_sha256')},
+@@ -305,6 +309,7 @@
+                 decision, telemetry, raw = (linked[key] for key in ('host_decision_sha256','telemetry_sha256','raw_commit_sha256'))
+                 require(all(doc['request_sha256'] == expected['input']['request_sha256'] for doc in (decision, telemetry, raw))
+                         and decision['decision'] == 'ACCEPT' and decision['public_question'] == result['question']
++                        and (result.get('kind') != 'no_useful_question' or decision.get('reason_codes') == [result['reason']])
+                         and decision['raw_commit_sha256'] == result['raw_commit_sha256'] and decision['publishable'] is True
+                         and telemetry['mode'] == 'one_shot' and telemetry['generate_calls_total'] == telemetry['model_loads_total'] == 1
+                         and raw['native_output_file_sha256'] == result['private_output_sha256']

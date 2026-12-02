@@ -19,50 +19,6 @@ permanecen idénticos. La API pública conserva el Top-10 CT2L en `results` y a�
 participa en la generación de preguntas. El mismo núcleo puede recibir un
 ranking inicial CT2L directamente para la ablación sin diálogo.
 
-## Límite del supervisor del host
-
-Este repositorio publica el [contrato de recibo](../schemas/dq-stage-lease-receipt.schema.json),
-no StageLease ni DQ56. El productor externo escribe `<sha-operación>.release.json`
-en un directorio privado distinto del buzón y de las sesiones. FastAPI lo lee
-en modo de solo lectura y contrasta la operación (incluidos sesión, etapa de
-cómputo y modo), hashes de postflight y terminal, ejecución y estado del cgroup.
-El esquema documenta la forma; **no sustituye esas verificaciones**. Sin un
-recibo compatible no se admite el éxito de una operación supervisada real.
-
-`compose.dq-supervised.yaml` solo monta el buzón y el directorio de recibos.
-No instala ni ejecuta el supervisor. Su provisión, release inmutable y permisos
-de uso han de confirmarse con el operador del host antes de cualquier ejecución
-real. No hay descargador, sustituto automático ni modo de simular recibos en
-producción. DQ-Pilot (`graysonggg/dlgpr`, `cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40`)
-y Qwen3-VL-8B (`Qwen/Qwen3-VL-8B-Instruct`, `0c351dd01ed87e9c1b53cbc748cba10e6187ff3b`)
-son dependencias de inferencia externas. CrossText2Loc mantiene su auditoría de
-origen en [CROSSTEXT2LOC.md](CROSSTEXT2LOC.md).
-
-## Validación CPU desde un checkout limpio
-
-```bash
-python -m venv .venv
-.venv/bin/python -m pip install -r requirements-integrated-cpu.txt
-.venv/bin/python -m pytest -q \
-  tests/test_final_visual_ranking.py tests/test_dq_pilot52_supervised_visual.py \
-  tests/test_dq_pilot46_supervised_sessions.py tests/test_dq_pilot23_iterative_integration.py \
-  tests/test_dq_pilot24_session_api.py tests/test_dq_pilot45_session_flow.py \
-  tests/test_visual_reranking.py tests/test_symmetric_visual_reranking.py
-cd frontend
-npm ci
-npm test
-npm run build
-```
-
-Las pruebas de admisión usan recibos sintéticos y comprueban rechazo ante
-ausencia, identidad divergente o cgroup no liberado. No validan el supervisor
-real. El caso de exclusión/reinicio/liberación de StageLease sigue en
-`test_dq_pilot52_supervised_visual.py`: se habilita con
-`ATLAS_TEST_EXTERNAL_STAGELEASE=1` y `-k exclusive_lease` solo si el operador
-proporciona por separado la implementación autorizada con módulo
-`research.dq_pilot_stage_lease_v1` en `PYTHONPATH`. Si se solicita la prueba
-opcional y el módulo no existe, falla; no hay implementación de reserva.
-
 ## Operación posterior, con autorización independiente
 
 1. Una vez cerrada la sesión, `GET /internal/dq-supervised/sessions/{id}/final-visual/context`

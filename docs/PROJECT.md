@@ -227,6 +227,17 @@ La flecha desde la consulta estructurada al recuperador representa una interfaz 
 
 ## 6. Pipeline completo: de la descripción libre al Top-K
 
+La arquitectura definitiva usa Qwen para interpretar la descripción y
+acumular las respuestas. CT2L recupera exhaustivamente sobre el catálogo
+en cada ronda, conserva el ranking completo y actualiza Top-50.
+DialogueVPR genera preguntas sobre el Top-10 vigente. Tras su cierre, OSM
+y Qwen3-VL-8B verifican y reordenan los mismos 50 IDs sin excluir
+candidatos por evidencia ausente. El frontend muestra diez resultados.
+N = 50 se mantiene al ampliar el ámbito a unos 4,5 km².
+[Diseño vigente](TFG_COMPLETION_ROADMAP.md#configuración-definitiva-de-la-reserva-y-orden-de-cierre).
+
+### Diseño inicial de referencia
+
 La siguiente secuencia desarrolla el funcionamiento propuesto del sistema final. Los pasos 1–7 constituyen el núcleo inicial; los pasos 8–12 incorporan verificación visual y diálogo, y el paso 13 es una extensión opcional. El paso 14 describe la salida común, que también puede producirse directamente desde el núcleo. Se trata de un diseño pendiente de implementación y evaluación.
 
 1. **El usuario introduce una descripción libre en lenguaje natural.** Describe lo que ve desde su posición: objetos, edificios, colores, carteles y relaciones como «delante» o «a mi derecha». Puede aportar una zona aproximada. Si no lo hace, el sistema utiliza el ámbito definido para el proyecto, por ejemplo Madrid, sin inferir un recorte a partir de la respuesta correcta.
@@ -241,7 +252,7 @@ La siguiente secuencia desarrolla el funcionamiento propuesto del sistema final.
 
 6. **CrossText2Loc o GOTPR compara la consulta con los candidatos.** Se ejecuta el modelo con sus pesos preentrenados, sin entrenamiento ni fine-tuning. Produce puntuaciones que permiten ordenar las ubicaciones candidatas. Estas puntuaciones no se interpretan automáticamente como probabilidades de acierto. Se registrará el checkpoint utilizado, es decir, la copia de los pesos aprendidos que se carga para inferencia.
 
-7. **El sistema selecciona una lista de candidatos para continuar.** Cada candidato conserva su identificador, coordenadas, puntuación y evidencia disponible. Hasta aquí llega el núcleo inicial, que ya puede devolver un Top-K mediante el paso 14 y evaluarse. El número de candidatos que pasan a verificación y el K de salida son parámetros diferentes, todavía por definir; BASELINE.md sugiere verificar unos 20–50 candidatos como orientación experimental, no como requisito.
+7. **El sistema selecciona una lista de candidatos para continuar.** Cada candidato conserva su identificador, coordenadas, puntuación y evidencia disponible. Hasta aquí llega el núcleo inicial, que ya puede devolver un Top-K mediante el paso 14 y evaluarse. El número de candidatos que pasan a verificación y el K de salida son parámetros diferentes. D099 fija 50 y 10, respectivamente.
 
 8. **Como ampliación visual, el sistema obtiene imágenes de Street View cercanas a los candidatos seleccionados.** Las herramientas consultan el proveedor de imágenes y registran su posición y orientación cuando estén disponibles. Puede haber candidatos sin cobertura o sin una vista adecuada. El acceso, las condiciones de uso y el proveedor deberán comprobarse antes de incorporar esta etapa.
 
@@ -276,6 +287,27 @@ La verificación depende del panorama y de su orientación. No identificar un re
 Las preguntas deberían estar motivadas por las diferencias entre candidatos. Siguiendo el ejemplo de BASELINE.md, podría preguntarse si la torre termina en una aguja o en una parte superior rectangular, o si una calle amplia sale de la plaza.
 
 Para interpretar «a mi derecha» sería necesario conocer hacia dónde mira la persona, considerar orientaciones posibles o reformular la relación entre objetos: «¿La torre queda al otro lado de la plaza respecto al edificio del reloj?». No se decide todavía cuál de estas estrategias utilizar. El beneficio esperado del diálogo es reducir la ambigüedad, y deberá comprobarse frente al uso de una sola descripción.
+
+### Interacción y automatización experimental
+
+En el frontend, el usuario aporta la descripción inicial y responde
+personalmente a las preguntas de DQ-Pilot. La API valida cada pregunta
+en el runtime local. Qwen incorpora las respuestas admitidas,
+CrossText2Loc recupera de nuevo y SSE actualiza el mapa y la lista.
+El usuario puede finalizar al recibir una pregunta. El cierre aplica
+los refinamientos seleccionados y publica el Top-10 final. El
+frontend funciona sin una sesión externa de Codex.
+
+Las pruebas de desarrollo automatizadas y la campaña factorial
+usan el mismo servicio de diálogo. Codex responde como observador
+simulado aislado con evidencias autorizadas y a través del mismo
+contrato de respuesta. El proceso de inferencia y el observador
+trabajan fuera del almacén de GT. La evaluación geográfica abre su
+referencia después del cierre sellado. La revisión semántica con
+Codex es una actividad de desarrollo. Las ejecuciones automatizadas
+admiten las preguntas localmente y avanzan sin revisión humana.
+[Arquitectura de los modos](DIALOGUEVPR_TECHNICAL_REPORT.md#22-modos-de-ejecución-y-validación) ·
+[Protocolo del observador](FACTORIAL_SIMULATED_OBSERVER.md).
 
 ### Mapas OSM y fotografías de calle
 

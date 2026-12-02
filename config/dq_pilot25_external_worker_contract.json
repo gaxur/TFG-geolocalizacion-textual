@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot25-external-worker-contract-v1",
+  "status": "PREPARED_NOT_ACTIVATED",
+  "transport": "private_filesystem_spool",
+  "network_endpoint_exposed": false,
+  "compose_service_enabled": false,
+  "backend": {
+    "request_root": "/dq-state/worker-spool/requests",
+    "result_root": "/dq-state/worker-spool/results",
+    "public_projection_only_after_terminal_commit": true,
+    "maximum_active_session_transitions": 1
+  },
+  "worker": {
+    "supervisor": "scripts/run_dq_pilot20_resident_supervisor.py",
+    "resident_worker": "scripts/run_dq_pilot20_resident_worker.py",
+    "runtime": "config/dq_pilot14_gb10_runtime.json",
+    "private_transaction": "research/dq_pilot_generation_transaction_v1.py",
+    "continuous_monitor": "research/dq_pilot_resident_monitor_v1.py",
+    "current_maximum_requests": 2,
+    "required_future_maximum_requests": 3,
+    "automatic_retries": 0,
+    "concurrent_generations": 1
+  },
+  "admission": {
+    "lease_required": true,
+    "per_request_authorization_required": true,
+    "approved_translation_required": true,
+    "approved_panel_review_required": true,
+    "approved_question_review_required": true,
+    "ground_truth_permitted": false,
+    "h33_permitted": false,
+    "h38_h61_permitted": false
+  },
+  "release": {
+    "safe_release_required": true,
+    "release_failure_poison_runtime": true,
+    "idle_startup_load_permitted": false
+  },
+  "blockers": [
+    "The frozen DQ-PILOT.20 worker accepts exactly two requests and cannot authorize three questions.",
+    "No approved lease or per-round authorizations exist for DQ-PILOT.25.",
+    "Qwen3-8B EN-ES translation remains unvalidated.",
+    "The independent panel and C+D+E question reviews have not been completed."
+  ]
+}

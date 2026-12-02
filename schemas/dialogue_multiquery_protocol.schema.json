@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_multiquery_protocol.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "protocol_id", "status", "dataset", "arms", "question_policy", "text_transform", "retrieval", "metrics", "execution_budget", "reference_opening_policy"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "contract_version": {"const": "dialogue-multiquery-protocol-freeze-v1"},
+    "protocol_id": {"type": "string", "pattern": "^dialogue-multiquery-protocol-sha256-[0-9a-f]{64}$"},
+    "status": {"enum": ["draft_blocked", "frozen_before_rankings_and_reference_access"]},
+    "dataset": {"type": "object"}, "arms": {"const": ["A0_original", "A1_en_cartographic", "A2_dialogue_literal", "A3_dialogue_en_cartographic"]},
+    "question_policy": {"type": "object"}, "text_transform": {"type": "object"}, "retrieval": {"type": "object"},
+    "metrics": {"type": "object"}, "execution_budget": {"type": "object"}, "reference_opening_policy": {"type": "object"}
+  }
+}

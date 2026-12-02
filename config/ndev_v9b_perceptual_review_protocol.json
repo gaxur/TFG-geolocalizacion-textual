@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-v9b-perceptual-review-protocol-v1",
+  "status": "PREPARED_PENDING_REAL_OUTPUTS",
+  "blinding": {
+    "hide_policy_version": true,
+    "hide_candidate_ids": true,
+    "hide_ranks_scores_coordinates": true,
+    "hide_ground_truth": true,
+    "show_original_description": true,
+    "show_exact_question": true,
+    "show_exact_proxy_images": true
+  },
+  "dimensions": [
+    "direct_user_answerability",
+    "photographic_grounding",
+    "stable_permanent_feature",
+    "novelty_against_description_and_history",
+    "candidate_discrimination",
+    "spatial_and_perspective_safety",
+    "neutral_answer_support",
+    "naturalness_and_comprehensibility"
+  ],
+  "values": ["PASS", "PARTIAL", "FAIL", "UNCERTAIN"],
+  "reviewers_per_output": 2,
+  "adjudication_required_on_disagreement": true,
+  "classification": [
+    "ASK_GENERATED",
+    "ASK_CONTRACT_VALID",
+    "ASK_PERCEPTUALLY_APPROVED",
+    "ASK_POTENTIALLY_DISCRIMINATIVE",
+    "STOP_OR_ABSTAIN_APPROPRIATE",
+    "STOP_OR_ABSTAIN_OVERCAUTIOUS",
+    "VALIDATION_REJECTED",
+    "TECHNICAL_FAILURE"
+  ],
+  "prohibitions": [
+    "claim_geographic_improvement_before_human_answer_and_E1",
+    "use_H28_for_calibration",
+    "open_H38_H61",
+    "synthetic_human_answers",
+    "tune_policy_after_locked_pilot_outputs"
+  ]
+}

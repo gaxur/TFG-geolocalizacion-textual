@@ -108,7 +108,7 @@ def publish_embedding_bundle(args, catalog, visual, visual_raw, matrix, environm
         print(final)
 
 
-def command_embed(args) -> int:
+def command_embed(args, *, components=None) -> int:
     import numpy as np
     import torch
     import torchvision
@@ -117,7 +117,7 @@ def command_embed(args) -> int:
     generated = [row for row in visual["images"] if row["generation_status"] == "generated"]
     if len(generated) != len(visual["images"]):
         raise RuntimeError("el bundle visual debe estar completo antes de generar embeddings")
-    model, preprocess, _ = load_model_components(model_config(args))
+    model, preprocess, _ = components if components is not None else load_model_components(model_config(args))
     rows = []
     with torch.inference_mode():
         for image_row in generated:

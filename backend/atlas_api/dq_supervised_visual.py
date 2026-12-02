@@ -13,6 +13,13 @@ from research.dq_pilot_supervised_visual_v1 import (
 )
 from .dq_iterative_sessions import DQIterativeConflict, DQIterativeUnavailable, utcnow
 
+LITERAL_RECOVERY_CONTRACT = 'atlas-dq-admin-literal-recovery-v1'
+LITERAL_RECOVERY_PROVENANCE = 'recovered_rejected_literal'
+
+
+def is_literal_recovery(visual):
+    return (visual.get('generation') or {}).get('contract_version') == LITERAL_RECOVERY_CONTRACT
+
 
 class SupervisedVisual:
     def _persist_reserve_geometry(self, bridge, ranking):
@@ -164,7 +171,7 @@ class SupervisedVisual:
             return True
         return self._change(session_id, apply)
 
-    def panel_review(self, session_id, *, approved, review, operation_id):
+    def panel_review(self, session_id, *, approved, review, operation_id, administrative=False):
         def apply(meta, bridge):
             state = bridge['state']
             context = self._visual_context(bridge)
@@ -174,7 +181,14 @@ class SupervisedVisual:
             require(state['controller_state'] == 'AWAITING_PANEL_REVIEW' and review.get('panel_sha256') == envelope['panel_sha256']
                     and review.get('source_ranking_sha256') == context['ranking_sha256'], 'revisión de otro panel')
             check_review(review, {'panel_sha256','source_ranking_sha256'})
-            visual['panel_review'] = dict(approved=approved, **review)
+            decision = dict(approved=approved, **review)
+            if administrative:
+                require(self.mode == 'real' and stage == 'E2' and approved is True,
+                        'autorización administrativa limitada al panel E2 real')
+                decision.update(scope='functional_owner_only', perceptual_human_review=False)
+                visual['panel_administrative_authorization'] = decision
+            else:
+                visual['panel_review'] = decision
             if not approved:
                 self._status(meta, state, 'COMPLETED', 'completed', None, stop='panel_rejected_by_independent_review')
                 self._event(bridge, stage, 'completed', 'Panel rechazado; no se prepara DQ-Pilot.')
@@ -182,34 +196,101 @@ class SupervisedVisual:
             for row in visual['rows']:
                 self._read_visual_blob(row)
             visual['approved_panel'] = {**envelope['panel'], 'status':'ready', 'review_required':False,
-                                       'panel_review_sha256':digest(visual['panel_review'])}
+                                       'panel_review_sha256':digest(decision)}
             bridge['expected'] = visual_operation(bridge['registration'], state, 'dq_pilot', str(uuid4()), context=context, visual=visual)
             self._status(meta, state, 'DQ_SUPERVISED_PENDING', 'pending', f'DQ_{stage}')
+            if administrative:
+                self._event(bridge, f'{stage}_panel', 'completed',
+                            'Autorización administrativa de uso funcional. No consta revisión perceptual humana.',
+                            'PANEL_ADMINISTRATIVE_AUTHORIZATION')
             self._event(bridge, f'{stage}_dq_pilot', 'pending', 'Petición oficial preparada; falta autorización externa y terminal one-shot.')
             return True
-        return self._change(session_id, apply, operation_id=operation_id, body=['panel', approved, review])[0]
+        return self._change(session_id, apply, operation_id=operation_id, body=['panel-administrative' if administrative else 'panel', approved, review])[0]
 
-    def question_review(self, session_id, *, approved, review, operation_id):
+    def question_review(self, session_id, *, approved, review, operation_id, functional_owner=False):
         def apply(meta, bridge):
             state = bridge['state']
             stage = f"E{state['round_index']}"
             visual = bridge['visual'][stage]
             checks = review.get('checks', {})
-            check_review(review, {'generation_sha256','panel_sha256','image_sha256s','checks'})
+            keys = {'generation_sha256','panel_sha256','image_sha256s'}
+            check_review(review, keys | ({'source_question_sha256'} if functional_owner else {'checks'}))
+            if functional_owner and state['controller_state'] == 'AWAITING_USER':
+                require(approved is True and self.mode == 'real' and bridge['expected'] is None
+                        and state['turns'][-1]['answer'] is None
+                        and review['generation_sha256'] == digest(visual['generation'])
+                        and review['source_question_sha256'] == digest_text(state['pending_question']['question_es'])
+                        and review['panel_sha256'] == digest(visual['approved_panel'])
+                        and review['image_sha256s'] == [r['sha256'] for r in visual['rows']],
+                        'confirmación del propietario de otra pregunta')
+                visual['owner_confirmation'] = dict(approved=True, scope='functional_owner_only', **review)
+                self._event(bridge, stage, 'waiting_user', 'Aprobación explícita del propietario registrada para validación funcional; no acredita la rúbrica perceptual anterior.')
+                return True
             require(state['controller_state'] == 'AWAITING_QUESTION_REVIEW'
                     and review['generation_sha256'] == digest(visual['generation']) and review['panel_sha256'] == digest(visual['approved_panel'])
-                    and review['image_sha256s'] == [row['sha256'] for row in visual['rows']]
-                    and set(checks) == QUESTION_CHECKS and all(type(x) is bool for x in checks.values()), 'rúbrica de otra pregunta o incompleta')
-            accepted = approved and all(checks.values())
-            visual['question_review'] = dict(approved=accepted, **review)
-            if accepted:
+                    and review['image_sha256s'] == [row['sha256'] for row in visual['rows']], 'rúbrica de otra pregunta o incompleta')
+            if functional_owner:
+                require(not is_literal_recovery(visual) and self.mode == 'real' and approved is True and
+                        review['source_question_sha256'] == digest_text(visual['generation']['question']), 'aceptación funcional de otra pregunta')
+                accepted = True
+                visual['question_review'] = dict(approved=True, scope='functional_owner_only', **review)
+            else:
+                require(set(checks) == QUESTION_CHECKS and all(type(x) is bool for x in checks.values()), 'rúbrica perceptual incompleta')
+                accepted = approved and all(checks.values())
+                visual['question_review'] = dict(approved=accepted, **review)
+            if accepted and is_literal_recovery(visual):
+                generation = visual['generation']
+                text = generation['question']
+                source_hash = digest_text(text)
+                require(self.mode == 'real' and stage == generation['stage'] == 'E1'
+                        and generation['session_id'] == session_id and bridge['expected'] is None
+                        and source_hash == generation['question_sha256']
+                        and generation['approval']['native_es_confirmed'] is True
+                        and generation['approval']['textual_selection_approved'] is True,
+                        'aprobación textual o identidad ES divergente')
+                path = f"rounds/round-{state['round_index']}/spanish-translation.json"
+                translation = dict(source_question=text, translated_question=text, source_question_sha256=source_hash,
+                    translated_question_sha256=source_hash, origin='native_es_verified',
+                    translator=dict(translator_id='Fragmento recuperado · sin traducción', origin='native_es_verified'),
+                    generation_sha256=digest(generation), session_id=session_id, stage=stage)
+                bridge['artifacts'][path] = translation
+                state['rounds'][-1]['translation_ref'] = path
+                visual['translation_review'] = dict(decision='accept_for_this_technical_pilot',
+                    formal_translation_validated=False, native_language_confirmed=True, translation_sha256=digest(translation),
+                    source_question_sha256=source_hash, translated_question_sha256=source_hash, ground_truth_used=False,
+                    reviewer_declaration='Confirmación de español y selección literal del propietario, registrada en la recuperación.',
+                    administrative_id=generation['administrative_id'], confirmation_source=generation['approval']['source'])
+                self._admit_question(meta, bridge, stage, translation, provenance=LITERAL_RECOVERY_PROVENANCE)
+            elif accepted:
                 self._status(meta, state, 'AWAITING_TRANSLATION', 'waiting_review', f'TRANSLATION_{stage}')
-                self._event(bridge, f'{stage}_translation', 'waiting_review', 'Pregunta EN revisada. Falta una traducción ES y su revisión.')
+                self._event(bridge, f'{stage}_translation', 'waiting_review',
+                            'Aceptación del propietario solo para el piloto funcional. Falta revisión lingüística.' if functional_owner
+                            else 'Pregunta revisada. Falta la revisión lingüística para habilitar respuesta.')
             else:
                 self._status(meta, state, 'COMPLETED', 'completed', None, stop='question_rejected_by_independent_review')
                 self._event(bridge, stage, 'completed', 'Pregunta DQ rechazada; no se habilita respuesta.')
             return True
-        return self._change(session_id, apply, operation_id=operation_id, body=['question', approved, review])[0]
+        return self._change(session_id, apply, operation_id=operation_id,
+                            body=['question-owner-functional' if functional_owner else 'question', approved, review])[0]
+
+    def prepare_native_es(self, session_id, *, stage, source_hash, generation_sha, operation_id):
+        # Prepara identidad exacta para que la persona confirme el idioma; no lo declara verificado aquí.
+        def apply(meta, bridge):
+            state = bridge['state']
+            require(self.mode == 'real' and stage == f"E{state['round_index']}" and
+                    state['controller_state'] == 'AWAITING_TRANSLATION' and bridge['expected'] is None,
+                    'identidad ES fuera de la ronda vigente')
+            visual = bridge['visual'][stage]
+            text = visual['generation']['question']
+            require(visual['question_review']['approved'] is True and source_hash == digest_text(text) and
+                    generation_sha == digest(visual['generation']), 'identidad ES de otra generación')
+            self.save_translation(meta, bridge, stage, dict(source_question=text, source_question_sha256=source_hash,
+                translated_question=text, translated_question_sha256=source_hash,
+                translator=dict(translator_id='Pregunta nativa · sin traducción', origin='native_es_verified')),
+                origin='native_es_verified')
+            return True
+        return self._change(session_id, apply, operation_id=operation_id,
+                            body=['native-es-identity', stage, source_hash, generation_sha])[0]
 
     def prepare_translation(self, session_id, stage, question_sha256):
         def apply(meta, bridge):
@@ -256,7 +337,9 @@ class SupervisedVisual:
         state['rounds'][-1]['translation_ref'] = path
         state['pending_translation'] = True
         self._status(meta, state, 'AWAITING_TRANSLATION_REVIEW', 'waiting_review', f'TRANSLATION_REVIEW_{stage}')
-        self._event(bridge, f'{stage}_translation', 'waiting_review', 'Borrador ES persistido; requiere aceptación humana para esta pregunta.')
+        self._event(bridge, f'{stage}_translation', 'waiting_review',
+                    'Texto nativo sin cambios; falta confirmación humana de que ya está en español.' if origin == 'native_es_verified'
+                    else 'Borrador ES persistido; requiere aceptación humana para esta pregunta.')
 
     def translation_decision(self, session_id, *, decision, review, operation_id):
         def apply(meta, bridge):
@@ -264,8 +347,20 @@ class SupervisedVisual:
             stage = f"E{state['round_index']}"
             visual = bridge['visual'][stage]
             translation = bridge['artifacts'][state['rounds'][-1]['translation_ref']]
-            require(self.mode != 'real' or translation['origin'] == 'supervised_qwen', 'traducción Qwen supervisada obligatoria')
-            check_review(review, {'translation_sha256','source_question_sha256','translated_question_sha256'})
+            native = translation['origin'] == 'native_es_verified'
+            require(self.mode != 'real' or native or translation['origin'] == 'supervised_qwen', 'traducción Qwen supervisada obligatoria')
+            keys = {'translation_sha256','source_question_sha256','translated_question_sha256'}
+            check_review(review, keys | ({'native_language_confirmed'} if native else set()))
+            if native:
+                generation = visual['generation']
+                text = generation['question']
+                require(self.mode == 'real' and visual['question_review']['approved'] is True and
+                        translation['generation_sha256'] == digest(generation) and translation['session_id'] == session_id and
+                        translation['stage'] == stage and translation['translator']['origin'] == 'native_es_verified' and
+                        translation['source_question'] == translation['translated_question'] == text and
+                        translation['source_question_sha256'] == translation['translated_question_sha256'] == digest_text(text) and
+                        review['native_language_confirmed'] is (decision == 'accept_for_this_technical_pilot'),
+                        'identidad nativa o confirmación humana divergente')
             require(state['controller_state'] == 'AWAITING_TRANSLATION_REVIEW'
                     and review['translation_sha256'] == digest(translation)
                     and all(review[k] == translation[k] for k in ('source_question_sha256','translated_question_sha256'))
@@ -276,26 +371,41 @@ class SupervisedVisual:
                 self._status(meta, state, 'COMPLETED', 'completed', None, stop='pilot_translation_rejected_or_unresolved')
                 self._event(bridge, stage, 'completed', 'Traducción no aprobada; no se habilita la respuesta.')
                 return True
-            question = dict(turn_index=state['round_index']+1, question_es=translation['translated_question'],
-                            question_id=digest({'session_id':session_id, 'translation_sha256':digest(translation)}))
-            state['pending_question'] = question
-            state['turns'].append(dict(index=question['turn_index'], question_original=translation['source_question'],
-                question_es=question['question_es'], question_id=question['question_id'],
-                question_es_sha256=translation['translated_question_sha256'], answer=None))
-            self._status(meta, state, 'AWAITING_USER', 'waiting_user', None)
-            self._event(bridge, stage, 'waiting_user', 'Pregunta ES aprobada para este piloto. Se admite respuesta.')
+            self._admit_question(meta, bridge, stage, translation)
             return True
         return self._change(session_id, apply, operation_id=operation_id, body=['translation', decision, review])[0]
 
-    def answer(self, session_id, *, answer, turn_index, question_id, question_sha256, operation_id, user_requests_stop):
+    def _admit_question(self, meta, bridge, stage, translation, *, provenance=None):
+        state = bridge['state']
+        question = dict(turn_index=state['round_index']+1, question_es=translation['translated_question'],
+                        question_id=digest({'session_id':meta['session_id'], 'translation_sha256':digest(translation)}))
+        state['pending_question'] = question
+        state['turns'].append(dict(index=question['turn_index'], question_original=translation['source_question'],
+            question_es=question['question_es'], question_id=question['question_id'],
+            question_es_sha256=translation['translated_question_sha256'], answer=None))
+        self._status(meta, state, 'AWAITING_USER', 'waiting_user', None)
+        message = ('Pregunta nativa confirmada en español, sin traducción. Se admite respuesta.'
+                   if translation['origin'] == 'native_es_verified' else 'Pregunta ES aprobada para este piloto. Se admite respuesta.')
+        if provenance == LITERAL_RECOVERY_PROVENANCE:
+            message = 'Fragmento recuperado, con revisión perceptual e identidad ES registradas. Se admite respuesta.'
+        if provenance == 'administrative_reformulation':
+            message = 'Reformulación administrativa aprobada para uso funcional, sin revisión perceptual humana.'
+        self._event(bridge, stage, 'waiting_user', message)
+
+    def answer(self, session_id, *, answer, turn_index, question_id, question_sha256, operation_id, user_requests_stop, answer_provenance=None):
+        if answer_provenance is not None:
+            from .models import DQAnswerProvenance
+            answer_provenance = DQAnswerProvenance.model_validate(answer_provenance).model_dump()
         def apply(meta, bridge):
             state = bridge['state']
             q, turn = state['pending_question'], state['turns'][-1]
             require(state['controller_state'] == 'AWAITING_USER' and turn['answer'] is None and bridge['expected'] is None
                     and turn_index == q['turn_index'] == state['round_index'] + 1 and turn_index <= 3
                     and question_id == q['question_id'] and question_sha256 == digest_text(q['question_es']), 'respuesta ligada a otra sesión o pregunta')
-            turn['answer'] = dict(literal=answer, sha256=digest_text(answer), human_attested=True, user_requests_stop=user_requests_stop,
+            turn['answer'] = dict(literal=answer, sha256=digest_text(answer), human_attested=answer_provenance is None, user_requests_stop=user_requests_stop,
                                   created_at_utc=utcnow())
+            if answer_provenance is not None:
+                turn['answer']['provenance'] = answer_provenance
             state.pop('pending_question')
             state['round_index'] = turn_index
             state['accumulated_description'] = accumulated_description(state['original_description'], state['turns'])
@@ -305,7 +415,7 @@ class SupervisedVisual:
             self._event(bridge, f'{stage}_qwen', 'pending', 'Respuesta persistida; nueva interpretación Qwen pendiente de autorización.')
             return True
         return self._change(session_id, apply, operation_id=operation_id,
-            body=['answer', answer, turn_index, question_id, question_sha256, user_requests_stop], answer=True)[0]
+            body=['answer', answer, turn_index, question_id, question_sha256, user_requests_stop] + ([answer_provenance] if answer_provenance is not None else []), answer=True)[0]
 
     def media(self, session_id, ref):
         if not re.fullmatch(r'E[0-2]-I[1-4]', ref):
@@ -334,10 +444,24 @@ def visual_public(meta, bridge):
     envelope, generation = visual['envelope'], visual.get('generation')
     review = dict(panel_sha256=envelope['panel_sha256'], ranking_sha256=envelope['ranking_sha256'],
                   image_sha256s=[r['sha256'] for r in visual['rows']])
+    if administrative := visual.get('panel_administrative_authorization'):
+        review.update(panel_authorization_scope=administrative['scope'],
+                      perceptual_human_review=administrative['perceptual_human_review'])
+    if reformulation := visual.get('administrative_reformulation'):
+        review.update(administratively_reformulated_question_es=reformulation['question'],
+                      administrative_reformulation_sha256=digest(reformulation))
     if generation:
-        review.update(original_en=generation['question'], generation_sha256=digest(generation),
-                      source_question_sha256=digest_text(generation['question']), panel_sha256=digest(visual['approved_panel']),
-                      question_provenance='official_supervised' if meta['execution_mode'] == 'real' else 'cpu_fixture')
+        review.update(generation_sha256=digest(generation), source_question_sha256=digest_text(generation['question']),
+                      panel_sha256=digest(visual['approved_panel']))
+        if is_literal_recovery(visual):
+            review.update(recovered_question_es=generation['question'], question_provenance=LITERAL_RECOVERY_PROVENANCE,
+                          literal_recovery={key:generation[key] for key in ('failed_operation_id', 'failed_terminal_sha256',
+                              'native_terminal_status', 'original_output_sha256', 'utf8_byte_range')})
+        else:
+            review.update(original_en=generation['question'],
+                          question_provenance='official_supervised' if meta['execution_mode'] == 'real' else 'cpu_fixture')
+    if visual.get('question_review', {}).get('scope') == 'functional_owner_only':
+        review['question_review_scope'] = 'functional_owner_only'
     if visual.get('translation_review'):
         translation = bridge['artifacts'][bridge['state']['rounds'][-1]['translation_ref']]
         review.update(translation_es=translation['translated_question'], translator=translation['translator'],

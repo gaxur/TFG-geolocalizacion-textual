@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot24-question-quality-gate-v1",
+  "status": "PREPARED_NOT_SCIENTIFICALLY_VALIDATED",
+  "native_generator_required": "DQ-Pilot official frozen checkpoint",
+  "templates_permitted": false,
+  "ground_truth_permitted": false,
+  "automatic_gates": {"A_syntactically_valid":true,"B_no_internal_references":true,"automatic_approval":false},
+  "independent_perceptual_review": {"C_perceptually_grounded":{"required":true,"evidence":"exact four Mapillary image SHA-256 values plus panel and generation hashes"},"D_user_comprehensible":{"required":true,"checks":["single_clear_question","user_answerable","no_hidden_system_vocabulary"]},"E_potentially_discriminative":{"required":true,"checks":["discriminative","novel","observable_difference"]},"reviewer_must_be_independent":true,"decisions":["approve","reject","insufficient"],"abstain_on_insufficient":true},
+  "rejection_policy":"Never modify the validator or translation to force acceptance. Rejection terminates safely with the latest full CT2L ranking.",
+  "public_exclusions":["raw_output","think","private_reasoning","private_scores","ground_truth","panel_candidate_coordinates"],
+  "h33_opened":false,"h38_h61_opened":false
+}

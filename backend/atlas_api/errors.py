@@ -26,6 +26,12 @@ from .models import ErrorDetail, ErrorResponse
 LOGGER = logging.getLogger("atlas_api")
 
 
+class ApiError(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.status, self.code = status, code
+
+
 class ApiServiceUnavailable(RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -47,6 +53,10 @@ def _response(request: Request, status: int, code: str, message: str) -> JSONRes
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    async def dialogue_error(request: Request, error: ApiError):
+        return _response(request, error.status, error.code, str(error))
+
     @app.exception_handler(RequestValidationError)
     async def request_validation(request: Request, error: RequestValidationError):
         return _response(request, 422, "INVALID_REQUEST", "La petición no cumple el contrato requerido.")

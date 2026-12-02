@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "visual_signal_bundle_d113.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "bundle_id", "candidate_id", "image_id", "image_sha256", "dimensions", "geometry", "required_dimensions", "missing_or_nonpassing_dimensions", "complete_for_d112_projection", "source_prediction_ids"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "contract_version": {"const": "visual-signal-bundle-d113-v1"},
+    "bundle_id": {"pattern": "^visual-signal-bundle-d113-sha256-[0-9a-f]{64}$"}, "candidate_id": {"type": "string", "minLength": 1}, "image_id": {"type": "string", "minLength": 1}, "image_sha256": {"pattern": "^[0-9a-f]{64}$"},
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["technical_quality", "stable_urban_relevance", "cell_representativeness", "duplicate_diversity"], "properties": {
+      "technical_quality": {"$ref": "#/$defs/state"}, "stable_urban_relevance": {"$ref": "#/$defs/state"}, "cell_representativeness": {"$ref": "#/$defs/state"}, "duplicate_diversity": {"$ref": "#/$defs/state"}
+    }},
+    "geometry": {"type": "object", "additionalProperties": false, "required": ["status", "label", "source_sha256", "provenance"], "properties": {"status": {"enum": ["observed", "missing", "error"]}, "label": {"type": ["string", "null"]}, "source_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}, "provenance": {"type": "object"}}},
+    "required_dimensions": {"type": "array", "uniqueItems": true, "items": {"enum": ["technical_quality", "stable_urban_relevance", "cell_representativeness"]}},
+    "missing_or_nonpassing_dimensions": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}, "complete_for_d112_projection": {"type": "boolean"},
+    "source_prediction_ids": {"type": "array", "uniqueItems": true, "items": {"pattern": "^visual-signal-prediction-d113-sha256-[0-9a-f]{64}$"}}
+  },
+  "$defs": {"state": {"type": "object", "additionalProperties": false, "required": ["status", "decision", "label", "prediction_id", "source"], "properties": {"status": {"enum": ["observed", "abstained", "error", "missing"]}, "decision": {"enum": ["PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"]}, "label": {"type": ["string", "null"]}, "prediction_id": {"type": ["string", "null"]}, "source": {"type": "string"}}}}
+}

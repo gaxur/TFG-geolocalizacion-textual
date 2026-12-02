@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot14-progressive-gpu-validation-plan-v1",
+  "status": "PENDING_SEPARATE_EXPLICIT_AUTHORIZATIONS",
+  "global_restrictions": {
+    "effective_model_loads": 0,
+    "effective_generate_calls": 0,
+    "gpu_authorized": false,
+    "network": false,
+    "downloads": false,
+    "training": false,
+    "h33": false,
+    "h38_h61": false,
+    "automatic_retries": 0,
+    "fallbacks": 0
+  },
+  "phases": [
+    {
+      "phase": "A",
+      "name": "one_shot_single_generation",
+      "status": "PENDING_NEW_AUTHORIZATION",
+      "proposed_future_limits_not_authorized": {"model_loads": 1, "generate_calls": 1, "requests": 1, "images": 4},
+      "required_evidence": ["preflight", "runtime_identity", "processor_metrics", "raw_private_hash", "public_question", "telemetry", "in_process_release", "post_exit_process_check"]
+    },
+    {
+      "phase": "B",
+      "name": "resident_second_generation",
+      "status": "BLOCKED_UNTIL_PHASE_A_ACCEPTED_AND_NEW_AUTHORIZATION",
+      "proposed_future_limits_not_authorized": {"model_loads": 1, "generate_calls": 2, "requests": 2, "images_per_request": 4, "resident_session": true},
+      "required_evidence": ["first_vs_second_latency", "memory_growth", "peak_memory_per_call", "request_serialization", "final_release", "post_exit_process_check"]
+    },
+    {
+      "phase": "C",
+      "name": "serialized_component_integration",
+      "status": "BLOCKED_UNTIL_PHASES_A_B_AND_TRANSLATOR_VALIDATED",
+      "proposed_future_limits_not_authorized": {"one_active_session": true, "qwen_text_calls": 1, "ct2l_calls": 1, "dq_pilot_calls": 1, "translator_calls": 1},
+      "required_evidence": ["sequential_release_or_residency_policy", "unified_memory_telemetry", "controller_hash_chain", "no_gt", "no_h33"]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+--- a/scripts/run_dq_cpu_worker.py
++++ b/scripts/run_dq_cpu_worker.py
+@@ -156,6 +156,43 @@
+     once(model.model.language_model, 'register_forward_pre_hook', 'TEXT_PREFILL', 'started')
+ 
+ 
++def limit_text_prefill_mlp(model, status):
++    """Limit per-layer MLP temporaries without splitting attention or cache updates."""
++    import torch
++    from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import Qwen2MLP
++
++    token_block = 512
++    layers = model.model.language_model.layers
++    if any(type(layer.mlp) is not Qwen2MLP or layer.mlp.training for layer in layers):
++        raise ValueError("MLP textual fuera del perfil de prefill Qwen2.5-VL")
++    original = [layer.mlp.forward for layer in layers]
++
++    def limited(forward):
++        def apply(hidden_states):
++            tokens = hidden_states.shape[-2]
++            if tokens <= token_block:
++                return forward(hidden_states)
++            if not torch.is_inference_mode_enabled() or hidden_states.dtype != torch.bfloat16:
++                raise ValueError("El prefill por bloques requiere inferencia BF16")
++            output = torch.empty_like(hidden_states)
++            for start in range(0, tokens, token_block):
++                end = min(start + token_block, tokens)
++                output[..., start:end, :].copy_(forward(hidden_states[..., start:end, :]))
++            return output
++        return apply
++
++    for layer, forward in zip(layers, original, strict=True):
++        layer.mlp.forward = limited(forward)
++
++    def restore(*_args):
++        handle.remove()
++        for layer, forward in zip(layers, original, strict=True):
++            layer.mlp.forward = forward
++
++    handle = model.model.language_model.register_forward_hook(restore, always_call=True)
++    status.emit("TEXT_PREFILL", {"event": "mlp_blocking_armed", "token_block": token_block})
++
++
+ def trace_cpu(control, stop):
+     previous = None
+     with (control/'cpu-activity.jsonl').open('ab', buffering=0) as log:
+@@ -299,6 +336,8 @@
+     if h26:
+         def on_generate():
+             instrument_generation(backend.model, status)
++            if request["round_index"] == 0:
++                limit_text_prefill_mlp(backend.model, status)
+             runtime._stage('GENERATION')
+ 
+         def on_first_token():

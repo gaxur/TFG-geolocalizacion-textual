@@ -1,0 +1,10 @@
+{
+  "schema_version":"1.0",
+  "contract_version":"dialogue-visual-question-hardened-policy-v1",
+  "policy_id":"dialogue-vpr-visual-question-hardened-d104-v2",
+  "version":"2.0.0",
+  "status":"prepared_not_authorized",
+  "fixture":{"candidate_count":4,"protected_top_candidates":3,"spatially_diverse_additional":1,"image_count":4,"maximum_images_per_candidate":1,"max_new_tokens":256,"prompt_version":"dialogue-visual-generative-question-compact-v1","generation_timeout_seconds":90,"dtype":"bfloat16","attention":"sdpa"},
+  "telemetry":{"mandatory":true,"typed_json_normalization":true,"unknown_types_rejected":true,"incremental_atomic":true,"unique_temporaries":true,"file_and_directory_fsync":true,"sha_verification":true,"emergency_sidecar":true,"stale_running_reconciliation":true,"success_commit_required":true,"raw_tokens_persisted":false,"partial_text_persisted":false},
+  "constraints":{"gpu_inference_permitted":false,"network_permitted":false,"ground_truth_permitted":false,"h38_h61_permitted":false,"automatic_retries":0,"runtime_integration_permitted":false}
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1132-qwen-quality-smoke-request-v1",
+  "protocol_id": "d1132-qwen3-vl-8b-quality-d111-v1",
+  "status": "pending_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "objective": "evaluate_technical_quality_only_against_frozen_d111_phase1_labels",
+  "scope": {
+    "fixture": "D111_50_views_18_candidates",
+    "maximum_model_loads": 1,
+    "maximum_inferences": 50,
+    "maximum_calls_per_image": 1,
+    "retries": 0,
+    "quality_only": true,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_execution_permitted": false,
+    "questioner_execution_permitted": false
+  },
+  "model": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "local_files_only": true,
+    "do_sample": false,
+    "maximum_new_tokens": 48
+  },
+  "blinding": {
+    "query_text": false,
+    "candidate_id_to_model": false,
+    "geometry_to_model": false,
+    "rankings": false,
+    "scores": false,
+    "ground_truth": false,
+    "human_labels_before_freeze": false
+  },
+  "failure_policy": {
+    "review_maps_to": "ABSTAIN",
+    "invalid_or_timeout_maps_to": "ERROR",
+    "selective_retry": false,
+    "feed_predictions_to_d112": false
+  },
+  "budget_estimate": {
+    "checkpoint_local_bytes": 17545917782,
+    "historical_model_load_seconds": 98.35,
+    "estimated_quality_seconds_per_image": 1.38,
+    "estimated_generation_seconds_for_50": 69.0,
+    "estimated_total_seconds": 167.35,
+    "estimated_cuda_peak_bytes": 18100000000,
+    "estimated_peak_rss_bytes": 18510000000,
+    "network_bytes": 0
+  },
+  "acceptance_to_continue": {
+    "invalid_outputs": 0,
+    "primary_metric": "false_pass_count",
+    "thresholds_frozen_before_predictions": true,
+    "no_automatic_promotion": true,
+    "human_review_required": true
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "h38_h61_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

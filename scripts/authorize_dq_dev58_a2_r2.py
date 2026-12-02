@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Autoriza una única recuperación H26 A2/R2."""
+from __future__ import annotations
+import argparse,hashlib,json,subprocess,sys
+from datetime import datetime,timezone
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def now():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--plan',type=Path,required=True);p.add_argument('--request',type=Path,required=True);p.add_argument('--manifest',type=Path,required=True);p.add_argument('--resource-preflight',type=Path,required=True);p.add_argument('--git-preflight',type=Path,required=True);p.add_argument('--output-root',type=Path,required=True);p.add_argument('--operator',required=True);a=p.parse_args()
+ if a.output_root.exists():raise ValueError('output auth existe')
+ plan=json.loads(a.plan.read_text());req=json.loads(a.request.read_text());m=json.loads(a.manifest.read_text());res=json.loads(a.resource_preflight.read_text());git=json.loads(a.git_preflight.read_text());states=subprocess.run(['docker','inspect','-f','{{.State.Status}}','f8d9f5e13bd5','01465c8a4c70','c924cd13ecd6'],capture_output=True,text=True,check=True).stdout.split();previous=m['previous_rankings'];passed=sha(a.plan)==m['plan_sha256'] and sha(a.request)==m['request_sha256'] and req['status']=='PENDING_OPERATOR_AUTHORIZATION' and req['approved'] is False and not Path(plan['output_root']).exists() and states==['exited']*3 and res.get('status')=='PASS' and res.get('gate',{}).get('passed') is True and res.get('compute_processes_before')==[] and git.get('status')=='PASS' and git.get('observed_commit')==plan['runtime_identity']['cvg_commit'] and sha(Path('/tmp/opencode/dq-dev55-a0-recovery-v1/run/ranking.json'))==previous['a0_sha256'] and sha(Path('/tmp/opencode/dq-dev57-a2-r1-recovery-v1/run/ranking.json'))==previous['a2_r1_sha256']
+ a.output_root.mkdir(parents=True);check={'schema_version':'1.0','contract_version':'dq-dev58-a2-r2-preflight-v1','status':'PASS' if passed else 'BLOCKED','recorded_at_utc':now(),'plan_sha256':sha(a.plan),'request_sha256':sha(a.request),'manifest_sha256':sha(a.manifest),'resource_preflight_sha256':sha(a.resource_preflight),'git_preflight_sha256':sha(a.git_preflight),'container_states':states,'call_id':req['call']['call_id'],'previous_rankings':previous,'ct2l_calls':0,'r3_e3_authorized':False};finalize_json_atomic(output_path=a.output_root/'combined-preflight.json',document=check)
+ if not passed:print(json.dumps({'status':'BLOCKED_BY_PREFLIGHT'}));return 2
+ approved={**req,'status':'OPERATOR_AUTHORIZED','approved':True,'approved_by':a.operator,'approved_at_utc':now(),'source_request_sha256':sha(a.request),'dq_dev53_preflight_sha256':sha(a.resource_preflight),'dq_dev58_combined_preflight_sha256':sha(a.output_root/'combined-preflight.json'),'authorization_scope':'only_H26_A2_R2_call_'+req['call']['call_id']};finalize_json_atomic(output_path=a.output_root/'authorization-ct2l.approved.json',document=approved);report={'schema_version':'1.0','contract_version':'dq-dev58-a2-r2-auth-manifest-v1','status':'AUTHORIZED_NOT_CONSUMED','call_id':req['call']['call_id'],'approved_authorization_sha256':sha(a.output_root/'authorization-ct2l.approved.json'),'resource_preflight_sha256':sha(a.resource_preflight),'automatic_retries':0,'authorized_ct2l_calls':1,'qwen_authorized':False,'r3_e3_authorized':False};finalize_json_atomic(output_path=a.output_root/'authorization-manifest.json',document=report);print(json.dumps(report,sort_keys=True));return 0
+if __name__=='__main__':raise SystemExit(main())

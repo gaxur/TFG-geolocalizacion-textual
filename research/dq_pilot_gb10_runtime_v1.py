@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from research.dq_pilot_flexible_v1 import build_concise_messages, is_concise_request, project_flexible_round
 from research.dq_pilot_iterative_controller_v1 import canonical
 from research.dq_pilot_generation_transaction_v1 import GenerationTransaction, GenerationTransactionError
 from research.dq_pilot_runtime_manifest_v2 import RuntimeManifestSpec
@@ -144,7 +145,14 @@ def load_and_validate_request(path: Path) -> tuple[dict[str, Any], str]:
         raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "historial divergente")
     prompt_identity = request.get("native_prompt_identity", {})
     instruction_index = prompt_identity.get("instruction_index")
-    if type(instruction_index) is not int or instruction_index not in range(len(INSTRUCTIONS)) or prompt_identity.get("instruction_sha256") != hashlib.sha256(INSTRUCTIONS[instruction_index].encode()).hexdigest() or prompt_identity.get("system_prompt_sha256") != hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest() or type(prompt_identity.get("seed")) is not int:
+    if is_concise_request(request):
+        regenerated = build_concise_messages(
+            image_refs=[row["image_ref"] for row in images], dialogue_history=history["native_text"]
+        )
+        if (request.get("native_messages") != regenerated.pop("messages")
+                or prompt_identity != regenerated or history["turn_count"] != request["round_index"]):
+            raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "prompt Flexible divergente")
+    elif type(instruction_index) is not int or instruction_index not in range(len(INSTRUCTIONS)) or prompt_identity.get("instruction_sha256") != hashlib.sha256(INSTRUCTIONS[instruction_index].encode()).hexdigest() or prompt_identity.get("system_prompt_sha256") != hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest() or type(prompt_identity.get("seed")) is not int:
         raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "identidad prompt nativo divergente")
     _reject_forbidden(request)
     root = path.parent.resolve()
@@ -184,6 +192,7 @@ def validate_authorization(
     failed_run_manifest_sha256: str | None = None,
     mode: str,
     require_approved: bool = True,
+    cpu_only: bool = False,
 ) -> None:
     expected = {
         "schema_version": "1.0",
@@ -233,8 +242,10 @@ def validate_authorization(
     divergent = [key for key, value in expected.items() if document.get(key) != value]
     if divergent:
         raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "authorization", ",".join(sorted(divergent)))
-    if require_approved and (document.get("status") != "OPERATOR_AUTHORIZED" or document.get("approved") is not True or document.get("gpu_authorized") is not True):
-        raise DQPilotRuntimeError("AUTHORIZATION_INVALID", "authorization", "autorización GPU no aprobada")
+    if require_approved and (document.get("status") != "OPERATOR_AUTHORIZED" or document.get("approved") is not True
+                             or document.get("gpu_authorized") is not (not cpu_only)
+                             or (cpu_only and document.get("execution_variant") != "cpu_resident")):
+        raise DQPilotRuntimeError("AUTHORIZATION_INVALID", "authorization", "autorización incompatible con el dispositivo")
     if not require_approved and (document.get("approved") not in {False, True} or document.get("gpu_authorized") not in {False, True}):
         raise DQPilotRuntimeError("AUTHORIZATION_INVALID", "authorization", "estado de autorización inválido")
 
@@ -344,13 +355,14 @@ class LinuxGB10ResourceProbe:
 class DQPilotRuntime:
     """Lifecycle serializado one-shot/residente con autorizaciones por request."""
 
-    def __init__(self, *, backend: DQPilotBackend, probe: ResourceProbe, policy: RuntimePolicy, outcome_schema: Mapping[str, Any], clock: Callable[[], float] = time.monotonic, stage_sink=None):
+    def __init__(self, *, backend: DQPilotBackend, probe: ResourceProbe, policy: RuntimePolicy, outcome_schema: Mapping[str, Any], clock: Callable[[], float] = time.monotonic, stage_sink=None, cpu_only=False):
         self.backend = backend
         self.probe = probe
         self.policy = policy
         self.outcome_schema = outcome_schema
         self.clock = clock
         self.stage_sink = stage_sink
+        self.cpu_only = cpu_only
         self.state = "NEW"
         self.load_count = 0
         self.generate_count = 0
@@ -380,6 +392,9 @@ class DQPilotRuntime:
             if self.state in {"CLOSED", "FAILED"}:
                 raise DQPilotRuntimeError("RUNTIME_FAILED", "admission", f"runtime {self.state}")
             request, request_sha = load_and_validate_request(request_path)
+            concise = is_concise_request(request)
+            if concise and (not self.cpu_only or self.policy.mode != "one_shot"):
+                raise DQPilotRuntimeError("REQUEST_INVALID", "admission", "Flexible requiere CPU one-shot")
             if self.session_id is None:
                 self.session_id = request.get("session_id")
             elif request.get("session_id") != self.session_id:
@@ -390,7 +405,7 @@ class DQPilotRuntime:
                 raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "admission", "máximo de requests de la sesión")
             if self.request_sequence == 0:
                 self._stage("PRELOAD", request_id=request["request_id"], request_sequence=1)
-            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode)
+            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode, cpu_only=self.cpu_only)
             snapshot = dict(self.probe.snapshot())
             resource_snapshot = getattr(self.backend, "resource_snapshot", None)
             if callable(resource_snapshot):
@@ -437,7 +452,14 @@ class DQPilotRuntime:
             transaction.validation_started()
             prior_questions = request.get("history", {}).get("prior_questions", [])
             try:
-                checked = validate_native_question(generation["raw_output"], history_questions=prior_questions, outcome_schema=self.outcome_schema)
+                if concise:
+                    if generation.get("termination_reason") != "eos_or_stop_token":
+                        raise DQPilotHostError(["native_output:termination_incomplete"])
+                    checked = project_flexible_round(
+                        generation["raw_output"], request=request, request_sha256=request_sha,
+                    )
+                else:
+                    checked = validate_native_question(generation["raw_output"], history_questions=prior_questions, outcome_schema=self.outcome_schema)
             except DQPilotHostError as error:
                 transaction.host_decision(decision="REJECT", reasons=list(error.reasons), question=None, raw_commit_sha256=private["raw_commit_sha256"])
                 transaction.terminal(status="HOST_REJECTED")
@@ -546,16 +568,72 @@ class DQPilotRuntime:
             return self._release_locked("operator_close")
 
 
+def _load_pretrained_weights(loader, model_root, *, sequential, **kwargs):
+    """Opción upstream acotada a la carga en el proceso dedicado y sellado."""
+    if not sequential:
+        return loader(model_root, **kwargs)
+    switch = 'HF_DEACTIVATE_ASYNC_LOAD'
+    previous = os.environ.get(switch)
+    os.environ[switch] = '1'
+    try:
+        return loader(model_root, **kwargs)
+    finally:
+        if previous is None:
+            os.environ.pop(switch, None)
+        else:
+            os.environ[switch] = previous
+
+
+def _verify_cpu_mapped_weights(model, model_root, dtype, *, maps_path=Path('/proc/self/maps')):
+    """Fail closed before CUDA transfer if the CPU model is not backed by the sealed shards."""
+    index = json.loads((model_root/'model.safetensors.index.json').read_bytes())
+    names = set(index['weight_map'].values())
+    paths = {str(model_root/name) for name in names if Path(name).name == name and name.endswith('.safetensors')}
+    if not paths or len(paths) != len(names):
+        raise DQPilotRuntimeError('BACKEND_LOAD_FAILED', 'cpu_mapped_weights', 'rutas de shards divergentes')
+    ranges = []
+    for line in maps_path.read_text().splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) == 6 and fields[5] in paths:
+            ranges.append(tuple(int(value, 16) for value in fields[0].split('-')))
+    count = 0
+    for tensor in model.parameters():
+        ptr = tensor.data_ptr()
+        end = ptr + tensor.numel() * tensor.element_size()
+        if (tensor.device.type != 'cpu' or tensor.dtype != dtype or not tensor.is_contiguous()
+                or not any(lo <= ptr < end <= hi for lo, hi in ranges)):
+            raise DQPilotRuntimeError('BACKEND_LOAD_FAILED', 'cpu_mapped_weights', 'peso BF16 no respaldado por un shard')
+        count += 1
+    if count != len(index['weight_map']):
+        raise DQPilotRuntimeError('BACKEND_LOAD_FAILED', 'cpu_mapped_weights', 'recuento de pesos mapeados divergente')
+    return count
+
+
+def _transfer_cpu_mapped_weights(model, model_root, dtype, target):
+    count = _verify_cpu_mapped_weights(model, model_root, dtype)
+    print(f'DQ-Pilot CPU mmap: {count}/{count} pesos comprobados; empieza la transferencia', flush=True)
+    # Module.to uses the public in-place conversion, without retaining a CPU state_dict.
+    if model.to(target, non_blocking=False) is not model:
+        raise DQPilotRuntimeError('BACKEND_LOAD_FAILED', 'cuda_transfer', 'transferencia no conservó la instancia')
+    return count
+
+
 class TransformersGB10Backend:
     """Backend real con imports perezosos; construirlo no toca CUDA."""
+    execution_device = "cuda:0"
 
-    def __init__(self, *, model_root: Path, runtime_manifest: RuntimeManifestSpec):
+    def __init__(self, *, model_root: Path, runtime_manifest: RuntimeManifestSpec, sequential_weight_load: bool = False,
+                 cpu_mmap_then_cuda: bool = False):
         if not isinstance(runtime_manifest, RuntimeManifestSpec):
             raise DQPilotRuntimeError("RUNTIME_MANIFEST_INVALID", "static_contract", "backend requiere RuntimeManifestSpec v2")
         if model_root.resolve() != Path(runtime_manifest.checkpoint_root).resolve():
             raise DQPilotRuntimeError("RUNTIME_MANIFEST_INVALID", "static_contract", "model_root divergente del runtime normalizado")
         self.model_root = model_root
         self.runtime_manifest = runtime_manifest
+        self.sequential_weight_load = sequential_weight_load
+        if cpu_mmap_then_cuda and not sequential_weight_load:
+            raise DQPilotRuntimeError('RUNTIME_MANIFEST_INVALID', 'static_contract', 'CPU mmap requiere carga secuencial')
+        self.cpu_mmap_then_cuda = cpu_mmap_then_cuda
         self.model = self.processor = self.torch = None
         self._identity = {"backend": "transformers-gb10-bf16-sdpa-v1", "model_id": EXPECTED_MODEL_ID, "revision": EXPECTED_REVISION, "device_map": {"": "cuda:0"}, "dtype": "bfloat16", "attention": "sdpa"}
 
@@ -577,7 +655,20 @@ class TransformersGB10Backend:
         config = AutoConfig.from_pretrained(self.model_root, local_files_only=True)
         config._attn_implementation = self.runtime_manifest.attention
         self.processor = AutoProcessor.from_pretrained(self.model_root, local_files_only=True)
-        self.model = Qwen2_5_VLForConditionalGeneration.from_pretrained(self.model_root, config=config, local_files_only=True, dtype=torch.bfloat16, attn_implementation=self.runtime_manifest.attention, device_map=dict(self.runtime_manifest.device_map), low_cpu_mem_usage=True, use_safetensors=True)
+        self.model = _load_pretrained_weights(
+            Qwen2_5_VLForConditionalGeneration.from_pretrained, self.model_root, sequential=self.sequential_weight_load,
+            config=config, local_files_only=True, dtype=torch.bfloat16, attn_implementation=self.runtime_manifest.attention,
+            device_map=None if self.cpu_mmap_then_cuda else dict(self.runtime_manifest.device_map),
+            low_cpu_mem_usage=True, use_safetensors=True,
+        )
+        transfer_metrics = {}
+        if self.cpu_mmap_then_cuda:
+            transfer_start = time.perf_counter()
+            count = _transfer_cpu_mapped_weights(self.model, self.model_root, torch.bfloat16, 'cuda:0')
+            torch.cuda.synchronize(0)
+            transfer_metrics = {"weight_load_variant": "cpu_safetensors_mmap_then_cuda", "cpu_mapped_parameters": count,
+                                "cuda_transfer_ms": (time.perf_counter() - transfer_start) * 1000}
+            print('DQ-Pilot CPU mmap: transferencia CUDA completada', flush=True)
         self.model.eval(); torch.cuda.synchronize(0)
         if sum(parameter.numel() for parameter in self.model.parameters()) != self.runtime_manifest.parameter_count or {str(parameter.device) for parameter in self.model.parameters()} != {"cuda:0"} or {str(parameter.dtype) for parameter in self.model.parameters()} != {"torch.bfloat16"}:
             raise DQPilotRuntimeError("BACKEND_LOAD_FAILED", "model_identity", "placement/dtype/parámetros divergentes")
@@ -586,7 +677,11 @@ class TransformersGB10Backend:
         if configured_eos != GENERATION["eos_token_ids"] or self.processor.tokenizer.pad_token_id != GENERATION["pad_token_id"]:
             raise DQPilotRuntimeError("BACKEND_LOAD_FAILED", "generation_identity", "tokens especiales divergentes")
         self.torch = torch
-        return {"cache_hit": False, "load_ms": (time.perf_counter() - started) * 1000, "cuda_allocated_bytes": torch.cuda.memory_allocated(0), "cuda_reserved_bytes": torch.cuda.memory_reserved(0), "device_name": torch.cuda.get_device_name(0), "compute_capability": list(torch.cuda.get_device_capability(0))}
+        return {"cache_hit": False, "load_ms": (time.perf_counter() - started) * 1000,
+                **({"sequential_weight_load_requested": True} if self.sequential_weight_load else {}),
+                **transfer_metrics,
+                "cuda_allocated_bytes": torch.cuda.memory_allocated(0), "cuda_reserved_bytes": torch.cuda.memory_reserved(0),
+                "device_name": torch.cuda.get_device_name(0), "compute_capability": list(torch.cuda.get_device_capability(0))}
 
     def generate(self, *, request: Mapping[str, Any], request_root: Path) -> Mapping[str, Any]:
         from PIL import Image
@@ -620,18 +715,28 @@ class TransformersGB10Backend:
             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "perfil processor no congelado")
         if image_order != expectation["image_order"] or observed_grid != expectation["image_grid_thw"] or observed_shape != expectation["pixel_values_shape"] or observed_tokens != expectation["input_tokens"]:
             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "processor H27 divergente")
-        inputs = inputs.to("cuda:0")
+        if self.execution_device == "cpu":
+            if any(tensor.device.type != "cpu" for tensor in inputs.values()):
+                raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "entrada fuera de CPU")
+        else:
+            inputs = inputs.to(self.execution_device)
         timer = _FirstTokenTimer(time.perf_counter)
         started = time.perf_counter()
         with self.torch.inference_mode():
             output = self.model.generate(**inputs, do_sample=False, num_beams=1, max_new_tokens=1024, repetition_penalty=1.05, eos_token_id=GENERATION["eos_token_ids"], pad_token_id=GENERATION["pad_token_id"], use_cache=True, streamer=timer, return_dict_in_generate=True)
-        self.torch.cuda.synchronize(0)
+        if self.execution_device != "cpu":
+            self.torch.cuda.synchronize(0)
         generation_ms = (time.perf_counter() - started) * 1000
         input_tokens = int(inputs.input_ids.shape[1])
+        if output.sequences.device.type != self.execution_device.split(':')[0]:
+            raise DQPilotRuntimeError("BACKEND_GENERATE_FAILED", "generation", "salida fuera del dispositivo configurado")
         token_ids = output.sequences[0, input_tokens:].detach().cpu().tolist()
         raw = self.processor.decode(token_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
         generated = len(token_ids)
-        metrics = {"raw_output": raw, "image_preparation_ms": preparation_ms, "input_tokens": input_tokens, "generated_tokens": generated, "generation_ms": generation_ms, "time_to_first_token_ms": (timer.first_token_at - started) * 1000 if timer.first_token_at else None, "tokens_per_second": generated / (generation_ms / 1000) if generation_ms > 0 else None, "image_grid_thw": inputs.image_grid_thw.detach().cpu().tolist(), "pixel_values_shape": list(inputs.pixel_values.shape), "termination_reason": "eos_or_stop_token" if token_ids and token_ids[-1] in GENERATION["eos_token_ids"] else "maximum_new_tokens" if generated >= 1024 else "other", "cuda_peak_allocated_bytes": self.torch.cuda.max_memory_allocated(0), "cuda_peak_reserved_bytes": self.torch.cuda.max_memory_reserved(0)}
+        metrics = {"raw_output": raw, "image_preparation_ms": preparation_ms, "input_tokens": input_tokens, "generated_tokens": generated, "generation_ms": generation_ms, "time_to_first_token_ms": (timer.first_token_at - started) * 1000 if timer.first_token_at else None, "tokens_per_second": generated / (generation_ms / 1000) if generation_ms > 0 else None, "image_grid_thw": inputs.image_grid_thw.detach().cpu().tolist(), "pixel_values_shape": list(inputs.pixel_values.shape), "termination_reason": "eos_or_stop_token" if token_ids and token_ids[-1] in GENERATION["eos_token_ids"] else "maximum_new_tokens" if generated >= 1024 else "other"}
+        if self.execution_device != "cpu":
+            metrics.update(cuda_peak_allocated_bytes=self.torch.cuda.max_memory_allocated(0),
+                           cuda_peak_reserved_bytes=self.torch.cuda.max_memory_reserved(0))
         del output, inputs, messages, images
         return metrics
 

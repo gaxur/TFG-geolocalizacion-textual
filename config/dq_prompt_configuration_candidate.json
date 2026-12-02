@@ -1,0 +1,11 @@
+{
+  "contract": "dq-pilot-prompt-configuration/v1",
+  "status": "offline_candidate",
+  "profile": "gb10_ats_sequential",
+  "compact_history": true,
+  "rounds": [
+    "dq-flexible-physical-observer-v2",
+    "dq-flexible-physical-observer-v4",
+    "dq-flexible-physical-observer-v5"
+  ]
+}

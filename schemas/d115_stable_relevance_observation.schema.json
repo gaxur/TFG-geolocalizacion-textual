@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d115-stable-relevance-observation-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stable_environment_visible", "usable_urban_context", "transient_content_dominance", "observability"],
+  "properties": {
+    "stable_environment_visible": {"enum": ["YES", "NO", "UNCERTAIN"]},
+    "usable_urban_context": {"enum": ["SUFFICIENT", "LIMITED", "ABSENT", "UNCERTAIN"]},
+    "transient_content_dominance": {"enum": ["NONE", "PARTIAL", "DOMINANT", "UNCERTAIN"]},
+    "observability": {"enum": ["FULL", "PARTIAL", "NONE", "UNKNOWN"]}
+  }
+}

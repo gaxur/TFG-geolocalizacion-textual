@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d115-mapillary-visual-signals-s2a-policy-v1",
+  "policy_id": "d115-metadata-signals-and-s2a-offline-v1",
+  "version": "1.0.0",
+  "status": "implemented_cpu_development_not_integrated",
+  "required_dimensions": ["technical_quality", "stable_urban_relevance", "cell_representativeness"],
+  "metadata_capability": {
+    "stable_urban_relevance": "NOT_IMPLEMENTED",
+    "cell_representativeness": "NOT_IMPLEMENTED",
+    "geometry_can_produce_representativeness_pass": false,
+    "provider_quality_score_can_produce_quality_pass": false
+  },
+  "diversity": {
+    "exact_identity": "image_sha256",
+    "perceptual_hash_algorithm": "dhash64_d111",
+    "near_duplicate_maximum_hamming": 6,
+    "near_duplicate_decision": "ABSTAIN",
+    "different_sequence_preferred": true,
+    "missing_sequence_is_distinct": false,
+    "semantic_complementarity_claimed": false
+  },
+  "reserve_order": [
+    "strict_interior_different_sequence_round_robin",
+    "strict_interior_remaining",
+    "proxy_external_different_sequence_round_robin",
+    "proxy_external_remaining"
+  ],
+  "projection": {
+    "target": "mapillary-evidence-selector-v2-development-d112",
+    "all_required_dimensions_must_pass": true,
+    "missing_abstain_error_not_implemented_is_ineligible": true,
+    "automatic_projection_enabled": false,
+    "d112_core_modified": false
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "models_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "rank_input_permitted": false,
+    "score_input_permitted": false,
+    "ranking_modification_permitted": false,
+    "h38_h61_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

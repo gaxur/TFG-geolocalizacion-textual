@@ -1,0 +1,67 @@
+--- a/src/tfg_phase0/crosstext2loc_runtime.py
++++ b/src/tfg_phase0/crosstext2loc_runtime.py
+@@ -247,10 +247,30 @@
+         phase("assign_ct2l_checkpoint_cpu")
+     model = _install_final_state(torch, _new_checkpoint_clip(torch, clip), state)
+     del state
+-    if phase:
+-        phase("transfer_model_to_device")
+-    model.eval().to(config.device)
++    model.eval()
++    if config.loader == "direct_mmap_text":
++        if phase:
++            phase("transfer_text_encoder_to_device")
++        _transfer_text_encoder(model, torch, config.device)
++        if phase:
++            phase("text_encoder_ready")
++    else:
++        if phase:
++            phase("transfer_model_to_device")
++        model.to(config.device)
+     return model, _transform(model.visual.input_resolution), clip
++
++
++def _transfer_text_encoder(model, torch, device):
++    # CLIP.encode_text only reads the dtype from visual.conv1.weight.
++    # Keep that tower mapped on CPU and preserve the original encoder and FP32 weights.
++    for module in (model.token_embedding, model.transformer, model.ln_final):
++        module.to(device)
++    with torch.no_grad():
++        for name in ("positional_embedding", "text_projection"):
++            weight = getattr(model, name)
++            parameter = torch.nn.Parameter(weight.to(device), requires_grad=weight.requires_grad)
++            setattr(model, name, parameter)
+ 
+ 
+ def load_model_components(config: ModelConfig, *, phase=None) -> tuple[Any, Any, Any]:
+@@ -261,7 +281,7 @@
+     try:
+         import clip
+         import torch
+-        if config.loader == "direct_mmap":
++        if config.loader in {"direct_mmap", "direct_mmap_text"}:
+             return _load_checkpoint_direct(config, torch, clip, phase)
+         if config.loader != "legacy":
+             raise ResourceConfigurationError("cargador CT2L desconocido")
+--- a/research/dq_supervised_ct2l.py
++++ b/research/dq_supervised_ct2l.py
+@@ -210,7 +210,7 @@
+ 
+ def target_paths(target):
+     require(set(target) - {'loader'} == {'resource_root','clip','output'}
+-            and target.get('loader', 'legacy') in ('legacy', 'direct_mmap'), 'destino CT2L inválido')
++            and target.get('loader', 'legacy') in ('legacy', 'direct_mmap', 'direct_mmap_text'), 'destino CT2L inválido')
+     resource, clip, output = (Path(target[k]) for k in ('resource_root','clip','output'))
+     require(all(p.is_absolute() and ':' not in str(p) and '\n' not in str(p) for p in (resource, clip, output))
+             and resource.is_dir() and clip.is_file() and output.parent.is_dir(), 'rutas CT2L inválidas')
+--- a/scripts/dq_supervised_ct2l_worker.py
++++ b/scripts/dq_supervised_ct2l_worker.py
+@@ -13,7 +13,7 @@
+ 
+ 
+ def run(directory, utils_hash, operation_hash, loader="legacy"):
+-    require(loader in {'legacy', 'direct_mmap'}, 'cargador CT2L no admitido')
++    require(loader in {'legacy', 'direct_mmap', 'direct_mmap_text'}, 'cargador CT2L no admitido')
+     expected = read(directory/'expected.json')
+     check_expected(expected)
+     require(digest(expected) == operation_hash and read(directory/'armed')['operation_sha256'] == operation_hash

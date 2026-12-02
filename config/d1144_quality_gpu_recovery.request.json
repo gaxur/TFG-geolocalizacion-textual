@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1144-quality-gpu-recovery-request-v1",
+  "status": "pending_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "parent_failed_run_sha256": "7ea9f48c3d78b334c6d3df302fa609c29761ecf7816351a5876ba475ee38dac3",
+  "sample": {
+    "sample_id": "d1143-sample-sha256-fb12667af9082fac0f3f7c8223617cf6e72221e22df22c3b3e5594fca9245728",
+    "sample_manifest_sha256": "3209300bf67facb570e08c8dbcea6a2667d040b612a7171b7cbc3d65cfa2c3af",
+    "human_commit_sha256": "c80bc5fe5a2b1a05a61be510dc12d19b92e66c1e4f4ada322636fabe8b89862b",
+    "d1142_reused_predictions": 12,
+    "physical_inferences": 62,
+    "failed_d1143_errors_reusable_as_visual_predictions": false
+  },
+  "execution": {
+    "maximum_model_loads": 1,
+    "maximum_inferences": 62,
+    "maximum_calls_per_image": 1,
+    "retries": 0,
+    "maximum_new_tokens": 96,
+    "decoder": "xgrammar-0.2.1",
+    "new_output_root_required": true,
+    "stop_after_more_than_errors_in_first_five": 2
+  },
+  "cache_runtime": {
+    "root_filesystem_read_only": true,
+    "triton_cache_dir": "/run/d1144-triton/cache",
+    "triton_mount": "/run/d1144-triton",
+    "triton_mount_type": "tmpfs",
+    "triton_mount_size_bytes": 134217728,
+    "home": "/tmp/d1144-home",
+    "hf_home": "/tmp/d1144-huggingface",
+    "torchinductor_cache_dir": "/tmp/d1144-torchinductor",
+    "network_mode": "none"
+  },
+  "identity": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "image_tag": "qwen3-vl-dialogue-worker:xgrammar-0.2.1-d1141-v1",
+    "image_id": "sha256:0e7d364ee7ccddfe59c2d38fa52fdc3e60197c05a8915442c630569839e8f7df",
+    "d114_contract_sha256": "d9a96355a31dcade924f96ca7e603f36b29e9e8a05adf2263b1ec4d0aa3b022d",
+    "d114_schema_sha256": "1ab859d04fd229073384e93d4516741fa17b5cdafb407e96554d0f8b8cb508a4",
+    "d114_policy_sha256": "c1d6696fcde7203c95e7a18288de5e14535049d7ed1141567655b7e113665167",
+    "d1141_preflight_sha256": "abd4ee5ea654665dc3fea8c45822587beb61b5d0020b4aae642ec5c456b44f39",
+    "d1143_fixture_sha256": "28bf763ef2c91dc5f174459fdebe42d2a87796b9e8b00cb09eb1dd7ef83f3f7f",
+    "d1143_base_worker_sha256": "1463bdf002145d8e621e1db8f03c03930a7856abe8f33edfa0847869bba81eab",
+    "d1144_cache_policy_sha256": "39e90fac57500becdaab451f918dbf25c7eb81ab1d02983de4086df4758bdcf0",
+    "d1144_cache_preflight_id": "d1144-preflight-sha256-a8815bc914c2207855db7207a9b5554ef81de1cf93f5b6dc6536551d679f6f72",
+    "d1144_cache_preflight_sha256": "65058012b0b2ed50986a2351268e18d0fd1b34e8899f9a2faa6c46ef0551afb8",
+    "d1144_cache_preflight_script_sha256": "444aca3f005674685449d5c847fc6d7d4ab90b7c835e99238ef1af93cf089c3a",
+    "d1144_wrapper_sha256": "7580bb3519dfb9887fdb63aea4904f837e5a56639de498d4d04ecbe51a70b3e8"
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "human_labels_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted": false,
+    "geometry_permitted": false,
+    "rankings_permitted": false,
+    "scores_permitted": false,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_permitted": false,
+    "questioner_permitted": false,
+    "h38_h61_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

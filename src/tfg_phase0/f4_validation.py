@@ -173,7 +173,8 @@ def validate_visual_manifest(
     elif selection["selection_id"] in F4_FULL_SELECTIONS:
         expected_selection = F4_FULL_SELECTIONS[selection["selection_id"]]
         expected_full = tuple((candidate.candidate_id, "full_catalog") for candidate in catalog.candidates)
-        if len(expected_full) != expected_selection["candidate_count"] or actual_selection != expected_full:
+        if (len(expected_full) != expected_selection["candidate_count"] or actual_selection != expected_full
+                or selection_sha256 != expected_selection["selection_sha256"]):
             raise F4ValidationError("selección F4.2 no corresponde al catálogo F1 completo")
     else:
         raise F4ValidationError("selección F4 no soportada")

@@ -13,7 +13,7 @@
       "type": "object",
       "additionalProperties": {"type": "string"}
     },
-    "source_role": {"enum": ["node_bbox", "added_way_node", "way_bbox_intersection"]},
+    "source_role": {"enum": ["node_bbox", "added_way_node", "context_node", "way_bbox_intersection"]},
     "geometry_role": {"enum": ["point", "line", "area", "none"]},
     "geometry_status": {"enum": ["valid", "not_associable", "invalid"]},
     "geometry_reason": {
@@ -21,6 +21,7 @@
       "enum": [
         null,
         "added_way_node_direct_association_forbidden",
+        "context_node_direct_association_forbidden",
         "unknown_closed_way_no_votes",
         "unknown_closed_way_conflict",
         "unknown_closed_way_unrecognized_area_value",

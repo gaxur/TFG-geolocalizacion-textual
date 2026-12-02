@@ -1,0 +1,59 @@
+--- a/research/dq_pilot56_host.py
++++ b/research/dq_pilot56_host.py
+@@ -273,10 +273,13 @@
+         return 'OK', 'global_micro_psi_diagnostic'
+ 
+ 
+-def _stable(path):
++def _stable(path, *, on_sample=None):
+     rows = []
+     for index in range(5):
+-        rows.append(_sample())
++        sample = _sample()
++        rows.append(sample)
++        if on_sample is not None:
++            on_sample(sample)
+         if index != 4:
+             time.sleep(2)
+     mem = [row['host_available_bytes'] for row in rows]
+--- a/research/dq_supervised_ct2l.py
++++ b/research/dq_supervised_ct2l.py
+@@ -247,14 +247,30 @@
+     def _live(self):
+         require(self.fetch_expected() == self.expected, 'FastAPI no confirma la operación CT2L vigente')
+ 
+-    def preflight(self, plan):
+-        self._live()
+-        require(asset_hashes(self.expected, self.target) == plan['files'], 'archivos del paquete CT2L divergentes')
+-        require(host.command('docker', 'image', 'inspect', plan['image_id'], '--format', '{{.Id}} {{.Architecture}}').strip()
+-                == f"{plan['image_id']} arm64" and (host.CGROUPS/'cgroup.controllers').is_file(), 'imagen/cgroup CT2L no verificables')
+-        require(host._other_pipeline_absent() and not host.ollama_models(), 'otro proceso del pipeline u Ollama activo')
+-        return dict(host._stable(self.output.parent), exclusive_pipeline_checked=True,
+-                    expected_operation_sha256=digest(self.fetch_expected()), verified_plan_sha256=digest(plan))
++    def preflight(self, plan, *, observe=None):
++        def gate(criterion, observed, expected, message):
++            if observed != expected and observe is not None:
++                observe(criterion, observed, expected, {criterion: observed})
++            require(observed == expected, message)
++
++        live = self.fetch_expected()
++        if live != self.expected and observe is not None:
++            observe('operation_sha256', digest(live), digest(self.expected), {'operation_sha256': digest(live)})
++        require(live == self.expected, 'FastAPI no confirma la operación CT2L vigente')
++        gate('asset_hashes', asset_hashes(self.expected, self.target), plan['files'], 'archivos del paquete CT2L divergentes')
++        image = host.command('docker', 'image', 'inspect', plan['image_id'], '--format', '{{.Id}} {{.Architecture}}').strip()
++        gate('image_identity', image, f"{plan['image_id']} arm64", 'imagen/cgroup CT2L no verificables')
++        gate('cgroup_controllers_file', (host.CGROUPS/'cgroup.controllers').is_file(),
++             True, 'imagen/cgroup CT2L no verificables')
++        gate('other_pipeline_absent', host._other_pipeline_absent(), True, 'otro proceso del pipeline u Ollama activo')
++        gate('ollama_models', host.ollama_models(), [], 'otro proceso del pipeline u Ollama activo')
++
++        def capture(sample):
++            observe('sample', None, None, sample)
++
++        snapshot = host._stable(self.output.parent, **({'on_sample': capture} if observe is not None else {}))
++        return dict(snapshot, exclusive_pipeline_checked=True, expected_operation_sha256=digest(self.fetch_expected()),
++                    verified_plan_sha256=digest(plan))
+ 
+     def _create_command(self):
+         p = self.plan

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1148-conservative-quality-policy-v1",
+  "policy_id": "d1148-panorama-overexposure-conservative-abstention-v1",
+  "version": "1.0.0",
+  "status": "frozen_offline_not_integrated",
+  "baseline": {
+    "policy_id": "d114-qwen-quality-observation-host-decision-v1",
+    "preserved": true,
+    "baseline_outputs_immutable": true
+  },
+  "format_detection": {
+    "panoramic_2_to_1": "width_px / height_px >= 1.9",
+    "geographic_context_used": false
+  },
+  "mapping": [
+    "PASS remains PASS",
+    "ABSTAIN remains ABSTAIN",
+    "ERROR remains ERROR",
+    "FAIL with panoramic_2_to_1 and SEVERE_ARTIFACTS becomes ABSTAIN",
+    "FAIL with OVEREXPOSED and none of BLUR, UNDEREXPOSED, OBSTRUCTED_LENS becomes ABSTAIN",
+    "all other FAIL remains FAIL"
+  ],
+  "corroborating_defects": ["BLUR", "UNDEREXPOSED", "OBSTRUCTED_LENS"],
+  "safety_invariants": {
+    "fail_to_pass_permitted": false,
+    "abstain_to_pass_permitted": false,
+    "error_to_nonerror_permitted": false,
+    "missing_format_is_panoramic": false,
+    "missing_inputs_fail_closed": true
+  },
+  "compatibility": {
+    "d1131_states_preserved": ["PASS", "FAIL", "ABSTAIN", "ERROR"],
+    "d112_abstain_is_ineligible": true,
+    "automatic_promotion": false,
+    "runtime_integration": false
+  },
+  "limitations": [
+    "derived_from_d1145_development_labels",
+    "d1147_review_ai_assisted_not_fully_independent",
+    "no_negative_panoramas_in_d1145",
+    "not_independent_validation",
+    "quality_only_not_relevance_or_representativeness"
+  ]
+}

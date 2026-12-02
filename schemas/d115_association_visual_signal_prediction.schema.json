@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d115-association-visual-signal-prediction-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "prediction_id", "task_id", "candidate_id", "image_id", "image_sha256", "geometry_source_sha256", "dimension", "decision", "predicted_label", "abstention_reason", "error_code", "evaluator_id", "evaluator_version", "policy_sha256", "candidate_context_used", "geometry_used", "ground_truth_used", "query_text_used", "rankings_used"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "d115-association-visual-signal-prediction-v1"},
+    "prediction_id": {"type": "string", "pattern": "^d115-association-prediction-sha256-[0-9a-f]{64}$"},
+    "task_id": {"type": "string", "pattern": "^d115-association-task-sha256-[0-9a-f]{64}$"},
+    "candidate_id": {"type": "string", "minLength": 1},
+    "image_id": {"type": "string", "minLength": 1},
+    "image_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "geometry_source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dimension": {"const": "cell_representativeness"},
+    "decision": {"enum": ["PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"]},
+    "predicted_label": {"type": ["string", "null"]},
+    "abstention_reason": {"type": ["string", "null"]},
+    "error_code": {"type": ["string", "null"]},
+    "evaluator_id": {"type": "string", "minLength": 1},
+    "evaluator_version": {"type": "string", "minLength": 1},
+    "policy_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidate_context_used": {"type": "boolean"},
+    "geometry_used": {"type": "boolean"},
+    "ground_truth_used": {"const": false},
+    "query_text_used": {"const": false},
+    "rankings_used": {"const": false}
+  }
+}

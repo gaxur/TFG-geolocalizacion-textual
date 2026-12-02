@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/dialogue-freetext-semantic-pilot-authorization-v1.json",
+  "type": "object",
+  "required": ["authorization_id", "experiment_id", "dataset_sha256", "schedule_sha256", "prompt_v1_sha256", "prompt_v2_sha256", "status", "approved", "runner_sha256", "worker_sha256", "runtime_module_sha256", "verifier_source_sha256", "model_artifact_sha256", "generation", "maximum_model_load_attempts", "maximum_generation_attempts", "automatic_retries", "authorization_reusable", "continue_after_load_failure", "continue_after_systemic_worker_failure", "consumption_record_path"],
+  "properties": {
+    "authorization_id": {"const": "atlas-freetext-v2-semantic-pilot-01"},
+    "status": {"enum": ["PENDING_OPERATOR_AUTHORIZATION", "OPERATOR_AUTHORIZED"]},
+    "approved": {"type": "boolean"},
+    "schedule_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "runner_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "worker_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "runtime_module_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "verifier_source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "model_artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "maximum_model_load_attempts": {"const": 4},
+    "maximum_generation_attempts": {"const": 24},
+    "automatic_retries": {"const": 0},
+    "authorization_reusable": {"const": false},
+    "continue_after_load_failure": {"const": false},
+    "continue_after_systemic_worker_failure": {"const": false}
+  },
+  "additionalProperties": true
+}

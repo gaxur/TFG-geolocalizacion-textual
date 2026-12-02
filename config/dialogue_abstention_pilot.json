@@ -1,0 +1,21 @@
+{
+  "status": "protocol_only",
+  "case": "H36",
+  "cohort": "results/generated/dialogue-development-h26-h37-v3/cohort.json",
+  "partition": "development",
+  "description_sha256": "d296f79cea150cf1d8d0df81dadc4db68d9a4cf188505e6bdff7bfff3325e3ff",
+  "stage": "E0",
+  "profile": "B_adaptive",
+  "panel_candidates": 10,
+  "minimum_photos": 9,
+  "automatic_abstention": true,
+  "maximum_dq_pilot_launches": 1,
+  "retries": 0,
+  "ground_truth_used": false,
+  "acceptance": {
+    "question": "Registrar pregunta, novedad y evidencia visual. La abstención queda pendiente.",
+    "explicit_abstention": "Exigir salida nativa válida, justificación visual defendible, cierre NO_USEFUL_QUESTION y reserva E0 completa.",
+    "insufficient_panel": "Registrar cobertura insuficiente con el ranking intacto. No contar como abstención.",
+    "invalid_output_or_inference_error": "Archivar terminal y telemetría. No contar como abstención y no repetir."
+  }
+}

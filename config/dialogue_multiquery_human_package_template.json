@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-multiquery-human-package-v1",
+  "package_id": "dialogue-multiquery-human-package-sha256-072920856374e072e56d62748e264b35db4d01364a849b020b358693ed4b7d5b",
+  "status": "template_not_collected",
+  "collection_mode": "prospective_live_dialogue",
+  "instructions_sha256": "bbb850b9f2d678c84b600630c081adcd7222e60c12fc7d329e66217bfffd9ed9",
+  "blinding": {
+    "rankings_present": false,
+    "predictions_present": false,
+    "candidate_information_present": false,
+    "ground_truth_present": false
+  },
+  "submissions": []
+}

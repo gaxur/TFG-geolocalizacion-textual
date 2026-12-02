@@ -5,7 +5,13 @@ F3_NOT_ASSOCIABLE_REASONS = (
     "unknown_closed_way_no_votes",
     "unknown_closed_way_conflict",
     "unknown_closed_way_unrecognized_area_value",
+    "context_node_direct_association_forbidden",
 )
+
+F3_CONTEXT_NODE_REASONS = {
+    "added_way_node": "added_way_node_direct_association_forbidden",
+    "context_node": "context_node_direct_association_forbidden",
+}
 
 F3_INVALID_REASONS = (
     "invalid_area_open_way",

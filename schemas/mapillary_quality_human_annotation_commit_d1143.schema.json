@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mapillary-quality-human-annotation-commit-d1143-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_version",
+    "status",
+    "sample_id",
+    "sample_manifest_sha256",
+    "fixture_id",
+    "fixture_sha256",
+    "instructions_sha256",
+    "annotation_schema_sha256",
+    "validator_sha256",
+    "source_annotation_sha256",
+    "annotation_commitment",
+    "record_count",
+    "image_set_commitment",
+    "contaminated",
+    "annotation"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "d1143-mapillary-quality-human-annotation-commit-v1"},
+    "status": {"const": "committed_before_new_model_outputs"},
+    "sample_id": {"const": "d1143-sample-sha256-fb12667af9082fac0f3f7c8223617cf6e72221e22df22c3b3e5594fca9245728"},
+    "sample_manifest_sha256": {"const": "3209300bf67facb570e08c8dbcea6a2667d040b612a7171b7cbc3d65cfa2c3af"},
+    "fixture_id": {"const": "d1143-annotation-fixture-sha256-bfe4269e69091962e4a5a074b545df3242078cdd0b4a06da06e7a05a5182af38"},
+    "fixture_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "instructions_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "annotation_schema_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "validator_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "source_annotation_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "annotation_commitment": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "record_count": {"const": 24},
+    "image_set_commitment": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "contaminated": {"type": "boolean"},
+    "annotation": {"$ref": "mapillary-quality-human-annotation-d1143-v2"}
+  }
+}

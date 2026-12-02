@@ -1,0 +1,33 @@
+{
+  "contract": "atlas-pgx-development-e0-successor-template/v1",
+  "status": "NOT_AUTHORIZED_NOT_EXECUTABLE",
+  "query_id": "dev-7c9f",
+  "predecessor": {
+    "path": ".runtime/mvp-general-development/two-development-scenes-20261201/pipeline/dev-7c9f-qwen-e0.scope.json",
+    "sha256": "a7f3180798d6bad7b1eb2a96075480031b7df1cdec245a917bcfd29ad89175a8",
+    "authorization_inherited": false
+  },
+  "compound": {
+    "path": "config/development_centre_trajectory_scope_v2.json",
+    "sha256": "3f06d00099b3760f1a443e06aa25787b9c95984db90b7ac1735dac8edfee8014",
+    "slot_id": "qwen-e0",
+    "maximum_launches": 1,
+    "retries": 0
+  },
+  "bind_before_sealing": {
+    "effective_custody_receipt_sha256": null,
+    "session_id": null,
+    "mount_manifest_sha256": null,
+    "bootstrap_sha256": null,
+    "worker_sha256": null,
+    "supervisor_sha256": null,
+    "supervisor_config_sha256": null,
+    "description_sha256": null,
+    "checkpoint_manifest_sha256": null,
+    "independent_environment_sha256": null,
+    "operational_comparator_v2_sha256": null,
+    "native_plan_sha256": null,
+    "stagelease_root": null
+  },
+  "authorization": null
+}

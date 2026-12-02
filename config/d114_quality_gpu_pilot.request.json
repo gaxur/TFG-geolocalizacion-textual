@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d114-quality-gpu-pilot-request-v1",
+  "protocol_id": "d114-quality-observation-qwen3-vl-8b-v1",
+  "status": "pending_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "objective": "validate_contract_compliance_and_host_mapping_not_selector_accuracy",
+  "sample": {
+    "source": "D111_50_views_development",
+    "selection_method": "first_12_view_refs_by_sha256_of_view_ref",
+    "maximum_views": 12,
+    "labels_hidden_until_predictions_committed": true,
+    "independent_validation": false
+  },
+  "model": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "local_files_only": true
+  },
+  "generation": {
+    "engine": "xgrammar",
+    "do_sample": false,
+    "maximum_new_tokens": 96,
+    "maximum_model_loads": 1,
+    "maximum_inferences": 12,
+    "maximum_calls_per_image": 1,
+    "retries": 0
+  },
+  "persistence": {
+    "raw_output_required": true,
+    "raw_mode": "0600",
+    "diagnostic_required": true,
+    "commit_required": true,
+    "no_semantic_repair": true
+  },
+  "budget_estimate": {
+    "model_load_seconds": 98.61,
+    "inference_seconds_per_image_p95_from_d1132": 4.061,
+    "estimated_inference_seconds": 48.732,
+    "estimated_total_seconds": 147.342,
+    "maximum_wall_seconds": 300,
+    "estimated_cuda_peak_bytes": 18184404992,
+    "estimated_peak_rss_bytes": 18552766464,
+    "network_bytes": 0
+  },
+  "acceptance": {
+    "contract_valid_outputs_required": 12,
+    "invalid_outputs_allowed": 0,
+    "retries_allowed": 0,
+    "raw_diagnostics_complete": true,
+    "pass_fail_abstain_distribution_reported": true,
+    "human_quality_comparison_required_after_freeze": true,
+    "feed_to_d112": false,
+    "automatic_promotion": false
+  },
+  "stop_conditions": [
+    "preflight_identity_or_resource_failure",
+    "first_systemic_contract_failure",
+    "more_than_2_errors_in_first_5_calls",
+    "memory_pressure_or_foreign_gpu_process",
+    "network_or_forbidden_context_detected",
+    "artifact_persistence_failure"
+  ],
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted": false,
+    "geometry_permitted": false,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_permitted": false,
+    "questioner_permitted": false,
+    "h38_h61_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

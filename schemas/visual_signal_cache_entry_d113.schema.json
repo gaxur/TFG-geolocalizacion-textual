@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "visual_signal_cache_entry_d113.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "task_id", "task_payload", "outcome", "outcome_sha256"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "contract_version": {"const": "visual-signal-cache-entry-d113-v1"},
+    "task_id": {"pattern": "^visual-signal-task-d113-sha256-[0-9a-f]{64}$"},
+    "task_payload": {"type": "object"},
+    "outcome": {"type": "object", "additionalProperties": false, "required": ["dimension", "decision", "predicted_label", "abstention_reason", "error_code"], "properties": {
+      "dimension": {"enum": ["technical_quality", "stable_urban_relevance", "cell_representativeness", "duplicate_diversity"]}, "decision": {"enum": ["PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"]}, "predicted_label": {"type": ["string", "null"]}, "abstention_reason": {"type": ["string", "null"]}, "error_code": {"type": ["string", "null"]}
+    }},
+    "outcome_sha256": {"pattern": "^[0-9a-f]{64}$"}
+  }
+}

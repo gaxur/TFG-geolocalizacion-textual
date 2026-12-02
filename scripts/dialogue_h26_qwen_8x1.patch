@@ -1,0 +1,65 @@
+--- a/scripts/qwen_cpu_parallelism.py
++++ b/scripts/qwen_cpu_parallelism.py
+@@ -1,4 +1,4 @@
+-"""Paralelismo del ensayo Qwen E0 y telemetría auxiliar de CPU."""
++"""Paralelismo provisional de Qwen textual en H26 y telemetría de CPU."""
+ 
+ import os
+ from pathlib import Path
+@@ -23,6 +23,11 @@
+     "profile": "qwen_cpu", "version": 2, "device": "cpu", "dtype": "bfloat16",
+     "parallelism": PARALLELISM,
+ })
++
++
++def h26_parallelism_applies(session_id, stage, component):
++    return (session_id == f"dq-iterative-{H26_SESSION_ID}"
++            and stage in ("E0", "E1", "E2", "E3") and component == "qwen")
+ 
+ 
+ def apply_parallelism(torch, config):
+--- a/research/dq_supervised_qwen_cpu.py
++++ b/research/dq_supervised_qwen_cpu.py
+@@ -22,7 +22,7 @@
+ from scripts.prepare_dq_pilot52_visual import native_bytes, publish
+ from scripts.run_dq_pilot35_qwen_e0 import preflight
+ from scripts.run_dq_qwen_cpu_worker import CPU_ENV
+-from scripts.qwen_cpu_parallelism import CONFIG_SHA256, H26_SESSION_ID, PARALLELISM, sample_worker_cpu
++from scripts.qwen_cpu_parallelism import CONFIG_SHA256, PARALLELISM, h26_parallelism_applies, sample_worker_cpu
+ from scripts.qwen_snapshot_verification import phase_resources, verify_qwen_snapshot
+ from src.tfg_phase0 import dialogue_text_blocks as blocks, qwen_cartographic_blocks as block_runtime
+ 
+@@ -56,9 +56,11 @@
+             and expected['input_sha256'] == digest(inp) and inp['prompt_sha256'] == digest_text(inp['prompt']),
+             'operación no registrada para el perfil Qwen CPU')
+     if expected['configuration_sha256'] == CONFIG_SHA256:
+-        require(component == 'qwen' and expected['model'] == BLOCK_MODEL
+-                and expected['stage'] == 'E0' and expected['session_id'] == f'dq-iterative-{H26_SESSION_ID}',
+-                'paralelismo experimental reservado a Qwen E0 de H26')
++        require(expected['model'] == BLOCK_MODEL
++                and h26_parallelism_applies(expected['session_id'], expected['stage'], component)
++                and (expected['stage'] == 'E0'
++                     or inp['request']['prompt_version'] == blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION),
++                'paralelismo reservado al Qwen textual de H26 con Flexible v4')
+     if component == 'qwen' and expected['model'] == BLOCK_MODEL:
+         block_runtime.validate_input(inp, stage=expected['stage'])
+     elif component == 'qwen':
+--- a/research/dq_pilot_supervised_v1.py
++++ b/research/dq_pilot_supervised_v1.py
+@@ -207,11 +207,11 @@
+             raise ContractError('salida del contenedor/cgroup o release nativo DQ no acreditados')
+     cpu_profile = (expected['component'] in {'qwen', 'qwen_translation'}
+                    and expected['configuration_sha256'] == QWEN_CPU_CONFIG_SHA256)
+-    if expected['component'] == 'qwen' and expected['stage'] == 'E0' and not cpu_profile:
+-        from scripts.qwen_cpu_parallelism import CONFIG_SHA256, H26_SESSION_ID
+-
+-        cpu_profile = (expected['session_id'] == f'dq-iterative-{H26_SESSION_ID}'
+-                       and expected['configuration_sha256'] == CONFIG_SHA256)
++    if expected['component'] == 'qwen' and not cpu_profile:
++        from scripts.qwen_cpu_parallelism import CONFIG_SHA256, h26_parallelism_applies
++
++        cpu_profile = (expected['configuration_sha256'] == CONFIG_SHA256
++                       and h26_parallelism_applies(expected['session_id'], expected['stage'], expected['component']))
+     if cpu_profile or release.get('worker_device') is not None:
+         proof = visual.get('dq_post_exit') or {}
+         path = proof.get('cgroup_path', '')

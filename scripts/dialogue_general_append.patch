@@ -1,0 +1,227 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -114,39 +114,73 @@
+     return {unit_id: list(record["targets"]) for unit_id, record in replacements.items()}
+ 
+ 
+-def _operational_admission(payload, active, original, history):
++def _operational_admission(payload, active, original, history, *, mode=ordinary.BOUNDED):
+     origin = payload["origin"]
+-    if origin.get("kind") != "qwen_native" or origin.get("variant") != CARTOGRAPHIC:
++    if mode == ordinary.STRICT or origin.get("kind") != "qwen_native" or origin.get("variant") != CARTOGRAPHIC:
+         return None
+     [row] = payload["output"]
++    _require(isinstance(row, dict) and set(row) == {"turn", "units"}
++             and type(row["turn"]) is int and isinstance(row["units"], list), "bloque de salida inválido")
+     version = origin.get("prompt_version")
+     if row["turn"] == 0 and version == CARTOGRAPHIC_PROMPT_VERSION and not payload["turns"]:
+         answer, prior = original, []
+-    elif row["turn"] > 0 and version == CARTOGRAPHIC_UNITS_PROMPT_VERSION and len(payload["turns"]) == 1:
++    elif row["turn"] == len(history) + 1 and active and version == CARTOGRAPHIC_UNITS_PROMPT_VERSION and len(payload["turns"]) == 1:
+         answer = payload["turns"][0]["answer"]
+         prior = [original, *(turn["answer"] for turn in history)]
+     else:
+         return None
+-    if not row["units"] or any(unit["replaces"] or unit["text"] != unit["text"].strip()
+-                               for unit in row["units"]):
++    _check_origin(origin)
++    _require(all(turn == literal_turn(turn["question"], turn["answer"]) for turn in payload["turns"]),
++             "fuente literal divergente")
++    _require(row["turn"] != 0 or row["units"], "traducción original vacía")
++    if mode == ordinary.BOUNDED and any(unit["replaces"] for unit in row["units"]):
+         return None
++    texts = []
++    normalized = {" ".join(text.split()).casefold() for text in active.values()}
++    for unit in row["units"]:
++        _check_unit(unit)
++        _require(not unit["replaces"], "una adición ordinaria no admite sustituciones")
++        key = " ".join(unit["text"].split()).casefold()
++        _require(key not in normalized, "unidad duplicada")
++        normalized.add(key)
++        texts.append(unit["text"])
+     questions = [turn["question"] for turn in (*history, *payload["turns"])]
+-    observations = ordinary.assess(answer, [unit["text"] for unit in row["units"]], prior, active.values(), questions)
+-    if observations is None:
++    observations = ordinary.assess(answer, texts, prior, active.values(), questions)
++    evidence = {"decision": "admitted", "update_kind": "append", "proposal_sha256": digest(payload),
++                "literal_sha256": text_digest(answer), "human_semantic_review": False}
++    if observations is not None:
++        return {**evidence, "admission": ordinary.POLICY, "observations": observations}
++    if mode != ordinary.GENERAL:
+         return None
++    decision, reason = ordinary.general_checks(answer, texts, prior, active.values())
+     return {
+-        "admission": ordinary.POLICY, "decision": "admitted", "update_kind": "append",
+-        "proposal_sha256": digest(payload), "literal_sha256": text_digest(answer),
+-        "observations": observations, "human_semantic_review": False,
++        **evidence, "admission": ordinary.GENERAL_POLICY, "decision": decision, "reason": reason,
++        "update_kind": "append" if decision == "admitted" else None,
++        "checks_performed": ["structural_contract", "previous_state_and_round", "literal_binding",
++                             "native_provenance", "exact_deduplication", "bounded_semantic_check",
++                             "limited_conflict_correction_reference_and_uncertainty_signals"],
++        "checks_not_established": ["complete_translation_fidelity", "coverage_and_grounding",
++                                   "semantic_deduplication", "absence_of_contradictions"],
++        "residual_risk": "omissions_or_misinterpretations_including_undetected_conflicts",
+     }
+ 
+ 
+-def operational_admission(state, payload):
+-    """Construye evidencia reproducible o devuelve None si hace falta revisión."""
++def operational_admission(state, payload, *, mode=ordinary.BOUNDED):
++    """Construye evidencia reproducible para la política seleccionada."""
++    _require(mode in ordinary.MODES, "política de admisión desconocida")
+     if payload["context_sha256"] != digest(state) or len(payload["output"]) != 1:
+         return None
+     history, active = _replay(state)
+-    return _operational_admission(payload, active, state["original"]["literal"], history)
++    return _operational_admission(payload, active, state["original"]["literal"], history, mode=mode)
++
++
++def _check_unit(unit):
++    _require(isinstance(unit, dict) and set(unit) == {"text", "replaces"}
++             and _literal(unit["text"]) and unit["text"] == unit["text"].strip()
++             and not any(marker in unit["text"].lower() for marker in ("<|startoftext|>", "<|endoftext|>"))
++             and isinstance(unit["replaces"], list)
++             and all(isinstance(target, str) for target in unit["replaces"]),
++             "unidad textual inválida")
+ 
+ 
+ def _apply(active: dict[str, str], payload: Mapping[str, Any], review: Mapping[str, Any], *,
+@@ -158,7 +192,9 @@
+         and isinstance(row["units"], list) for row in output)
+         and [row["turn"] for row in output] == indices, "salida estructurada incompleta o desordenada")
+     if "admission" in review:
+-        _require(len(output) == 1 and review == _operational_admission(payload, active, original, history),
++        mode = ordinary.GENERAL if review["admission"] == ordinary.GENERAL_POLICY else ordinary.BOUNDED
++        _require(len(output) == 1 and review.get("decision") == "admitted"
++                 and review == _operational_admission(payload, active, original, history, mode=mode),
+                  "admisión operativa divergente")
+     else:
+         _require(review.get("decision") == "accepted" and review.get("proposal_sha256") == digest(payload)
+@@ -172,12 +208,7 @@
+         earlier = set(active)
+         _require(turn != 0 or row["units"], "traducción original vacía")
+         for index, unit in enumerate(row["units"], 1):
+-            _require(isinstance(unit, dict) and set(unit) == {"text", "replaces"}
+-                     and _literal(unit["text"]) and unit["text"] == unit["text"].strip()
+-                     and not any(marker in unit["text"].lower() for marker in ("<|startoftext|>", "<|endoftext|>"))
+-                     and isinstance(unit["replaces"], list)
+-                     and all(isinstance(target, str) for target in unit["replaces"]),
+-                     "unidad textual inválida")
++            _check_unit(unit)
+             if text_only:
+                 _require(not unit["replaces"], "Flexible v4 solo admite texto en la propuesta nativa")
+             target_ids = reviewed.get(f"{turn}.{index}", []) if text_only else unit["replaces"]
+@@ -242,7 +273,7 @@
+ 
+ 
+ def accept(state: Mapping[str, Any], payload: Mapping[str, Any], review: Mapping[str, Any], *, arm: str) -> dict:
+-    """Devuelve un historial nuevo. La revisión humana decide equivalencia y conflictos."""
++    """Verifica el historial y aplica un recibo de admisión o una revisión humana."""
+     # Copia los datos también al aceptar entradas construidas con objetos mutables externos.
+     snapshot = json.loads(canonical_bytes({**state, "events": [*state["events"], {
+         "arm": arm, "proposal": payload, "review": review,
+--- a/src/tfg_phase0/dialogue_append_admission.py
++++ b/src/tfg_phase0/dialogue_append_admission.py
+@@ -1,4 +1,4 @@
+-"""Admisión acotada de observaciones literales bilingües para el MVP."""
++"""Políticas de admisión de observaciones para el MVP."""
+ from dataclasses import asdict, dataclass
+ import re
+ 
+@@ -91,3 +91,95 @@
+                     or (new.size is not None and new.size not in sizes)):
+                 return None
+     return [asdict(item) for item in source]
++
++
++STRICT = "strict"
++BOUNDED = "bounded"
++GENERAL = "general"
++MODES = {STRICT, BOUNDED, GENERAL}
++GENERAL_POLICY = "dialogue-general-append-v1"
++
++_CORRECTION = re.compile(
++    r"\b(?:me (?:equivoqué|he equivocado|corrijo)|rectifico|correcci[oó]n|"
++    r"en realidad|quise decir|donde dije|lo que dije antes|no .+? sino|"
++    r"i was (?:wrong|mistaken)|i meant|correction|actually)\b", re.I,
++)
++_AMBIGUOUS = re.compile(
++    r"^(?:(?:s[ií]|no)[.!]?$|(?:ese|esa|esos|esas|eso|esto|aquel(?:la|los|las)?|"
++    r"all[ií]|ah[ií]|el otro|la otra|ambos|ambas|lo mismo|it|they|that one|"
++    r"those|there,|both|the other|same)\b)|\b(?:no s[eé]|ni idea|no estoy segur[oa]|"
++    r"i don.t know|not sure)\b", re.I,
++)
++_UNCERTAIN = {
++    "es": r"\b(?:parece|parecen|quiz[aá]s?|tal vez|creo|puede que|podr[ií]a|"
++          r"posiblemente|probablemente|aparentemente|es posible que)\b",
++    "en": r"\b(?:seems?|appears?|may|might|could|possibly|probably|apparently|"
++          r"perhaps|maybe|looks? like|i think|likely|possible)\b",
++}
++_NEGATION = {
++    "es": r"\b(?:no|sin|ning[uú]n[oa]?s?|tampoco|ni)\b",
++    "en": r"\b(?:no|not|without|neither|nor|never|none|cannot|[a-z]+n't)\b",
++}
++_POLARITY = (
++    re.compile(r"^(?:(no) hay|(no) veo|hay|veo) (.+)$"),
++    re.compile(r"^(?:there (?:is|are)( no)?|i (?:can see|see)|(i can(?:not|'t) see)) (.+)$"),
++    re.compile(r"^(.+?) (no )?(está|están|es|son|tiene|tienen) (.+)$"),
++    re.compile(r"^(.+?) (is|are|has|have|does|do)( not)? (.+)$"),
++)
++
++
++def _polarity(clause):
++    for index, pattern in enumerate(_POLARITY):
++        match = pattern.fullmatch(clause)
++        if match:
++            if index < 2:
++                negative_presence, negative_visibility, subject = match.groups()
++                scope = "visibility" if negative_visibility or clause.startswith(("veo ", "i ")) else "presence"
++                return (scope, subject), bool(negative_presence or negative_visibility)
++            if index == 2:
++                subject, negative, verb, value = match.groups()
++            else:
++                subject, verb, negative, value = match.groups()
++            return (verb, subject, value), bool(negative)
++    return None
++
++
++def _conflicts(current, prior, language):
++    previous = [fact for clause in prior if (fact := _polarity(clause)) is not None]
++    previous.extend(fact for clause in current if (fact := _polarity(clause)) is not None)
++    facts = [item for clause in prior + current if (item := _parse(clause, language)) is not None]
++    for clause in current:
++        fact = _polarity(clause)
++        if fact and (fact[0], not fact[1]) in previous:
++            return True
++        observation = _parse(clause, language)
++        if observation and any(
++            item.entity == observation.entity and item.scope == observation.scope
++            and not _compatible(observation, item) for item in facts
++        ):
++            return True
++    return False
++
++
++def general_checks(answer, units, prior_sources, active_units):
++    """Devuelve señales conservadoras, sin inferir semántica entre idiomas."""
++    source = _clauses(answer)
++    target = [clause for unit in units for clause in _clauses(unit)]
++    if any(_CORRECTION.search(clause) for clause in source):
++        return "explicit_correction", "literal_correction_marker"
++    if _conflicts(source, [clause for text in prior_sources for clause in _clauses(text)], "es") or _conflicts(
++        target, [clause for text in active_units for clause in _clauses(text)], "en"
++    ):
++        return "detected_conflict", "incompatible_patterns"
++    if not target:
++        return "human_review", "empty_output_unverified"
++    if any("?" in clause or _AMBIGUOUS.search(clause) for clause in source) or any(
++        _AMBIGUOUS.search(clause) for clause in target
++    ):
++        return "human_review", "ambiguous_reference_or_answer"
++    for label, patterns in (("uncertainty", _UNCERTAIN), ("negation", _NEGATION)):
++        source_marker = any(re.search(patterns["es"], clause) for clause in source)
++        target_marker = any(re.search(patterns["en"], clause) for clause in target)
++        if source_marker != target_marker:
++            return "human_review", f"{label}_marker_mismatch"
++    return "admitted", None

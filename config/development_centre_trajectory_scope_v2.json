@@ -1,0 +1,374 @@
+{
+  "accounting": {
+    "handoff": [
+      "verify_final_admitted_text_and_ranking",
+      "seal_top50_top10_and_parent_receipts"
+    ],
+    "inside_parent_slot": [
+      "admission",
+      "persistence",
+      "atomic_publication",
+      "preflight",
+      "postflight",
+      "release"
+    ],
+    "native_launches": {
+      "ct2l": 4,
+      "dq_pilot": 3,
+      "qwen": 4
+    },
+    "observer": [
+      "one_request_for_main_and_up_to_two_clarifications",
+      "one_literal_answer",
+      "validate_and_persist_answer"
+    ],
+    "panel": [
+      "select_from_closed_cache",
+      "exclude_exact_and_perceptual_duplicates",
+      "assign_views",
+      "validate_9_to_10_unique",
+      "persist_and_publish_panel"
+    ],
+    "remaining": {
+      "handoff": 1,
+      "observer": 3,
+      "panel": 3
+    }
+  },
+  "compose_gate": {
+    "child_digest_fields": [
+      "contract",
+      "authorization_sha256",
+      "trajectory_sha256",
+      "session_id",
+      "slot_id",
+      "ordered_parent_receipt_sha256s",
+      "input_sha256",
+      "native_plan_sha256",
+      "budget"
+    ],
+    "freeze_before_approval": [
+      "production_code_sha256",
+      "comparator_policy_and_sha256",
+      "role_and_mount_receipts",
+      "photo_exclusion_sha256",
+      "closed_photo_pool_sha256",
+      "candidate_catalog_sha256",
+      "model_and_independent_environment_seals",
+      "observer_manifest_sha256",
+      "observer_budget_receipt_sha256",
+      "effective_e0_native_scope_sha256",
+      "session_id"
+    ],
+    "not_in_scope": [
+      "photo_acquisition",
+      "f53",
+      "osm_refinement",
+      "vlm",
+      "retire",
+      "definitive_campaign"
+    ],
+    "original_e0_policy": "Existing authorization is independent. A new approved compound manifest must either bind the valid historical terminal or explicitly authorize one effective E0 scope; no duplicate E0.",
+    "partial": "Seal stop and retain the last admitted ranking. No final handoff on a veto.",
+    "required_authorization": [
+      "manifest_sha256",
+      "authority",
+      "approved",
+      "session_id",
+      "expires_at"
+    ],
+    "resume": "Reuse validated durable receipts only. Unknown consumed slots stop. Rebuild only deterministic unconsumed input from its sealed parents.",
+    "stop": [
+      "invalid_grant_or_chain",
+      "custody_or_profile_change",
+      "dq56_or_memory_veto",
+      "incomplete_panel",
+      "text_question_or_answer_not_admitted",
+      "observer_auth_budget_or_receipt_failure",
+      "invalid_or_unreleased_worker",
+      "watchdog_or_expiry",
+      "ambiguous_in_flight_attempt"
+    ],
+    "terminal_digest_fields": [
+      "child_sha256",
+      "status",
+      "output_sha256",
+      "validated_decision_sha256",
+      "native_terminal_sha256",
+      "release_sha256"
+    ]
+  },
+  "contract": "atlas-development-trajectory-scope-candidate/v2",
+  "fixed_inputs": {},
+  "limits": {
+    "calls_per_slot": 1,
+    "clarifications_per_question": 2,
+    "clarifications_total": 6,
+    "downloads": 0,
+    "local_gb10_calls": 11,
+    "model_cpu_fallback": false,
+    "observer_calls": 3,
+    "operations": 18,
+    "retries": 0,
+    "rounds": 3,
+    "schedule_stop_after_s": 5400,
+    "stage_watchdogs_sum_s": 3420,
+    "total_model_calls": 14
+  },
+  "operation_types": {
+    "ct2l": {
+      "candidate_count": 1671,
+      "context_tokens": 300,
+      "executor": "supervisor_gb10",
+      "k_dialogue": 10,
+      "k_output": 10,
+      "memory_bytes": 25769803776,
+      "model_calls": 1,
+      "reserve": 50,
+      "timeout_s": 240
+    },
+    "dq_pilot": {
+      "executor": "supervisor_gb10",
+      "max_clarifications": 2,
+      "memory_bytes": 34359738368,
+      "model_calls": 1,
+      "new_tokens": 1024,
+      "timeout_s": 300
+    },
+    "handoff": {
+      "executor": "runner_cpu",
+      "model_calls": 0,
+      "timeout_s": 60
+    },
+    "observer": {
+      "executor": "observer_socket",
+      "max_clarifications": 2,
+      "model_calls": 1,
+      "timeout_s": 120
+    },
+    "panel": {
+      "executor": "runner_cpu",
+      "model_calls": 0,
+      "photos_max": 10,
+      "photos_min": 9,
+      "timeout_s": 60
+    },
+    "qwen": {
+      "context_tokens": 40960,
+      "executor": "supervisor_gb10",
+      "memory_bytes": 34359738368,
+      "model_calls": 1,
+      "new_tokens": 256,
+      "timeout_s": 240
+    }
+  },
+  "partition": "development",
+  "predecessor_sha256": "9c33cc4ff6ed4adc556280e6a7941c2581f4259883950a46bc0413a37c849491",
+  "profiles": {
+    "ct2l": {
+      "asset": ".runtime/mvp-general-development/two-development-scenes-20261201/operations/ct2l.preconditions.json",
+      "sha256": "da431ec4a90d129c1e33271dce0cfb2e6f9a8070856bbd8b8e62f8508b8ca204"
+    },
+    "dq_pilot": {
+      "asset": ".runtime/mvp-general-development/two-development-scenes-20261201/operations/dq_pilot.preconditions.json",
+      "sha256": "feb9cd88c2b56ef012c0d4d6279974397eb116a3f008f0a9da4d9263e0163afb"
+    },
+    "e0": {
+      "asset": ".runtime/mvp-general-development/two-development-scenes-20261201/pipeline/dev-7c9f-qwen-e0.scope.json",
+      "sha256": "a7f3180798d6bad7b1eb2a96075480031b7df1cdec245a917bcfd29ad89175a8"
+    },
+    "observer": {
+      "asset": ".runtime/mvp-general-development/two-development-scenes-20261201/operations/observer.preconditions.json",
+      "sha256": "a706694f2d34606172bf48569c170c40044eda5462aa09470fa8298e3aa551d0"
+    },
+    "qwen_update": {
+      "asset": ".runtime/mvp-general-development/two-development-scenes-20261201/operations/qwen_update.preconditions.json",
+      "sha256": "1fecdb4508aa12bd037b8fd2cfc5d9426110a5a29da96f39c9797d58cecef72f"
+    }
+  },
+  "query_id": "dev-7c9f",
+  "session_id": null,
+  "stage_order": [
+    {
+      "id": "qwen-e0",
+      "kind": "qwen",
+      "produces": "admitted_text_and_release",
+      "requires": [
+        "scene_seal",
+        "custody_receipt",
+        "native_scope"
+      ]
+    },
+    {
+      "id": "ct2l-e0",
+      "kind": "ct2l",
+      "produces": "admitted_ranking_and_release",
+      "requires": [
+        "qwen-e0"
+      ]
+    },
+    {
+      "id": "panel-q1",
+      "kind": "panel",
+      "produces": "admitted_panel",
+      "requires": [
+        "ct2l-e0",
+        "closed_photo_pool",
+        "photo_exclusion"
+      ]
+    },
+    {
+      "id": "dq-q1",
+      "kind": "dq_pilot",
+      "produces": "admitted_question_and_release",
+      "prompt": "Q1 v2",
+      "requires": [
+        "panel-q1",
+        "qwen-e0",
+        "ct2l-e0"
+      ]
+    },
+    {
+      "id": "observer-q1",
+      "kind": "observer",
+      "produces": "admitted_answer",
+      "requires": [
+        "dq-q1",
+        "observer_manifest",
+        "observer_budget"
+      ]
+    },
+    {
+      "id": "qwen-e1",
+      "kind": "qwen",
+      "produces": "admitted_text_and_release",
+      "requires": [
+        "observer-q1",
+        "qwen-e0"
+      ]
+    },
+    {
+      "id": "ct2l-e1",
+      "kind": "ct2l",
+      "produces": "admitted_ranking_and_release",
+      "requires": [
+        "qwen-e1"
+      ]
+    },
+    {
+      "id": "panel-q2",
+      "kind": "panel",
+      "produces": "admitted_panel",
+      "requires": [
+        "ct2l-e1",
+        "closed_photo_pool",
+        "photo_exclusion"
+      ]
+    },
+    {
+      "id": "dq-q2",
+      "kind": "dq_pilot",
+      "produces": "admitted_question_and_release",
+      "prompt": "Q2 v4",
+      "requires": [
+        "panel-q2",
+        "qwen-e1",
+        "ct2l-e1"
+      ]
+    },
+    {
+      "id": "observer-q2",
+      "kind": "observer",
+      "produces": "admitted_answer",
+      "requires": [
+        "dq-q2",
+        "observer_manifest",
+        "observer_budget"
+      ]
+    },
+    {
+      "id": "qwen-e2",
+      "kind": "qwen",
+      "produces": "admitted_text_and_release",
+      "requires": [
+        "observer-q2",
+        "qwen-e1"
+      ]
+    },
+    {
+      "id": "ct2l-e2",
+      "kind": "ct2l",
+      "produces": "admitted_ranking_and_release",
+      "requires": [
+        "qwen-e2"
+      ]
+    },
+    {
+      "id": "panel-q3",
+      "kind": "panel",
+      "produces": "admitted_panel",
+      "requires": [
+        "ct2l-e2",
+        "closed_photo_pool",
+        "photo_exclusion"
+      ]
+    },
+    {
+      "id": "dq-q3",
+      "kind": "dq_pilot",
+      "produces": "admitted_question_and_release",
+      "prompt": "Q3 v5",
+      "requires": [
+        "panel-q3",
+        "qwen-e2",
+        "ct2l-e2"
+      ]
+    },
+    {
+      "id": "observer-q3",
+      "kind": "observer",
+      "produces": "admitted_answer",
+      "requires": [
+        "dq-q3",
+        "observer_manifest",
+        "observer_budget"
+      ]
+    },
+    {
+      "id": "qwen-e3",
+      "kind": "qwen",
+      "produces": "admitted_text_and_release",
+      "requires": [
+        "observer-q3",
+        "qwen-e2"
+      ]
+    },
+    {
+      "id": "ct2l-e3",
+      "kind": "ct2l",
+      "produces": "admitted_ranking_and_release",
+      "requires": [
+        "qwen-e3"
+      ]
+    },
+    {
+      "id": "handoff",
+      "kind": "handoff",
+      "produces": "sealed_final_handoff",
+      "requires": [
+        "ct2l-e3",
+        "qwen-e3"
+      ]
+    }
+  ],
+  "status": "NOT_AUTHORIZED_NOT_EXECUTABLE",
+  "unresolved_operational_bindings": [
+    "effective_custody_receipt",
+    "e0_successor_native_scope",
+    "independent_ct2l_new_query_port_in_operation_mount",
+    "dq_sequential_port_in_operation_mount",
+    "observer_account_budget_receipt",
+    "session_id",
+    "operator_approval"
+  ]
+}

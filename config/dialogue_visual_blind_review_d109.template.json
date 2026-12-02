@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-visual-paired-human-review-d109-v1",
+  "review_id": "d109-review-template-pending-outputs",
+  "blind_package_id": null,
+  "assignment_id": null,
+  "status": "template_pending_outputs",
+  "reviewer_pseudonym": null,
+  "reviewed_at_utc": null,
+  "blindness": {
+    "variant_labels_visible": false,
+    "prompt_identity_visible": false,
+    "ground_truth_visible": false,
+    "coordinates_visible": false,
+    "ranking_scores_visible": false,
+    "candidate_real_ids_visible": false,
+    "provider_image_ids_visible": false,
+    "other_review_visible": false
+  },
+  "records": []
+}

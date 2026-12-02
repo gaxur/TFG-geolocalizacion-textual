@@ -1,0 +1,78 @@
+# Preparación estática del worker DQ17. Este perfil solo permite validación CPU.
+# El futuro adaptador del supervisor debe provisionar un contenedor GPU distinto
+# y autorizado; no habilitar GPU en este perfil ni compartir el buzón con él.
+services:
+  dq-pilot-worker:
+    profiles: [dq-worker-cpu]
+    image: ${ATLAS_DQ_WORKER_IMAGE:-atlas-dq-pilot-arm64:pending}
+    pull_policy: never
+    init: true
+    read_only: true
+    network_mode: none
+    restart: 'no'
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      atlas.dq.operation-sha256: ${ATLAS_DQ_WORKER_OPERATION_SHA256:-pending}
+    environment:
+      CUDA_VISIBLE_DEVICES: ''
+      NVIDIA_VISIBLE_DEVICES: void
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    volumes:
+      - type: bind
+        source: ${ATLAS_DQ_WORKER_CODE:-./data/dq-worker-code-pending}
+        target: /opt/atlas
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ATLAS_DQ_WORKER_PACKET:-./data/dq-worker-packet-pending}
+        target: /dq-packet
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ATLAS_DQ_WORKER_CHECKPOINT:-./data/dq-worker-checkpoint-pending}
+        target: /dq-checkpoint
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ATLAS_DQ_WORKER_OUTPUT:-./data/dq-worker-output-pending}
+        target: /dq-output
+        bind:
+          create_host_path: false
+    entrypoint: [python, /opt/atlas/scripts/run_dq_pilot17_generic_worker.py, --validate-only]
+    command:
+      - --request
+      - /dq-packet/request.json
+      - --authorization
+      - /dq-packet/authorization.json
+      - --runtime
+      - /dq-packet/runtime.json
+      - --normalized-runtime
+      - /dq-packet/normalized-runtime.json
+      - --panel
+      - /dq-packet/panel.json
+      - --ranking
+      - /dq-packet/ranking.json
+      - --lineage
+      - /dq-packet/lineage.json
+      - --preflight
+      - /dq-packet/processor.json
+      - --source-package-manifest
+      - /dq-packet/plan.pending.json
+      - --failed-run-manifest
+      - /dq-packet/prior-run.json
+      - --launch-envelope
+      - /dq-packet/launch-envelope.json
+      - --outcome-schema
+      - /opt/atlas/schemas/dq_pilot_host_outcome_v1.schema.json
+      - --checkpoint-root
+      - /dq-checkpoint
+      - --output-root
+      - /dq-output/operation

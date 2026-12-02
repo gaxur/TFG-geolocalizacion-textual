@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot4-docker-recovery-audit-v1",
+  "status": "AUDIT_COMPLETE_NO_DELETION_AUTHORIZED",
+  "space": {
+    "available_bytes_observed": 6538362880,
+    "required_available_bytes": 21953123664,
+    "deficit_bytes": 15414760784,
+    "target_includes_final_checkpoint_reserve_bytes": 5368709120
+  },
+  "classification": {
+    "A_PROTECTED": {
+      "rules": [
+        "any running container reference",
+        "any stopped container reference",
+        "CrossText2Loc runtime or base image",
+        "Qwen3-VL scientific runtime image",
+        "TFG cartography runtime image",
+        "tagged TFG application or browser image",
+        "any Docker volume",
+        "resource owned by another Compose project or user"
+      ],
+      "notable_images": [
+        "sha256:0775ff6757f13f28c9950eff2d2ee6a2bf9f8f6bb465e2946453dce8f1caff72",
+        "sha256:2a64ef7662e59a457993a046b01ec2e1a522c592a843430aa38608a45db224e5",
+        "sha256:0e7d364ee7ccddfe59c2d38fa52fdc3e60197c05a8915442c630569839e8f7df",
+        "sha256:4ed13751602503ee412fc854e4c33bee0ae172df67690d5420e32650bae2edd2",
+        "sha256:e19d2217e9012df4dac5a28a2b818634ffac2649fc8c66878df060e8aeb01e88",
+        "sha256:39da9482f5f70bd14999cb57082cbf4d1a824a503a76b60c42481c3b826e2536",
+        "sha256:9e4a59c2236ba2a9a28797656383e603684af939b254401a1a6f3cc6ee6bb04a",
+        "sha256:2d006e05bdc934ae3ab6e78479098528a02ab889e500595cf42256f10ba35e99",
+        "sha256:70e20b64458b562342c9c9534151e7a6bf7dceffba23326bbda87cbc42f4d5b7"
+      ],
+      "volumes_protected": true,
+      "containers_protected": true
+    },
+    "B_REVIEW_REQUIRED": {
+      "resources": [
+        {
+          "kind": "build_cache",
+          "id": "qby2hwatbeemflt2h5rxz0opi",
+          "reported_private_size": "1.455GB",
+          "provenance": "TFG F4 OSM Carto historical build variant",
+          "risk": "rebuild becomes slower; exact historical apt repository state is not bit-reproducible"
+        },
+        {
+          "kind": "build_cache",
+          "id": "snjrcv1msr6htvqw8wef6bhmf",
+          "reported_private_size": "1.455GB",
+          "provenance": "TFG F4 OSM Carto historical build variant",
+          "risk": "rebuild becomes slower; exact historical apt repository state is not bit-reproducible"
+        },
+        {
+          "kind": "build_cache",
+          "id": "vt7df4ed6k58l1td3xx193dlo",
+          "reported_private_size": "980.7MB",
+          "provenance": "TFG F4 OSM Carto historical build variant",
+          "risk": "rebuild becomes slower; exact historical apt repository state is not bit-reproducible"
+        },
+        {
+          "kind": "build_cache",
+          "id": "1k0k1bry5dqey172obbqf0xc6",
+          "reported_private_size": "173.5MB",
+          "provenance": "TFG CrossText2Loc historical build dependency step",
+          "risk": "rebuild redownloads Python dependencies"
+        }
+      ],
+      "conservative_logical_total_bytes": 4064200000,
+      "first_phase_included": false
+    },
+    "C_OWNED_RECONSTRUCTIBLE": {
+      "resource_kind": "untagged Docker images",
+      "compose_project": "atlas-app-test",
+      "compose_service": "browser-check",
+      "architecture": "linux/arm64",
+      "container_references_each": 0,
+      "tags_each": 0,
+      "digests_each": 0,
+      "rootfs_layers_each": 14,
+      "dockerfile": "frontend/Dockerfile.browser",
+      "functional_reconstruction": true,
+      "bit_exact_reconstruction": false,
+      "reported_unique_size_each_bytes_approx": 781800000,
+      "reason_safe": "ephemeral intermediate browser-check images with exact TFG Compose labels; current tagged browser images and recipe are retained"
+    }
+  },
+  "phase_1_minimal_candidate_ids": [
+    "sha256:863306e12879e2317f9e337ac640daa9779e1538b1108487fd29163bf9e1bad5",
+    "sha256:99171124986eb754c5ee7d75e44688f56d686c49ccd623cf60f15289c5f81aa2",
+    "sha256:50afb89f2df27e29a3d1339b7b46a2cfc401d7f24a9e785d7e6a6ca81a9c185b",
+    "sha256:aeedd1924fe044bd8047d0958ad8089e44cf723403b1563a0b8e87e22f239565",
+    "sha256:256c45cfbbe30f8f3e4027405c605604a1ccfa4c45c32402d74224988184980f",
+    "sha256:cdb3b8d0d60cdee7c38c82d9cac23a40fff6a731442204c66e916d38e48bf17c",
+    "sha256:729c5bb338d920fe2a8883c3ba97a7bdee220ec06ff91df7f6666ced93ad3b08",
+    "sha256:098441b67a5ccd0ba2f8cd3f8d1e51a7df25b415bdee2bdafc7848c0d749965a",
+    "sha256:7314ca56ada694054955b5fe2dd9ec963da22eaca47299eb9da62f8d34682a87",
+    "sha256:82c21ac646d5b27e90a6da090db8123082dfa608b01a3869ac93f07cb33e4c19",
+    "sha256:09654b480e86710c1a8a779ea0ed13cb814d097bc3de59aa32f40c30fb6faa3b",
+    "sha256:6a4df6571bf3192f57cc96a8fbe846c0894e4fda05cc02a7008f71426cb04003",
+    "sha256:44dc8734e7a3a298e86d7fcbb370138753ae806442716406d2435453973d8405",
+    "sha256:d3cf3aa685b18f3d504c7bbfd59429c95d0fc8826a17e465d7d22011b0d8cfeb",
+    "sha256:fc55d6529e024ffea6b062d09e642407fd9dfa72d64428d2ee83debf3faa857a",
+    "sha256:28ce9909ec9f2fa1ddf54ed2f1daf059fe7f9607c59764fbef653febf76c684e",
+    "sha256:ef50727afbb5cdcbae1c4055bc6a54a1382a87a525f10a2d50506fb150927850",
+    "sha256:6143b5dee7b110fa192bdc6154b80a6a1b6c8ddd0f5913cb2d7ccf8368d77ec5",
+    "sha256:f90564f73e684b1436e7b07ac94350f6fefbcc256783df4fb50727b7b34aa4a8",
+    "sha256:f4c73b622a4817a31afc62bbf612b78f0ba0a0131c423eac72c67a7645e33c8a",
+    "sha256:db3858247f53d0a1ccf197d637beb0090f5c439980b75e11bb06c3c617136a8a"
+  ],
+  "phase_1_reserve_candidate_ids": [
+    "sha256:10f908d56862db025795e2f69fc9b500f772e7f1096ebcd0e9dd0a5f7b59b160",
+    "sha256:dd17f5e5f1b9941d6892fa143715d6ef49a53bf9c433976aac230a2d92cf5bd8",
+    "sha256:792e68901a82e2e8a0a3dd2a5548c15fe256738daa3e8f3183ebc508966e5de1",
+    "sha256:50ce3c463129cf06221b421e556a2c28a30e12a4e46625f0de0451cdd129f407",
+    "sha256:3d133b0ba7b88444a60cdc8990fea3dc2d307b35c3f2bb6c7191ac57dd4076c6"
+  ],
+  "estimates": {
+    "phase_1_candidate_count": 21,
+    "phase_1_reported_unique_bytes_approx": 16417800000,
+    "expected_available_after_phase_1_if_fully_realized_bytes": 22956162880,
+    "expected_margin_over_required_bytes": 1003039216,
+    "all_26_reported_unique_bytes_approx": 20326800000,
+    "expected_available_after_all_26_if_fully_realized_bytes": 26865162880,
+    "physical_recovery_guaranteed": false,
+    "uncertainty": "BuildKit may retain snapshots backing the same content"
+  },
+  "execution_policy": {
+    "authorized": false,
+    "global_prune_permitted": false,
+    "container_removal_permitted": false,
+    "volume_removal_permitted": false,
+    "other_project_resources_permitted": false,
+    "stop_when_available_bytes_reach": 21953123664,
+    "measure_after_each_image": true,
+    "phase_2_build_cache_requires_separate_authorization": true
+  }
+}

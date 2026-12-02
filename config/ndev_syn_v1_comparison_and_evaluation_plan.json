@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-syn-v1-comparison-evaluation-plan-v1",
+  "dataset_id": "NDEV-SYN-V1",
+  "status": "PLAN_ONLY_NOT_EXECUTABLE",
+  "paired_inputs": [
+    "same frozen original description",
+    "same frozen CT2L E0 ranking and scores",
+    "same madrid-50m gallery",
+    "same sealed GT",
+    "same question budget",
+    "same textual reinterpretation mechanism",
+    "same metric implementation"
+  ],
+  "arms": {
+    "dialoguevpr_v9b": {"result_root": "results/generated/ndev-syn-v1/dialoguevpr-v9b", "may_read_dq_pilot_outputs": false},
+    "dq_pilot_future": {"implemented_in_this_phase": false, "result_root": "results/generated/ndev-syn-v1/dq-pilot", "may_read_dialoguevpr_outputs": false}
+  },
+  "metrics_after_inference_freeze_only": [
+    "Recall@1",
+    "Recall@5",
+    "Recall@10",
+    "GeoRecall@1_100m",
+    "GeoRecall@5_100m",
+    "GeoRecall@10_100m",
+    "top1_geographic_distance_m",
+    "rank_change",
+    "improvements_and_degradations",
+    "latency",
+    "compute_cost",
+    "question_count",
+    "perceptual_quality",
+    "discriminative_utility"
+  ],
+  "ground_truth_policy": "Evaluation manifest remains inaccessible until each arm output is frozen; metrics never feed generation, questions, answers, retrieval, or reranking.",
+  "interpretation": "Exploratory synthetic development only; not confirmatory and not human-independent evaluation."
+}

@@ -1,0 +1,33 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -158,9 +158,19 @@
+         accumulated = request.get('accumulated_description')
+         if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
+             raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
++        history_text = native["messages"][1]["content"][-1]
++        message = native["messages"][0]
++        if "iterative_context" in request:
++            from src.tfg_phase0 import dq_iterative_context
++
++            try:
++                history_text["text"] = dq_iterative_context.render(request)
++            except (KeyError, TypeError, ValueError) as error:
++                raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
++            message["content"] += dq_iterative_context.INSTRUCTION
++            native["iterative_context_version"] = dq_iterative_context.VERSION
+         if not request.get("automatic_abstention"):
+-            native["messages"][1]["content"][-1]["text"] += "\nDescripción acumulada:\n" + accumulated
+-        message = native["messages"][0]
++            history_text["text"] += "\nDescripción acumulada:\n" + accumulated
+         message["content"] += (
+             " Una celda sin evidencia visual sigue siendo candidata. No infieras ni inventes rasgos "
+             "de esa celda, ni interpretes la falta de foto como ausencia física. No descartes ningún "
+@@ -223,6 +233,8 @@
+                 request.get("abstention_format") != abstention.COMPACT_CONTRACT
+                 or request["question_prompt_version"] != abstention.OBSERVER_PROMPT_VERSION)):
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil de abstención inválido")
++    if "iterative_context" in request and (profile != "DEV" or request.get("visual_profile") != ADAPTIVE):
++        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "contexto iterativo exclusivo de Flexible adaptativo")
+     if is_concise_request(request):
+         regenerated = concise_request_messages(request)
+         if (request.get("native_messages") != regenerated.pop("messages")

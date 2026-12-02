@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialoguevpr-v9b-pilot-protocol-v1",
+  "status": "BLOCKED_PENDING_NEW_INDEPENDENT_DEVELOPMENT_MATERIAL",
+  "policy": "dialoguevpr_qwen3_vl_visual_v9b",
+  "policy_version": "9.1.0-proposed",
+  "model": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "snapshot_sha256": "c6546ea337ab3695b5401aadbeaef9f73fb03010681bb2f3ac7c7ea67bef7abe",
+    "dtype": "bfloat16",
+    "attention": "sdpa"
+  },
+  "budget_proposed_not_authorized": {
+    "queries": 6,
+    "maximum_model_loads": 1,
+    "maximum_calls_per_query": 1,
+    "maximum_physical_inferences": 6,
+    "maximum_new_tokens_per_call": 512,
+    "automatic_retries": 0,
+    "fallback": false,
+    "batching": false
+  },
+  "selection": {
+    "windows": [10, 20, 50],
+    "minimum_candidates": 2,
+    "preferred_candidates": 4,
+    "initial_images_per_candidate": 1,
+    "second_image_policy": "future_separate_arm_only_if_predeclared_coverage_gap",
+    "ranking_modified": false,
+    "missing_visual_coverage_discards_candidate": false
+  },
+  "required_review_dimensions": [
+    "photographic_grounding",
+    "novelty",
+    "direct_answerability",
+    "temporal_stability",
+    "potential_discrimination",
+    "spatial_safety",
+    "abstention_appropriateness"
+  ],
+  "prohibitions": [
+    "H28_for_optimization_or_pilot",
+    "H38_H61",
+    "ground_truth_during_generation",
+    "synthetic_human_answers",
+    "qwen_text",
+    "ct2l_recomputation",
+    "E1",
+    "retries",
+    "fallback",
+    "hard_candidate_discard"
+  ],
+  "effective_authorized_budget": {
+    "model_loads": 0,
+    "physical_inferences": 0,
+    "calls": 0
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/dialogue-answer-observation-v3.json",
+  "title": "Dialogue answer observation v3",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "parser_policy", "reference_namespace", "literal", "literal_sha256", "observations", "relations", "corrections", "conflicts"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-answer-observation-v3"},
+    "parser_policy": {"const": "deterministic-structured-answer-v3"},
+    "reference_namespace": {"enum": ["parse_local", "persistent"]},
+    "literal": {"type": "string"},
+    "literal_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "observations": {"type": "array"},
+    "relations": {"type": "array"},
+    "corrections": {"type": "array"},
+    "conflicts": {"type": "array"}
+  },
+  "additionalProperties": true
+}

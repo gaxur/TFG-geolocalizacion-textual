@@ -1,0 +1,156 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -15,6 +15,7 @@
+ PROMPT_VERSION = "dialogue-qwen-answer-blocks-v1"
+ CARTOGRAPHIC = "en_cartographic"
+ CARTOGRAPHIC_PROMPT_VERSION = "dialogue-en-cartographic-block-format-v1"
++CARTOGRAPHIC_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v2"
+ PROVENANCE_KINDS = {"qwen_native", "human_translation", "administrative_translation"}
+ REVIEW_CHECKS = (
+     "coverage", "referents", "qualifiers", "corrections_and_conflicts", "no_redundancy",
+@@ -138,7 +139,9 @@
+         if variant:
+             origin = payload["origin"]
+             _require(origin.get("kind") == "qwen_native" and origin.get("variant") == CARTOGRAPHIC
+-                     and origin.get("prompt_version") == CARTOGRAPHIC_PROMPT_VERSION
++                     and (origin.get("prompt_version") == CARTOGRAPHIC_PROMPT_VERSION
++                          or bool(event_index) and event["arm"] == "flexible"
++                          and origin.get("prompt_version") == CARTOGRAPHIC_UNITS_PROMPT_VERSION)
+                      and review.get("checks", {}).get("cartographic_fidelity") is True,
+                      "faltan procedencia nativa y revisión en_cartographic")
+         _apply(active, payload, review, indices=indices)
+@@ -231,9 +234,33 @@
+         return json.loads(raw_output, object_pairs_hook=unique_fields)
+     except json.JSONDecodeError as error:
+         raise BlockError("salida Qwen no es JSON") from error
++def _flexible_units_prompt(active: Mapping[str, str], source: Mapping[str, Any], placeholders: Mapping) -> str:
++    """Solicita unidades semánticas de una sola respuesta; la ronda la asigna el backend."""
++    def as_json(value):
++        return canonical_bytes(value).decode("utf-8")
++
++    return (
++        "TAREA: Interpreta solo la RESPUESTA ACTUAL en inglés cartográfico. Conserva sus cantidades, "
++        "detalles pertinentes, relaciones espaciales, negaciones e incertidumbres. Usa la pregunta y "
++        "el contexto para resolver referencias. No añadas hechos ni repitas el contexto anterior. "
++        "Omite detalles solo si ya están íntegramente cubiertos. Conserva los matices nuevos, incluso "
++        "si amplían un hecho conocido. En una corrección explícita, indica en replaces los IDs "
++        "de las unidades corregidas y conserva sus atributos no corregidos. Mantén las incertidumbres "
++        "y las contradicciones sin resolver ligadas a su referente. Conserva los topónimos protegidos.\n"
++        "CONTEXTO ANTERIOR ACEPTADO (ID → unidad): " + as_json(active)
++        + "\nPREGUNTA ACTUAL (solo contexto): " + as_json(source["question_context"])
++        + "\nRESPUESTA ACTUAL (única fuente de observaciones nuevas): " + as_json(source["source"])
++        + "\nTOPÓNIMOS PROTEGIDOS EN LA RESPUESTA: " + as_json(list(placeholders))
++        + "\nFORMATO DE SALIDA: devuelve solo un array JSON de objetos con text (unidad en inglés "
++        "cartográfico) y replaces (lista de IDs corregidos, o [] si no se corrige nada). "
++        "Devuelve [] solo si toda la respuesta ya está cubierta. No incluyas la ronda ni un envoltorio."
++    )
++
++
+ def cartographic_request(state: Mapping[str, Any], turns: Sequence[Mapping[str, str]], *,
+                          arm: str, recover_base: bool = False,
+-                         protected_toponyms: Mapping[int, Sequence[str]] | None = None) -> dict:
++                         protected_toponyms: Mapping[int, Sequence[str]] | None = None,
++                         units_only: bool = False) -> dict:
+     """Construye E0, una actualización, o la recuperación conjunta de base y turnos."""
+     history, active = _replay(state)
+     _require(state.get("variant") == CARTOGRAPHIC, "la fuente debe declarar en_cartographic")
+@@ -249,6 +276,9 @@
+                for idx, turn in enumerate(turns, len(history) + 1)]
+     if includes_base:
+         sources.insert(0, {"turn": 0, "source": state["original"]["literal"]})
++    if units_only:
++        _require(arm == "flexible" and not includes_base and len(sources) == 1,
++                 "el formato de unidades requiere un único turno Flexible")
+     names = protected_toponyms or {}
+     _require(set(names) <= {row["turn"] for row in sources}, "topónimos de un bloque ajeno")
+     placeholders = {}
+@@ -279,8 +309,11 @@
+         "Usa units vacío para observaciones ya cubiertas. Conserva exactamente los placeholders en su bloque.\n"
+         + canonical_bytes(inputs).decode("utf-8")
+     )
++    if units_only:
++        prompt = _flexible_units_prompt(active, sources[0], placeholders[str(sources[0]["turn"])])
+     return {"variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
+-            "prompt_version": CARTOGRAPHIC_PROMPT_VERSION, "prompt": prompt, "prompt_sha256": text_digest(prompt),
++            "prompt_version": CARTOGRAPHIC_UNITS_PROMPT_VERSION if units_only else CARTOGRAPHIC_PROMPT_VERSION,
++            "prompt": prompt, "prompt_sha256": text_digest(prompt),
+             "context_sha256": digest(state), "turn_indices": [row["turn"] for row in sources],
+             "turns_sha256": digest(list(turns)), "placeholders": placeholders, "arm": arm, "recovery": recover_base}
+ 
+@@ -288,6 +321,12 @@
+ def decode_cartographic(request: Mapping[str, Any], raw_output: str) -> list[dict]:
+     """Comprueba el JSON y restaura los topónimos exactamente en su bloque de origen."""
+     rows = _parse_qwen_json(raw_output)
++    if request["prompt_version"] == CARTOGRAPHIC_UNITS_PROMPT_VERSION:
++        indices = request["turn_indices"]
++        _require(request["arm"] == "flexible" and not request["recovery"] and len(indices) == 1
++                 and type(indices[0]) is int and indices[0] > 0
++                 and isinstance(rows, list), "se esperaba un array de unidades del turno Flexible")
++        rows = [{"turn": indices[0], "units": rows}]
+     _require(isinstance(rows, list) and all(isinstance(row, dict) and set(row) == {"turn", "units"}
+              and type(row["turn"]) is int and isinstance(row["units"], list) for row in rows)
+              and [row["turn"] for row in rows] == request["turn_indices"], "bloques Qwen incompletos o desordenados")
+@@ -325,11 +364,16 @@
+                      and state["events"][0]["proposal"]["origin"].get("native_output_sha256") == text_digest(raw_output),
+                      "base aceptada de otra salida")
+             rows = rows[1:]
+-    next_turn = len(_replay(state)[0]) + 1
++    history, active = _replay(state)
++    next_turn = len(history) + 1
+     indices = list(range(next_turn, next_turn + len(turns))) if turns else [0]
+     _require([row["turn"] for row in rows] == indices, "los bloques no corresponden a los turnos")
++    if request["prompt_version"] == CARTOGRAPHIC_UNITS_PROMPT_VERSION:
++        previous = {" ".join(text.split()).casefold() for text in active.values()}
++        _require(all(" ".join(unit["text"].split()).casefold() not in previous
++                     for unit in rows[0]["units"]), "Qwen repitió una unidad ya aceptada")
+     return proposal(state, turns, rows, origin={
+-        "kind": "qwen_native", "variant": CARTOGRAPHIC, "prompt_version": CARTOGRAPHIC_PROMPT_VERSION,
++        "kind": "qwen_native", "variant": CARTOGRAPHIC, "prompt_version": request["prompt_version"],
+         "producer": producer, "native_output_sha256": text_digest(raw_output),
+         "prompt_sha256": request["prompt_sha256"],
+     })
+--- a/src/tfg_phase0/qwen_cartographic_blocks.py
++++ b/src/tfg_phase0/qwen_cartographic_blocks.py
+@@ -5,10 +5,11 @@
+ JOINT_MAX_NEW_TOKENS = 384
+ 
+ 
+-def operation_input(state, turns, *, arm, recovery=False, protected_toponyms=None, provenance=None):
++def operation_input(state, turns, *, arm, recovery=False, protected_toponyms=None, provenance=None,
++                    units_only=False):
+     protected = {str(key): list(names) for key, names in (protected_toponyms or {}).items()}
+     request = blocks.cartographic_request(
+-        state, turns, arm=arm, recover_base=recovery,
++        state, turns, arm=arm, recover_base=recovery, units_only=units_only,
+         protected_toponyms={int(key): names for key, names in protected.items()},
+     )
+     return {
+@@ -26,6 +27,7 @@
+     if stage != expected_stage or value != operation_input(
+         value["state"], value["turns"], arm=value["arm"], recovery=value["recovery"],
+         protected_toponyms=value["protected_toponyms"], provenance=value["provenance"],
++        units_only=request.get("prompt_version") == blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION,
+     ):
+         raise blocks.BlockError("fuentes o prompt en_cartographic divergentes")
+ 
+--- a/scripts/run_dq_qwen_cpu_worker.py
++++ b/scripts/run_dq_qwen_cpu_worker.py
+@@ -134,7 +134,7 @@
+         result = dict(contract_version='atlas-dialogue-blocks-qwen-result-v1', schema_version='1.0',
+                       stage=expected['stage'], session_id=expected['session_id'], text=text,
+                       text_sha256=digest_text(text), raw_output=raw, raw_output_sha256=digest_text(raw),
+-                      duration_ms=duration, model=expected['model'], prompt_version=blocks.CARTOGRAPHIC_PROMPT_VERSION,
++                      duration_ms=duration, model=expected['model'], prompt_version=inp['request']['prompt_version'],
+                       variant=blocks.CARTOGRAPHIC, turn_indices=inp['request']['turn_indices'],
+                       **{k: inp[k] for k in ('description_sha256', 'session_sha256', 'transcript_sha256', 'prompt_sha256')})
+     elif expected['component'] == 'qwen':
+--- a/research/dq_supervised_qwen_cpu.py
++++ b/research/dq_supervised_qwen_cpu.py
+@@ -151,6 +151,7 @@
+                         from scripts.dq_pilot32_e0_contract import GEN
+                         cap = block_runtime.generation_config(GEN, inp)['max_new_tokens']
+                         require(candidate['variant'] == blocks.CARTOGRAPHIC
++                                and candidate['prompt_version'] == inp['request']['prompt_version']
+                                 and candidate['raw_output'].strip() == candidate['text']
+                                 and candidate['raw_output_sha256'] == digest_text(candidate['raw_output'])
+                                 and 0 < numeric(proof['output_tokens'], integer=True) <= cap

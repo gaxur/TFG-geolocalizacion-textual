@@ -19,6 +19,7 @@ from .f5_textual_variants import F5ValidationError, textual_variant_dataset_id
 
 PROMPT_VERSION = "f52-text-transform-v1"
 PROMPT_VERSION_V2 = "f53b-text-transform-v2"
+CARTOGRAPHIC_INSTRUCTIONS = "Traduce y reformula en inglés cartográfico. Conserva exactamente cada placeholder protegido, entidades y relaciones representables en OSM, relaciones espaciales, negaciones, números, distancias y orientación explícita. Elimina solo detalles visuales sin representación cartográfica evidente. No añadas ni infieras información."
 RUN_PREFIX = "f5-transformation-run-sha256-"
 TASK_TO_KIND = {
     "cartographic_rewrite_es": "es_cartographic",
@@ -206,19 +207,33 @@ class QwenTransformersAdapter:
         return {"allocated_bytes": int(self._torch.cuda.memory_allocated()), "reserved_bytes": int(self._torch.cuda.memory_reserved())}
 
 
-def hash_tree_manifest(root: Path) -> str:
+def hash_tree_manifest(root: Path, *, read_file=None, report=None) -> str:
     rows = []
     for path in sorted(item for item in root.rglob("*") if item.is_file() and ".cache" not in item.relative_to(root).parts):
         relative = path.relative_to(root).as_posix()
-        digest = hashlib.sha256()
-        with path.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
-        rows.append({"path": relative, "size": path.stat().st_size, "sha256": digest.hexdigest()})
+        before = path.stat()
+        if read_file is None:
+            digest = hashlib.sha256()
+            size = 0
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    size += len(chunk)
+                    digest.update(chunk)
+            sha256 = digest.hexdigest()
+        else:
+            result = read_file(path, before.st_size)
+            size, sha256 = result["bytes_read"], result["sha256"]
+        after = path.stat()
+        if (size != before.st_size or (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+                != (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)):
+            raise TextTransformationError("archivo del snapshot modificado durante la lectura")
+        row = {"path": relative, "size": size, "sha256": sha256}
+        rows.append(row)
+        if report is not None:
+            report(row)
     if not rows:
         raise TextTransformationError("snapshot de modelo vacío")
     return hashlib.sha256(_canonical_bytes(rows)).hexdigest()
-
 
 def protect_toponyms(text: str, toponyms: Sequence[str]) -> tuple[str, dict[str, str]]:
     mapping: dict[str, str] = {}
@@ -260,7 +275,7 @@ def build_prompt(text: str, task: str, protected_placeholders: Sequence[str] = (
         "cartographic_rewrite_es": "Reescribe en español conservando topónimos, calles, cruces, plazas, parques, edificios, estaciones, relaciones espaciales, negaciones y orientación explícita. Elimina solo detalles visuales sin representación cartográfica evidente.",
         "translate_en_conventional": "Traduce convencionalmente al inglés conservando significado, relaciones espaciales, negaciones, números y distancias. Los nombres propios pueden seguir la traducción convencional.",
         "translate_en_preserve_toponyms": "Traduce al inglés conservando exactamente cada placeholder protegido. No traduzcas, alteres, dupliques ni elimines placeholders.",
-        "translate_en_cartographic": "Traduce y reformula en inglés cartográfico. Conserva exactamente cada placeholder protegido, entidades y relaciones representables en OSM, relaciones espaciales, negaciones, números, distancias y orientación explícita. Elimina solo detalles visuales sin representación cartográfica evidente. No añadas ni infieras información.",
+        "translate_en_cartographic": CARTOGRAPHIC_INSTRUCTIONS,
     }[task]
     protected = f"\nPlaceholders obligatorios: {', '.join(protected_placeholders)}" if protected_placeholders else ""
     return f"{common}\nTarea: {instructions}{protected}\nTexto:\n{text}"

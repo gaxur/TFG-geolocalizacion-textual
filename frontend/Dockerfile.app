@@ -2,7 +2,7 @@ FROM node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html vite.config.js ./
+COPY index.html development.html development-operator.html vite.config.js ./
 COPY src ./src
 ENV VITE_ATLAS_UI_MODE=app
 RUN npm run build

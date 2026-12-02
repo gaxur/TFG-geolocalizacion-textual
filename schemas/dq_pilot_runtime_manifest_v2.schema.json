@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "source_contract_version", "source_sha256", "status", "platform", "versions", "model", "generation", "permissions"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dq-pilot-runtime-manifest-v2"},
+    "source_contract_version": {"const": "dq-pilot14-gb10-runtime-v1"},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "status": {"const": "CPU_STATIC_PREPARED_GPU_VALIDATION_PENDING"},
+    "platform": {"type": "object", "additionalProperties": false, "required": ["architecture", "device", "compute_capability", "unified_memory"], "properties": {"architecture": {"const": "aarch64"}, "device": {"const": "NVIDIA GB10"}, "compute_capability": {"const": [12, 1]}, "unified_memory": {"const": true}}},
+    "versions": {"type": "object", "additionalProperties": false, "required": ["python", "torch", "torchvision", "cuda_build", "transformers", "tokenizers", "safetensors", "Pillow", "numpy", "psutil", "accelerate"], "properties": {"python": {"type": "string"}, "torch": {"const": "2.11.0+cu130"}, "torchvision": {"const": "0.26.0+cu130"}, "cuda_build": {"const": "13.0"}, "transformers": {"const": "5.9.0"}, "tokenizers": {"const": "0.22.2"}, "safetensors": {"const": "0.7.0"}, "Pillow": {"const": "12.2.0"}, "numpy": {"const": "2.3.5"}, "psutil": {"const": "7.0.0"}, "accelerate": {"const": "1.13.0"}}},
+    "model": {"type": "object", "additionalProperties": false, "required": ["model_id", "revision", "checkpoint_root", "checkpoint_manifest_sha256", "architecture", "parameter_count", "dtype", "attention", "device_map", "quantization", "lora", "flash_attention_added"], "properties": {"model_id": {"const": "graysonggg/dlgpr"}, "revision": {"const": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40"}, "checkpoint_root": {"type": "string"}, "checkpoint_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "architecture": {"const": "Qwen2_5_VLForConditionalGeneration"}, "parameter_count": {"const": 8292166656}, "dtype": {"const": "bfloat16"}, "attention": {"const": "sdpa"}, "device_map": {"const": {"": "cuda:0"}}, "quantization": {"const": false}, "lora": {"const": false}, "flash_attention_added": {"const": false}}},
+    "generation": {"const": {"do_sample": false, "num_beams": 1, "max_new_tokens": 1024, "repetition_penalty": 1.05, "eos_token_ids": [151645, 151643], "pad_token_id": 151643, "use_cache": true, "automatic_retries": 0, "fallbacks": 0}},
+    "permissions": {"const": {"launch_requires_separate_authorization": true}}
+  }
+}

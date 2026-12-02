@@ -1,0 +1,16 @@
+"""Adaptador V9d generativo al puerto iterativo FreeText-v1."""
+from __future__ import annotations
+import hashlib
+from typing import Any,Callable,Mapping,Sequence
+from research.dialoguevpr_visual_v9d import build_evidence_catalogue,build_generation_request,materialize_decision,validate_generated_question
+from src.tfg_phase0.question_policy import QuestionPolicyDecision,canonical
+class VisualV9dQuestionPolicyAdapter:
+ def __init__(self,*,identity:Mapping[str,Any],context_builder:Callable[...,Mapping[str,Any]],perception_provider:Callable[[Mapping[str,Any]],Mapping[str,Mapping[str,Any]]],question_generator:Callable[[Mapping[str,Any]],Mapping[str,Any]]):self._identity=dict(identity);self.context_builder=context_builder;self.perception_provider=perception_provider;self.question_generator=question_generator
+ @property
+ def identity(self):return dict(self._identity)
+ def decide(self,*,original_description:str,literal_history:Sequence[Mapping[str,Any]],ranking:Mapping[str,Any],stage:str,remaining_questions:int)->QuestionPolicyDecision:
+  context=self.context_builder(original_description=original_description,literal_history=literal_history,ranking=ranking,stage=stage,remaining_questions=remaining_questions);perceptions=self.perception_provider(context);observations=context['associate'](perceptions);history=[{'question':row['question']['literal'],'answer_literal':row['answer']['literal']} for row in literal_history];catalogue=build_evidence_catalogue(observations=observations,original_description=original_description,history=history)
+  if len({row['candidate_alias'] for row in catalogue['observations']})<2:return QuestionPolicyDecision(action='STOP',policy_id=self._identity.get('policy_id','dialoguevpr_visual_v9d'),reason='INSUFFICIENT_VISUAL_COVERAGE',question_origin='v9d_host_pre_model_stop',lineage={'catalogue':catalogue,'context':context['public_context']}).validate()
+  request=build_generation_request(catalogue=catalogue,original_description=original_description,history=history);generated=self.question_generator(request);validation=validate_generated_question(generated,request=request,original_description=original_description,history=history);decision=materialize_decision(generated,validation,model=self._identity.get('model',{}));lineage={'adapter':'visual_v9d_generative','context':context['public_context'],'catalogue_id':catalogue['catalogue_id'],'generation_request_id':request['request_id'],'generation_request_sha256':hashlib.sha256(canonical(request)).hexdigest(),'alternatives':decision.get('alternatives'),'candidate_groups':decision.get('candidate_groups'),'model_selected_feature':decision.get('model_selected_feature'),'perceptual_review_required':decision.get('perceptual_review_required',False)}
+  if decision['status']=='abstained':return QuestionPolicyDecision(action=decision['action'],policy_id=self._identity.get('policy_id','dialoguevpr_visual_v9d'),reason=decision['reason'],question_origin='qwen3_vl_visual_v9d_abstention',raw=generated,lineage=lineage).validate()
+  return QuestionPolicyDecision(action='ASK',policy_id=self._identity.get('policy_id','dialoguevpr_visual_v9d'),question=decision['question'],question_origin=decision['question_origin'],question_type=decision['question_type'],evidence=tuple(decision['selected_evidence']),raw=generated,lineage=lineage).validate()

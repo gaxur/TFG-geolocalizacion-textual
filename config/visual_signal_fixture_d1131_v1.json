@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "visual-signal-synthetic-fixture-d1131-v1",
+  "fixture_id": "d1131-cpu-synthetic-v1",
+  "cases": [
+    {"candidate_id": "C1", "image_id": "I1", "pixel_kind": "normal", "sequence_id": "S1", "human_technical_quality": "acceptable"},
+    {"candidate_id": "C1", "image_id": "I2", "pixel_kind": "dark", "sequence_id": "S2", "human_technical_quality": "reject"},
+    {"candidate_id": "C2", "image_id": "I1-copy", "pixel_kind": "normal_copy", "sequence_id": "S1", "human_technical_quality": "acceptable"},
+    {"candidate_id": "C2", "image_id": "I3", "pixel_kind": "small", "sequence_id": null, "human_technical_quality": "limited"}
+  ],
+  "expected": {
+    "physical_evaluator_calls": 3,
+    "technical_decisions": {"ABSTAIN": 2, "FAIL": 2},
+    "complete_d112_bundles": 0,
+    "cache_reuse_for_copy": true
+  },
+  "protocol": {
+    "synthetic_only": true,
+    "scientific_result": false,
+    "gpu_used": false,
+    "models_run": false,
+    "network_used": false,
+    "ground_truth_used": false
+  }
+}

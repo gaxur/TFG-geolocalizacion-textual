@@ -1,0 +1,139 @@
+{
+  "acceptance_gate": {
+    "effective_roles": [
+      "atlas-custody",
+      "atlas-observer",
+      "atlas-runner",
+      "supervisor",
+      "dq56-worker"
+    ],
+    "required_checks": [
+      "real_control_paths_and_role_allow_deny",
+      "write_own_destination",
+      "private_gt_photo_ranking_credential_denials",
+      "worker_private_mount_and_no_caps",
+      "dq56_socket_guards_and_no_docker",
+      "mutual_peercred_and_wrong_peer",
+      "invalid_tampered_expired_consumed_and_native_requests_rejected",
+      "single_custody_probe_terminal_replay",
+      "shared_stagelease_exclusion",
+      "memoryguard_real_samples_and_veto",
+      "watchdog_timeout_and_resource_release",
+      "http_8080_readback_equal",
+      "zero_inferences"
+    ]
+  },
+  "administrative_authorization": null,
+  "administrative_changes": {
+    "command": "scripts/pgx_admin_custody.py install",
+    "download_count": 0,
+    "enable": [],
+    "existing_host_state": [
+      "NSS records for scoped identities",
+      "systemd daemon-reload",
+      "same StageLease lock",
+      "read-only health check on 8080"
+    ],
+    "model_inference_count": 0,
+    "new_state_roots": [
+      "/srv/atlas-tfg",
+      "/opt/atlas-tfg"
+    ],
+    "primary_groups": [
+      "atlas-custody",
+      "atlas-observer",
+      "atlas-runner"
+    ],
+    "reversal": "scripts/pgx_admin_custody.py rollback",
+    "root_receipt": "/srv/atlas-tfg/audit/effective-custody.json",
+    "root_release": "/root/atlas-pgx-<administrative_sha256>",
+    "service_accounts": [
+      "atlas-custody",
+      "atlas-observer",
+      "atlas-runner"
+    ],
+    "service_files": [
+      "/etc/systemd/system/atlas-tfg-observer.service",
+      "/etc/systemd/system/atlas-tfg-supervisor.service"
+    ],
+    "shared_groups": [
+      "atlas-observer-ipc",
+      "atlas-supervisor-ipc"
+    ],
+    "start": [
+      "atlas-tfg-observer.service",
+      "atlas-tfg-supervisor.service"
+    ],
+    "supervisor_existing_uid": 1000,
+    "transient_checks": {
+      "operator_manager": [
+        "atlas-tfg-custody-watchdog.service"
+      ],
+      "system_manager": [
+        "atlas-tfg-custody-check-custody.service",
+        "atlas-tfg-custody-check-runner.service"
+      ]
+    }
+  },
+  "code_sha256": {
+    "config/development_centre_e0_successor_template.json": "2a5ec913f1bd5c8f918af5373a585fcac9942dafa5fa1bed32f646507f91101f",
+    "config/pgx_custody/atlas-tfg-observer.service": "5be7d905bbaa198c83cfcb1d6a32b03ad193a150b8b7babaa88243f4c2db8c7f",
+    "config/pgx_custody/atlas-tfg-supervisor.service": "9d0adebbabf0075cde59f7fe75b9ae0522387b363e283a910ad8e4bedec8e90d",
+    "config/pgx_custody/inventory.json": "6b0e70e40f634d1b8c41898e08f46f0bd1acb481e38665954ba77d9872f1a172",
+    "docs/PGX_CUSTODIA_INTERVENCION.md": "8ad21d551e3791c45a9c22e3b90b81bb0522b07bd078dc28f41aca990dd3dcea",
+    "scripts/audit_pgx_custody_mount.py": "d46d676a1bc9d12c0a3771e62af1fd1aa3151da1a52e19fe66ada70c2f33633c",
+    "scripts/inspect_pgx_custody_host.py": "b90aa7d6b9d7433688fb8d4694a318ea28afe8e2a8fda6ed19d5bad2d42da2a8",
+    "scripts/pgx_accept_custody.py": "d566483b97288b697c806a271995882829a99546450c51fa73023dcb69ffeac2",
+    "scripts/pgx_admin_custody.py": "3758ef877c6dd7dbbf95e7ce07a3ecf5fc7b153fdc6f2881e8814c6d366f9256",
+    "scripts/pgx_mount_worker.py": "82a9f9923c8423d35a766ab98d2d225120617634f5aefdc5fa3987babd760f58",
+    "scripts/pgx_supervisor_service.py": "ee704daf446dedd715f67d8cda12ca90efe6ea79d705905dc3093cfc06ee4e74",
+    "scripts/run_development_scene_observer.py": "2a74f5e91835c55d84fc2d349f3683d7de1f67be1bed787c9874b44d385076a6",
+    "scripts/run_pgx_session_observer.py": "6cdab5db48bffb2efca8e3b653cd2f3f056b2f89619b45e634e672e4ea8ee372",
+    "src/tfg_phase0/append_jsonl_checkpoint.py": "2269e27b0a5984e2a31785bd4b8b6e13cc24659e8b752a4d520855a83945b121",
+    "src/tfg_phase0/factorial_observer.py": "c3b15ca3c8c30415c7f167ede0307f78c3ae1f33f89ac77ff1ee027f90ed23d9",
+    "src/tfg_phase0/pgx_observer_session.py": "bfab0a45dd7806159ac510a749edb986f783a41dab6efbce328d555b3576b2d3",
+    "src/tfg_phase0/pgx_supervisor_dispatch.py": "3590b9ca072cf899c4e42577cf674afc667319f3ca1a20dbc163047e0fdf4df0"
+  },
+  "contract": "atlas-pgx-custody-administrative-scope/v3",
+  "exclusions": [
+    "operational_observer_credentials",
+    "enable_native_adapters",
+    "trajectory_launch",
+    "consume_original_e0",
+    "gpu_context_creation",
+    "modify_8080",
+    "drivers",
+    "swap",
+    "model_downloads",
+    "H38-H61",
+    "50_final_descriptions",
+    "factorial_campaign"
+  ],
+  "fixed_resources": {
+    "compound_trajectory_v2_sha256": "3f06d00099b3760f1a443e06aa25787b9c95984db90b7ac1735dac8edfee8014",
+    "ct2l_qualification_scope_sha256": "25ccbc534a6e03d3452c2cc7c8202b204e6af55e252e9ac3cf1b0073f5a1df0e",
+    "original_e0_sha256": "a7f3180798d6bad7b1eb2a96075480031b7df1cdec245a917bcfd29ad89175a8",
+    "previous_administrative_candidate_sha256": "e6a914395ea6cfb5638f72c1292669397d5c02e22a8b05d52419e12528293d9b",
+    "previous_preparation_sha256": "c6bc34c7ce58b4150ebe4944157707bde5adc512391f706353093f87f8728c5d"
+  },
+  "host": "dataai-pgx",
+  "inventory": "config/pgx_custody/inventory.json",
+  "model_authorization": null,
+  "preserved_code_sha256": {
+    "scripts/audit_pgx_custody_mount.py": "d46d676a1bc9d12c0a3771e62af1fd1aa3151da1a52e19fe66ada70c2f33633c",
+    "scripts/inspect_pgx_custody_host.py": "b90aa7d6b9d7433688fb8d4694a318ea28afe8e2a8fda6ed19d5bad2d42da2a8",
+    "scripts/pgx_mount_worker.py": "82a9f9923c8423d35a766ab98d2d225120617634f5aefdc5fa3987babd760f58",
+    "scripts/pgx_native_ct2l.py": "e2863b68994cf35ba5286c0d399d6005d2eb28e0756b114b21b76b075eae7f12",
+    "scripts/pgx_native_dq.py": "ee597a5ee7833a036e8b06942dc480af451fa26bd0372a53e7b2d23fa9f2a0c8",
+    "scripts/pgx_native_dq_worker.py": "08103b13ebb452503dd148a9036ebe1151e0430220133d8362cabf7fad48f565",
+    "scripts/pgx_native_qwen.py": "6f3db8b1c8f67d437446501dd373932e7e437e4253c7fe6d8f7ef2e18b752662",
+    "scripts/pgx_supervisor_service.py": "ee704daf446dedd715f67d8cda12ca90efe6ea79d705905dc3093cfc06ee4e74",
+    "scripts/run_pgx_session_observer.py": "6cdab5db48bffb2efca8e3b653cd2f3f056b2f89619b45e634e672e4ea8ee372",
+    "src/tfg_phase0/pgx_observer_dispatch.py": "cedc368920045146b39fa2f442558ee4171122a951012299173ba38ba22f8add",
+    "src/tfg_phase0/pgx_observer_session.py": "bfab0a45dd7806159ac510a749edb986f783a41dab6efbce328d555b3576b2d3",
+    "src/tfg_phase0/pgx_supervisor_dispatch.py": "3590b9ca072cf899c4e42577cf674afc667319f3ca1a20dbc163047e0fdf4df0",
+    "src/tfg_phase0/pgx_trajectory_scope.py": "b1e4b89a523f58a0018aa7ea2caa493e11bc02271415f57613771ffa0634740b"
+  },
+  "status": "READY_FOR_ADMINISTRATIVE_APPROVAL",
+  "target_architecture": "aarch64"
+}

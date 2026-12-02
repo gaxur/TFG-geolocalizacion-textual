@@ -10,6 +10,7 @@ from src.tfg_phase0.interactive_dialogue_multiturn import (
     MultiTurnConfig,
     MultiTurnDialogueOrchestrator,
     build_canonical_query,
+    interpret_answer,
     validate_multiturn_session,
     write_multiturn_session,
 )
@@ -66,6 +67,20 @@ def engine(*, maximum=3, features=("monument", "church", "square", "park", "comm
 
 
 class MultiTurnDialogueTests(unittest.TestCase):
+    def test_spanish_observational_negations_and_uncertainty(self):
+        intent = __import__('src.tfg_phase0.interactive_dialogue', fromlist=['QuestionIntent']).QuestionIntent("q", "monument", "un monumento", (), (), (), "", ())
+        for answer in ("No", "No.", "No, no veo ningún monumento.", "No veo ningún monumento.", "No puedo ver ninguno."):
+            with self.subTest(answer=answer):
+                result = interpret_answer(answer, intent, [])
+                self.assertTrue(result["informative"])
+                self.assertEqual(result["polarity"], "negative")
+        for answer, kind in (("No sé.", "unknown"), ("No puedo comprobarlo.", "unobservable"), ("No se distingue en la imagen.", "unobservable")):
+            with self.subTest(answer=answer):
+                result = interpret_answer(answer, intent, [])
+                self.assertFalse(result["informative"])
+                self.assertEqual(result["kind"], kind)
+                self.assertIsNone(result["polarity"])
+
     def test_zero_questions_by_abstention(self):
         orchestrator, retriever = engine(features=())
         session = orchestrator.start(session_label="zero", description="Una calle")

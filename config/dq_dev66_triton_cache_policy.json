@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-dev66-triton-cache-policy-v1",
+  "triton_cache_dir": "/run/dq66-triton/cache",
+  "triton_mount": {
+    "path": "/run/dq66-triton",
+    "filesystem": "tmpfs",
+    "options": ["rw", "exec", "nosuid", "nodev"],
+    "size_bytes": 268435456
+  },
+  "general_tmp_mount": {
+    "path": "/tmp",
+    "filesystem": "tmpfs",
+    "options": ["rw", "noexec", "nosuid", "nodev"],
+    "size_bytes": 4294967296
+  },
+  "environment": {
+    "HOME": "/tmp/dq66-home",
+    "HF_HOME": "/tmp/dq66-huggingface",
+    "TORCHINDUCTOR_CACHE_DIR": "/tmp/dq66-torchinductor",
+    "TRITON_CACHE_DIR": "/run/dq66-triton/cache"
+  },
+  "isolation": {
+    "fresh_tmpfs_per_container": true,
+    "host_cache_mounted": false,
+    "cache_persisted_after_container": false,
+    "root_filesystem_read_only": true,
+    "network": "none"
+  }
+}

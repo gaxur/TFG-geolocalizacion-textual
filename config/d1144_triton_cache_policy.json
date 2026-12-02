@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1144-triton-cache-policy-v1",
+  "status": "cpu_preflight_only_gpu_not_authorized",
+  "root_filesystem_read_only": true,
+  "network_mode": "none",
+  "effective_user": {"uid": 0, "gid": 0},
+  "environment": {
+    "HOME": "/tmp/d1144-home",
+    "HF_HOME": "/tmp/d1144-huggingface",
+    "TORCHINDUCTOR_CACHE_DIR": "/tmp/d1144-torchinductor",
+    "TRITON_CACHE_DIR": "/run/d1144-triton/cache"
+  },
+  "triton_mount": {
+    "path": "/run/d1144-triton",
+    "filesystem": "tmpfs",
+    "read_write": true,
+    "nosuid": true,
+    "nodev": true,
+    "size_bytes": 134217728
+  },
+  "general_tmp_mount": {
+    "path": "/tmp",
+    "filesystem": "tmpfs",
+    "read_write": true,
+    "nosuid": true,
+    "nodev": true,
+    "size_bytes": 2147483648
+  },
+  "forbidden_environment": [
+    "TRITON_CACHE_MANAGER",
+    "TRITON_REMOTE_CACHE_BACKEND",
+    "TRITON_KERNEL_DUMP",
+    "TRITON_KERNEL_OVERRIDE",
+    "TRITON_DUMP_DIR",
+    "TRITON_OVERRIDE_DIR"
+  ],
+  "constraints": {
+    "gpu_permitted": false,
+    "cuda_initialization_permitted": false,
+    "model_load_permitted": false,
+    "inference_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false
+  }
+}

@@ -1,0 +1,30 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -128,6 +128,18 @@
+     refs = ["I1", "I2", "I3", "I4"] if profile else [row["image_ref"] for row in images]
+     native = build_concise_messages(image_refs=refs, dialogue_history=request["history"]["native_text"],
+                                     spanish=is_spanish_request(request))
++    if "observer_context_version" in request:
++        from src.tfg_phase0 import dq_iterative_context
++
++        version = request["observer_context_version"]
++        if (version != dq_iterative_context.OBSERVER_CONTEXT_VERSION or profile != "DEV"
++                or request.get("visual_profile") != ADAPTIVE
++                or is_batch(request) or request.get("automatic_abstention")):
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt del observador físico incompatible")
++        native["observer_context_version"] = version
++        native["messages"][0]["content"] += dq_iterative_context.OBSERVER_SYSTEM_INSTRUCTION
++        native["messages"][1]["content"][0]["text"] = dq_iterative_context.OBSERVER_TASK
++        native["instruction_sha256"] = sha256_bytes(dq_iterative_context.OBSERVER_TASK.encode())
+     if request.get("automatic_abstention") is True:
+         if profile != "DEV" or is_batch(request):
+             raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "abstención exclusiva de Flexible B")
+@@ -235,6 +247,8 @@
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil de abstención inválido")
+     if "iterative_context" in request and (profile != "DEV" or request.get("visual_profile") != ADAPTIVE):
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "contexto iterativo exclusivo de Flexible adaptativo")
++    if "observer_context_version" in request and not is_concise_request(request):
++        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt del observador físico ajeno a Flexible")
+     if is_concise_request(request):
+         regenerated = concise_request_messages(request)
+         if (request.get("native_messages") != regenerated.pop("messages")

@@ -1,0 +1,93 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -134,10 +134,21 @@
+         if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
+             raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
+         instruction = "Decide si hay una pregunta adicional útil siguiendo el formato indicado."
+-        native["messages"][0]["content"] = abstention.SYSTEM_PROMPT
++        if request.get("abstention_format") == abstention.COMPACT_CONTRACT:
++            historical_question_prompt = native["messages"][0]["content"]
++            prompt_version = request.get("question_prompt_version")
++            if prompt_version == abstention.OBSERVER_PROMPT_VERSION:
++                historical_question_prompt += "\n" + abstention.OBSERVER_QUESTION_INSTRUCTION
++                native["question_prompt_version"] = prompt_version
++            native["messages"][0]["content"] = (
++                "Elige una sola salida. Si hay una pregunta útil, sigue estas instrucciones: "
++                + historical_question_prompt + "\n" + abstention.COMPACT_INSTRUCTION
++            )
++        else:
++            native["messages"][0]["content"] = abstention.SYSTEM_PROMPT
+         native["messages"][1]["content"][0]["text"] = instruction
+         native["messages"][1]["content"][-1]["text"] += "\nDescripción acumulada:\n" + accumulated
+-        native["system_prompt_sha256"] = sha256_bytes(abstention.SYSTEM_PROMPT.encode())
++        native["system_prompt_sha256"] = sha256_bytes(native["messages"][0]["content"].encode())
+         native["instruction_sha256"] = sha256_bytes(instruction.encode())
+     if is_batch(request):
+         native["messages"][0]["content"] = BATCH_PROMPT
+@@ -204,7 +215,13 @@
+     prompt_identity = request.get("native_prompt_identity", {})
+     instruction_index = prompt_identity.get("instruction_index")
+     if (type(request.get("automatic_abstention", False)) is not bool
+-            or request.get("automatic_abstention") and (profile != "DEV" or is_batch(request))):
++            or request.get("automatic_abstention") and (profile != "DEV" or is_batch(request))
++            or "abstention_format" in request and (
++                request.get("automatic_abstention") is not True
++                or request["abstention_format"] != abstention.COMPACT_CONTRACT)
++            or "question_prompt_version" in request and (
++                request.get("abstention_format") != abstention.COMPACT_CONTRACT
++                or request["question_prompt_version"] != abstention.OBSERVER_PROMPT_VERSION)):
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil de abstención inválido")
+     if is_concise_request(request):
+         regenerated = concise_request_messages(request)
+@@ -523,6 +540,7 @@
+                     try:
+                         kind, body = abstention.parse_output(
+                             generation["raw_output"], generation.get("termination_reason"),
++                            contract=request.get("abstention_format", abstention.CONTRACT),
+                         )
+                     except ValueError as error:
+                         raise DQPilotHostError(["native_output:invalid_flexible_decision"]) from error
+@@ -565,7 +583,8 @@
+             }
+             if abstention_reason:
+                 result.update(
+-                    contract_version=abstention.CONTRACT, kind="no_useful_question",
++                    contract_version=request.get("abstention_format", abstention.CONTRACT),
++                    kind="no_useful_question",
+                     reason=abstention_reason,
+                     host_validation={"structure": "accepted", "semantic": "not_evaluated"},
+                 )
+@@ -830,6 +849,7 @@
+             if request.get("automatic_abstention"):
+                 stop = abstention.generation_stopper(
+                     self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"],
++                    contract=request.get("abstention_format", abstention.CONTRACT),
+                 )
+             else:
+                 stop = GeneratedQuestionStop(self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"], batch=is_batch(request))
+@@ -864,6 +884,13 @@
+         if self.execution_device != "cpu":
+             metrics.update(cuda_peak_allocated_bytes=self.torch.cuda.max_memory_allocated(0),
+                            cuda_peak_reserved_bytes=self.torch.cuda.max_memory_reserved(0))
++        if (request.get("abstention_format") == abstention.COMPACT_CONTRACT
++                or multi_profile(request["session_id"]) == "DEV" and not request.get("automatic_abstention")):
++            metrics["termination_evidence"] = abstention.termination_evidence(
++                self.processor.tokenizer, token_ids, eos_ids=GENERATION["eos_token_ids"],
++                pad_id=GENERATION["pad_token_id"], maximum=GENERATION["max_new_tokens"],
++                stopper=stop, reason=metrics["termination_reason"],
++            )
+         del output, inputs, messages, images
+         return metrics
+ 
+--- a/research/dq_pilot_supervised_visual_v1.py
++++ b/research/dq_pilot_supervised_visual_v1.py
+@@ -148,7 +148,8 @@
+         required.update(("kind", "reason"))
+     checks = ({"structure": "accepted", "semantic": "not_evaluated"} if abstained
+               else {'format': True, 'text_safety': True, 'exact_redundancy': True})
+-    contract = abstention.CONTRACT if abstained else 'dq-pilot14-public-generation-v1'
++    contract = (inp['request'].get('abstention_format', abstention.CONTRACT) if abstained
++                else 'dq-pilot14-public-generation-v1')
+     require(set(result) == required and result['schema_version'] == '1.0'
+             and result['request_id'] == inp['request']['request_id'] and result['ground_truth_used'] is False
+             and result['status'] == 'generated' and result['host_validation'] == checks,

@@ -1,0 +1,5 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,
+  "required":["schema_version","contract_version","request_id","context_id","profile_identity","raw_output","raw_output_sha256","raw_output_truncated_for_persistence","persisted_characters","output_tokens","max_new_tokens","termination_reason","structured_decoder","validation","automatic_retry"],
+  "properties":{"schema_version":{"const":"1.0"},"contract_version":{"const":"dialogue-visual-generation-diagnostic-d106-v1"},"request_id":{"type":"string"},"context_id":{"type":"string"},"profile_identity":{"type":"object"},"raw_output":{"type":"string","maxLength":4096},"raw_output_sha256":{"pattern":"^[0-9a-f]{64}$"},"raw_output_truncated_for_persistence":{"type":"boolean"},"persisted_characters":{"type":"integer","maximum":4096},"output_tokens":{"type":"integer","minimum":0},"max_new_tokens":{"const":96},"termination_reason":{"enum":["eos","max_new_tokens","other"]},"structured_decoder":{"type":"object"},"validation":{"type":"object"},"automatic_retry":{"const":false}}
+}

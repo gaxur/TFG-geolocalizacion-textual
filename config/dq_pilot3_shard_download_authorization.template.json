@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot3-shard-download-authorization-v1",
+  "status": "PENDING_EXPLICIT_AUTHORIZATION",
+  "approved": false,
+  "approved_by": null,
+  "approved_at_utc": null,
+  "model_id": "graysonggg/dlgpr",
+  "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+  "destination": "/mnt/tfg-models/DQ-Pilot-cf5c7b8a79ce",
+  "filenames": [
+    "model-00001-of-00004.safetensors",
+    "model-00002-of-00004.safetensors",
+    "model-00003-of-00004.safetensors",
+    "model-00004-of-00004.safetensors"
+  ],
+  "maximum_downloads": 4,
+  "automatic_retries": 0,
+  "minimum_final_reserve_bytes": 5368709120,
+  "other_models_permitted": false,
+  "datasets_permitted": false,
+  "gpu_permitted": false,
+  "inference_permitted": false,
+  "one_shot": true,
+  "reusable": false,
+  "authorization_consumed": false
+}

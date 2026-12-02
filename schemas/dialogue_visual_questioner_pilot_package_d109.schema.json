@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "package_id", "protocol_id", "status", "ground_truth_used", "reference_images_used", "reserved_sets_used", "vlm_outputs_used_for_selection", "evaluation_metrics_used_for_selection", "source_hashes", "panels", "planned_outputs", "outputs_present"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-visual-questioner-pilot-package-d109-v1"},
+    "package_id": {"pattern": "^d109-package-sha256-[0-9a-f]{64}$"},
+    "protocol_id": {"const": "d109-qwen3-vl-v0-v1-paired-development-v1"},
+    "status": {"const": "prepared_awaiting_authorization_and_outputs"},
+    "ground_truth_used": {"const": false},
+    "reference_images_used": {"const": false},
+    "reserved_sets_used": {"const": false},
+    "vlm_outputs_used_for_selection": {"const": false},
+    "evaluation_metrics_used_for_selection": {"const": false},
+    "source_hashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["config_sha256", "builder_sha256", "policy_module_sha256", "cohort_sha256", "rankings_sha256", "catalog_sha256", "inventory_sha256"],
+      "properties": {
+        "config_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "builder_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "policy_module_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "cohort_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "rankings_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "catalog_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "inventory_sha256": {"pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "panels": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query_id", "description_es", "description_sha256", "scene_stratum", "ranking_canonical_sha256", "context_id", "candidates", "images", "prompt_commitments", "outputs", "panel_id"],
+        "properties": {
+          "query_id": {"pattern": "^H(?:2[6-9]|3[0-7])$"},
+          "description_es": {"type": "string", "minLength": 1},
+          "description_sha256": {"pattern": "^[0-9a-f]{64}$"},
+          "scene_stratum": {"type": ["string", "null"]},
+          "ranking_canonical_sha256": {"pattern": "^[0-9a-f]{64}$"},
+          "context_id": {"type": "string"},
+          "candidates": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "object"}},
+          "images": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "object"}},
+          "prompt_commitments": {"type": "object", "required": ["V0", "V1"]},
+          "outputs": {"const": []},
+          "panel_id": {"pattern": "^d109-panel-sha256-[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "planned_outputs": {"type": "integer", "minimum": 8},
+    "outputs_present": {"const": 0}
+  }
+}

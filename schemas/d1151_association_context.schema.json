@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d1151-association-context-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["association_ref", "association_mode", "geometry_gate", "ambiguity_gate", "geometry_source_sha256"],
+  "properties": {
+    "association_ref": {"type": "string", "pattern": "^A[0-9A-F]{12}$"},
+    "association_mode": {"enum": ["STRICT_INTERIOR", "PROXY_EXTERIOR"]},
+    "geometry_gate": {"enum": ["SUPPORTED", "LIMITED", "NOT_PASSING"]},
+    "ambiguity_gate": {"enum": ["UNIQUE", "NOT_UNIQUE_OR_UNKNOWN"]},
+    "geometry_source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

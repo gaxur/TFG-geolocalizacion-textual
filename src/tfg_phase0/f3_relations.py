@@ -7,6 +7,7 @@ import math
 
 from .f3_associations import CandidateAssociationInventory
 from .f3_contracts import F3_INVALID_REASONS, F3_NOT_ASSOCIABLE_REASONS
+from .f3_contracts import F3_CONTEXT_NODE_REASONS
 from .f3_geometry import (
     GEOMETRY_POLICY,
     MetricBBox,
@@ -126,10 +127,10 @@ def _normalized_state_is_coherent(item: object) -> bool:
                     and item.geometry_reason is None
                 )
                 or (
-                    item.source_role == "added_way_node"
+                    item.source_role in F3_CONTEXT_NODE_REASONS
                     and item.geometry_status == "not_associable"
                     and item.geometry_reason
-                    == "added_way_node_direct_association_forbidden"
+                    == F3_CONTEXT_NODE_REASONS[item.source_role]
                 )
             )
         )
@@ -155,7 +156,8 @@ def _normalized_state_is_coherent(item: object) -> bool:
         )
     if item.geometry_status == "not_associable":
         return (
-            item.geometry_reason in F3_NOT_ASSOCIABLE_REASONS[1:]
+            item.geometry_reason in F3_NOT_ASSOCIABLE_REASONS
+            and item.geometry_reason.startswith("unknown_closed_way_")
             and item.classification_diagnostic is None
             and item.geometry_role == "none"
             and item.is_closed is True

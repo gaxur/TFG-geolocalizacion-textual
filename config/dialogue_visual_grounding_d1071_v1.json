@@ -1,0 +1,6 @@
+{
+  "schema_version":"1.0","contract_version":"dialogue-visual-grounding-policy-d1071-v1","policy_id":"dialogue_visual_grounding_policy_d1071_v1","version":"1.0.0","status":"human_review_pending",
+  "evidence_states":["visible","verified_absent","unverifiable","occluded","contradictory"],
+  "rules":{"absence_requires_sufficient_reliability":true,"unverifiable_is_not_absence":true,"shared_presence_is_not_discrimination":true,"contradiction_requires_sufficient_reliability":true,"human_review_required":true,"publishable_before_review":false},
+  "constraints":{"ground_truth_permitted":false,"model_review_permitted":false,"runtime_integration_permitted":false}
+}

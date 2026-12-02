@@ -23,6 +23,7 @@ QUERY_BUNDLE_CONTRACT = "dialogue-v3-en-cartographic-query-bundle-v1"
 RETRIEVAL_BUNDLE_CONTRACT = "dialogue-v3-en-cartographic-retrieval-bundle-v1"
 CONTINUATION_BUNDLE_CONTRACT = "dialogue-v3-en-cartographic-query-continuation-v2"
 COMPOSED_BUNDLE_CONTRACT = "dialogue-v3-en-cartographic-query-bundle-v2"
+REVIEWED_BUNDLE_STATUS = "REVIEWED_AND_FROZEN"
 ROUNDS = ("E0", "E1", "E2", "E3")
 EXPECTED_TURNS = ((), (1,), (1, 2), (1, 2, 3))
 EXPECTED_CLAIMS = ((), ("claim-001",), ("claim-001", "claim-002"), ("claim-001", "claim-002", "claim-003"))
@@ -275,13 +276,20 @@ def prepare_query_bundle(plan_root: Path) -> dict[str, Any]:
 
 
 def validate_query_bundle(bundle: Mapping[str, Any], *, require_reviewed: bool, require_real: bool) -> None:
-    if bundle.get("contract_version") != QUERY_BUNDLE_CONTRACT or bundle.get("prompt_version") != PROMPT_VERSION:
+    contract=bundle.get("contract_version")
+    if contract not in {QUERY_BUNDLE_CONTRACT,COMPOSED_BUNDLE_CONTRACT} or bundle.get("prompt_version") != PROMPT_VERSION:
         raise DialogueEnCartographicError("bundle de consultas incompatible")
     rounds = bundle.get("rounds", [])
     if [row.get("round") for row in rounds] != list(ROUNDS):
         raise DialogueEnCartographicError("bundle E0-E3 incompleto")
-    if bundle.get("generation") != {"max_new_tokens": 256, "seed": 0, "do_sample": False, "temperature": 0.0, "enable_thinking": False, "calls": 4, "automatic_retries": 0}:
-        raise DialogueEnCartographicError("parámetros de generación divergentes")
+    if contract==QUERY_BUNDLE_CONTRACT:
+        if bundle.get("generation") != {"max_new_tokens": 256, "seed": 0, "do_sample": False, "temperature": 0.0, "enable_thinking": False, "calls": 4, "automatic_retries": 0}:raise DialogueEnCartographicError("parámetros de generación divergentes")
+    else:
+        summary=bundle.get("execution_summary",{});totals=summary.get("campaign_totals")
+        if totals!={"model_loads":2,"calls":4,"automatic_retries":0,"generations_per_round":1} or summary.get("single_load_for_all_rounds") is not False:raise DialogueEnCartographicError("resumen de ejecución v2 incompatible")
+        if [row.get("rounds") for row in summary.get("segments",[])]!=[["E0"],["E1","E2","E3"]]:raise DialogueEnCartographicError("segmentos v2 incompatibles")
+        lineage=bundle.get("lineage",{})
+        if not all(isinstance(lineage.get(key),str) and len(lineage[key])==64 for key in ("parent_manifest_sha256","parent_queries_sha256","continuation_manifest_sha256","continuation_queries_sha256")):raise DialogueEnCartographicError("lineage v2 incompleto")
     forbidden_keys = {"ground_truth", "ground_truth_candidate_id", "reference", "mapillary", "metrics", "literal_metrics", "correct_candidate", "target_candidate_id"}
     if _contains_forbidden_key(bundle, forbidden_keys):
         raise DialogueEnCartographicError("bundle contiene señales de evaluación prohibidas")
@@ -291,12 +299,16 @@ def validate_query_bundle(bundle: Mapping[str, Any], *, require_reviewed: bool, 
         if require_reviewed:
             if row.get("review_status") != "reviewed" or row.get("output_text") is None or sha256_text(row["output_text"]) != row.get("output_sha256"):
                 raise DialogueEnCartographicError("consulta no revisada o hash divergente")
+            review=row.get("human_review")
+            if contract==COMPOSED_BUNDLE_CONTRACT and (not isinstance(review,Mapping) or not isinstance(review.get("sha256"),str) or len(review["sha256"])!=64 or review.get("decision")!="APPROVED_WITHOUT_CHANGES"):
+                raise DialogueEnCartographicError("review humano v2 ausente o incompatible")
             spec = FrozenRound(row["round"], row["source_text"], row["source_sha256"], tuple(row["available_turns"]), tuple(row["required_claim_ids"]))
             validation = validate_output(spec, row["output_text"])
             if not validation["automatic_checks_passed"]:
                 raise DialogueEnCartographicError("consulta revisada no supera controles automáticos")
-    if require_real and bundle.get("execution", {}).get("real_model_inference") is not True:
-        raise DialogueEnCartographicError("bundle no procede de inferencia real")
+    if require_real:
+        if contract==QUERY_BUNDLE_CONTRACT and bundle.get("execution", {}).get("real_model_inference") is not True:raise DialogueEnCartographicError("bundle no procede de inferencia real")
+        if contract==COMPOSED_BUNDLE_CONTRACT and bundle.get("status")!=REVIEWED_BUNDLE_STATUS:raise DialogueEnCartographicError("bundle v2 no revisado y congelado")
 
 
 def _contains_forbidden_key(value: Any, forbidden: set[str]) -> bool:
@@ -375,6 +387,25 @@ def compose_query_bundle(parent_root:Path,continuation_root:Path,e0_review_path:
     return {"schema_version":"1.0","contract_version":COMPOSED_BUNDLE_CONTRACT,"status":"GENERATED_PENDING_HUMAN_REVIEW","session_id":parent["session_id"],"prompt_version":parent["prompt_version"],"prompt_sha256":parent["prompt_sha256"],"model":parent["model"],"rounds":rows,"execution_summary":{"segments":[{"segment":"historical-v1","rounds":["E0"],"model_loads":1,"calls":1},{"segment":"continuation-v2","rounds":["E1","E2","E3"],"model_loads":continuation["execution"]["model_loads"],"calls":continuation["execution"]["calls"]}],"campaign_totals":{"model_loads":1+continuation["execution"]["model_loads"],"calls":1+continuation["execution"]["calls"],"automatic_retries":0,"generations_per_round":1},"single_load_for_all_rounds":False},"lineage":{"parent_manifest_sha256":sha256_file(parent_root/"manifest.json"),"parent_queries_sha256":sha256_file(parent_root/"queries.json"),"continuation_manifest_sha256":sha256_file(continuation_root/"manifest.json"),"continuation_queries_sha256":sha256_file(continuation_root/"queries.json"),"e0_human_review":review_reference},"provenance":parent["provenance"]}
 
 
+def review_composed_bundle(bundle_path:Path,review_paths:Sequence[Path])->dict[str,Any]:
+    bundle=json.loads(bundle_path.read_text());bundle_sha=sha256_file(bundle_path)
+    if bundle.get("contract_version")!=COMPOSED_BUNDLE_CONTRACT or bundle.get("status")!="GENERATED_PENDING_HUMAN_REVIEW":raise DialogueEnCartographicError("bundle compuesto no revisable")
+    reviews={}
+    for path in review_paths:
+        review=json.loads(path.read_text());round_id=review.get("round")
+        if round_id in reviews or round_id not in ROUNDS or review.get("contract_version")!="dialogue-v3-en-cartographic-human-review-v1" or review.get("status")!="approved" or review.get("decision")!="APPROVED_WITHOUT_CHANGES" or review.get("text_modified") is not False:raise DialogueEnCartographicError("review duplicado o incompatible")
+        if round_id!="E0" and (review.get("bundle_sha256")!=bundle_sha or review.get("review_scope")!={"rankings_seen":False,"ground_truth_seen":False,"mapillary_reference_seen":False,"semantic_equivalence_reviewed":True}):raise DialogueEnCartographicError("review no ciego o no ligado al bundle")
+        reviews[round_id]=(path,review)
+    if set(reviews)!=set(ROUNDS):raise DialogueEnCartographicError("faltan reviews E0-E3")
+    rows=[]
+    for row in bundle["rounds"]:
+        path,review=reviews[row["round"]]
+        if review.get("approved_text")!=row["output_text"] or review.get("approved_text_sha256")!=row["output_sha256"]:raise DialogueEnCartographicError("review no corresponde al output")
+        rows.append({**row,"review_status":"reviewed","human_review":{"path":str(path),"sha256":sha256_file(path),"review_id":review["review_id"],"decision":review["decision"]}})
+    reviewed={**bundle,"status":REVIEWED_BUNDLE_STATUS,"rounds":rows,"review_summary":{"source_bundle_sha256":bundle_sha,"review_count":4,"all_approved_without_changes":True,"texts_modified":False}}
+    validate_query_bundle(reviewed,require_reviewed=True,require_real=True);return reviewed
+
+
 def _generation_config():
     # Import ligero; Qwen solo se carga al construir explícitamente su adaptador.
     from .f5_text_transform import GenerationConfig
@@ -396,12 +427,21 @@ def audit_clip_tokenization(bundle: Mapping[str, Any], tokenizer: Callable[..., 
         if full_values != truncated_values:
             raise DialogueEnCartographicError(f"truncamiento interno detectado: {query['round']}")
         values = full_values[0]
-        non_padding = sum(value != 0 for value in values)
         eot = [index for index, value in enumerate(values) if value == 49407]
         if len(eot) != 1:
             raise DialogueEnCartographicError("EOT CLIP ausente o duplicado")
-        rows.append({"round": query["round"], "text_sha256": query["output_sha256"], "context_length": 300, "non_padding_tokens_including_sot_eot": non_padding, "eot_position": eot[0], "truncate_false_succeeded": True, "truncate_true_identical": True, "would_truncate": False})
-    return {"schema_version": "1.0", "contract_version": "dialogue-v3-en-cartographic-clip-audit-v1", "status": "PASS_NO_TRUNCATION", "context_length": 300, "truncation_side": "right", "model_loaded": False, "rows": rows}
+        token_count=eot[0]+1;effective_ids=values[:token_count]
+        rows.append({"round": query["round"], "text_sha256": query["output_sha256"], "context_length": 300, "token_count_including_sot_eot": token_count, "eot_position": eot[0], "effective_token_ids_sha256":hashlib.sha256(canonical_bytes(effective_ids)).hexdigest(), "truncate_false_succeeded": True, "truncate_true_identical": True, "would_truncate": False})
+    return {"schema_version": "1.0", "contract_version": "dialogue-v3-en-cartographic-clip-audit-v1", "status": "PASS_NO_TRUNCATION", "queries_contract_version":bundle["contract_version"], "context_length": 300, "truncation_side": "right", "model_loaded": False, "rows": rows}
+
+
+def validate_clip_audit(bundle:Mapping[str,Any],report:Mapping[str,Any],*,queries_sha256:str|None=None,require_real:bool=True)->None:
+    validate_query_bundle(bundle,require_reviewed=True,require_real=require_real)
+    if report.get("contract_version")!="dialogue-v3-en-cartographic-clip-audit-v1" or report.get("status")!="PASS_NO_TRUNCATION" or report.get("queries_contract_version")!=bundle["contract_version"] or report.get("context_length")!=300 or report.get("model_loaded") is not False or report.get("openai_clip_commit")!="dcba3cb2e2827b402d2701e7e1c7d9fed8a20ef1":raise DialogueEnCartographicError("auditoría CLIP incompatible")
+    if queries_sha256 is not None and report.get("queries_sha256")!=queries_sha256:raise DialogueEnCartographicError("auditoría CLIP pertenece a otro bundle")
+    if [row.get("round") for row in report.get("rows",[])]!=list(ROUNDS):raise DialogueEnCartographicError("auditoría CLIP incompleta")
+    for query,row in zip(bundle["rounds"],report["rows"]):
+        if row.get("text_sha256")!=query["output_sha256"] or row.get("would_truncate") is not False or row.get("truncate_true_identical") is not True or not isinstance(row.get("token_count_including_sot_eot"),int) or not 2<=row["token_count_including_sot_eot"]<=300:raise DialogueEnCartographicError("fila CLIP divergente")
 
 
 def _tensor_values(value: Any) -> list[list[int]]:
@@ -430,8 +470,7 @@ def validate_exhaustive_ranking(ranking: Mapping[str, Any], *, expected_ids: set
 
 def retrieve_query_bundle(bundle: Mapping[str, Any], retriever: Any, clip_audit: Mapping[str, Any], *, real_model_inference: bool) -> dict[str, Any]:
     validate_query_bundle(bundle, require_reviewed=True, require_real=real_model_inference)
-    if clip_audit.get("status") != "PASS_NO_TRUNCATION" or [row.get("round") for row in clip_audit.get("rows", [])] != list(ROUNDS):
-        raise DialogueEnCartographicError("auditoría CLIP ausente o incompatible")
+    validate_clip_audit(bundle,clip_audit,require_real=real_model_inference)
     if retriever.gallery_id != "madrid-50m" or retriever.gallery_count != 253:
         raise DialogueEnCartographicError("retriever incompatible")
     rankings = []

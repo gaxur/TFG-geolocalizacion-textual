@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot9-arm64-runtime-v1",
+  "status": "CPU_RUNTIME_PREPARED_GPU_NOT_AUTHORIZED",
+  "runtime_id": "dq-pilot-arm64-v1",
+  "venv_path": "/tmp/opencode/venvs/dq-pilot-arm64-v1",
+  "python": {
+    "version": "3.12.3",
+    "architecture": "aarch64",
+    "executable": "/tmp/opencode/venvs/dq-pilot-arm64-v1/bin/python",
+    "system_site_packages": true,
+    "pip_installed_in_venv": false,
+    "reused_site_packages": "/home/dataai/Projects/vllm-docker/.venv/lib/python3.12/site-packages",
+    "reuse_mechanism": "single_explicit_pth"
+  },
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "torchvision": "0.26.0+cu130",
+    "cuda_build": "13.0",
+    "transformers": "5.9.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.7.0",
+    "Pillow": "12.2.0",
+    "numpy": "2.3.5",
+    "psutil": "7.0.0",
+    "accelerate": "1.13.0"
+  },
+  "transformers_decision": {
+    "official_release_pin": "4.55.2",
+    "checkpoint_declared_version": "4.57.1",
+    "selected_local_version": "5.9.0",
+    "selection_reason": "only already-installed ARM64 version; Qwen2.5-VL config/tokenizer/processor/chat request and SDPA APIs validated; no storage budget for another install",
+    "equivalence_to_official_release_claimed": false,
+    "gpu_weight_load_compatibility_proven": false,
+    "requires_revalidation_before_gpu": true
+  },
+  "model": {
+    "path": "/home/dataai/models/hf/DQ-Pilot-cf5c7b8a79ce",
+    "manifest_sha256": "a966a6acdc2de262e58a2c8905c830fbd2f2cf54d2cb8b3ef13bcdae8a66f8b2",
+    "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+    "architecture": "Qwen2_5_VLForConditionalGeneration",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "quantization": false,
+    "lora": false
+  },
+  "storage": {
+    "venv_apparent_size_bytes_before_pth": 14660,
+    "filesystem_bytes_consumed_to_create_venv": 57344,
+    "packages_downloaded": 0,
+    "packages_installed": 0,
+    "torch_duplicated": false,
+    "checkpoint_duplicated": false,
+    "minimum_reserve_bytes": 5368709120
+  },
+  "constraints": {
+    "global_python_modified": false,
+    "source_venv_modified": false,
+    "flash_attention_used": false,
+    "gpu_permitted": false,
+    "weights_load_permitted": false,
+    "generation_permitted": false,
+    "inference_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "training_permitted": false
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d1146-visual-diagnostic-review-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "status", "reviewer_pseudonym", "records"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "d1146-visual-diagnostic-review-v1"},
+    "status": {"const": "human_reviewed"},
+    "reviewer_pseudonym": {"type": "string", "pattern": ".*\\S.*"},
+    "records": {
+      "type": "array",
+      "minItems": 26,
+      "maxItems": 26,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["image_sha256", "normal_panorama_distortion", "stitching_error", "compression_artifact", "blur", "local_overexposure", "global_overexposure", "occlusion", "scene_interpretability", "diagnostic_conclusion", "evidence_es"],
+        "properties": {
+          "image_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "normal_panorama_distortion": {"enum": ["present", "absent", "not_applicable", "uncertain"]},
+          "stitching_error": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "compression_artifact": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "blur": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "local_overexposure": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "global_overexposure": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "occlusion": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "scene_interpretability": {"enum": ["full", "partial", "none", "uncertain"]},
+          "diagnostic_conclusion": {"enum": ["normal_projection_not_defect", "real_defect_nonsevere", "real_defect_severe", "mixed", "uncertain"]},
+          "evidence_es": {"type": "string", "pattern": ".*\\S.*"}
+        }
+      }
+    }
+  }
+}

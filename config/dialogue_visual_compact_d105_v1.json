@@ -1,0 +1,10 @@
+{
+  "schema_version":"1.0",
+  "contract_version":"dialogue-visual-compact-policy-v1",
+  "policy_id":"dialogue-vpr-visual-compact-d105-v1",
+  "version":"1.0.0",
+  "status":"prepared_not_authorized",
+  "fixture":{"candidate_count":4,"image_count":4,"protected_top_candidates":3,"spatially_diverse_additional":1,"max_new_tokens":128,"generation_timeout_seconds":90,"dtype":"bfloat16","attention":"sdpa","prompt_version":"dialogue-visual-compact-d105-v1"},
+  "structured_decoder":{"engine":"xgrammar","version":"0.2.1","strict_mode":true,"draft_validation":true,"semantic_validation":true},
+  "constraints":{"gpu_inference_permitted":false,"network_permitted":false,"ground_truth_permitted":false,"h38_h61_permitted":false,"automatic_retries":0,"runtime_integration_permitted":false}
+}

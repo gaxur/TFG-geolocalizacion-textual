@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/dialogue-freetext-authorization-v1.json",
+  "title": "DialogueVPR FreeText authorization v1",
+  "type": "object",
+  "required": ["contract_version", "policy_id", "status", "approved", "maximum_questions", "maximum_qwen_calls", "maximum_ct2l_calls", "automatic_retries", "semantic_parser_permitted", "literal_transcript_required", "full_e0_e3_required", "ground_truth_permitted", "vlm_permitted", "h38_h61_permitted"],
+  "properties": {
+    "contract_version": {"const": "atlas-dialogue-freetext-authorization-v1"},
+    "policy_id": {"const": "dialogue-vpr-freetext-v1"},
+    "status": {"enum": ["PENDING_OPERATOR_AUTHORIZATION", "OPERATOR_AUTHORIZED"]},
+    "approved": {"type": "boolean"},
+    "maximum_questions": {"const": 3},
+    "maximum_qwen_calls": {"const": 4},
+    "maximum_ct2l_calls": {"const": 4},
+    "automatic_retries": {"const": 0},
+    "semantic_parser_permitted": {"const": false},
+    "literal_transcript_required": {"const": true},
+    "full_e0_e3_required": {"const": true},
+    "ground_truth_permitted": {"const": false},
+    "vlm_permitted": {"const": false},
+    "h38_h61_permitted": {"const": false}
+  },
+  "additionalProperties": true
+}

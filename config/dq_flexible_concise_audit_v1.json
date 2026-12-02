@@ -1,0 +1,480 @@
+{
+  "authorized": false,
+  "chat_template_sha256": "a0bc6f6fc7a29a80017a433e8f03a1cc1236e838a944a2d034295a60c4f2fddb",
+  "checkpoint_manifest_sha256": "a966a6acdc2de262e58a2c8905c830fbd2f2cf54d2cb8b3ef13bcdae8a66f8b2",
+  "checkpoint_revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+  "contract_version": "dq-pilot-flexible-baseline-audit-v1",
+  "inferences": 0,
+  "maximum_interrogatives": 3,
+  "model_loads": 0,
+  "pairs": [
+    {
+      "baseline_messages_sha256": "f6d84c25b78e405ec0c35241f50a6a991b1c42bd64c2cb22babbd75c33d28b69",
+      "case": "FLEX-CPU-E0",
+      "concise_input_tokens": 4359,
+      "concise_messages_sha256": "ba11867218dd60a5a6c1151146ededce3f2c27cf0885cfe24a87cdc03757b34c",
+      "cpu_policy_sha256": "7147d8f04527c7cad8087c15ebc67d15399573b94e86d9fca28711eafaf7d9ec",
+      "draft_request_id": "dq-pilot13-round-request-sha256-f88ad0ddc1d2e7011eaed748046f6eca8ff508275e77745f773d0ecfcc7f1375",
+      "draft_request_sha256": "0b9dde16b4cc0aaf4892c01b7dd89dda0d8b654b0668d25fedef7b01f55e4978",
+      "flexible_offline": {
+        "interrogatives": 1,
+        "status": "DIRECTED_REVIEW_REQUIRED"
+      },
+      "gallery_candidates": 253,
+      "historical_cpu_runtime": {
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "versions": {
+          "Pillow": "12.2.0",
+          "accelerate": "1.13.0",
+          "jsonschema": "4.26.0",
+          "numpy": "2.3.5",
+          "psutil": "7.0.0",
+          "safetensors": "0.7.0",
+          "tokenizers": "0.22.2",
+          "torch": "2.11.0",
+          "torchvision": "0.26.0",
+          "transformers": "5.9.0"
+        }
+      },
+      "historical_reason_codes": [],
+      "historical_status": "PUBLISHED",
+      "host_runtime_sha256": "ebb79836139835cdcba387c74220d9e2e43da1a9498e0cc65b50a726a3f68fff",
+      "images": [
+        {
+          "association": "camera_outside_view_compatible",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0006_C0014",
+          "jpeg_width_height": [
+            1024,
+            1365
+          ],
+          "processed_width_height": [
+            1036,
+            1372
+          ],
+          "sha256": "dd1d747c1123cee785912e327b6bc8583803ec5a89b0d18ba45bd21945557737",
+          "source_rank": 1,
+          "visual_tokens": 1813
+        },
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0002_C0003",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "114f4d983d2f2e7150629399aff596eaf723130f67a7894afaf5b33e165c85b2",
+          "source_rank": 2,
+          "visual_tokens": 999
+        },
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0006_C0004",
+          "jpeg_width_height": [
+            1024,
+            512
+          ],
+          "processed_width_height": [
+            1036,
+            504
+          ],
+          "sha256": "3b5e75de3c6ac4843135eb889378b0f50da598160a465ae0a53f0779c74554a5",
+          "source_rank": 3,
+          "visual_tokens": 666
+        },
+        {
+          "association": "camera_outside_view_compatible",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0016_C0007",
+          "jpeg_width_height": [
+            1024,
+            512
+          ],
+          "processed_width_height": [
+            1036,
+            504
+          ],
+          "sha256": "3a8a49314c0153b5b171c22c6d53be858ecbea7cd139e751b4902893766622df",
+          "source_rank": 16,
+          "visual_tokens": 666
+        }
+      ],
+      "input_text_and_control_tokens": 196,
+      "input_visual_tokens": 4144,
+      "metrics": {
+        "decode_tail_ms": 352060.8135294169,
+        "generated_tokens": 438,
+        "generation_ms": 502862.29301802814,
+        "image_grid_thw": [
+          [
+            1,
+            98,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ],
+          [
+            1,
+            36,
+            74
+          ],
+          [
+            1,
+            36,
+            74
+          ]
+        ],
+        "image_preparation_ms": 56.85965437442064,
+        "input_tokens": 4340,
+        "pixel_values_shape": [
+          16576,
+          1176
+        ],
+        "post_first_tokens_per_second": 1.241262825075776,
+        "prefill_ms": null,
+        "termination_reason": "eos_or_stop_token",
+        "time_to_first_token_ms": 150801.47948861122,
+        "tokens_per_second": 0.8710138065259493,
+        "visual_forward_ms": null
+      },
+      "native_output_sha256": "0a0d4893232e3e88057caa37118b8cc45b2fb4205fee636201f7c0beb8371310",
+      "raw_commit_sha256": "a43410810341578dbd4ff17806ca88a39621bc52427ea1cbea5bb4e1f3b8476d",
+      "reserve_candidates": 20,
+      "retokenized": {
+        "delimiters_or_boundary": 12,
+        "question": 22,
+        "repeated_think_positions_8gram": 112,
+        "think": 403,
+        "total": 437
+      },
+      "source_operation_id": "24102f5d-20d6-4ed7-b5d7-a7a821d0c847",
+      "source_panel_sha256": "2818f339413b5062c4643b2db76465637c542607adb9b99e3592d631e03ef7b5",
+      "source_ranking_sha256": "2e2493c05221de3584e118a4a30e3f89964530e93a40a4ac0f51866c2fca5ad3",
+      "source_request_id": "dq-pilot13-round-request-sha256-00fbb160e5d9641b26fc1042347acb3c7535db02cfad9d9c0a2ea48ad8c9b5c7",
+      "source_request_sha256": "2235e195a4c583c532565520f4c13212e68f4a8e237daa5b99da12cb7b02dc5a",
+      "unique_image_hashes": 4
+    },
+    {
+      "baseline_messages_sha256": "a717be375fea0f1f20ab9b9b34276dc12e2e61dc62de2b86b11688c6703b03c5",
+      "case": "FLEX-CPU-E1",
+      "concise_input_tokens": 4044,
+      "concise_messages_sha256": "eca5f936d2a43b00c9e2407ca1e418c2314359afb2e117f153c32bdc5cd4ac9a",
+      "cpu_policy_sha256": "7147d8f04527c7cad8087c15ebc67d15399573b94e86d9fca28711eafaf7d9ec",
+      "draft_request_id": "dq-pilot13-round-request-sha256-bf3a0d73b838639e97f7ca6855ce7c39ee5086738666da8b86491badd425f8aa",
+      "draft_request_sha256": "71d941b2c6dd72b056af9fb53675b5d6904dd72c54b0f52d7c115182b77a8e88",
+      "flexible_offline": {
+        "interrogatives": 2,
+        "status": "DIRECTED_REVIEW_REQUIRED"
+      },
+      "gallery_candidates": 253,
+      "historical_cpu_runtime": {
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "versions": {
+          "Pillow": "12.2.0",
+          "accelerate": "1.13.0",
+          "jsonschema": "4.26.0",
+          "numpy": "2.3.5",
+          "psutil": "7.0.0",
+          "safetensors": "0.7.0",
+          "tokenizers": "0.22.2",
+          "torch": "2.11.0",
+          "torchvision": "0.26.0",
+          "transformers": "5.9.0"
+        }
+      },
+      "historical_reason_codes": [
+        "question:not_single_complete"
+      ],
+      "historical_status": "HOST_REJECTED",
+      "host_runtime_sha256": "ebb79836139835cdcba387c74220d9e2e43da1a9498e0cc65b50a726a3f68fff",
+      "images": [
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0013_C0013",
+          "jpeg_width_height": [
+            1024,
+            576
+          ],
+          "processed_width_height": [
+            1036,
+            588
+          ],
+          "sha256": "59de94dde02840e26be356903a2c6c949668bb6104a4a9e890082f9f26d0ff26",
+          "source_rank": 1,
+          "visual_tokens": 777
+        },
+        {
+          "association": "camera_outside_view_compatible",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0013_C0014",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "a1529cf83a7b820de21034dae23890ab961a7643ae591212f069ce46ced414b8",
+          "source_rank": 2,
+          "visual_tokens": 999
+        },
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0001_C0013",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "e6782c0d6c51b5f15be40af0d7ee2eda1ff2845886f5baf5c6cbcb4c8bd81430",
+          "source_rank": 3,
+          "visual_tokens": 999
+        },
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0008_C0002",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "97a4c4ba5cc2c347c5b4749f3e638fe1c2403c64e1dd9f61e4027356bb021c85",
+          "source_rank": 14,
+          "visual_tokens": 999
+        }
+      ],
+      "input_text_and_control_tokens": 251,
+      "input_visual_tokens": 3774,
+      "metrics": {
+        "decode_tail_ms": 375182.4700143188,
+        "generated_tokens": 455,
+        "generation_ms": 503396.25228289515,
+        "image_grid_thw": [
+          [
+            1,
+            42,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ]
+        ],
+        "image_preparation_ms": 48.34710620343685,
+        "input_tokens": 4025,
+        "pixel_values_shape": [
+          15096,
+          1176
+        ],
+        "post_first_tokens_per_second": 1.2100778588687076,
+        "prefill_ms": null,
+        "termination_reason": "eos_or_stop_token",
+        "time_to_first_token_ms": 128213.78226857632,
+        "tokens_per_second": 0.9038605232688587,
+        "visual_forward_ms": null
+      },
+      "native_output_sha256": "32b3dfb0fbcdb12f7da39482a5e0ddd820fa6df350ca56d13d42216ef22e30c8",
+      "raw_commit_sha256": "8c8ec98b75c30b55789290a13ed3b4f81ad101b7602553b122d16b88caf91d07",
+      "reserve_candidates": 20,
+      "retokenized": {
+        "delimiters_or_boundary": 12,
+        "question": 34,
+        "repeated_think_positions_8gram": 114,
+        "think": 408,
+        "total": 454
+      },
+      "source_operation_id": "12c0bd04-9eb7-41b8-8b87-73b0b674d955",
+      "source_panel_sha256": "3329d33252dba4be3a730b72e970e75c3fede56d7c2d12747aba770967b38091",
+      "source_ranking_sha256": "20d02560bf8107a554a0e11ebd12875e6fb26cd3a6d60d72e3c7878c4fb6fdb4",
+      "source_request_id": "dq-pilot13-round-request-sha256-14e0888196c9af7d21b05f7c92a77d209a313d2cae4c667a445976f072cdfc90",
+      "source_request_sha256": "fc3edf067ade9511fb7da9ba8a5c7c9cf2181414c459e29b6383b36e964232ce",
+      "unique_image_hashes": 4
+    },
+    {
+      "baseline_messages_sha256": "2542ff38077808e2d9c9d4ef331333a13cccaa13e60a419301fb3790b9ba284a",
+      "case": "FLEX-CPU-E2",
+      "concise_input_tokens": 3742,
+      "concise_messages_sha256": "8bf8aa075cd42849d49022a11e3a03f1276a95d33f3d4dd098da928227305498",
+      "cpu_policy_sha256": "7147d8f04527c7cad8087c15ebc67d15399573b94e86d9fca28711eafaf7d9ec",
+      "draft_request_id": "dq-pilot13-round-request-sha256-05f7fc8a6a97ecb30843b7f8153852c07f5c1e44f39b6d62b9f7f593a526ccc1",
+      "draft_request_sha256": "54af8230b55f7b91b0a98bc2483801233758ba2e325db81bc1ee07384d00d735",
+      "flexible_offline": {
+        "reason_codes": [
+          "question:internal_or_ambiguous_reference"
+        ],
+        "status": "REJECTED"
+      },
+      "gallery_candidates": 253,
+      "historical_cpu_runtime": {
+        "machine": "aarch64",
+        "python": "3.12.3",
+        "versions": {
+          "Pillow": "12.2.0",
+          "accelerate": "1.13.0",
+          "jsonschema": "4.26.0",
+          "numpy": "2.3.5",
+          "psutil": "7.0.0",
+          "safetensors": "0.7.0",
+          "tokenizers": "0.22.2",
+          "torch": "2.11.0",
+          "torchvision": "0.26.0",
+          "transformers": "5.9.0"
+        }
+      },
+      "historical_reason_codes": [
+        "question:internal_reference"
+      ],
+      "historical_status": "HOST_REJECTED",
+      "host_runtime_sha256": "ebb79836139835cdcba387c74220d9e2e43da1a9498e0cc65b50a726a3f68fff",
+      "images": [
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0006_C0004",
+          "jpeg_width_height": [
+            1024,
+            512
+          ],
+          "processed_width_height": [
+            1036,
+            504
+          ],
+          "sha256": "3b5e75de3c6ac4843135eb889378b0f50da598160a465ae0a53f0779c74554a5",
+          "source_rank": 1,
+          "visual_tokens": 666
+        },
+        {
+          "association": "camera_outside_view_compatible",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0013_C0014",
+          "jpeg_width_height": [
+            1024,
+            576
+          ],
+          "processed_width_height": [
+            1036,
+            588
+          ],
+          "sha256": "de0c3207e7728db812cad7dfbc829c37b79f8bb18af1c39bffb0105f6b8142cf",
+          "source_rank": 2,
+          "visual_tokens": 777
+        },
+        {
+          "association": "camera_outside_view_compatible",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0016_C0006",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "35b32ec225bddcfa0eac47b1c5bb3952460a14d8b3885eaf47f6c0aa1067ac64",
+          "source_rank": 3,
+          "visual_tokens": 999
+        },
+        {
+          "association": "camera_inside_candidate",
+          "candidate_id": "MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0001_C0013",
+          "jpeg_width_height": [
+            1024,
+            768
+          ],
+          "processed_width_height": [
+            1036,
+            756
+          ],
+          "sha256": "e6782c0d6c51b5f15be40af0d7ee2eda1ff2845886f5baf5c6cbcb4c8bd81430",
+          "source_rank": 12,
+          "visual_tokens": 999
+        }
+      ],
+      "input_text_and_control_tokens": 282,
+      "input_visual_tokens": 3441,
+      "metrics": {
+        "decode_tail_ms": 340433.2750895992,
+        "generated_tokens": 431,
+        "generation_ms": 452373.0837954208,
+        "image_grid_thw": [
+          [
+            1,
+            36,
+            74
+          ],
+          [
+            1,
+            42,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ],
+          [
+            1,
+            54,
+            74
+          ]
+        ],
+        "image_preparation_ms": 43.706340715289116,
+        "input_tokens": 3723,
+        "pixel_values_shape": [
+          13764,
+          1176
+        ],
+        "post_first_tokens_per_second": 1.263096270148174,
+        "prefill_ms": null,
+        "termination_reason": "eos_or_stop_token",
+        "time_to_first_token_ms": 111939.80870582163,
+        "tokens_per_second": 0.9527534140269793,
+        "visual_forward_ms": null
+      },
+      "native_output_sha256": "20b3617a912dfb978e4cd23139655b2898a007a71e103dc8a84f478098e2aee0",
+      "raw_commit_sha256": "541bdac8fa11bf6851fc5f1c3a5267b567d8049fa0cb3b20a2bfb34d11a2d230",
+      "reserve_candidates": 20,
+      "retokenized": {
+        "delimiters_or_boundary": 12,
+        "question": 19,
+        "repeated_think_positions_8gram": 49,
+        "think": 399,
+        "total": 430
+      },
+      "source_operation_id": "bdef5167-0e28-432f-9a70-6f716ba3701a",
+      "source_panel_sha256": "305c8ba09456904b6d36927da89e6ed355148285f0c0765dff86780ed840d325",
+      "source_ranking_sha256": "8b4a9deba08a75ab13023f99e6dd3ca7ab3c83ecbacf56e9e94ab0c171c57fd7",
+      "source_request_id": "dq-pilot13-round-request-sha256-137f74b0806c832441b4e7eccec4b45cf9a6325177aa7a23a300b07e6c22a511",
+      "source_request_sha256": "cccc3bf506ee05e52e757349e1b554f3654c0a1408406fcfcc11559e737f49a7",
+      "unique_image_hashes": 4
+    }
+  ],
+  "processor_sha256": "c1c9d43adb750cc52f317b130734fefa8edba78a5814066f6c10ecc1826e98af",
+  "status": "OFFLINE_DRAFT_PENDING_VARIANT_PREFLIGHT_AND_AUTHORIZATION",
+  "system_prompt_sha256": "02fbfb1f65b67e63621eca49ea89996342190810cda8ae904b893c03f6061b3d",
+  "tokenizer_sha256": "9c5ae00e602b8860cbd784ba82a8aa14e8feecec692e7076590d014d7b7fdafa",
+  "tokenizers_version": "0.22.2",
+  "variant": "FLEX-CPU-CONCISE-01"
+}

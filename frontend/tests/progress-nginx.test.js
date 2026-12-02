@@ -15,6 +15,8 @@ test('Nginx proxies one unbuffered SSE route and allows the synchronous LLM requ
   assert.match(progressBlock, /proxy_buffering\s+off;/);
   assert.match(progressBlock, /proxy_cache\s+off;/);
   assert.match(progressBlock, /proxy_read_timeout\s+900s;/);
+  const freeTextBlock = config.match(/location \^~ \/api\/v1\/dialogue-freetext\/ \{[\s\S]*?\n\s*\}/)?.[0] || '';
+  assert.match(freeTextBlock, /proxy_read_timeout\s+900s;/);
   assert.match(progressBlock, /proxy_http_version\s+1\.1;/);
   assert.match(progressBlock, /proxy_set_header\s+Connection\s+"";/);
   assert.match(apiBlock, /proxy_read_timeout\s+120s;/);

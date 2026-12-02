@@ -95,6 +95,7 @@ def load_verified_selection(path: str | Path, catalog: CatalogInput) -> tuple[Ma
         or document["selection_policy"] != F4_FULL_SELECTION_POLICY
         or document["candidate_count"] != expected_full["candidate_count"]
         or document["order"] != "catalog_manifest_order"
+        or catalog.region_id != expected_full.get("region_id", "madrid_pilot")
         or (catalog.spacing_m, catalog.cell_size_m) != (expected_full["spacing_m"], expected_full["cell_size_m"])
         or len(catalog.candidates) != expected_full["candidate_count"]
         or digest != expected_full["selection_sha256"]

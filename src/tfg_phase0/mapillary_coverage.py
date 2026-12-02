@@ -256,6 +256,19 @@ class MapillaryClient:
         url = f"{MAPILLARY_API_ROOT}/{image_id}?{urlencode({'fields': ','.join(requested)})}"
         return self._get_json(url)
 
+    def local_page(self, bbox: Mapping[str, float]) -> tuple[list[dict[str, Any]], bool]:
+        """Consulta una página, conservando la señal de inventario incompleto."""
+        query = {
+            "bbox": ",".join(str(bbox[key]) for key in ("west", "south", "east", "north")),
+            "fields": ",".join(FIELDS), "limit": str(self.config.page_limit),
+        }
+        result = self._get_json(f"{MAPILLARY_API_ROOT}/images?{urlencode(query)}")
+        rows = result.get("data")
+        if not isinstance(rows, list) or len(rows) > self.config.page_limit:
+            raise MapillaryAPIError("Página localizada Mapillary fuera del límite")
+        more = bool((result.get("paging") or {}).get("next")) or len(rows) == self.config.page_limit
+        return [normalize_image_metadata(row) for row in rows], more
+
     def download_bytes(self, url: str, *, max_bytes: int = 8_000_000) -> tuple[bytes, str | None]:
         self._require_token()
         parts = urlsplit(url)

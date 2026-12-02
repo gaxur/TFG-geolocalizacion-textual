@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Cierra DQ-DEV.3 tras el fallo pre-ranking A0 sin repetir inferencia."""
+from __future__ import annotations
+import argparse,hashlib,json
+from datetime import datetime,timezone
+from pathlib import Path
+from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--request',type=Path,required=True);p.add_argument('--authorization',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();doc={'schema_version':'1.0','contract_version':'dq-dev3-h26-partial-execution-v1','status':'PARTIAL_EXECUTION_WITH_CHECKPOINTS','recorded_at_utc':datetime.now(timezone.utc).isoformat().replace('+00:00','Z'),'attempted_transition':'H26-A0-R0','call_id':'dialogue-call-sha256-155c64a0e8083e315cbfcf2abe6b6e41b17ea94b93eb5dd07e52d072b0f02004','authorization_sha256':sha(a.authorization),'authorization_consumed':True,'preflight_sha256':sha(a.preflight),'worker_request_sha256':sha(a.request),'worker_request_preserved':True,'worker_returncode':1,'duration_seconds':2.10,'maximum_resident_set_kib':934424,'ranking_created':False,'ct2l_retrievals_completed':0,'automatic_retries':0,'failure_observability':{'stderr_persisted':False,'reason':'dq_dev2_adapter_captured_worker_stderr_but_did_not_persist_it','root_cause':'NOT_RECOVERABLE_WITHOUT_FORBIDDEN_RETRY'},'gpu_monitor':{'samples':139,'minimum_mem_available_bytes':65708953600,'minimum_swap_free_bytes':151552,'observed_gpu_states':[['2577213, 17817']],'second_gpu_process_observed':False},'not_started':[{'task_id':'H26-A2-R1','authorization_consumed':False},{'task_id':'H26-A2-R2','authorization_consumed':False}],'guards':{'qwen_calls':0,'new_questions':0,'ground_truth_used':False,'references_opened':False,'h38_h61_opened':False,'r3_e3_generated':False,'d098_modified':False}};finalize_json_atomic(output_path=a.output,document=doc);print(json.dumps({'status':doc['status'],'output_sha256':sha(a.output)}));return 0
+if __name__=='__main__':raise SystemExit(main())

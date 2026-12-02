@@ -1,0 +1,114 @@
+# Catálogo de evidencias del verificador geométrico OSM
+
+Este inventario documenta el corte del 26 de noviembre de 2026. Las rutas
+se interpretan desde la raíz del worktree MapLibre/PGX salvo cuando se
+indica el repositorio hermano. Los SHA-256 de código y manifiestos se
+calcularon sobre archivos locales en este cierre. Los hashes de XML, PBF,
+PMTiles e histórico de extracción proceden de las auditorías ya registradas
+en el [informe](OSM_GEOMETRY_VERIFIER.md). La validación de un manifiesto
+acredita su identidad y sus enlaces, con un alcance distinto del de una
+ejecución sobre diálogos reales.
+
+## Afirmaciones y evidencia directa
+
+| Afirmación | Funciones o contrato | Prueba o límite |
+|---|---|---|
+| F1 y F2 se comprueban antes de construir las geometrías. La consulta usa F3 en memoria. | `load_verified_f3_inputs`, `normalize_osm_geometries`, `build_osm_spatial_index`, `OSMGeometryVerifier.from_f3_inputs` y `verify_catalog`. | `test_verifier_builds_from_f3_fixture_and_queries_without_reopening_xml` bloquea la reapertura del XML durante la consulta. |
+| Las distancias son métricas sobre geometrías EPSG:25830. Se distingue el centro de la celda. | `_observer_predicate`, `_object_predicate` y `_check`. [Decisiones D022, D049, D050 y D052](DECISIONS.md) · [Cierre F3](PHASE3_CLOSURE.md). | Fixtures de distancia, geometría inválida, intersección, dentro/fuera, bandas y anclajes. |
+| La conectividad directa exige nodo común. Los accesos a plaza cuentan calles con nombres distintos. | `_evaluate_network` y `_grade` en el verificador. Los IDs de vía proceden de las referencias F3.2. | `test_topology_requires_nodes_and_counts_distinct_named_street_ends`. El resultado no acredita acceso ni posibilidad de giro. |
+| Los cardinales de cuadrícula y el rodeamiento puntual son computables bajo parámetros explícitos. | `_evaluate_additional`, `_cardinal_region`, `_between_region` y `_evaluate_surroundings`. | Fixtures de anclas puntuales, marco de cuadrícula, tags y cobertura angular. |
+| Las restricciones conjuntas comparten referente y conservan testigos comprobados. | `_observer_option`, `_joint`, `distance_regions` y `assess_joint`. | Fixtures de prueba común, regiones disjuntas, correferencia, límite y datos incompletos. La fracción de área es diagnóstica. |
+| La puntuación separa masa, cobertura, suma OSM y coseno CT2L. | `EvidenceWeight`, `ScoringPolicy`, `claim_signature`, `_support_strength`, `_contributions` y `score_verification`. | `synthetic_scoring_example`, pruebas de deduplicación, continuidad, empate, reserva y fallback. |
+| La preparación deja fuera claims inválidos o sustituidos y mantiene la trazabilidad del literal. | `prepare_reviewed_f53`, `review_payload_sha256`, `prepare_literal_evidence`. Designa la revisión y su contexto por hash. | Fixtures de negación, incertidumbre, anclaje, corrección, alias, duplicado y bandas. La regla E0 tiene alcance limitado. |
+| El adaptador compone el resultado final sin activar workers. | `RefinementResult.from_freetext_state`, `OSMRefinementAdapter.refine`, `load_cartographic_provenance` y `OSMRefinement.to_vlm_input`. | Fixtures E0–E3, reserva y rankings íntegros, claim con testigo, manifests locales y rechazo de enlaces cruzados. |
+| La precisión geográfica y la integración operativa están pendientes. | [Roadmap](TFG_COMPLETION_ROADMAP.md) · [Protocolo](OSM_GEOMETRY_VERIFIER.md#protocolo-funcional-y-geográfico). | Las pruebas de existencia de testigos, orden y contratos son validación funcional. |
+
+## Contratos, configuraciones y referencias de desarrollo
+
+| Contrato o configuración | Referencia y alcance |
+|---|---|
+| F1 y F2 | [Manifest F1 y generación de catálogo](PHASE1_GEOGRAPHIC_CATALOG.md) · [snapshot F2](PHASE2_OSM_SNAPSHOT.md). El catálogo fija los IDs y la geometría de celdas. |
+| Identidad F3 | [f3_provenance.schema.json](../schemas/f3_provenance.schema.json), [f3_identity.py](../src/tfg_phase0/f3_identity.py), [f3_osm_object.schema.json](../schemas/f3_osm_object.schema.json), [f3_association.schema.json](../schemas/f3_association.schema.json) y [f3_relation_context.schema.json](../schemas/f3_relation_context.schema.json). Los IDs de bundles archivados se distinguen de la identidad D052 reconstruida por el adaptador para sus inputs efectivos. |
+| F4 | [configuración F4.6](../config/madrid_f46_retriever.json), [manifest visual](../schemas/f4_visual_manifest.schema.json), [manifest de embeddings](../schemas/f4_embedding_manifest.schema.json) y [fuente OSM F4](../schemas/f4_osm_source.schema.json). Se comprueban selección, hash F1 y vínculo de embeddings al manifest visual sin abrir matrices. |
+| F5.3 | [Contrato de extracciones](../schemas/f5_geographic_extraction_set.schema.json), [comparación](../schemas/f5_geographic_extraction_comparison.schema.json), [prompt y validadores](../src/tfg_phase0/f5_geographic_extraction.py). En modo histórico, los fragmentos en crudo de F5.3b no llevan offsets y estos se resuelven antes de validar. |
+| Integración | `refinement_result/v1`, `osm_geometry_verification/v1` y `vlm_refinement_input/v1` en [osm_geometry_verifier.py](../src/tfg_phase0/osm_geometry_verifier.py). [Adaptador](../src/tfg_phase0/osm_refinement_adapter.py) para snapshot, linaje F1–F4, orden y entrega visual. `refinement_result/v1` conserva ambas descripciones, preguntas, respuestas, etapa y reserva. El ranking CT2L inicial se conserva si se suministra. |
+| Política de puntuación | `AggregationPolicy` es la opción anterior de pesos firmados explícitos. `ScoringPolicy` aporta fusión por coseno, cobertura y trazabilidad. Los parámetros de `synthetic_scoring_example` son una fixture. |
+| Diseño conversacional previo | [Informe técnico DialogueVPR](DIALOGUEVPR_TECHNICAL_REPORT.md), [síntesis](DIALOGUEVPR_THESIS_SYNTHESIS.md) y [catálogo](DIALOGUEVPR_EVIDENCE_CATALOG.md), en el repositorio hermano. |
+
+## Artefactos de datos y pruebas
+
+| Artefacto o referencia | SHA-256 | Evidencia que acredita |
+|---|---|---|
+| `data/raw/osm/snapshots/osm-madrid-pilot-osmxml-sha256-f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141/source.osm` | `f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141` | F2 Overpass, 6 de octubre, cobertura D004. Hash registrado anteriormente. |
+| `provenance.json` junto a `source.osm` | `9ae085b6bf3b5a8fb08b3249abb6c8a0570a5ec5aeccc5495796b315b883704a` | Consulta, fecha, tamaño y cierre. |
+| `data/raw/osm/f4_sources/madrid-geofabrik-20261014/source.osm.pbf` | `9ef85f5c728a26995712a835a68f0cb30e01a32af6d2a7facd6744f3a3840db8` | Fuente F4 regional del 14 de octubre para CT2L y PMTiles. Hash registrado anteriormente. |
+| `provenance.json` junto al PBF | `dff044685808f284a69b2dc37337037d514dedcacd126d9ac7ec070e1d3b936d` | Identidad del extracto, URL de distribución, fecha y licencia. |
+| `results/generated/map-assets-context-2000m/madrid-context-2000m.pmtiles` | `c170faa62cf5e664d3481f19bca0efe86dc9e1df8ea7c981479b3d81de61e2ba` | Archivo de contexto configurado en MapLibre. Hash registrado anteriormente. |
+| `madrid-context-2000m.pmtiles.provenance.json` junto al PMTiles | `b9d170226d1320d010e18e74c2c18edf57005f4ec50add23537664252cbaec22` | Enlace con el PBF, perfil MVT y hash declarado del archivo. |
+| `extractions.json` del lote F5.3b final | `69bb8b92eb9a21073549f435ad68696fa7d224b6e32c44ba9494169ea679ace8` | Reproducción histórica de 30 dictámenes y 30 hashes de prompt. [ID y tabla por variante](OSM_GEOMETRY_VERIFIER.md#auditoría-del-lote-histórico-f53b). |
+
+Los bundles F3 archivados se encuentran bajo
+`data/processed/osm/<osm_snapshot_id>/<f3_dataset_id>/`. Para 25 m el ID
+es `f3-madrid-pilot-associations-sha256-902e8edcd7892c4b9f6a686a6573fb5c15bf19858ecf2ce14d09fb687e9e0ffa`
+y su `provenance.json` tiene SHA-256
+`528e2cee3388e6e1f889dd2ab19387ffe5b1e6c5a3e4f4ebc4f3d5c31d5a2da8`.
+Para 50 m el ID es
+`f3-madrid-pilot-associations-sha256-5f4af89b9349de792d3a60752a15f227d49b96cdb688a671504e4cf30bf68453`
+y el SHA-256 de procedencia es
+`d637f6ef3f2168f7cdcf52412cd04c94bd0adb199e584f65b34841a4e9fbc7ea`.
+`osm_objects.jsonl` es la fuente del recuento F3. El informe conserva
+los 29.777 registros de objeto, 26.546 indexables y la cobertura por tag.
+El árbol de búsqueda se construye a partir de geometrías en memoria.
+
+### Cadena de manifest por galería
+
+Las rutas de carpeta visual y embeddings se obtienen de
+[config/madrid_f46_retriever.json](../config/madrid_f46_retriever.json)
+usando `galleries.madrid-25m` o `galleries.madrid-50m`. Los hashes son de
+los manifiestos, selecciones o catálogo, según señala la fila.
+
+| Galería | F1 catálogo | F4 selección | F4 manifest visual | F4 manifest de embeddings |
+|---|---|---|---|---|
+| 25 m | `a23d3f3b54958661db76914dff9ff40a3f01a133ee86499fb9e4ddf706a49f11` | `e5f28809d3fb85277a4211c6871ce165aacc0a15a69e7393bbd6299672acb5f0` | `f4b1f0e61a9a1c1ff13548a5de158f7ad3ece5e8391cf0c347bab7fd598e8cef` | `88439910b7e520e3750a9bff3cdb8535d8d5327954081fba0633a04dad634066` |
+| 50 m | `ad35d5cb3b602a9ce313e06e10f913f169430d62a948c0f5e77b396bc810f2aa` | `2758a291222646cc84ec1ee1bcbfd69759a066d968129d202f457754de712389` | `a31724ab8a5f8f9beb30f81fe50a36489214f898ec25ac8ad93f839871b90996` | `836fe1b23ce3a4809114a885b2e6e89cd58918af5012c23e47cde1afd6587a35` |
+
+### Versiones de código inspeccionadas
+
+| Archivo | SHA-256 del corte |
+|---|---|
+| [osm_geometry_verifier.py](../src/tfg_phase0/osm_geometry_verifier.py) | `ff39db7fed634acab938f097d56bcdd987f0e9a9f8ae0487c68bf75aac9523dc` |
+| [osm_observer_compatibility.py](../src/tfg_phase0/osm_observer_compatibility.py) | `7361b242289106f7aaf9e7ec5db879d21d2be1760630effa247d5064b4f3894c` |
+| [osm_candidate_scoring.py](../src/tfg_phase0/osm_candidate_scoring.py) | `2fda76d69510c9f06a20c006a67789ef21d7f1e654cc277f3cf2803e500e9f64` |
+| [osm_f53_adapter.py](../src/tfg_phase0/osm_f53_adapter.py) | `4149f867877589214c01d1cf68bc90c553641983939f857c88b707898172ff1d` |
+| [osm_refinement_adapter.py](../src/tfg_phase0/osm_refinement_adapter.py) | `ca8b09b1c87f21aef120e1d369be772df9d8c12d7f99fa23e8866bcac01b63a6` |
+| [f5_geographic_extraction.py](../src/tfg_phase0/f5_geographic_extraction.py) | `256eb7b82cda4e1da34ded29e90d70f301fce1316550fe431569172561648738` |
+| [test_osm_geometry_verifier.py](../tests/test_osm_geometry_verifier.py) | `345f0588605dc81c214525204236a651176130674ca23c7e2951b82c367976fd` |
+
+### Ejecuciones ya documentadas
+
+| Ejecución | Alcance y exclusiones | Resultado |
+|---|---|---|
+| Desarrollo inicial | `test_osm_geometry_verifier.py` más F3, OSM estructurado y FreeText v1. | 102 pruebas y 35 subpruebas aprobadas, con dos omisiones. Corte anterior, incluido solo como historial. |
+| Ampliación de predicados y reranking | `test_osm_geometry_verifier.py`, `test_phase3_inputs.py`, `test_phase3_geometry.py`, `test_phase3_associations.py`, `test_phase3_relations.py`, `test_structured_osm_reranking.py` y `test_dialogue_freetext_v1.py`. | 113 pruebas y 35 subpruebas aprobadas. Dos omisiones del archivo `test_structured_osm_reranking.py`, por ausencia del artefacto y del manifest históricos v4. |
+| Admisión F5.3 e integración | `test_osm_geometry_verifier.py`, `test_phase5_geographic_extraction.py` y `test_f53_extraction_diagnostics.py` bajo el filtro de abajo. | 28 aprobadas, 35 fuera de filtro. Fixtures sintéticas, XML pequeño en temporal y manifests locales. |
+| Auditoría histórica | `parse_resolve_and_validate_extraction` y reconstrucción con `build_literal_evidence_prompt` sobre las salidas archivadas. | 30/30 dictámenes y 30/30 hashes de prompt reproducidos. 15 aceptados, 15 rechazados, cinco aceptados vacíos. |
+| Cierre documental | Contraste de fórmulas, referencias y sintaxis estructural de los fragmentos. | Cero nuevas inferencias, cargas de modelos o ejecuciones de las suites. |
+
+Las cifras de distintas ejecuciones se solapan. Las dos omisiones por
+artefactos ausentes y los 35 casos fuera de filtro tienen causas distintas.
+El filtro registrado para la última ejecución fue:
+
+```text
+f53 or literal_e0 or dialogue or f3_fixture or refinement_adapter or fallback
+or evidence_span or literal_evidence or negation or egocentric or structural_and_semantic
+```
+
+## Uso posterior en la memoria
+
+El `source.osm`, las teselas, los rasters y los embeddings tienen
+procedencia propia. Para la memoria son suficientes los IDs, hashes
+y referencias de este catálogo. Los datos de OSM conservan la
+atribución ODbL que figura en los manifiestos. Las celdas, evidencias y
+resultados de la tabla de doce candidatos son sintéticos. La futura
+validación funcional comprobará diálogos nuevos, y la evaluación
+geográfica se documentará en otro protocolo. [Síntesis](OSM_GEOMETRY_VERIFIER_THESIS_SYNTHESIS.md).

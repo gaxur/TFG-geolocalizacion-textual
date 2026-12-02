@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "question-policy-outcome-v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "outcome_id", "execution", "generation", "validation", "publication", "final_outcome", "legacy_projection", "lineage"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "question-policy-outcome-v2"},
+    "outcome_id": {"type": "string", "pattern": "^question-policy-outcome-sha256-[0-9a-f]{64}$"},
+    "execution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "completed_stage", "error"],
+      "properties": {
+        "status": {"enum": ["SUCCEEDED", "FAILED"]},
+        "completed_stage": {"type": ["string", "null"]},
+        "error": {"type": ["object", "null"]}
+      }
+    },
+    "generation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action", "raw_output_sha256", "raw_question", "raw_preserved"],
+      "properties": {
+        "action": {"enum": ["ASK", "STOP", "ABSTAIN", null]},
+        "raw_output_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "raw_question": {"type": ["string", "null"]},
+        "raw_preserved": {"type": "boolean"}
+      }
+    },
+    "validation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "stage", "reason_codes"],
+      "properties": {
+        "status": {"enum": ["PASSED", "REJECTED", "NOT_APPLICABLE", "NOT_RUN"]},
+        "stage": {"type": ["string", "null"]},
+        "reason_codes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "publication": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action", "question", "question_sha256", "reason"],
+      "properties": {
+        "action": {"enum": ["ASK", "STOP", "ABSTAIN", "NONE"]},
+        "question": {"type": ["string", "null"]},
+        "question_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "final_outcome": {"enum": ["PUBLISHED_ASK", "STOP", "ABSTAIN", "VALIDATION_REJECTED", "TECHNICAL_FAILURE"]},
+    "legacy_projection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action", "error_kind"],
+      "properties": {
+        "action": {"enum": ["ASK", "STOP", "ABSTAIN", "ERROR"]},
+        "error_kind": {"type": ["string", "null"]}
+      }
+    },
+    "lineage": {"type": "object"}
+  }
+}

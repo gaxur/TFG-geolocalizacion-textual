@@ -17,6 +17,9 @@ async def live():
 
 @router.get("/health/ready", responses={500: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
 async def ready(request: Request):
+    dialogue = getattr(request.app.state, "dialogue", None)
+    if dialogue is not None:
+        return {"status": "ready", "runtime": "dialogue", "source": dialogue.workers.source}
     retriever = getattr(request.app.state, "retriever", None)
     freetext_operational = getattr(request.app.state, "freetext_operational_service", None)
     freetext_application = getattr(request.app.state, "freetext_application_service", None)

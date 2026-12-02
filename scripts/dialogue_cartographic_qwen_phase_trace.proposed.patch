@@ -1,0 +1,118 @@
+--- a/scripts/run_dq_qwen_cpu_worker.py
++++ b/scripts/run_dq_qwen_cpu_worker.py
+@@ -24,7 +24,35 @@
+             'aislamiento CPU/offline no acreditado')
+ 
+ 
+-def generate(expected, model_path):
++def phase_recorder(directory, operation_sha):
++    """Persiste marcadores independientes incluso si el supervisor termina el worker."""
++    root = directory / 'phases'
++    root.mkdir(mode=0o700)
++    relative = next(line[3:] for line in Path('/proc/self/cgroup').read_text().splitlines()
++                    if line.startswith('0::'))
++    group = Path('/sys/fs/cgroup') / relative.lstrip('/')
++    index = 0
++
++    def mark(phase, **details):
++        nonlocal index
++        timestamp = time.monotonic_ns()
++        index += 1
++        memory = {}
++        for filename in ('memory.current', 'memory.peak', 'memory.high', 'memory.max',
++                         'memory.swap.current', 'memory.events', 'memory.events.local',
++                         'memory.pressure', 'memory.stat'):
++            try:
++                memory[filename] = (group / filename).read_text().strip()
++            except OSError as error:
++                memory[filename] = {'unavailable_errno': error.errno}
++        write(root / f'{index:02d}-{phase}.json',
++              dict(operation_sha256=operation_sha, phase=phase, monotonic_ns=timestamp,
++                   memory=memory, details=details))
++
++    return mark
++
++
++def generate(expected, model_path, mark):
+     guard_cpu()  # Antes de importar el runtime.
+     import torch
+     from transformers import AutoModelForCausalLM, AutoTokenizer, StoppingCriteria, StoppingCriteriaList
+@@ -36,32 +64,55 @@
+         cfg['max_new_tokens'] = inp['generation']['maximum_new_tokens']
+     torch.random.default_generator.manual_seed(cfg['seed'])  # Solo el generador CPU.
+     local = dict(local_files_only=True, trust_remote_code=False)
++    mark('input_preparation_started')
+     tokenizer = AutoTokenizer.from_pretrained(model_path, **local)
+     inputs, size = tokenize(tokenizer, dict(prompt=inp['prompt'], generation=cfg))
+     require(all(t.device.type == 'cpu' for t in inputs.values()), 'entrada fuera de CPU')
++    mark('inputs_prepared', input_tokens=size)
++    mark('from_pretrained_started')
+     start = time.monotonic()
+     model = AutoModelForCausalLM.from_pretrained(model_path, **local, dtype=torch.bfloat16, device_map='cpu')
+     load_ms = (time.monotonic() - start) * 1000
++    mark('from_pretrained_finished', load_ms=load_ms)
+     require(model.device.type == 'cpu' and all(p.device.type == 'cpu' for p in model.buffers())
+             and all(p.device.type == 'cpu' and (not p.is_floating_point() or p.dtype == torch.bfloat16)
+                     for p in model.parameters()), 'modelo fuera del perfil CPU BF16')
+     model.eval()
+     first = None
++    prefill_entered = False
++    decode_entered = False
++
++    def before_forward(_module, _args):
++        nonlocal prefill_entered, decode_entered
++        if not prefill_entered:
++            prefill_entered = True
++            mark('prefill_started')
++        elif first is not None and not decode_entered:
++            decode_entered = True
++            mark('decode_started')
+ 
+     class FirstTokenTime(StoppingCriteria):
+         def __call__(self, input_ids, scores, **kwargs):
+             nonlocal first
+             if first is None:
+                 first = time.monotonic()
++                mark('first_token_generated')
+             return False
+ 
+     kwargs = {k: cfg[k] for k in GENERATION_KEYS}
+     if is_blocks:
+         kwargs['stopping_criteria'] = StoppingCriteriaList([FirstTokenTime()])
++    hook = model.register_forward_pre_hook(before_forward) if is_blocks else None
++    mark('generate_called')
+     start = time.monotonic()
+-    with torch.inference_mode():
+-        tokens = model.generate(**inputs, **kwargs)
+-    finished = time.monotonic()
++    try:
++        with torch.inference_mode():
++            tokens = model.generate(**inputs, **kwargs)
++        finished = time.monotonic()
++        mark('generate_returned')
++    finally:
++        if hook is not None:
++            hook.remove()
+     require(tokens.device.type == 'cpu', 'salida fuera de CPU')
+     completion = tokens[0, size:].tolist()
+     require(not {tokenizer.convert_tokens_to_ids(tag) for tag in ('<think>', '</think>')}.intersection(completion),
+@@ -76,7 +127,9 @@
+         generation_evidence.update(ttft_ms=(first - start) * 1000 if first is not None else None)
+     require(text and len(text) <= 2400 and not text.startswith(('```', '{')) and '<' not in text and '>' not in text,
+             'salida Qwen inválida')
+-    del model, inputs, tokens  # La terminación/cgroup se comprueban desde el host.
++    mark('worker_release_started')
++    del model, inputs, tokens  # El release efectivo se acredita por el postflight del supervisor.
++    mark('worker_references_dropped')
+     if is_blocks:
+         result = dict(contract_version='atlas-dialogue-blocks-qwen-result-v1', schema_version='1.0',
+                       stage=expected['stage'], session_id=expected['session_id'], text=text,
+@@ -107,7 +160,7 @@
+     check_expected(expected)
+     require(digest(expected) == operation_sha == read(directory/'armed')['operation_sha256']
+             and not (directory/'result.json').exists(), 'worker Qwen CPU no armado para esta operación')
+-    result, evidence = generate(expected, model_path)
++    result, evidence = generate(expected, model_path, phase_recorder(directory, operation_sha))
+     write(directory/'result.json', dict(operation_sha256=operation_sha, result=result))
+     write(directory/'worker-cpu.json', dict(operation_sha256=operation_sha, **evidence))
+ 

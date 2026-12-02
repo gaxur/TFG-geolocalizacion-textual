@@ -4,15 +4,23 @@ Las descripciones deben pegarse exactamente, incluida puntuación y tildes. La A
 compara texto y SHA-256 antes de ejecutar modelos. H26 está completado y no aparece
 como sesión iniciable.
 
-| HXX | SHA-256 descripción | Imagen | SHA-256 imagen |
-|---|---|---|---|
-| H27 | `8e1a474dee0a6cb48af934f6eea5554d0e5abfffe5ef0b4764fcbc2f0c1e37ba` | `734509173819616.jpg` | `9a6c4c96a3f710500262871751a27a11252e5a16772c30bd571b2272a0d2c5cc` |
-| H28 | `427bf38366cd55a06b8afa53acc221fa9cdf843b940c102d6ae6b93b0ba26f5e` | `1684882465446169.jpg` | `944bd47a62109da8941a34cc54255e0543f953e0c206d4c165b0e5624c50b2e0` |
-| H29 | `f960237ed8d5b4108bb0dd16058eb36577be115d9ccadaabca8614e23e2e6954` | `606088344120083.jpg` | `a67b1cb86500a2a05b5df1ac2503f5a73ead6c8ec58fe3dd1a182676e36e6e42` |
-| H31 | `401ede1e06ea23bce2816aee6d5f86c986e8f933b907f9522f7dd6aa73b8705c` | `1374483029591141.jpg` | `ecade03406ce03e10a85856f03b842b53c45212a367d3d14bededb6d131c0b54` |
-| H33 | `46a48440eb041ea4a689964ef690dcc5be292ce694c509edcdd83fbc6af96322` | `329759698894153.jpg` | `95680d4cf045d422fbd292b883bf37bdec3d02c52b428057ffdb8e95ffe648d9` |
-| H36 | `d296f79cea150cf1d8d0df81dadc4db68d9a4cf188505e6bdff7bfff3325e3ff` | `861121338775887.jpg` | `42acd51410b1e49b18e779d6e19b13245003dd80d106d46054d4f14324f9f788` |
-| H37 | `381c79ef9ffe05887f319ce1d321f8a61d516ef93f64be4dea20dd8895177ace` | `3797810320526772.jpg` | `b808d1de2eec9653f5011bac9f66c1f003010cc8c4f11985ce6adebdcc8362b4` |
+Las coordenadas siguientes son la `computed_geometry` de la **cámara Mapillary**
+que capturó cada imagen, en WGS84 (`EPSG:4326`). Son coordenadas exactas del
+registro congelado, pero no constituyen GT ni demuestran que el observador humano
+estuviera exactamente en ese punto. Proceden de
+`results/generated/mapillary/d004-buffer100m/inventory.json` del checkout
+experimental y no se usan durante inferencia.
+
+| HXX | Latitud cámara | Longitud cámara | SHA-256 descripción | Imagen | SHA-256 imagen |
+|---|---:|---:|---|---|---|
+| H26 | `40.413111722094` | `-3.7084125297741` | `92501094d28d2c905f71fd27d36d6abd56f733c9f8a6e569ccb1887dc658be4b` | `819360788669974.jpg` | `b89af03c3fc2510fadcdf5409612b82de16af54c26d642d93de569f4fa4aa7a7` |
+| H27 | `40.412436212737` | `-3.7076543239488` | `8e1a474dee0a6cb48af934f6eea5554d0e5abfffe5ef0b4764fcbc2f0c1e37ba` | `734509173819616.jpg` | `9a6c4c96a3f710500262871751a27a11252e5a16772c30bd571b2272a0d2c5cc` |
+| H28 | `40.413791000011` | `-3.7082999999894` | `427bf38366cd55a06b8afa53acc221fa9cdf843b940c102d6ae6b93b0ba26f5e` | `1684882465446169.jpg` | `944bd47a62109da8941a34cc54255e0543f953e0c206d4c165b0e5624c50b2e0` |
+| H29 | `40.414770584614` | `-3.7076088362185` | `f960237ed8d5b4108bb0dd16058eb36577be115d9ccadaabca8614e23e2e6954` | `606088344120083.jpg` | `a67b1cb86500a2a05b5df1ac2503f5a73ead6c8ec58fe3dd1a182676e36e6e42` |
+| H31 | `40.415750098223` | `-3.7087294946342` | `401ede1e06ea23bce2816aee6d5f86c986e8f933b907f9522f7dd6aa73b8705c` | `1374483029591141.jpg` | `ecade03406ce03e10a85856f03b842b53c45212a367d3d14bededb6d131c0b54` |
+| H33 | `40.414948050352` | `-3.7064224297122` | `46a48440eb041ea4a689964ef690dcc5be292ce694c509edcdd83fbc6af96322` | `329759698894153.jpg` | `95680d4cf045d422fbd292b883bf37bdec3d02c52b428057ffdb8e95ffe648d9` |
+| H36 | `40.417734841810` | `-3.7075525958896` | `d296f79cea150cf1d8d0df81dadc4db68d9a4cf188505e6bdff7bfff3325e3ff` | `861121338775887.jpg` | `42acd51410b1e49b18e779d6e19b13245003dd80d106d46054d4f14324f9f788` |
+| H37 | `40.419261091028` | `-3.7060760729164` | `381c79ef9ffe05887f319ce1d321f8a61d516ef93f64be4dea20dd8895177ace` | `3797810320526772.jpg` | `b808d1de2eec9653f5011bac9f66c1f003010cc8c4f11985ce6adebdcc8362b4` |
 
 ## H27
 

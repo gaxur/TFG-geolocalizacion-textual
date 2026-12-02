@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mapillary-quality-human-annotation-d1143-v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_version",
+    "fixture_id",
+    "status",
+    "reviewer_pseudonym",
+    "reviewed_at_utc",
+    "blinding_attestation",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "d1143-mapillary-quality-human-annotation-v2"},
+    "fixture_id": {"const": "d1143-annotation-fixture-sha256-bfe4269e69091962e4a5a074b545df3242078cdd0b4a06da06e7a05a5182af38"},
+    "status": {"const": "submitted_pending_validation"},
+    "reviewer_pseudonym": {"type": "string", "pattern": ".*\\S.*"},
+    "reviewed_at_utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "blinding_attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "new_image_model_outputs_seen",
+        "new_image_prior_human_labels_seen",
+        "external_geographic_context_seen",
+        "scientific_parent_artifacts_seen_during_review"
+      ],
+      "properties": {
+        "new_image_model_outputs_seen": {"type": "boolean"},
+        "new_image_prior_human_labels_seen": {"type": "boolean"},
+        "external_geographic_context_seen": {"type": "boolean"},
+        "scientific_parent_artifacts_seen_during_review": {"type": "boolean"}
+      }
+    },
+    "records": {
+      "type": "array",
+      "minItems": 24,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "blind_view_id",
+          "technical_quality",
+          "defects",
+          "severity",
+          "observability",
+          "reason_es",
+          "image_rendered",
+          "review_status"
+        ],
+        "properties": {
+          "blind_view_id": {"type": "string", "pattern": "^Q[0-9A-F]{12}$"},
+          "technical_quality": {"enum": ["acceptable", "limited", "reject", "uncertain"]},
+          "defects": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "BLUR",
+                "MOTION_BLUR",
+                "UNDEREXPOSED",
+                "OVEREXPOSED",
+                "LOW_CONTRAST",
+                "OCCLUDED",
+                "OBSTRUCTED_LENS",
+                "SEVERE_ARTIFACTS",
+                "OTHER"
+              ]
+            }
+          },
+          "severity": {"enum": ["NONE", "LIMITED", "SEVERE", "UNKNOWN"]},
+          "observability": {"enum": ["FULL", "PARTIAL", "NONE", "UNKNOWN"]},
+          "reason_es": {"type": ["string", "null"]},
+          "image_rendered": {"const": true},
+          "review_status": {"const": "reviewed"}
+        },
+        "allOf": [
+          {
+            "if": {"properties": {"severity": {"const": "NONE"}}, "required": ["severity"]},
+            "then": {"properties": {"defects": {"maxItems": 0}}}
+          },
+          {
+            "if": {"properties": {"severity": {"enum": ["LIMITED", "SEVERE"]}}, "required": ["severity"]},
+            "then": {"properties": {"defects": {"minItems": 1}}}
+          },
+          {
+            "if": {"properties": {"technical_quality": {"const": "acceptable"}}, "required": ["technical_quality"]},
+            "then": {
+              "properties": {
+                "severity": {"enum": ["NONE", "LIMITED"]},
+                "observability": {"enum": ["FULL", "PARTIAL"]}
+              }
+            }
+          },
+          {
+            "if": {"properties": {"technical_quality": {"const": "limited"}}, "required": ["technical_quality"]},
+            "then": {
+              "properties": {
+                "severity": {"const": "LIMITED"},
+                "defects": {"minItems": 1},
+                "reason_es": {"type": "string", "pattern": ".*\\S.*"}
+              }
+            }
+          },
+          {
+            "if": {"properties": {"technical_quality": {"const": "reject"}}, "required": ["technical_quality"]},
+            "then": {
+              "properties": {
+                "severity": {"const": "SEVERE"},
+                "defects": {"minItems": 1},
+                "reason_es": {"type": "string", "pattern": ".*\\S.*"}
+              }
+            }
+          },
+          {
+            "if": {"properties": {"technical_quality": {"const": "uncertain"}}, "required": ["technical_quality"]},
+            "then": {
+              "properties": {
+                "severity": {"const": "UNKNOWN"},
+                "reason_es": {"type": "string", "pattern": ".*\\S.*"}
+              }
+            }
+          },
+          {
+            "if": {"properties": {"observability": {"const": "NONE"}}, "required": ["observability"]},
+            "then": {"properties": {"technical_quality": {"enum": ["reject", "uncertain"]}}}
+          },
+          {
+            "if": {
+              "anyOf": [
+                {"properties": {"defects": {"minItems": 1}}, "required": ["defects"]},
+                {"properties": {"technical_quality": {"enum": ["limited", "reject", "uncertain"]}}, "required": ["technical_quality"]}
+              ]
+            },
+            "then": {"properties": {"reason_es": {"type": "string", "pattern": ".*\\S.*"}}}
+          }
+        ]
+      }
+    }
+  }
+}

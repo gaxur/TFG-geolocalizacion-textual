@@ -26,8 +26,10 @@ from src.tfg_phase0.dialogue_en_cartographic import (
     prepare_continuation_bundle,
     prepare_query_bundle,
     retrieve_query_bundle,
+    review_composed_bundle,
     sha256_text,
     validate_output,
+    validate_clip_audit,
     validate_query_bundle,
 )
 from src.tfg_phase0.f5_text_transform import TransformResult
@@ -197,7 +199,7 @@ class DialogueEnCartographicTests(unittest.TestCase):
         with self.assertRaisesRegex(DialogueEnCartographicError,"señales de evaluación"):validate_query_bundle(leaked,require_reviewed=True,require_real=True)
 
     def test_clip_audit_passes_and_detects_truncation(self):
-        report=audit_clip_tokenization(reviewed_bundle(),tokenizer_without_truncation);self.assertEqual(report["status"],"PASS_NO_TRUNCATION");self.assertEqual(len(report["rows"]),4)
+        bundle=reviewed_bundle();report=audit_clip_tokenization(bundle,tokenizer_without_truncation);report.update(openai_clip_commit="dcba3cb2e2827b402d2701e7e1c7d9fed8a20ef1",queries_sha256="a"*64);validate_clip_audit(bundle,report,queries_sha256="a"*64);self.assertEqual(report["status"],"PASS_NO_TRUNCATION");self.assertEqual(len(report["rows"]),4)
         def truncating(texts,context_length,truncate):
             tensor=tokenizer_without_truncation(texts,context_length,truncate);tensor.values[0][1]=2 if truncate else 1;return tensor
         with self.assertRaisesRegex(DialogueEnCartographicError,"truncamiento"):audit_clip_tokenization(reviewed_bundle(),truncating)
@@ -208,8 +210,16 @@ class DialogueEnCartographicTests(unittest.TestCase):
         def no_eot(texts,context_length,truncate):return TokenTensor([[49406]+[1]*(context_length-1)])
         with self.assertRaisesRegex(DialogueEnCartographicError,"EOT"):audit_clip_tokenization(reviewed_bundle(),no_eot)
 
+    def test_clip_count_uses_eot_not_nonzero_padding_heuristic(self):
+        def zero_token(texts,context_length,truncate):return TokenTensor([[49406,0,12,49407]+[0]*(context_length-4) for _ in texts])
+        report=audit_clip_tokenization(reviewed_bundle(),zero_token);self.assertTrue(all(row["token_count_including_sot_eot"]==4 for row in report["rows"]))
+
+    def test_clip_audit_rejects_wrong_bundle_hash(self):
+        bundle=reviewed_bundle();report=audit_clip_tokenization(bundle,tokenizer_without_truncation);report.update(openai_clip_commit="dcba3cb2e2827b402d2701e7e1c7d9fed8a20ef1",queries_sha256="a"*64)
+        with self.assertRaisesRegex(DialogueEnCartographicError,"otro bundle"):validate_clip_audit(bundle,report,queries_sha256="b"*64)
+
     def test_fake_retrieval_is_exhaustive_and_has_no_evaluation_inputs(self):
-        bundle=reviewed_bundle(real=False);audit={"status":"PASS_NO_TRUNCATION","rows":[{"round":x} for x in ("E0","E1","E2","E3")]};retriever=Retriever();result=retrieve_query_bundle(bundle,retriever,audit,real_model_inference=False);self.assertEqual(len(retriever.calls),4);self.assertEqual(result["status"],"SYNTHETIC_FIXTURE_ONLY");self.assertFalse(result["scientific_result"]);self.assertFalse(result["provenance"]["ground_truth_used"]);self.assertFalse(result["provenance"]["mapillary_used"]);self.assertFalse(result["provenance"]["literal_metrics_used"])
+        bundle=reviewed_bundle(real=True);audit=audit_clip_tokenization(bundle,tokenizer_without_truncation);audit.update(openai_clip_commit="dcba3cb2e2827b402d2701e7e1c7d9fed8a20ef1");retriever=Retriever();result=retrieve_query_bundle(bundle,retriever,audit,real_model_inference=False);self.assertEqual(len(retriever.calls),4);self.assertEqual(result["status"],"SYNTHETIC_FIXTURE_ONLY");self.assertFalse(result["scientific_result"]);self.assertFalse(result["provenance"]["ground_truth_used"]);self.assertFalse(result["provenance"]["mapillary_used"]);self.assertFalse(result["provenance"]["literal_metrics_used"])
 
     def test_retrieval_rejects_fake_bundle_in_real_mode(self):
         audit={"status":"PASS_NO_TRUNCATION","rows":[{"round":x} for x in ("E0","E1","E2","E3")]}
@@ -272,12 +282,21 @@ class DialogueEnCartographicTests(unittest.TestCase):
 
     def test_continuation_cli_rejects_v1_authorization_before_model_load(self):
         with tempfile.TemporaryDirectory() as tmp:
-            authorization=Path(tmp)/"authorization.json";authorization.write_text(json.dumps({"contract_version":"dialogue-v3-en-cartographic-qwen-authorization-v1"}));code=f"from pathlib import Path;import scripts.continue_dialogue_en_cartographic as c;c._authorization(Path({str(authorization)!r}),Path({str(PLAN)!r}),Path({str(PARENT)!r}),Path({str(E0_REVIEW)!r}),Path('/tmp/new-output'),Path('/nonexistent-model'))"
+            authorization=Path(tmp)/"authorization.json";preflight=Path(tmp)/"preflight.json";authorization.write_text(json.dumps({"contract_version":"dialogue-v3-en-cartographic-qwen-authorization-v1"}));preflight.write_text(json.dumps({"status":"PASS","policy":"stable-swap-v1","gate":{"passed":True}}));code=f"from pathlib import Path;import scripts.continue_dialogue_en_cartographic as c;c._authorization(Path({str(authorization)!r}),Path({str(PLAN)!r}),Path({str(PARENT)!r}),Path({str(E0_REVIEW)!r}),Path({str(preflight)!r}),Path('/tmp/new-output'),Path('/nonexistent-model'))"
             result=subprocess.run([sys.executable,"-c",code],cwd=ROOT,capture_output=True,text=True);self.assertNotEqual(result.returncode,0);self.assertIn("autorización de continuación incompatible",result.stderr)
 
     def test_continuation_prepare_cli_and_existing_output_guard(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
             output=Path(tmp)/"continuation";command=[sys.executable,str(ROOT/"scripts/continue_dialogue_en_cartographic.py"),"prepare","--plan-root",str(PLAN),"--parent-root",str(PARENT),"--e0-review",str(E0_REVIEW),"--output-root",str(output)];first=subprocess.run(command,capture_output=True,text=True);self.assertEqual(first.returncode,0,first.stderr);second=subprocess.run(command,capture_output=True,text=True);self.assertNotEqual(second.returncode,0);self.assertIn("output-root ya existe",second.stderr)
+
+    def test_review_composed_bundle_requires_linked_blind_reviews(self):
+        prepared=prepare_continuation_bundle(PLAN,PARENT,E0_REVIEW);continuation=materialize_continuation(prepared,Transformer({"E1":VALID["E1"],"E2":VALID["E2"],"E3":VALID["E3"]},start=1),synthetic_fixture=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);segment=root/"segment";segment.mkdir();continuation["execution"].update(real_model_inference=True,synthetic_fixture=False,model_loads=1);(segment/"queries.json").write_text(json.dumps(continuation));(segment/"manifest.json").write_text(json.dumps({"status":"committed","files":{"queries.json":hashlib.sha256((segment/"queries.json").read_bytes()).hexdigest()}}));composed=compose_query_bundle(PARENT,segment,E0_REVIEW);bundle=root/"composed.json";bundle.write_text(json.dumps(composed));bundle_sha=hashlib.sha256(bundle.read_bytes()).hexdigest();reviews=[E0_REVIEW]
+            for row in composed["rounds"][1:]:
+                review=root/f"{row['round']}.json";review.write_text(json.dumps({"contract_version":"dialogue-v3-en-cartographic-human-review-v1","review_id":f"review-{row['round']}","round":row["round"],"bundle_sha256":bundle_sha,"approved_text":row["output_text"],"approved_text_sha256":row["output_sha256"],"decision":"APPROVED_WITHOUT_CHANGES","status":"approved","text_modified":False,"review_scope":{"rankings_seen":False,"ground_truth_seen":False,"mapillary_reference_seen":False,"semantic_equivalence_reviewed":True}}));reviews.append(review)
+            reviewed=review_composed_bundle(bundle,reviews);self.assertEqual(reviewed["status"],"REVIEWED_AND_FROZEN");self.assertTrue(all(x["review_status"]=="reviewed" for x in reviewed["rounds"]));bad=json.loads(reviews[1].read_text());bad["review_scope"]["rankings_seen"]=True;reviews[1].write_text(json.dumps(bad))
+            with self.assertRaisesRegex(DialogueEnCartographicError,"no ciego"):review_composed_bundle(bundle,reviews)
 
 
 if __name__=="__main__":unittest.main()

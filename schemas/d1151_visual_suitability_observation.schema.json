@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d1151-visual-suitability-observation-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scene_context_scope", "frame_coverage", "observability"],
+  "properties": {
+    "scene_context_scope": {"enum": ["BROAD", "LOCALIZED", "ABSENT", "UNCERTAIN"]},
+    "frame_coverage": {"enum": ["SUFFICIENT", "LIMITED", "INSUFFICIENT", "UNCERTAIN"]},
+    "observability": {"enum": ["FULL", "PARTIAL", "NONE", "UNKNOWN"]}
+  }
+}

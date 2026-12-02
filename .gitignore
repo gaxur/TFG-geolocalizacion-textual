@@ -65,6 +65,7 @@
 # Entornos, cachés Python y herramientas ML.
 .venv/
 .venv-geo/
+/.venv-cvgtext
 venv/
 env/
 .conda/
@@ -114,3 +115,12 @@ credentials.json
 *.pfx
 id_rsa*
 id_ed25519*
+
+# Custodia y entornos locales de los perfiles de desarrollo.
+/.venv-*/
+/.codex/
+/.aws/
+/.docker/
+/models/
+*.ggml
+*.whl

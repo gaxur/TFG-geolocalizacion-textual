@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_visual_generative_profile_v1.schema.json",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "profile_id", "policy_id", "status", "approved", "policy_sha256", "execution_plan_sha256", "executor_sha256", "compatibility_sha256", "telemetry_sha256", "model_snapshot_sha256", "mapillary_inventory_sha256", "cache_manifest_sha256", "dependency_identity", "fixture_identity", "runtime_modification_permitted", "gpu_inference_permitted", "constraints"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-visual-generative-profile-v1"},
+    "profile_id": {"type": "string", "minLength": 1},
+    "policy_id": {"const": "dialogue-vpr-visual-generative-offline-v1"},
+    "status": {"type": "string"},
+    "approved": {"type": "boolean"},
+    "policy_sha256": {"type": ["string", "null"]},
+    "execution_plan_sha256": {"type": ["string", "null"]},
+    "executor_sha256": {"type": ["string", "null"]},
+    "compatibility_sha256": {"type": ["string", "null"]},
+    "telemetry_sha256": {"type": ["string", "null"]},
+    "model_snapshot_sha256": {"type": ["string", "null"]},
+    "mapillary_inventory_sha256": {"type": ["string", "null"]},
+    "cache_manifest_sha256": {"type": ["string", "null"]},
+    "dependency_identity": {
+      "type": "object",
+      "required": ["python", "torch", "transformers", "tokenizers", "lm_format_enforcer", "compatibility_id"],
+      "additionalProperties": false,
+      "properties": {
+        "python": {"type": "string"},
+        "torch": {"type": "string"},
+        "transformers": {"type": "string"},
+        "tokenizers": {"type": "string"},
+        "lm_format_enforcer": {"type": "string"},
+        "compatibility_id": {"const": "lmfe-transformers-pretrained-tokenizer-base-alias-v1"}
+      }
+    },
+    "fixture_identity": {
+      "type": "object",
+      "required": ["checkpoint_sha256", "context_sha256", "request_sha256", "candidate_count", "image_count"],
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "context_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "request_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "candidate_count": {"minimum": 2, "maximum": 6},
+        "image_count": {"minimum": 2, "maximum": 8}
+      }
+    },
+    "runtime_modification_permitted": {"type": "boolean"},
+    "gpu_inference_permitted": {"type": "boolean"},
+    "constraints": {"const": {"network_permitted": false, "ground_truth_permitted": false, "reserved_sets_permitted": false, "automatic_retries": 0}}
+  }
+}

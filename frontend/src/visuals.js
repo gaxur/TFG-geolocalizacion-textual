@@ -1,5 +1,6 @@
 export function icon(name, size = 20) {
   const paths = {
+    sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
     compass: '<path d="m16.5 7.5-3 6-6 3 3-6 6-3Z"/><circle cx="12" cy="12" r="9"/>',
     pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',

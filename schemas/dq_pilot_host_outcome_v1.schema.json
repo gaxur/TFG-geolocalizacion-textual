@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tfg.local/schemas/dq_pilot_host_outcome_v1.schema.json",
+  "title": "DQ-Pilot native-transfer host outcome v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_version",
+    "action",
+    "reason",
+    "decision_source",
+    "native_stop_supported",
+    "native_output_sha256",
+    "candidate_refs",
+    "image_refs",
+    "native_question",
+    "public_question",
+    "semantic_review_required",
+    "perceptual_review_required",
+    "automatic_approval"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dq-pilot-host-outcome-v1"},
+    "action": {"enum": ["ASK", "STOP", "ABSTAIN"]},
+    "reason": {
+      "enum": [
+        "NONE",
+        "INSUFFICIENT_VISUAL_COVERAGE",
+        "ASYMMETRIC_CANDIDATE_PANEL",
+        "BUDGET_EXHAUSTED",
+        "POLICY_BLOCKED",
+        "NATIVE_OUTPUT_INVALID",
+        "QUESTION_UNSAFE",
+        "GROUNDING_UNVERIFIABLE",
+        "QUESTION_REDUNDANT"
+      ]
+    },
+    "decision_source": {
+      "enum": ["dq_pilot_native_question", "atlas_pre_inference_gate", "atlas_post_inference_gate"]
+    },
+    "native_stop_supported": {"const": false},
+    "native_output_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "candidate_refs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^C[1-4]$"}
+    },
+    "image_refs": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^I[1-4]$"}
+    },
+    "native_question": {"type": "string", "maxLength": 500},
+    "public_question": {"type": "string", "maxLength": 500},
+    "semantic_review_required": {"type": "boolean"},
+    "perceptual_review_required": {"type": "boolean"},
+    "automatic_approval": {"const": false}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"action": {"const": "ASK"}}},
+      "then": {
+        "properties": {
+          "reason": {"const": "NONE"},
+          "decision_source": {"const": "dq_pilot_native_question"},
+          "candidate_refs": {"minItems": 4, "maxItems": 4},
+          "image_refs": {"minItems": 4, "maxItems": 4},
+          "native_question": {"minLength": 8},
+          "public_question": {"minLength": 8},
+          "semantic_review_required": {"const": true},
+          "perceptual_review_required": {"const": true}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"action": {"const": "STOP"}}},
+      "then": {
+        "properties": {
+          "decision_source": {"const": "atlas_pre_inference_gate"},
+          "native_output_sha256": {"type": "null"},
+          "native_question": {"maxLength": 0},
+          "public_question": {"maxLength": 0},
+          "semantic_review_required": {"const": false},
+          "perceptual_review_required": {"const": false}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"action": {"const": "ABSTAIN"}}},
+      "then": {
+        "properties": {
+          "decision_source": {"const": "atlas_post_inference_gate"},
+          "public_question": {"maxLength": 0},
+          "semantic_review_required": {"const": false},
+          "perceptual_review_required": {"const": false}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-dev1-execution-preparation-v1",
+  "status": "prepared_not_authorized",
+  "cohort_query_ids": ["H26", "H27", "H28", "H29", "H31", "H33", "H36", "H37"],
+  "primary_endpoint": "round_2_after_two_answers",
+  "third_answer_policy": "interaction_quality_and_cost_only_unless_optional_round_3_extension_is_separately_authorized",
+  "arms": {
+    "A0": "Spanish original exhaustive CT2L",
+    "A1": "initial en_cartographic exhaustive CT2L, same artifact as A3 E0",
+    "A2": "Spanish deterministic accumulation exhaustive CT2L",
+    "A3": "en_cartographic deterministic accumulation exhaustive CT2L and question selection"
+  },
+  "historical_reuse": {
+    "H26_A3_E0_E2": true,
+    "H26_human_answers": 3,
+    "H26_A0_top50_is_final_A0": false,
+    "H27_H37_A0_top50_is_final_A0": false
+  },
+  "pending_inference_budget": {
+    "H26": {"qwen_calls": 0, "ct2l_A0_calls": 1, "ct2l_A2_calls": 2, "optional_qwen_E3_calls": 1, "optional_ct2l_A2_R3_calls": 1, "optional_ct2l_A3_E3_calls": 1, "human_answers": 0},
+    "H27_H37_seven_queries": {"qwen_A3_calls": 21, "ct2l_A3_calls": 21, "ct2l_A0_calls": 7, "ct2l_A2_additional_calls": 14, "human_answers": 21},
+    "automatic_retries": 0,
+    "sequential_only": true
+  },
+  "guards": {
+    "references_opened": false,
+    "ground_truth_permitted": false,
+    "h38_h61_permitted": false,
+    "vlm_permitted": false,
+    "s2a_permitted": false,
+    "d1152_suitability_permitted": false,
+    "active_d098_session_modification_permitted": false,
+    "automatic_next_query_permitted": false
+  },
+  "authorization": {
+    "gpu_authorized": false,
+    "human_answer_collection_authorized": false,
+    "per_transition_hash_bound_authorization_required": true
+  }
+}

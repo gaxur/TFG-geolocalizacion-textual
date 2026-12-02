@@ -1,0 +1,153 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -16,8 +16,10 @@
+ CARTOGRAPHIC = "en_cartographic"
+ CARTOGRAPHIC_PROMPT_VERSION = "dialogue-en-cartographic-block-format-v1"
+ LEGACY_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v2"
+-CARTOGRAPHIC_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v3"
+-UNITS_PROMPT_VERSIONS = {LEGACY_UNITS_PROMPT_VERSION, CARTOGRAPHIC_UNITS_PROMPT_VERSION}
++REPLACEMENT_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v3"
++CARTOGRAPHIC_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v4"
++PREVIOUS_UNITS_PROMPT_VERSIONS = (REPLACEMENT_UNITS_PROMPT_VERSION, LEGACY_UNITS_PROMPT_VERSION)
++UNITS_PROMPT_VERSIONS = {CARTOGRAPHIC_UNITS_PROMPT_VERSION, *PREVIOUS_UNITS_PROMPT_VERSIONS}
+ ASSISTED_ORIGIN = "qwen_assisted_recovery"
+ PROVENANCE_KINDS = {"qwen_native", "human_translation", "administrative_translation", ASSISTED_ORIGIN}
+ REVIEW_CHECKS = (
+@@ -82,10 +84,9 @@
+                  "Qwen requiere hashes de salida nativa y prompt")
+ 
+ 
+-def _check_replacement(review, payload, turn, index, unit, active):
++def _check_replacement(review, payload, turn, index, targets, active):
+     records = review.get("replacements", {})
+     evidence = records.get(f"{turn}.{index}", {}) if isinstance(records, Mapping) else {}
+-    targets = unit["replaces"]
+     literal = evidence.get("answer_excerpt") if isinstance(evidence, Mapping) else None
+     _require(turn > 0 and _literal(literal) and literal in payload["turns"][turn - payload["output"][0]["turn"]]["answer"]
+              and evidence.get("targets") == {target: text_digest(active[target]) for target in targets}
+@@ -93,6 +94,23 @@
+              and evidence.get("uncontradicted_facts_preserved") is True
+              and _literal(evidence.get("justification")),
+              "sustitución pendiente de revisión: requiere corrección humana explícita, referentes y hechos conservados")
++
++
++def _reviewed_replacements(payload, review):
++    """La revisión selecciona el destino de una corrección sobre texto v4 inmutable."""
++    action = review.get("update_kind")
++    replacements = review.get("replacements", {})
++    _require(isinstance(replacements, Mapping), "evidencia de sustituciones inválida")
++    if action == "append":
++        _require(not replacements, "una adición no admite sustituciones")
++        return {}
++    ids = {f"{row['turn']}.{index}" for row in payload["output"] for index, _ in enumerate(row["units"], 1)}
++    _require(action == "explicit_correction" and replacements and replacements.keys() <= ids,
++             "se requiere revisión de adición o corrección explícita; conservar el estado previo si hay conflicto")
++    _require(all(isinstance(record, Mapping) and isinstance(record.get("targets"), Mapping)
++                 and record["targets"] for record in replacements.values()),
++             "corrección pendiente de referentes activos")
++    return {unit_id: list(record["targets"]) for unit_id, record in replacements.items()}
+ 
+ 
+ def _apply(active: dict[str, str], payload: Mapping[str, Any], review: Mapping[str, Any], *,
+@@ -107,6 +125,8 @@
+         isinstance(row, dict) and set(row) == {"turn", "units"} and type(row["turn"]) is int
+         and isinstance(row["units"], list) for row in output)
+         and [row["turn"] for row in output] == indices, "salida estructurada incompleta o desordenada")
++    text_only = payload["origin"].get("prompt_version") == CARTOGRAPHIC_UNITS_PROMPT_VERSION
++    reviewed = _reviewed_replacements(payload, review) if text_only else {}
+     for row in output:
+         turn = row["turn"]
+         earlier = set(active)
+@@ -118,12 +138,15 @@
+                      and isinstance(unit["replaces"], list)
+                      and all(isinstance(target, str) for target in unit["replaces"]),
+                      "unidad textual inválida")
+-            targets = set(unit["replaces"])
+-            _require(len(targets) == len(unit["replaces"]) and targets <= earlier and targets <= active.keys(),
++            if text_only:
++                _require(not unit["replaces"], "Flexible v4 solo admite texto en la propuesta nativa")
++            target_ids = reviewed.get(f"{turn}.{index}", []) if text_only else unit["replaces"]
++            targets = set(target_ids)
++            _require(len(targets) == len(target_ids) and targets <= earlier and targets <= active.keys(),
+                      "corrección sin objetivo activo anterior o con objetivo repetido")
+-            if targets and guard_replacements:
+-                _check_replacement(review, payload, turn, index, unit, active)
+-            for target in unit["replaces"]:
++            if targets and (guard_replacements or text_only):
++                _check_replacement(review, payload, turn, index, target_ids, active)
++            for target in target_ids:
+                 del active[target]
+             text = unit["text"]
+             normalized = " ".join(text.split()).casefold()
+@@ -171,6 +194,11 @@
+     return history, active
+ 
+ 
++def active_units(state: Mapping[str, Any]) -> dict[str, str]:
++    """Devuelve las unidades activas tras verificar su historial."""
++    return _replay(state)[1]
++
++
+ def accept(state: Mapping[str, Any], payload: Mapping[str, Any], review: Mapping[str, Any], *, arm: str) -> dict:
+     """Devuelve un historial nuevo. La revisión humana decide equivalencia y conflictos."""
+     # Copia los datos también al aceptar entradas construidas con objetos mutables externos.
+@@ -280,7 +308,7 @@
+     )
+ 
+ 
+-def _flexible_units_prompt(active, source, placeholders):
++def _replacement_flexible_units_prompt(active, source, placeholders):
+     return (
+         "TAREA: Interpreta solo la respuesta actual en inglés cartográfico. Añade detalles y precisiones "
+         "compatibles con replaces vacío. Conserva cantidades, relaciones, negación e incertidumbre. "
+@@ -295,6 +323,24 @@
+         ))
+         + "\nFORMATO: solo un array JSON de unidades con text (inglés) y replaces "
+         "(IDs corregidos, o [] para adiciones y precisiones). Usa [] si no hay contenido nuevo."
++    )
++
++
++def _flexible_units_prompt(active, source, placeholders):
++    return (
++        "TAREA: Interpreta solo la respuesta actual en inglés cartográfico. Conserva detalles nuevos, "
++        "cantidades, relaciones, negación e incertidumbre. Usa el contexto para resolver referentes. "
++        "Si la respuesta cambia un hecho previo, expresa lo que dice el testigo y conserva los "
++        "atributos no contradichos del mismo hecho cuando formen parte de la unidad corregida. "
++        "Mantén los conflictos sin resolver. Evita repeticiones y conserva los topónimos protegidos.\n"
++        + "\n".join(label + ": " + canonical_bytes(value).decode("utf-8") for label, value in (
++            ("CONTEXTO ANTERIOR ACEPTADO", list(active.values())),
++            ("PREGUNTA ACTUAL", source["question_context"]),
++            ("RESPUESTA ACTUAL", source["source"]),
++            ("TOPÓNIMOS PROTEGIDOS", list(placeholders)),
++        ))
++        + '\nFORMATO: solo un array JSON de objetos con el único campo "text", en inglés. '
++        "Usa [] si no hay contenido nuevo."
+     )
+ 
+ 
+@@ -352,8 +398,12 @@
+     )
+     if units_only:
+         _require(units_prompt_version in UNITS_PROMPT_VERSIONS, "versión de prompt Flexible desconocida")
+-        builder = _legacy_flexible_units_prompt if units_prompt_version == LEGACY_UNITS_PROMPT_VERSION else _flexible_units_prompt
+-        prompt = builder(active, sources[0], placeholders[str(sources[0]["turn"])])
++        builders = {
++            LEGACY_UNITS_PROMPT_VERSION: _legacy_flexible_units_prompt,
++            REPLACEMENT_UNITS_PROMPT_VERSION: _replacement_flexible_units_prompt,
++            CARTOGRAPHIC_UNITS_PROMPT_VERSION: _flexible_units_prompt,
++        }
++        prompt = builders[units_prompt_version](active, sources[0], placeholders[str(sources[0]["turn"])])
+     return {"variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
+             "prompt_version": units_prompt_version if units_only else CARTOGRAPHIC_PROMPT_VERSION,
+             "prompt": prompt, "prompt_sha256": text_digest(prompt),
+@@ -369,6 +419,10 @@
+         _require(request["arm"] == "flexible" and not request["recovery"] and len(indices) == 1
+                  and type(indices[0]) is int and indices[0] > 0
+                  and isinstance(rows, list), "se esperaba un array de unidades del turno Flexible")
++        if request["prompt_version"] == CARTOGRAPHIC_UNITS_PROMPT_VERSION:
++            _require(all(isinstance(unit, dict) and set(unit) == {"text"} for unit in rows),
++                     "Flexible v4 requiere objetos con el único campo text")
++            rows = [{**unit, "replaces": []} for unit in rows]
+         rows = [{"turn": indices[0], "units": rows}]
+     _require(isinstance(rows, list) and all(isinstance(row, dict) and set(row) == {"turn", "units"}
+              and type(row["turn"]) is int and isinstance(row["units"], list) for row in rows)

@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Validación final de decisión V3 directa sin modificar output del modelo."""
+from __future__ import annotations
+import argparse,hashlib,json,re,sys
+from pathlib import Path
+from jsonschema import Draft202012Validator
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from research.dialoguevpr_visual_grounding_v3 import validate_and_adapt_v3
+from research.dialoguevpr_visual_materialization_v4 import validate_text_integrity
+from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def validate(raw,response,commit,aliases,schema):
+ payload=json.loads(raw['raw_output']);errors=list(Draft202012Validator(schema).iter_errors(payload));adapted=validate_and_adapt_v3(payload,aliases);validate_text_integrity(payload);decision=response['decision'];question=payload.get('question','');spatial=bool(re.search(r'\b(frente a|detrás de|delante de|al otro lado de)\b',question,re.I));cross_candidate_spatial=spatial and len(payload.get('selected_evidence',[]))==2;type_ok=not spatial or payload.get('question_type')=='spatial_relation';spatial_grounded=not cross_candidate_spatial;comparative=spatial or ' o ' in question.casefold();neutral=any(x in question.casefold() for x in ('ambas','ninguna','ninguno','no puedes','no puedo','no lo sabes'))
+ checks={'json_schema_v4':not errors,'grounding_v3':adapted is not None,'direct_v3_materialization':decision.get('host_materialization',{}).get('direct_v3') is True,'lossless_projection':decision.get('compatibility_projection',{}).get('lossless') is True and decision.get('compatibility_projection',{}).get('osm_ref_count')==len(decision.get('osm_refs',[])),'text_integrity':True,'question_type_consistent':type_ok,'no_cross_candidate_spatial_relation':spatial_grounded,'comparative_allows_neutral_answer':not comparative or neutral,'real_model':decision.get('model',{}).get('real_model_inference') is True,'committed':commit.get('status')=='committed','no_repair':raw.get('automatic_repair_attempted') is False,'stop_token_below_budget':raw.get('termination_reason')=='stop_token' and raw.get('output_tokens',0)<raw.get('maximum_new_tokens',0)};blocking=[k for k,v in checks.items() if not v]
+ return {'schema_version':'1.0','contract_version':'dq-dev610-result-validation-v1','status':'REJECTED_NOT_READY_FOR_HUMAN_REVIEW' if blocking else 'ASK_READY_FOR_HUMAN_REVIEW','checks':checks,'blocking_reasons':blocking,'observations':{'question_exact':decision.get('question'),'question_core':decision.get('question_core'),'question_type':decision.get('question_type'),'selected_evidence':decision.get('selected_evidence'),'osm_ref_count':len(decision.get('osm_refs',[])),'spatial_relation_detected':spatial,'cross_candidate_spatial_relation':cross_candidate_spatial,'justification':decision.get('justification')},'question_publishable':not blocking,'response_modified':False,'automatic_repair_attempted':False}
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--run-root',type=Path,required=True);p.add_argument('--aliases',type=Path,required=True);p.add_argument('--schema',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();w=a.run_root/'worker';paths=(w/'raw-output.json',w/'response.json',w/'commit.json');before={x.name:sha(x) for x in paths};doc=validate(json.loads(paths[0].read_text()),json.loads(paths[1].read_text()),json.loads(paths[2].read_text()),json.loads(a.aliases.read_text()),json.loads(a.schema.read_text()));doc['artifacts']={'raw_output_sha256':before['raw-output.json'],'response_sha256':before['response.json'],'commit_sha256':before['commit.json'],'aliases_sha256':sha(a.aliases),'schema_sha256':sha(a.schema)};finalize_public_json_atomic(output_path=a.output,document=doc)
+ if before!={x.name:sha(x) for x in paths}:raise SystemExit('validador modificó output')
+ print(json.dumps({'status':doc['status'],'output_sha256':sha(a.output)},sort_keys=True));return 0 if not doc['blocking_reasons'] else 2
+if __name__=='__main__':raise SystemExit(main())

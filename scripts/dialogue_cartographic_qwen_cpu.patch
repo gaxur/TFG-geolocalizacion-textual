@@ -1,0 +1,137 @@
+--- a/research/dq_supervised_qwen_cpu.py
++++ b/research/dq_supervised_qwen_cpu.py
+@@ -21,6 +21,9 @@
+ from scripts.prepare_dq_pilot52_visual import native_bytes, publish
+ from scripts.run_dq_pilot35_qwen_e0 import preflight
+ from scripts.run_dq_qwen_cpu_worker import CPU_ENV
++from src.tfg_phase0 import dialogue_text_blocks as blocks, qwen_cartographic_blocks as block_runtime
++
++BLOCK_MODEL = dict(QWEN_IDENTITY, prompt_version=blocks.CARTOGRAPHIC_PROMPT_VERSION)
+ 
+ WORKER = 'scripts/run_dq_qwen_cpu_worker.py'
+ GATE = """import os, pathlib, sys, time
+@@ -48,7 +51,9 @@
+             and re.fullmatch(r'dq-iterative-[0-9a-f-]{36}', expected['session_id'])
+             and expected['input_sha256'] == digest(inp) and inp['prompt_sha256'] == digest_text(inp['prompt']),
+             'operación no registrada para el perfil Qwen CPU')
+-    if component == 'qwen':
++    if component == 'qwen' and expected['model'] == BLOCK_MODEL:
++        block_runtime.validate_input(inp, stage=expected['stage'])
++    elif component == 'qwen':
+         require(expected['stage'] in ('E0', 'E1', 'E2', 'E3') and expected['model'] == QWEN_IDENTITY
+                 and inp['transcript_sha256'] == digest_text(inp['transcript'])
+                 and inp['prompt'] == build_freetext_prompt(inp['transcript']), 'interpretación Qwen CPU divergente')
+@@ -76,7 +81,10 @@
+              'scripts/run_dq_pilot47_qwen_e0.py', 'scripts/run_dq_pilot32_qwen_e0_worker.py',
+              'scripts/dq_pilot32_e0_contract.py', 'scripts/dq_pilot34_memory_telemetry.py',
+              'scripts/run_dq_pilot32_qwen_e0.py', 'scripts/run_dq_pilot35_qwen_e0.py',
+-             'scripts/dq_pilot37_memory_policy.py', 'src/tfg_phase0/dialogue_freetext_v1.py')
++              'scripts/dq_pilot37_memory_policy.py', 'src/tfg_phase0/dialogue_freetext_v1.py',
++             'src/tfg_phase0/dialogue_text_blocks.py', 'src/tfg_phase0/qwen_cartographic_blocks.py',
++             'src/tfg_phase0/f5_text_transform.py', 'src/tfg_phase0/f5_textual_variants.py',
++             'src/tfg_phase0/append_jsonl_checkpoint.py', 'src/tfg_phase0/crosstext2loc_runtime.py')
+     code = {p: base.digest((host.ROOT/p).read_bytes()) for p in paths}
+     require(code['scripts/dq_pilot37_memory_policy.py'] == POLICY_B_SHA256, 'código de política B divergente')
+     return dict(code=digest(code), target=digest(target), snapshot=QWEN_IDENTITY['artifact_manifest_sha256'])
+@@ -139,6 +147,18 @@
+                                 and candidate['model'] == expected['model'] and all(candidate[k] == inp[k] for k in
+                                     ('description_sha256', 'session_sha256', 'transcript_sha256', 'prompt_sha256'))
+                                 and candidate['text_sha256'] == digest_text(candidate['text']), 'salida de otra ronda Qwen')
++                    if expected['model'] == BLOCK_MODEL:
++                        from scripts.dq_pilot32_e0_contract import GEN
++                        cap = block_runtime.generation_config(GEN, inp)['max_new_tokens']
++                        require(candidate['variant'] == blocks.CARTOGRAPHIC
++                                and candidate['raw_output'].strip() == candidate['text']
++                                and candidate['raw_output_sha256'] == digest_text(candidate['raw_output'])
++                                and 0 < numeric(proof['output_tokens'], integer=True) <= cap
++                                and proof['stop_reason'] in ('eos', 'token_limit', 'other')
++                                and proof['token_limit_reached'] == (proof['output_tokens'] == cap)
++                                and proof['possible_truncation'] == (proof['stop_reason'] == 'token_limit')
++                                and (proof['ttft_ms'] is None or 0 <= numeric(proof['ttft_ms']) <= proof['inference_ms']),
++                                'telemetría de bloques divergente')
+                     result, worker_hash, status = candidate, digest(proof), 'SUCCEEDED'
+                 except (OSError, ValueError, KeyError, TypeError):
+                     pass
+--- a/scripts/run_dq_qwen_cpu_worker.py
++++ b/scripts/run_dq_qwen_cpu_worker.py
+@@ -10,6 +10,7 @@
+ from research.dq_pilot_supervised_visual_v1 import project_translation
+ from scripts.dq_pilot32_e0_contract import GEN, MODEL, read, require, write
+ from scripts.run_dq_pilot32_qwen_e0_worker import tokenize
++from src.tfg_phase0 import dialogue_text_blocks as blocks, qwen_cartographic_blocks as block_runtime
+ 
+ 
+ CPU_ENV = dict(CUDA_VISIBLE_DEVICES='', NVIDIA_VISIBLE_DEVICES='void',
+@@ -26,10 +27,11 @@
+ def generate(expected, model_path):
+     guard_cpu()  # Antes de importar el runtime.
+     import torch
+-    from transformers import AutoModelForCausalLM, AutoTokenizer
++    from transformers import AutoModelForCausalLM, AutoTokenizer, StoppingCriteria, StoppingCriteriaList
+ 
+     inp = expected['input']
+-    cfg = {**GEN}
++    is_blocks = inp.get('request', {}).get('variant') == blocks.CARTOGRAPHIC
++    cfg = block_runtime.generation_config(GEN, inp) if is_blocks else {**GEN}
+     if expected['component'] == 'qwen_translation':
+         cfg['max_new_tokens'] = inp['generation']['maximum_new_tokens']
+     torch.random.default_generator.manual_seed(cfg['seed'])  # Solo el generador CPU.
+@@ -44,19 +46,45 @@
+             and all(p.device.type == 'cpu' and (not p.is_floating_point() or p.dtype == torch.bfloat16)
+                     for p in model.parameters()), 'modelo fuera del perfil CPU BF16')
+     model.eval()
++    first = None
++
++    class FirstTokenTime(StoppingCriteria):
++        def __call__(self, input_ids, scores, **kwargs):
++            nonlocal first
++            if first is None:
++                first = time.monotonic()
++            return False
++
++    kwargs = {k: cfg[k] for k in GENERATION_KEYS}
++    if is_blocks:
++        kwargs['stopping_criteria'] = StoppingCriteriaList([FirstTokenTime()])
+     start = time.monotonic()
+     with torch.inference_mode():
+-        tokens = model.generate(**inputs, **{k: cfg[k] for k in GENERATION_KEYS})
++        tokens = model.generate(**inputs, **kwargs)
++    finished = time.monotonic()
+     require(tokens.device.type == 'cpu', 'salida fuera de CPU')
+     completion = tokens[0, size:].tolist()
+     require(not {tokenizer.convert_tokens_to_ids(tag) for tag in ('<think>', '</think>')}.intersection(completion),
+             'tokens de razonamiento generados')
+-    text = tokenizer.decode(completion, skip_special_tokens=True).strip()
+-    duration = (time.monotonic() - start) * 1000
++    raw = tokenizer.decode(completion, skip_special_tokens=True, clean_up_tokenization_spaces=False)
++    text = raw.strip()
++    duration = (finished - start) * 1000
++    generation_evidence = {}
++    if is_blocks:
++        generation_evidence = block_runtime.completion_telemetry(
++            completion, eos_ids=cfg['eos_token_id'], limit=cfg['max_new_tokens'])
++        generation_evidence.update(ttft_ms=(first - start) * 1000 if first is not None else None)
+     require(text and len(text) <= 2400 and not text.startswith(('```', '{')) and '<' not in text and '>' not in text,
+             'salida Qwen inválida')
+     del model, inputs, tokens  # La terminación/cgroup se comprueban desde el host.
+-    if expected['component'] == 'qwen':
++    if is_blocks:
++        result = dict(contract_version='atlas-dialogue-blocks-qwen-result-v1', schema_version='1.0',
++                      stage=expected['stage'], session_id=expected['session_id'], text=text,
++                      text_sha256=digest_text(text), raw_output=raw, raw_output_sha256=digest_text(raw),
++                      duration_ms=duration, model=expected['model'], prompt_version=blocks.CARTOGRAPHIC_PROMPT_VERSION,
++                      variant=blocks.CARTOGRAPHIC, turn_indices=inp['request']['turn_indices'],
++                      **{k: inp[k] for k in ('description_sha256', 'session_sha256', 'transcript_sha256', 'prompt_sha256')})
++    elif expected['component'] == 'qwen':
+         result = dict(contract_version='atlas-dialogue-freetext-en-v1', schema_version='1.0', stage=expected['stage'],
+                       session_id=expected['session_id'], text=text, raw_output=text, text_sha256=digest_text(text),
+                       duration_ms=duration, model=MODEL, prompt_version=MODEL['prompt_version'],
+@@ -69,7 +97,7 @@
+             automatic_retries=0, fallback_used=False, network_used=False, validation=dict(structural='passed',
+                 semantic='pending_human_review', source_question_preserved=True, human_review_required=True)))
+     return result, dict(device='cpu', dtype='bfloat16', model_loads=1, inferences=1, load_ms=load_ms,
+-                        inference_ms=duration, input_tokens=size, result_sha256=digest(result))
++                        inference_ms=duration, input_tokens=size, result_sha256=digest(result), **generation_evidence)
+ 
+ 
+ def run(directory, model_path, operation_sha):

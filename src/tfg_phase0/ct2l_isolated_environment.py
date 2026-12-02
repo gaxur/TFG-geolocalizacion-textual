@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib,json,subprocess
 from pathlib import Path
+from zipfile import ZipFile
 from typing import Any,Mapping
 
 from .crosstext2loc_runtime import EXPECTED_CHECKPOINT_SHA256,EXPECTED_CLIP_COMMIT,EXPECTED_CLIP_WEIGHTS_SHA256,EXPECTED_CVG_TEXT_COMMIT
@@ -24,6 +25,32 @@ out['specs']['clip']=importlib.util.find_spec('clip') is not None
 out['specs']['torch']=importlib.util.find_spec('torch') is not None
 print(json.dumps(out,sort_keys=True))'''
 
+def validate_clip_installation(binding, metadata, project_root, environment):
+    """Verifica CLIP desde su instalación VCS o una rueda de construcción sellada."""
+    commit, url = binding["commit"], binding["repository"]
+    if commit != EXPECTED_CLIP_COMMIT:
+        raise CT2LEnvironmentError("Commit OpenAI CLIP divergente")
+    if "wheel_sha256" not in binding:
+        if metadata.get("vcs_info", {}).get("commit_id") != commit or metadata.get("url") != url:
+            raise CT2LEnvironmentError("Procedencia OpenAI CLIP divergente")
+        return commit, url
+    checksum = binding["wheel_sha256"]
+    wheel = (project_root / binding["wheel_path"]).resolve(strict=True)
+    archive = metadata.get("archive_info", {})
+    installed_hash = archive.get("hashes", {}).get("sha256") or archive.get("hash", "").removeprefix("sha256=")
+    if (not wheel.is_relative_to(project_root.resolve()) or installed_hash != checksum
+            or wheel.name != "clip-1.0-py3-none-any.whl" or digest(wheel) != checksum):
+        raise CT2LEnvironmentError("Rueda OpenAI CLIP divergente")
+    site = environment / "lib/python3.12/site-packages"
+    with ZipFile(wheel) as stream:
+        modules = [name for name in stream.namelist() if name.startswith("clip/") and not name.endswith("/")]
+        if not modules or any(not (site / name).resolve().is_relative_to(site)
+                              or digest(site / name) != hashlib.sha256(stream.read(name)).hexdigest()
+                              for name in modules):
+            raise CT2LEnvironmentError("Archivos instalados de CLIP divergentes")
+    return commit, url
+
+
 def validate_ct2l_environment(manifest_path:Path,project_root:Path,*,session_config:Path|None=None)->dict[str,Any]:
     manifest=json.loads(manifest_path.read_text());required={'schema_version','contract_version','status','python_executable','python_version','environment_root','identity_lock','distributions','openai_clip','cvg_text','clip_weights','ct2l_checkpoint','gallery','cuda_initialization_allowed_in_preflight'}
     if set(manifest)!=required or manifest['contract_version']!='ct2l-isolated-python-runtime-v1' or manifest['cuda_initialization_allowed_in_preflight'] is not False:raise CT2LEnvironmentError('manifest runtime CT2L incompatible')
@@ -43,8 +70,7 @@ def validate_ct2l_environment(manifest_path:Path,project_root:Path,*,session_con
     direct=probe['distributions']['clip'].get('direct_url')
     try:direct=json.loads(direct) if direct else {}
     except json.JSONDecodeError as error:raise CT2LEnvironmentError('direct_url de clip inválido') from error
-    commit=direct.get('vcs_info',{}).get('commit_id');url=direct.get('url')
-    if commit!=manifest['openai_clip']['commit'] or commit!=EXPECTED_CLIP_COMMIT or url!=manifest['openai_clip']['repository']:raise CT2LEnvironmentError('procedencia o commit OpenAI CLIP divergente')
+    commit,url=validate_clip_installation(manifest['openai_clip'],direct,project_root,environment)
     cvg=(project_root/manifest['cvg_text']['root']).resolve();head=subprocess.run(['git','-C',str(cvg),'rev-parse','HEAD'],capture_output=True,text=True,timeout=10)
     if head.returncode or head.stdout.strip()!=manifest['cvg_text']['commit'] or head.stdout.strip()!=EXPECTED_CVG_TEXT_COMMIT or digest(cvg/'utils.py')!=manifest['cvg_text']['utils_sha256']:raise CT2LEnvironmentError('identidad CVG-Text divergente')
     weights=Path(manifest['clip_weights']['path']).expanduser();checkpoint=(project_root/manifest['ct2l_checkpoint']['path']).resolve()

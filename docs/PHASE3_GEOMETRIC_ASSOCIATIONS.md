@@ -12,6 +12,138 @@ con los objetos de un snapshot F2 local. Materializa D022 y consume la política
 de ways D049 sin incorporar interpretación lingüística, scoring o datos de
 evaluación.
 
+## Consumidores de Centro y Retiro
+
+### Auditoría de la resolución activa
+
+El 1 de diciembre de 2026 se midieron los polígonos reales de ambos
+manifiestos F1, transformando sus vértices de EPSG:4326 a EPSG:25830
+con la función del proyecto. Se verificaron los cuatro lados, la
+envolvente y el área. La tolerancia fue de 0,0001 m en cada longitud y
+0,02 m² en superficie, margen para la serialización decimal WGS84 y la
+reproyección. La política efectiva `full_cell_within_bbox` conserva
+celdas completas. Todas quedaron dentro de su bbox reproyectada, con
+ese margen. Las diferencias de micrómetros de la tabla son numéricas.
+
+| Región | N | Ancho mín.–máx. (m) | Alto mín.–máx. (m) | Área mín.–máx. (m²) | 50 × 50 | 25 × 25 | Otros tamaños | Inválidas | IDs duplicados |
+|---|---:|---|---|---|---:|---:|---:|---:|---:|
+| Centro | 1.120 | 49,999994–50,000008 | 49,999994–50,000011 | 2.499,999377–2.500,000584 | 1.120 | 0 | 0 | 0 | 0 |
+| Retiro | 551 | 49,999995–50,000008 | 49,999995–50,000010 | 2.499,999496–2.500,000553 | 551 | 0 | 0 | 0 | 0 |
+| Conjunto | 1.671 | 49,999994–50,000008 | 49,999994–50,000011 | 2.499,999377–2.500,000584 | 1.671 | 0 | 0 | 0 | 0 |
+
+| Región | Área redondeada a 2.499,999 m² | A 2.500,000 m² | A 2.500,001 m² |
+|---|---:|---:|---:|
+| Centro | 10 | 1.106 | 4 |
+| Retiro | 1 | 545 | 5 |
+| Conjunto | 11 | 1.651 | 9 |
+
+Los IDs `S050_L050`, los polígonos F1 y el GeoJSON servido en 8080
+coincidieron. El validador de galería leyó los 1.671 PNG y sus huellas,
+y los bundles de embeddings enlazados por manifiesto y orden.
+La matriz contiene 1.671 vectores distintos de dimensión 768, FP32
+y norma L2 entre 0,99999982 y 1,00000012. El orden de la matriz
+coincidió con el catálogo lógico. Las 1.671 filas de cada ranking
+E0–E2 y sus reservas usan esos mismos IDs. El panel Mapillary de
+cada ronda usa solo celdas de su prefijo Top-10. El handoff
+proyecta esos IDs y geometrías para las etapas OSM, VLM y MapLibre.
+El agrupamiento utiliza los polígonos del mismo perfil, con radio
+de consenso configurado en 0 m.
+[Mediciones, bundles y trazabilidad](../.runtime/mvp-general-development/mapillary-q3-compact-history-20261201/active-50m-audit.json).
+
+La celda candidata mide 50 m de lado en EPSG:25830. La imagen para
+CT2L toma un recorte nativo de 256 × 256 píxeles al zoom 18 y abarca
+aproximadamente 152,874 m por lado en EPSG:3857, donde la escala
+de Web Mercator difiere de una distancia de terreno. Se publica
+como PNG de 512 × 512 y el preprocesado CLIP usa 336 × 336.
+El PMTiles vectorial de contexto tiene zoom nativo 11–17. Esas
+escalas del ráster y del visor no cambian la cuadrícula.
+[Perfil y manifiestos regionales](../.runtime/madrid-expansion-final.QfBK57hW/activation-profile/profile.json).
+
+El D004 histórico conserva 1.115 celdas de 25 m. Su catálogo,
+PNG, embeddings y GeoJSON tienen identidades propias. Sus IDs
+son disjuntos de los 1.671 del conjunto activo. El perfil ampliado
+referencia exclusivamente los dos conjuntos de 50 m. Los activos
+históricos se conservan para trazabilidad.
+[F1 histórico de 25 m](../data/processed/catalog/manifest-25m.json) ·
+[PNG históricos](../data/processed/visual/f4-madrid-visual-sha256-ebe6c91b8ed5600d65c3021a53c768d6e65545777efda92d7b171f705a0d42e9/manifest.json) ·
+[Embeddings históricos](../data/embeddings/f4-madrid-embeddings-sha256-2874609b95005b65823ce6efb5b7888b9d1500b7ec2f6ba301dfc3083cb56c2a/manifest.json) ·
+[GeoJSON histórico](../data/processed/map-assets/cells-25m.geojson).
+
+### Activos y recorridos
+
+La unidad de recuperación es la celda nominal de 50 m en EPSG:25830.
+El catálogo conjunto concatena 1.120 celdas de Centro y 551 de Retiro.
+Las dos delimitaciones suman 4,5657 km². Se verifica la unicidad de IDs
+con linaje regional y que los límites no se solapen en área. El ranking
+exhaustivo de 1.671 resultados usa un espacio de búsqueda sin cupos por
+región. Los activos de Centro y Retiro se validan por separado y
+mantienen sus propios manifiestos. El bbox conjunto facilita presentación
+y validación de cobertura sin rellenar el espacio entre las regiones.
+[Catálogo lógico](../.runtime/madrid-expansion-staging.thUqch5y/f1/combined-search-manifest.json) ·
+[Preparación](../scripts/materialize_madrid_expansion.py) ·
+[Carga y verificación](../src/tfg_phase0/expansion_profile.py).
+
+| Consumidor | Dato leído y efecto |
+|---|---|
+| Catálogo F1 | `centro-f1-50m.json` y `retiro-f1-50m.json` en `.runtime/madrid-expansion-staging.thUqch5y/f1/`. Cuadrícula de 50 m, ID, polígono y centro representativo. |
+| CrossText2Loc | Dos bundles de embeddings del perfil ampliado. Su matriz lógica de 1.671 × 768 FP32 se puntúa con un vector textual L2. El coseno se asocia a ID y centro F1. |
+| Ráster para CT2L | PNG por candidato de los dos manifiestos `visual` en `pipeline.regions` del perfil activo. Generación con PostGIS, Mapnik y OSM Carto sobre el PBF Geofabrik. La galería visual incluye 1.671 PNG, 299.535.025 B según el expediente. |
+| Verificador OSM | El adaptador vuelve a cargar los XML de F2 y la identidad F1 regional desde el perfil. Cuando hay claims elegibles, normaliza el inventario de cada región representada en Top-50 y verifica sus candidatos. |
+| STRtree | Índice Shapely/GEOS en memoria sobre las geometrías asociables proyectadas. El WKB en `f3/{centro,retiro}/index-source.jsonl` permite reconstrucción en auditoría. La carga operativa reconstruye las geometrías desde las entradas F3 verificadas. |
+| Selección Mapillary | Pose de cámara del inventario y caché Mapillary, más centro y límites de celda F1. EPSG:25830 da la distancia de la cámara al cuadrado y los ángulos. Las bbox de búsqueda se derivan de las celdas. La verificación de imagen complementa la compatibilidad geométrica. |
+| MapLibre | Nginx entrega el GeoJSON de celdas y el PMTiles vectorial local mediante HTTP Range. El visor cruza los IDs del API con los polígonos y selecciona la base patrimonial, de contexto o histórica según disponibilidad y cobertura. |
+| Mapa 3D | Huellas, partes, atributos de altura y vegetación del PMTiles. Las extrusiones tienen alturas declaradas, estimadas por plantas o visualmente orientativas. PNOA 2023 es una capa aérea seleccionable del mismo visor. |
+
+[Perfil y manifiestos regionales](../.runtime/madrid-expansion-final.QfBK57hW/activation-profile/profile.json) ·
+[Verificación operativa de F3](../src/tfg_phase0/expansion_f3.py) ·
+[Inventario cartográfico y versiones](PHASE2_OSM_SNAPSHOT.md#fuentes-en-la-ampliación-centroretiro) ·
+[Patrimonio, ortofoto y 3D](MVP_CARTOGRAFIA_PATRIMONIO.md).
+
+El verificador separa los IDs del Top-50 por el campo `region` del
+ranking nativo, verifica el catálogo y el XML de esa región y
+reconstruye su STRtree. Al terminar reúne los resultados en el
+orden de entrada. El cierre F2 conserva vías completas y recupera
+miembros geométricos del PBF regional, incluso fuera del recorte
+inicial. Eso aporta contexto de borde dentro del índice regional.
+Una consulta usa solo el índice de la región de su candidato.
+Si una geometría relevante queda fuera de lo recuperado o incompleta,
+queda sin evidencia utilizable. Las relaciones entre geometrías
+ligadas requieren que ambas estén disponibles en ese índice.
+[Enrutamiento del verificador](../backend/atlas_api/dialogue_refinement.py) ·
+[Cotejo de F1 y F2](../src/tfg_phase0/expansion_f3.py) ·
+[Cierre de miembros OSM](../scripts/close_expansion_osm_references.py).
+
+La adquisición ordinaria recibe hasta diez celdas distintas. Combina el
+inventario regional y la caché local por ID, consulta una página acotada
+para una celda sin opciones y pide `thumb_1024_url` dentro del presupuesto.
+La caché liga ID y variante a SHA-256 y mantiene referencias temporales
+y cuotas. La etapa admite un JPEG por celda. La distancia de cámara a la
+superficie del cuadrado debe ser como máximo 100 m. En perspectiva
+exterior el cono de rumbo debe cortar el interior con área positiva. El
+análisis de sensibilidad de 60°, 90° y 120° explicita que son ángulos de
+política y que la orientación de cámara tampoco es la orientación del
+testigo. Las panorámicas y cámaras interiores tienen reglas propias. Se
+rechazan las asociaciones ambiguas entre celdas competidoras, las
+incompatibilidades de pose y las vistas que veten las exclusiones privadas.
+La incertidumbre GPS y la oclusión pueden subsistir.
+[Adquisición](../src/tfg_phase0/interactive_mapillary.py) ·
+[Clasificación de pose](../src/tfg_phase0/camera_candidate_spatial.py) ·
+[Caché](../src/tfg_phase0/interactive_photo_cache.py).
+
+La descarga se comprueba por formato, resolución de 224 a 1.024 px
+en los límites de cada lado, contraste, atribución, ID y huella de
+píxeles RGB con orientación EXIF. Se reutilizan las vistas compatibles
+disponibles en caché, incluida una vista usada para diálogo si vuelve a
+ser admisible en la fotografía del Top-10 CT2L final. DialogueVPR
+construye un panel ordenado de nueve o diez fotografías a partir del
+Top-10 de su ronda. VLM ordena su selección propia por cámara interior,
+distancia a superficie, posición e ID, limita el número que llega al gate
+y aplica comprobaciones por claim. Un fallo de adquisición conserva su
+motivo en el recibo y aporta cero evidencia en el reranking.
+[Panel de diálogo](../backend/atlas_api/dialogue_panel.py) ·
+[Selección para VLM](../backend/atlas_api/dialogue_refinement.py) ·
+[Gate y puntuación](PHASE4_CLOSURE.md#evidencia-y-reranking-visual).
+
 ## Alcance
 
 F3 debe:

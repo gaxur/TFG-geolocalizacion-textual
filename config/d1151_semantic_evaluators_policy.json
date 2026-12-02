@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1151-semantic-evaluators-policy-v1",
+  "policy_id": "d1151-qwen-semantic-observations-host-mapping-v1",
+  "version": "1.0.0",
+  "status": "cpu_preflight_only_gpu_not_authorized",
+  "relevance": {
+    "dimension": "stable_urban_relevance",
+    "image_intrinsic": true,
+    "candidate_context_used": false,
+    "pass_rule": "YES+SUFFICIENT+(NONE|PARTIAL)+FULL",
+    "fail_rule": "NO+ABSENT+FULL",
+    "all_other_valid": "ABSTAIN"
+  },
+  "representativeness": {
+    "dimension": "cell_representativeness",
+    "semantic_name": "conditional_visual_suitability",
+    "geographic_correspondence_inferred": false,
+    "strict_interior_pass_rule": "BROAD+SUFFICIENT+FULL+passing_geometry",
+    "fail_rule": "ABSENT+INSUFFICIENT+FULL",
+    "proxy_exterior": "ABSTAIN",
+    "all_other_valid": "ABSTAIN"
+  },
+  "generation": {
+    "engine": "xgrammar",
+    "do_sample": false,
+    "maximum_new_tokens": 96,
+    "retries": 0
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "location_identity_permitted": false,
+    "coordinates_permitted": false,
+    "rankings_permitted": false,
+    "scores_permitted": false,
+    "h38_h61_permitted": false,
+    "selector_execution_permitted": false,
+    "questioner_execution_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

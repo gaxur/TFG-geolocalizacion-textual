@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1141-xgrammar-image-manifest-v1",
+  "status": "built_and_cpu_preflight_passed",
+  "image": {
+    "tag": "qwen3-vl-dialogue-worker:xgrammar-0.2.1-d1141-v1",
+    "image_id": "sha256:0e7d364ee7ccddfe59c2d38fa52fdc3e60197c05a8915442c630569839e8f7df",
+    "architecture": "arm64",
+    "size_bytes": 21383646320,
+    "base_tag": "qwen3-vl-dialogue-worker:lmfe-0.11.3-tf5.9-v1",
+    "base_image_id": "sha256:4ed13751602503ee412fc854e4c33bee0ae172df67690d5420e32650bae2edd2"
+  },
+  "runtime": {
+    "python": "3.12.3",
+    "machine": "aarch64",
+    "torch": "2.11.0a0+eb65b36914.nv26.02",
+    "cuda": "13.1",
+    "transformers": "5.9.0",
+    "tokenizers": "0.22.2",
+    "xgrammar": "0.2.1",
+    "apache_tvm_ffi": "0.1.9"
+  },
+  "xgrammar": {
+    "bindings_sha256": "d1ac6fb91262b509218331559c7e0ce5b09d0e82998ac5f36eabfbb536303231",
+    "hf_adapter_sha256": "f81e92e9ce8465c7e4f4c8ab5785c0b660380177c0f88c7c61023b99aaa45f17"
+  },
+  "offline_wheels": [
+    {
+      "filename": "apache_tvm_ffi-0.1.9-cp312-abi3-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+      "sha256": "b063ecd54fec035c34f2d9c531d6deba9593c950700f144d28b8b773f04b62a9",
+      "size_bytes": 2234763,
+      "license": "Apache-2.0",
+      "provenance": "repacked_offline_from_local_installed_distribution"
+    },
+    {
+      "filename": "xgrammar-0.2.1-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+      "sha256": "d6dde8d3f52bb8ac3a4a22c5d60341254e83b6c707cd97ba71240d91c2dc71a1",
+      "size_bytes": 44307660,
+      "license": "Apache-2.0",
+      "provenance": "repacked_offline_from_local_installed_distribution"
+    }
+  ],
+  "build": {
+    "network": "none",
+    "pull": false,
+    "dockerfile_sha256": "e5231f20b404e55cecf0d9f59314fd8fe860880957b1d07cdd669f02faa4ea09",
+    "sha256sums_sha256": "cb3ea14daef8f6ee1722333c313c844c3d4238ad36d6f97638446e51d35964a2"
+  },
+  "preflight": {
+    "preflight_id": "d1141-preflight-sha256-9d3fa6bc6a89cdf13e936d8d7c6df0a04dbe0bf7b041619453ca760aafafa3f1",
+    "preflight_sha256": "abd4ee5ea654665dc3fea8c45822587beb61b5d0020b4aae642ec5c456b44f39",
+    "preflight_script_sha256": "51faa54c6927ed8585a7477a27e9db822e8a0eb385cde6379a71468d844c95d6",
+    "worker_sha256": "b1ef3f91a3bf04da693ce0037cc4dcdaf9fb442ba15d15fc50da34b29a5afe9b",
+    "valid": 985,
+    "invalid": 599,
+    "xgrammar_completed": 985,
+    "adversarial_errors": 6,
+    "maximum_valid_tokens": 41,
+    "token_reserve": 55,
+    "cuda_initialized": false,
+    "lmfe_fallback": false,
+    "reproduced_byte_exact": true
+  },
+  "constraints": {
+    "gpu_used_for_build_or_preflight": false,
+    "model_weights_loaded": false,
+    "network_used": false,
+    "downloads": 0,
+    "existing_containers_modified": false,
+    "original_image_overwritten": false
+  }
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "urban-balconies",
+    "source": "Veo una puerta de metal. Hay cuatro balcones en el edificio. El muro está delante del edificio. No veo farolas.",
+    "reference": [
+      "I see a metal door.",
+      "There are four balconies in the building.",
+      "The wall is in front of the building.",
+      "I cannot see lamps."
+    ],
+    "assessment": "La puerta observada conserva el material. Los cuatro balcones pertenecen al ámbito del edificio. La posición del muro se refiere al edificio. La visibilidad de las farolas se niega desde el observador."
+  },
+  {
+    "id": "park-pavilion",
+    "source": "Veo un pabellón con dos ventanas. El estanque está detrás del pabellón. No puedo confirmar si hay un sendero. No hay portones.",
+    "reference": [
+      "I see a pavilion with two windows.",
+      "The pond is behind the pavilion.",
+      "I cannot confirm whether there is a path.",
+      "There are no gates."
+    ],
+    "assessment": "Las dos ventanas están vinculadas explícitamente al pabellón. Se conserva el orden de los referentes en la relación espacial. El sendero queda sin confirmar y la ausencia se aplica solo a los portones."
+  }
+]

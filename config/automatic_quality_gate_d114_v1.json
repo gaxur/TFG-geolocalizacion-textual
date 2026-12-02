@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "automatic-quality-gate-policy-d114-v1",
+  "policy_id": "d114-qwen-quality-observation-host-decision-v1",
+  "version": "1.0.0",
+  "status": "cpu_validation_only_gpu_not_authorized",
+  "enabled": false,
+  "model_output": {
+    "fields": ["defects", "severity", "observability"],
+    "decision_generated_by_model": false,
+    "maximum_defects": 4,
+    "maximum_raw_characters": 512
+  },
+  "host_mapping": {
+    "severe": "FAIL",
+    "no_defects_none_full": "PASS",
+    "all_other_valid": "ABSTAIN",
+    "invalid_or_infrastructure_failure": "ERROR"
+  },
+  "generation": {
+    "engine": "xgrammar",
+    "do_sample": false,
+    "maximum_new_tokens": 96,
+    "automatic_retries": 0
+  },
+  "compatibility": {
+    "d1131_dimension": "technical_quality",
+    "pass_label": "acceptable",
+    "fail_label": "reject",
+    "abstention_preserved": true,
+    "error_preserved": true
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "model_execution_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted": false,
+    "geometry_permitted": false,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_execution_permitted": false,
+    "runtime_integration_permitted": false,
+    "h38_h61_permitted": false
+  }
+}

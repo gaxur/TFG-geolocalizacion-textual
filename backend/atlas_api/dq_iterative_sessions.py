@@ -95,14 +95,15 @@ class IterativeDialogueSessionService:
    return self._load_meta(row["session_id"]),False
   session_id=f"dq-iterative-{uuid.uuid4()}";self._path(session_id).mkdir(mode=0o700);meta={"schema_version":"1.0","contract_version":"atlas-dq-iterative-session-v1","session_id":session_id,"policy_id":POLICY_ID,"description_es":description,"description_sha256":digest_text(description),"status":"waiting_authorization","stop_reason":None,"created_at_utc":utcnow(),"controller_root":None,"current_operation":client_operation_id,"expected_generation":0,"preparation_status":"PREPARED","current_stage":"QWEN_E0","gpu_used":False,"search_executed":False,"rankings_available":False};self._persist_meta(meta);atomic(pointer,{"session_id":session_id,"body_sha256":digest(body)});self._append_event(meta,"authorization_qwen_e0","waiting_authorization","Sesión persistida sin inferencia; espera autorización Qwen E0.");return meta,True
  def run_start(self,session_id):return self._transition(session_id,lambda controller,store:controller.start(store),"E0")
- def prepare_answer(self,session_id,*,answer,turn_index,question_id,question_sha256,client_operation_id,idempotency_key,user_requests_stop=False):
+ def prepare_answer(self,session_id,*,answer,turn_index,question_id,question_sha256,client_operation_id,idempotency_key,user_requests_stop=False,answer_provenance=None):
   if client_operation_id!=idempotency_key or not answer.strip() or len(answer)>1200:raise DQIterativeConflict("respuesta iterativa inválida")
   meta=self.load(session_id)
+  if answer_provenance is not None and not self._supervised_or_none(meta):raise DQIterativeConflict('respuesta asistida requiere sesión supervisada')
   if meta.get('execution_mode')=='historical_replay':
    from .dq_historical_replay import record_answer
    return record_answer(self,session_id,answer=answer,turn_index=turn_index,question_id=question_id,question_sha256=question_sha256,client_operation_id=client_operation_id,idempotency_key=idempotency_key,user_requests_stop=user_requests_stop),False
   if supervisor:=self._supervised_or_none(meta):
-   return supervisor.answer(session_id,answer=answer,turn_index=turn_index,question_id=question_id,question_sha256=question_sha256,operation_id=client_operation_id,user_requests_stop=user_requests_stop),False
+   return supervisor.answer(session_id,answer=answer,turn_index=turn_index,question_id=question_id,question_sha256=question_sha256,operation_id=client_operation_id,user_requests_stop=user_requests_stop,answer_provenance=answer_provenance),False
   lock=self._path(session_id)/".transition.lock"
   with lock.open("a+b") as handle:
    fcntl.flock(handle,fcntl.LOCK_EX);meta=self._load_meta(session_id);public=self.public(meta);current=public.get("current_question");body={"answer":answer,"turn_index":turn_index,"question_id":question_id,"question_sha256":question_sha256,"client_operation_id":client_operation_id,"user_requests_stop":user_requests_stop};_,execute=self._operation(session_id,"answer",client_operation_id,body,reserve=False)
@@ -212,13 +213,26 @@ class IterativeDialogueSessionService:
   for round_row in state.get("rounds",[]):
    ranking=bridge["artifacts"][round_row["ranking_ref"]] if bridge is not None else json.loads((root/meta["controller_root"]/round_row["ranking_ref"]).read_text());snapshots.append({"stage":f"E{round_row['round_index']}","gallery_id":ranking.get("gallery_id","madrid-50m"),"candidate_count":len(ranking["results"]),"ranking_sha256":round_row["ranking_sha256"],"results":ranking["results"][:10]})
   turns=[{"index":turn["index"],"question":turn["question_es"],"question_id":turn.get("question_id",turn["question_es_sha256"]),"question_sha256":turn["question_es_sha256"],"answer_literal":turn["answer"]["literal"] if turn.get("answer") else None} for turn in state.get("turns",[])];pending=state.get("pending_question");current=None if meta["status"]!="waiting_user" or not pending else {"turn_index":pending["turn_index"],"question_id":pending.get("question_id",digest_text(pending["question_es"])),"question":pending["question_es"],"question_sha256":digest_text(pending["question_es"])}
+  for public_turn,turn in zip(turns,state.get("turns",[])):
+   if turn.get("question_provenance")=="administrative_reformulation":
+    public_turn["question_provenance"]=turn["question_provenance"]
+    if current and current["turn_index"]==turn["index"]:
+     current["question_provenance"]=turn["question_provenance"]
+   if turn.get("answer"):
+    public_turn["human_attested"]=turn["answer"].get("human_attested",True)
+    public_turn["answer_provenance"]=turn["answer"].get("provenance")
   translation_review=None
   if state.get("controller_state")=="AWAITING_TRANSLATION_REVIEW" and state.get("pending_translation"):
    path=f"rounds/round-{state['round_index']}/spanish-translation.json";translation=bridge['artifacts'][path] if bridge is not None else json.loads((root/meta['controller_root']/path).read_text());translation_review={"mode":"PILOT_TRANSLATION_UNVALIDATED","source_question_en":translation["source_question"],"source_question_sha256":translation["source_question_sha256"],"translated_question_es":translation["translated_question"],"translated_question_sha256":translation["translated_question_sha256"],"translation_sha256":digest(translation),"translator":translation["translator"],"formal_translation_validated":False,"human_decision_required":True}
   visual={}
   if bridge is not None:
-   from .dq_supervised_visual import visual_public
+   from .dq_supervised_visual import LITERAL_RECOVERY_PROVENANCE, is_literal_recovery, visual_public
    visual=visual_public(meta,bridge)
+   recovery=bridge.get('visual',{}).get('E1',{})
+   if is_literal_recovery(recovery):
+    for row in [*turns, current]:
+     if row and row.get('index',row.get('turn_index'))==2 and row['question_sha256']==recovery['generation']['question_sha256']:
+      row['question_provenance']=LITERAL_RECOVERY_PROVENANCE
    if 'final_visual' in bridge:
     final=bridge['final_visual'];request=final['request']
     snapshots[-1]['visual_postprocessing']={key:final[key] for key in ('status','reason','mode','model','baseline_results','final_results','evidence')}

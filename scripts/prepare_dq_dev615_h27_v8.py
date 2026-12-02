@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Versiona H27 V6 para worker V8 sin cambiar prompt/schema/evidencias."""
+from __future__ import annotations
+import argparse,hashlib,json,shutil,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+from scripts.run_dq_dev66_visual_docker import tree_sha
+from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
+COPY=('aliases.json','cache-manifest.json','cohort.json','context.json','decision-schema.json','metrics-plan.json','request.json','review-rubric.json')
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def write(root,name,doc):finalize_public_json_atomic(output_path=root/name,document=doc)
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--source-root',type=Path,required=True);p.add_argument('--output-root',type=Path,required=True);p.add_argument('--model-root',type=Path,required=True);p.add_argument('--xgrammar-site',type=Path,required=True);a=p.parse_args()
+ if a.output_root.exists():raise SystemExit('output DQ-DEV.6.15 existente')
+ out=a.output_root.resolve();out.mkdir(parents=True)
+ for name in COPY:shutil.copyfile(a.source_root/name,out/name)
+ old=json.loads((a.source_root/'profile.json').read_text());profile={**old,'contract_version':'dialoguevpr-qwen3-vl-visual-profile-v8','profile_id':'dq-dev615-h27-v6-worker-v8','status':'PENDING_NEW_AUTHORIZATION','approved':False,'gpu_inference_permitted':False,'worker_sha256':sha(ROOT/'scripts/qwen3_vl_visual_question_worker_v8.py'),'worker_support_sha256':sha(ROOT/'research/dialoguevpr_visual_worker_v8.py'),'post_generation_seam_sha256':sha(ROOT/'scripts/run_dq_dev615_post_generation_seam.py'),'container_supervisor_sha256':sha(ROOT/'scripts/run_dq_dev615_visual_container.py'),'launcher_sha256':sha(ROOT/'scripts/run_dq_dev615_visual_docker.py'),'xgrammar_read_only_mounts':{name:tree_sha(a.xgrammar_site/name) for name in ('xgrammar','xgrammar-0.2.1.dist-info','tvm_ffi','apache_tvm_ffi-0.1.9.dist-info')},'model_snapshot_path':str(a.model_root)};write(out,'profile.json',profile)
+ source_protocol=json.loads((a.source_root/'protocol.json').read_text());protocol={**source_protocol,'contract_version':'dq-dev615-v8-recovery-protocol-v1','status':'PREPARED_NOT_AUTHORIZED','profile_sha256':sha(out/'profile.json'),'parent_protocol_sha256':sha(a.source_root/'protocol.json'),'worker_repair':{'cause':'V7_context_keyword_mismatch','explicit_worker':True,'dynamic_source_substitution':False,'raw_first_post_generation':True,'full_cpu_seam_required':True,'automatic_retry':False}};write(out,'protocol.json',protocol)
+ auth={'schema_version':'1.0','contract_version':'dq-dev615-h27-v8-authorization-request-v1','status':'PENDING_NEW_EXPLICIT_AUTHORIZATION','approved':False,'gpu_authorized':False,'authorization_consumed_dq_dev614':'e19efef2ae3161a1e5cc1638b718a5089103ef1d1daffd8ffdd851d7258209ff','profile_sha256':sha(out/'profile.json'),'protocol_sha256':sha(out/'protocol.json'),'cohort_sha256':sha(out/'cohort.json'),'request_sha256':sha(out/'request.json'),'worker_sha256':profile['worker_sha256'],'worker_support_sha256':profile['worker_support_sha256'],'post_generation_seam_sha256':profile['post_generation_seam_sha256'],'maximum_model_loads':1,'maximum_calls':1,'maximum_new_tokens':512,'automatic_retries':0,'fallback_permitted':False,'output_root':'/tmp/opencode/dq-dev615-h27-v8-run-v1/worker'};write(out,'authorization.request.json',auth)
+ manifest={'schema_version':'1.0','contract_version':'dq-dev615-h27-v8-readiness-manifest-v1','status':'H27_V6_WORKER_READY_FOR_NEW_AUTHORIZATION','parent_manifest_sha256':sha(a.source_root/'manifest.json'),'artifacts':{name:sha(out/name) for name in (*COPY,'profile.json','protocol.json','authorization.request.json')},'prompt_unchanged':sha(out/'request.json')==sha(a.source_root/'request.json'),'schema_unchanged':sha(out/'decision-schema.json')==sha(a.source_root/'decision-schema.json'),'cohort_unchanged':sha(out/'cohort.json')==sha(a.source_root/'cohort.json'),'gpu_inferences':0,'model_loads':0,'approved':False};write(out,'manifest.json',manifest);print(json.dumps({'status':manifest['status'],'manifest_sha256':sha(out/'manifest.json'),'request_unchanged':manifest['prompt_unchanged']},sort_keys=True));return 0
+if __name__=='__main__':raise SystemExit(main())

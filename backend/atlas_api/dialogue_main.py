@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from .dialogue_executor import SequentialDialogueExecutor
 from .dialogue_sessions import DialogueSessionService
-from .routes.dialogue import router as dialogue_router
+from .routes.dialogue_application import router as dialogue_router
 ROOT=Path(__file__).resolve().parents[2]
 @asynccontextmanager
 async def lifespan(app:FastAPI):

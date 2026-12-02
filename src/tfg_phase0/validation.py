@@ -14,11 +14,12 @@ import re
 import urllib.parse
 from typing import Any
 
-from .f3_contracts import F3_GEOMETRY_REASONS, F3_INVALID_REASONS, F3_NOT_ASSOCIABLE_REASONS
+from .f3_contracts import F3_CONTEXT_NODE_REASONS, F3_GEOMETRY_REASONS, F3_INVALID_REASONS, F3_NOT_ASSOCIABLE_REASONS
 from .f4_contracts import (
     F4_EMBEDDING_CONTRACT_VERSION,
     F4_EMBEDDING_DIMENSION,
     F4_EXPERIMENTAL_PROFILE_ID,
+    F4_FULL_SELECTIONS,
     F4_IMAGE_STATUSES,
     F4_PROFILE_STATUS,
     F4_RETRIEVAL_CONTRACT_VERSION,
@@ -528,7 +529,7 @@ def _validate_f3_osm_object(document: Mapping[str, Any]) -> None:
     _string_map(document["tags"], "f3_osm_object.tags")
     source_role = document["source_role"]
     expected_roles = {
-        "node": {"node_bbox", "added_way_node"},
+        "node": {"node_bbox", *F3_CONTEXT_NODE_REASONS},
         "way": {"way_bbox_intersection"},
     }
     if source_role not in expected_roles[osm_type]:
@@ -557,11 +558,11 @@ def _validate_f3_osm_object(document: Mapping[str, Any]) -> None:
             raise SchemaValidationError("un node debe tener geometry_role point")
         if source_role == "node_bbox" and status != "valid":
             raise SchemaValidationError("un node_bbox debe ser válido")
-        if source_role == "added_way_node" and (
+        if source_role in F3_CONTEXT_NODE_REASONS and (
             status != "not_associable"
-            or reason != "added_way_node_direct_association_forbidden"
+            or reason != F3_CONTEXT_NODE_REASONS[source_role]
         ):
-            raise SchemaValidationError("un added_way_node no puede asociarse directamente")
+            raise SchemaValidationError("un nodo de contexto no puede asociarse directamente")
     else:
         if not isinstance(document.get("is_closed"), bool):
             raise SchemaValidationError("is_closed es obligatorio para ways")
@@ -1739,8 +1740,6 @@ def _validate_f4_visual_manifest(document: Mapping[str, Any]) -> None:
     for field in ("manifest_id", "region_id", "catalog_version"):
         _non_empty_string(catalog[field], f"f4_visual_manifest.catalog.{field}")
     _sha256(catalog["manifest_sha256"], "f4_visual_manifest.catalog.manifest_sha256")
-    if catalog["region_id"] != "madrid_pilot":
-        raise SchemaValidationError("f4_visual_manifest.catalog.region_id no soportado")
     if (catalog["spacing_m"], catalog["cell_size_m"]) not in {(25, 25), (50, 50)}:
         raise SchemaValidationError("f4_visual_manifest requiere catálogo de 25 m o 50 m")
     if not isinstance(catalog["grid_hash"], str) or not re.fullmatch(r"[0-9a-f]{12}", catalog["grid_hash"]):
@@ -1749,8 +1748,12 @@ def _validate_f4_visual_manifest(document: Mapping[str, Any]) -> None:
     selection = document["selection"]
     if not isinstance(selection, Mapping) or set(selection) != {"selection_id", "logical_path", "sha256"}:
         raise SchemaValidationError("f4_visual_manifest.selection no válida")
-    if selection["selection_id"] not in {"f4-nine-candidates-v1", "f4-full-50m-gallery-v1", "f4-full-25m-gallery-v1"}:
+    selected_id = selection["selection_id"]
+    full = F4_FULL_SELECTIONS.get(selected_id)
+    if full is None and selected_id != "f4-nine-candidates-v1":
         raise SchemaValidationError("f4_visual_manifest.selection_id no soportado")
+    if catalog["region_id"] != (full or {}).get("region_id", "madrid_pilot"):
+        raise SchemaValidationError("f4_visual_manifest.catalog.region_id no corresponde a la selección")
     _logical_path(selection["logical_path"], "f4_visual_manifest.selection.logical_path")
     _sha256(selection["sha256"], "f4_visual_manifest.selection.sha256")
     _validate_f4_profile(document["profile"])
@@ -1814,8 +1817,9 @@ def _validate_f4_visual_manifest(document: Mapping[str, Any]) -> None:
         _sha256(style[field], f"style.{field}")
 
     images = document["images"]
-    if not isinstance(images, list) or not 1 <= len(images) <= 1115:
-        raise SchemaValidationError("f4_visual_manifest.images debe contener entre 1 y 1115 entradas")
+    maximum_images = full["candidate_count"] if full else 9
+    if not isinstance(images, list) or not 1 <= len(images) <= maximum_images:
+        raise SchemaValidationError("f4_visual_manifest.images supera la selección permitida")
     image_fields = (
         "candidate_id", "latitude", "longitude", "generation_status", "geometry",
         "image_path", "image_sha256", "width_px", "height_px", "color_mode", "format", "error_code",
@@ -1953,8 +1957,8 @@ def _validate_f4_visual_selection(document: Mapping[str, Any]) -> None:
     _sha256(document["source_manifest_sha256"], "selection.source_manifest_sha256")
     if document["evaluation_use"] is not False or document["text_or_ground_truth_used"] is not False:
         raise SchemaValidationError("la selección F4 no puede depender de evaluación, texto o ground truth")
-    if document["selection_id"] in {"f4-full-50m-gallery-v1", "f4-full-25m-gallery-v1"}:
-        expected_count = 253 if document["selection_id"] == "f4-full-50m-gallery-v1" else 1115
+    if document["selection_id"] in F4_FULL_SELECTIONS:
+        expected_count = F4_FULL_SELECTIONS[document["selection_id"]]["candidate_count"]
         if document["schema_version"] != "2.0" or document["selection_policy"] != "full_verified_catalog_order_v1" or document["candidate_count"] != expected_count or document["order"] != "catalog_manifest_order":
             raise SchemaValidationError("selección de galería completa F4 no soportada")
         return
@@ -2098,6 +2102,30 @@ def _validate_f4_retrieval_result(document: Mapping[str, Any]) -> None:
         raise SchemaValidationError("tiempo total menor que sus componentes")
 
 
+def _validate_dialogue_multiquery_dataset(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","dataset_id","dataset_version","status","partition","query_order","policy","blinding","queries"), "dialogue_multiquery_dataset")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-multiquery-dataset-v1" or document["partition"]!="evaluation" or not isinstance(document["queries"],list):raise SchemaValidationError("dialogue_multiquery_dataset incompatible")
+
+def _validate_dialogue_multiquery_protocol(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","protocol_id","status","dataset","arms","question_policy","text_transform","retrieval","metrics","execution_budget","reference_opening_policy"), "dialogue_multiquery_protocol")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-multiquery-protocol-freeze-v1":raise SchemaValidationError("dialogue_multiquery_protocol incompatible")
+
+def _validate_dialogue_multiquery_human_package(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","package_id","status","collection_mode","instructions_sha256","blinding","submissions"), "dialogue_multiquery_human_package")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-multiquery-human-package-v1" or not isinstance(document["submissions"],list):raise SchemaValidationError("dialogue_multiquery_human_package incompatible")
+
+def _validate_dialogue_multiquery_question_package(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","package_id","status","policy_sha256","queries"), "dialogue_multiquery_question_package")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-multiquery-question-package-v1" or document["status"]!="frozen" or not isinstance(document["queries"],list):raise SchemaValidationError("dialogue_multiquery_question_package incompatible")
+
+def _validate_dialogue_spanish_accumulation(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","artifact_id","status","query_id","policy_version","description","rounds","provenance"), "dialogue_spanish_accumulation")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-spanish-accumulation-v1":raise SchemaValidationError("dialogue_spanish_accumulation incompatible")
+
+def _validate_dialogue_en_cartographic_integration(document: Mapping[str, Any]) -> None:
+    _required(document, ("schema_version","contract_version","run_id","status","trajectory_kind","query_id","rounds","provenance"), "dialogue_en_cartographic_integration")
+    if document["schema_version"]!="1.0" or document["contract_version"]!="dialogue-en-cartographic-integration-v1":raise SchemaValidationError("dialogue_en_cartographic_integration incompatible")
+
 def validate_document(document: Any, schema_name: str) -> None:
     if not isinstance(document, Mapping):
         raise SchemaValidationError("el documento raíz debe ser un objeto")
@@ -2138,6 +2166,12 @@ def validate_document(document: Any, schema_name: str) -> None:
         "f4_embedding_manifest": _validate_f4_embedding_manifest,
         "f4_retrieval_result": _validate_f4_retrieval_result,
         "experiment_parameters": _validate_experiment,
+        "dialogue_multiquery_dataset": _validate_dialogue_multiquery_dataset,
+        "dialogue_multiquery_protocol": _validate_dialogue_multiquery_protocol,
+        "dialogue_multiquery_human_package": _validate_dialogue_multiquery_human_package,
+        "dialogue_multiquery_question_package": _validate_dialogue_multiquery_question_package,
+        "dialogue_spanish_accumulation": _validate_dialogue_spanish_accumulation,
+        "dialogue_en_cartographic_integration": _validate_dialogue_en_cartographic_integration,
     }
     try:
         validator = validators[schema_name]

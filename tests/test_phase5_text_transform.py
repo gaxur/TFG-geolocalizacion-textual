@@ -116,6 +116,11 @@ class Phase5TextTransformTests(unittest.TestCase):
         mismatch = validate_transformation("Estoy en una plaza", "Estoy en una plaza", "translate_en_conventional", [], self.config)
         self.assertIn("language_mismatch", {row["code"] for row in mismatch["issues"]})
 
+    def test_cannot_preserves_explicit_spanish_negation(self):
+        validation = validate_transformation("No puedo ver un monumento desde mi posición.", "I cannot see a monument from my position.", "translate_en_cartographic", [], GenerationConfig())
+        self.assertNotIn("negation_changed", {row["code"] for row in validation["issues"]})
+        self.assertTrue(validation["structurally_valid"])
+
     def test_materialization_records_provenance_and_requires_human_review(self):
         source = sidecar()
         transformer = FakeTransformer(self.outputs)

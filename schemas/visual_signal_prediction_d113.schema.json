@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "visual_signal_prediction_d113.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "prediction_id", "task_id", "candidate_id", "image_id", "image_sha256", "dimension", "decision", "predicted_label", "abstention_reason", "error_code", "evaluator", "source", "cache_entry_sha256"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "visual-signal-prediction-d113-v1"},
+    "prediction_id": {"pattern": "^visual-signal-prediction-d113-sha256-[0-9a-f]{64}$"},
+    "task_id": {"pattern": "^visual-signal-task-d113-sha256-[0-9a-f]{64}$"},
+    "candidate_id": {"type": "string", "minLength": 1},
+    "image_id": {"type": "string", "minLength": 1},
+    "image_sha256": {"pattern": "^[0-9a-f]{64}$"},
+    "dimension": {"enum": ["technical_quality", "stable_urban_relevance", "cell_representativeness", "duplicate_diversity"]},
+    "decision": {"enum": ["PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"]},
+    "predicted_label": {"type": ["string", "null"]},
+    "abstention_reason": {"type": ["string", "null"]},
+    "error_code": {"type": ["string", "null"]},
+    "evaluator": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evaluator_id", "evaluator_version", "implementation", "supported_dimensions", "model_id", "revision", "weight_sha256", "prompt_sha256", "output_schema_sha256", "generation_sha256", "preprocessing_sha256", "policy_sha256", "real_model_inference", "cpu_only", "network_used", "ground_truth_used", "query_text_used", "candidate_context_used", "geometry_used"],
+      "properties": {
+        "evaluator_id": {"type": "string", "minLength": 1}, "evaluator_version": {"type": "string", "minLength": 1}, "implementation": {"type": "string", "minLength": 1},
+        "supported_dimensions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["technical_quality", "stable_urban_relevance", "cell_representativeness", "duplicate_diversity"]}},
+        "model_id": {"type": ["string", "null"]}, "revision": {"type": ["string", "null"]},
+        "weight_sha256": {"oneOf": [{"type": "null"}, {"type": "string", "pattern": "^[0-9a-f]{64}$"}, {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}]},
+        "prompt_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}, "output_schema_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "generation_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}, "preprocessing_sha256": {"pattern": "^[0-9a-f]{64}$"}, "policy_sha256": {"pattern": "^[0-9a-f]{64}$"},
+        "real_model_inference": {"type": "boolean"}, "cpu_only": {"type": "boolean"}, "network_used": {"const": false}, "ground_truth_used": {"const": false}, "query_text_used": {"const": false}, "candidate_context_used": {"const": false}, "geometry_used": {"const": false}
+      }
+    },
+    "source": {"enum": ["executed", "cache", "cpu_baseline", "not_implemented"]},
+    "cache_entry_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+  },
+  "allOf": [
+    {"if": {"properties": {"decision": {"enum": ["PASS", "FAIL"]}}}, "then": {"properties": {"predicted_label": {"type": "string", "minLength": 1}, "abstention_reason": {"type": "null"}, "error_code": {"type": "null"}}}},
+    {"if": {"properties": {"decision": {"const": "ABSTAIN"}}}, "then": {"properties": {"predicted_label": {"type": "null"}, "abstention_reason": {"type": "string", "minLength": 1}, "error_code": {"type": "null"}}}},
+    {"if": {"properties": {"decision": {"const": "ERROR"}}}, "then": {"properties": {"predicted_label": {"type": "null"}, "abstention_reason": {"type": "null"}, "error_code": {"type": "string", "minLength": 1}}}},
+    {"if": {"properties": {"decision": {"const": "NOT_IMPLEMENTED"}}}, "then": {"properties": {"predicted_label": {"type": "null"}, "abstention_reason": {"const": "dimension_not_implemented"}, "error_code": {"type": "null"}, "source": {"const": "not_implemented"}}}}
+  ]
+}

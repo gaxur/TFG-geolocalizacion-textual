@@ -1,0 +1,25 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -826,10 +826,12 @@
+         if not isinstance(expectation, Mapping) or set(expectation) != {"profile", "preprocessing", "image_order", "input_tokens", "pixel_values_shape", "image_grid_thw"} or type(expectation.get("profile")) is not str or expectation.get("preprocessing") != "rgb-convert-no-exif-transpose" or expectation.get("image_order") != [r["image_ref"] for r in request["images"]] or type(expectation.get("input_tokens")) is not int or not isinstance(expectation.get("pixel_values_shape"), list) or not isinstance(expectation.get("image_grid_thw"), list):
+             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "perfil processor no congelado")
+         profile = multi_profile(request.get("session_id"))
++        ats_cuda = (getattr(self, "ats_adaptive_cuda", False) and profile == "DEV"
++                    and request.get("visual_profile") == ADAPTIVE and not request.get("automatic_abstention"))
+         if profile:
+             visual_tokens = sum(t*h*w//4 for t,h,w in observed_grid)
+             max_positions = self.model.config.text_config.max_position_embeddings
+-            if self.execution_device != "cpu" or (profile != "DEV" and visual_tokens != PROFILES[profile]["visual_tokens"]) or observed_tokens + GENERATION["max_new_tokens"] > max_positions:
++            if (self.execution_device != "cpu" and not ats_cuda) or (profile != "DEV" and visual_tokens != PROFILES[profile]["visual_tokens"]) or observed_tokens + GENERATION["max_new_tokens"] > max_positions:
+                 raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "presupuesto multivisual divergente")
+         if image_order != expectation["image_order"] or observed_grid != expectation["image_grid_thw"] or observed_shape != expectation["pixel_values_shape"] or observed_tokens != expectation["input_tokens"]:
+             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "processor H27 divergente")
+@@ -842,7 +844,7 @@
+         stop = None
+         stop_options = {}
+         if uses_question_stop(request):
+-            if self.execution_device != "cpu":
++            if self.execution_device != "cpu" and not ats_cuda:
+                 raise DQPilotRuntimeError("REQUEST_INVALID", "generation", "parada experimental exclusiva CPU")
+             from transformers import StoppingCriteriaList
+             from research.dq_pilot_question_stop import GeneratedQuestionStop

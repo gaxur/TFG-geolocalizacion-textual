@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "visual_signal_evaluation_report_d113.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "report_id", "status", "inputs", "protocol", "dimensions", "latency_cache", "limitations"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "contract_version": {"const": "visual-signal-evaluation-report-d113-v1"},
+    "report_id": {"pattern": "^visual-signal-report-d113-sha256-[0-9a-f]{64}$"}, "status": {"type": "string"},
+    "inputs": {"type": "object"}, "protocol": {"type": "object"}, "dimensions": {"type": "object"}, "latency_cache": {"type": "object"}, "limitations": {"type": "array"}
+  }
+}

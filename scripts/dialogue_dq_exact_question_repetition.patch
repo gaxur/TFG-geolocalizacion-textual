@@ -1,0 +1,43 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -914,6 +914,15 @@
+             else:
+                 stop = GeneratedQuestionStop(self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"], batch=is_batch(request))
+             stop_options["stopping_criteria"] = StoppingCriteriaList([stop])
++            if ats_cuda and request["round_index"]:
++                from transformers import LogitsProcessorList
++                from scripts.dq_exact_question_repetition import ExactQuestionRepetition
++
++                exact_repeat = ExactQuestionRepetition(
++                    self.processor.tokenizer, observed_tokens, request["history"]["prior_questions"],
++                )
++                timer.on_generated_token = exact_repeat.observe
++                stop_options["logits_processor"] = LogitsProcessorList([exact_repeat])
+         on_model_generate = getattr(self, 'on_model_generate', None)
+         if on_model_generate is not None:
+             on_model_generate()
+@@ -941,6 +950,8 @@
+                     raise DQPilotRuntimeError("BACKEND_GENERATE_FAILED", "generation", "frontera de cierre divergente")
+                 metrics["raw_output"] = raw.removesuffix(stop.token_overhang)
+                 metrics["question_stop_token_overhang"] = stop.token_overhang
++        if timer.on_generated_token is not None:
++            metrics["exact_repeat_masked_steps"] = exact_repeat.masked_steps
+         if self.execution_device != "cpu":
+             metrics.update(cuda_peak_allocated_bytes=self.torch.cuda.max_memory_allocated(0),
+                            cuda_peak_reserved_bytes=self.torch.cuda.max_memory_reserved(0))
+@@ -979,12 +990,15 @@
+     def __init__(self, clock: Callable[[], float], on_first_token=None):
+         self.clock = clock; self.calls = 0; self.first_token_at = None
+         self.on_first_token = on_first_token
++        self.on_generated_token = None
+     def put(self, value) -> None:
+         self.calls += 1
+         if self.calls == 2:
+             self.first_token_at = self.clock()
+             if self.on_first_token is not None:
+                 self.on_first_token()
++        if self.calls > 1 and self.on_generated_token is not None:
++            self.on_generated_token(value.item())
+     def end(self) -> None: pass
+ 
+ 

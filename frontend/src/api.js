@@ -32,7 +32,7 @@ export async function parseJsonResponse(response) {
   return body;
 }
 
-async function fetchJson(path, { baseUrl = DEFAULT_BASE_URL, method = 'GET', body, headers = {}, signal, timeoutMs = 20000, fetchImpl = fetch } = {}) {
+export async function fetchJson(path, { baseUrl = DEFAULT_BASE_URL, method = 'GET', body, signal, timeoutMs = 20000, fetchImpl = fetch, headers = {} } = {}) {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort('timeout'), timeoutMs);
   const combined = signal ? AbortSignal.any([signal, timeout.signal]) : timeout.signal;

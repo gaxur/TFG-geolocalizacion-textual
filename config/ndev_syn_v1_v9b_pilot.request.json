@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-syn-v1-v9b-pilot-request-v1",
+  "dataset_id": "NDEV-SYN-V1",
+  "status": "BLOCKED_UNTIL_SIX_FROZEN_RANKINGS_AND_VISUAL_PACKAGES",
+  "approved": false,
+  "gpu_authorized": false,
+  "proposed_future_limits_not_authorized": {
+    "model": "Qwen3-VL-8B",
+    "maximum_model_loads": 1,
+    "maximum_inferences": 6,
+    "maximum_calls_per_query": 1,
+    "maximum_new_tokens_per_inference": 512,
+    "automatic_retries": 0,
+    "fallback": false,
+    "batching": false
+  },
+  "effective_authorized_budget": {"model_loads": 0, "inferences": 0},
+  "prerequisites": {
+    "dataset_frozen": false,
+    "rankings_253_frozen": false,
+    "top10_audited": false,
+    "top20_visual_coverage_audited": false,
+    "top50_visual_coverage_when_needed_audited": false,
+    "v9b_packages_materialized": false,
+    "worker_v12_preflight_passed": false
+  }
+}

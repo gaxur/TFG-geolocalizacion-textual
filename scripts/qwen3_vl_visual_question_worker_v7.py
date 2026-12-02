@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Worker V7 integrado para contrato mínimo V6; no habilitado en Atlas."""
+from pathlib import Path
+source=Path(__file__).with_name('qwen3_vl_visual_question_worker_v6.py').read_text()
+source=source.replace('dialoguevpr_visual_worker_v6 import process_raw_output_v6','dialoguevpr_visual_worker_v7 import process_raw_output_v7').replace("'dialoguevpr-qwen3-vl-visual-profile-v6'","'dialoguevpr-qwen3-vl-visual-profile-v7'").replace("'worker_support_sha256':ROOT/'research/dialoguevpr_visual_worker_v6.py'","'worker_support_sha256':ROOT/'research/dialoguevpr_visual_worker_v7.py'").replace("'comparative_policy_sha256':ROOT/'research/dialoguevpr_visual_comparative_v5.py'","'contract_policy_sha256':ROOT/'research/dialoguevpr_visual_contract_v6.py'").replace("request.get('prompt_version')!='dialoguevpr-qwen3-vl-visual-question-v5'","request.get('prompt_version')!='dialoguevpr-qwen3-vl-visual-question-v6'").replace('process_raw_output_v6(','process_raw_output_v7(').replace('schema=schema,context=context,aliases=aliases','schema=schema,history=context.get(\'history\',[]),aliases=aliases').replace("'dialoguevpr-qwen3-vl-visual-worker-response-v6'","'dialoguevpr-qwen3-vl-visual-worker-response-v7'")
+exec(compile(source,str(Path(__file__)),'exec'),{'__name__':'__main__','__file__':str(Path(__file__))})

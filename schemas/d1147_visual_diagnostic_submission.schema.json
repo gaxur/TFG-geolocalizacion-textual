@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d1147-visual-diagnostic-submission-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "fixture_id", "status", "reviewer_pseudonym", "reviewed_at_utc", "blinding_attestation", "records"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "d1147-visual-diagnostic-submission-v1"},
+    "fixture_id": {"type": "string", "pattern": "^d1147-blind-fixture-sha256-[0-9a-f]{64}$"},
+    "status": {"const": "submitted_pending_custodial_validation"},
+    "reviewer_pseudonym": {"type": "string", "pattern": ".*\\S.*"},
+    "reviewed_at_utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "blinding_attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["per_image_model_outputs_seen", "per_image_prior_human_labels_seen", "per_image_scientific_results_seen", "candidate_or_geographic_context_seen"],
+      "properties": {
+        "per_image_model_outputs_seen": {"const": false},
+        "per_image_prior_human_labels_seen": {"const": false},
+        "per_image_scientific_results_seen": {"const": false},
+        "candidate_or_geographic_context_seen": {"const": false}
+      }
+    },
+    "records": {
+      "type": "array",
+      "minItems": 26,
+      "maxItems": 26,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["review_id", "normal_panorama_distortion", "stitching_error", "compression_artifact", "blur", "local_overexposure", "global_overexposure", "occlusion", "scene_interpretability", "diagnostic_conclusion", "evidence_es", "image_rendered", "review_status"],
+        "properties": {
+          "review_id": {"type": "string", "pattern": "^R[0-9A-F]{12}$"},
+          "normal_panorama_distortion": {"enum": ["present", "absent", "not_applicable", "uncertain"]},
+          "stitching_error": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "compression_artifact": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "blur": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "local_overexposure": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "global_overexposure": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "occlusion": {"enum": ["none", "limited", "severe", "uncertain"]},
+          "scene_interpretability": {"enum": ["full", "partial", "none", "uncertain"]},
+          "diagnostic_conclusion": {"enum": ["normal_projection_not_defect", "real_defect_nonsevere", "real_defect_severe", "mixed", "uncertain"]},
+          "evidence_es": {"type": "string", "pattern": ".*\\S.*"},
+          "image_rendered": {"const": true},
+          "review_status": {"const": "reviewed"}
+        }
+      }
+    }
+  }
+}

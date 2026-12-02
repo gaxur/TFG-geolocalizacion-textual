@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-freetext-policy-config-v2",
+  "policy_id": "dialogue-vpr-freetext-v2",
+  "prompt_version": "dialogue-vpr-freetext-qwen-v2-strict-spatial",
+  "semantic_validator": "semantic-invariants-v1",
+  "semantic_gate": "fail_closed_before_ct2l",
+  "unknown_semantics": "human_review_required_not_auto_pass",
+  "automatic_repair": false,
+  "maximum_questions": 3,
+  "maximum_qwen_calls": 4,
+  "maximum_semantic_verification_calls": 4,
+  "maximum_ct2l_calls": 4,
+  "automatic_retries": 0,
+  "ground_truth_permitted": false,
+  "vlm_permitted": false,
+  "h38_h61_permitted": false,
+  "execution_authorized": false
+}
