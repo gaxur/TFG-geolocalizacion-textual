@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import ctypes
 import json
 import os
 from pathlib import Path
@@ -38,21 +37,10 @@ def _psi() -> dict[str,float]:
     return rows
 
 
-def _gpu_processes() -> list[dict[str,str]]:
+def _gpu_processes() -> list[str]:
     result=subprocess.run(['nvidia-smi','--query-compute-apps=pid,process_name','--format=csv,noheader,nounits'],capture_output=True,text=True)
-    if result.returncode: return [{'pid':'NOT_VERIFIED','process_name':'NOT_VERIFIED'}]
-    rows=[]
-    for line in result.stdout.splitlines():
-        if not line.strip():continue
-        pid,name=(part.strip() for part in line.split(',',1));rows.append({'pid':pid,'process_name':name})
-    return rows
-
-
-def _own_namespace_pids() -> set[str]:
-    result={str(os.getpid())}
-    for line in Path('/proc/self/status').read_text().splitlines():
-        if line.startswith('NSpid:'):result.update(line.split()[1:])
-    return result
+    if result.returncode: return ['NOT_VERIFIED']
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
 class SequentialDialogueExecutor:
@@ -75,14 +63,12 @@ class SequentialDialogueExecutor:
             ollama=json.loads(urllib.request.urlopen(self.ollama_ps_url,timeout=3).read()).get('models',[])
         except Exception as error:
             ollama=[{'status':'NOT_VERIFIED','error':type(error).__name__}]
-        own_pids=_own_namespace_pids();foreign_gpu=any(process['pid'] not in own_pids for row in samples for process in row['gpu']);ram=[row['memory']['available'] for row in samples];psi=max(max(row['psi'].values()) for row in samples);passed=not blocking and not ollama and not foreign_gpu and min(ram)>=40*1024**3 and max(ram)-min(ram)<=1024**3 and psi<.10
-        document={'schema_version':'1.0','contract_version':'atlas-dialogue-stable-swap-v2','label':label,'samples':samples,'deltas':deltas,'blocking_deltas':blocking,'ollama_models':ollama,'own_namespace_pids':sorted(own_pids),'foreign_gpu_process':foreign_gpu,'passed':passed};atomic_write(root/f'{label}-resource-gate.json',document)
+        ram=[row['memory']['available'] for row in samples];psi=max(max(row['psi'].values()) for row in samples);gpu=any(row['gpu'] for row in samples);passed=not blocking and not ollama and not gpu and min(ram)>=40*1024**3 and max(ram)-min(ram)<=1024**3 and psi<.10
+        document={'schema_version':'1.0','contract_version':'atlas-dialogue-stable-swap-v2','label':label,'samples':samples,'deltas':deltas,'blocking_deltas':blocking,'ollama_models':ollama,'passed':passed};atomic_write(root/f'{label}-resource-gate.json',document)
         if not passed:raise RuntimeError('stable-swap-v2 bloquea la sesión')
 
     def _run(self, command:list[str], root:Path, name:str, timeout:int) -> None:
-        def parent_death_signal():
-            if ctypes.CDLL(None).prctl(1,9,0,0,0)!=0 or os.getppid()==1:os._exit(137)
-        result=subprocess.run(command,capture_output=True,text=True,timeout=timeout,preexec_fn=parent_death_signal);atomic_write(root/f'{name}-supervisor.json',{'returncode':result.returncode,'stdout':result.stdout[-4000:],'stderr':result.stderr[-4000:]})
+        result=subprocess.run(command,capture_output=True,text=True,timeout=timeout);atomic_write(root/f'{name}-supervisor.json',{'returncode':result.returncode,'stdout':result.stdout[-4000:],'stderr':result.stderr[-4000:]})
         if result.returncode:raise RuntimeError(f'{name} falló')
 
     def _qwen(self, *, query_id:str, round_index:int, spanish_text:str, root:Path) -> dict[str,Any]:
