@@ -15,7 +15,10 @@
     "test:integration:freetext-nginx": "node scripts/browser-freetext-nginx-integration.mjs",
     "test:browser:freetext-real": "node scripts/browser-freetext-real-smoke.mjs"
     ,"test:browser:app-disabled": "node scripts/browser-app-disabled-check.mjs",
-    "test:browser:app-flow": "node scripts/browser-app-flow-check.mjs"
+    "test:browser:app-flow": "node scripts/browser-app-flow-check.mjs",
+    "test:browser:mvp-blocked": "node scripts/browser-mvp-blocked-check.mjs"
+    ,"test:browser:dq26-map": "node scripts/browser-dq-pilot26-map-check.mjs"
+    ,"test:browser:dq27-prepare": "node scripts/browser-dq-pilot27-prepare-session-check.mjs"
   },
   "devDependencies": {
     "vite": "7.3.7"

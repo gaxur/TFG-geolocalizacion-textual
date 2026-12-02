@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["schema_version", "contract_version", "policy_id", "version", "status", "enabled", "scope", "primary", "verified_signals", "global_assignment", "second_view", "ranking", "execution"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "contract_version": {"const": "mapillary-evidence-selector-v2-policy-v1"},
+        "policy_id": {"type": "string"}, "version": {"type": "string"},
+        "status": {"const": "frozen_offline_development_not_integrated"}, "enabled": {"const": true},
+        "scope": {"type": "object"}, "primary": {"type": "object"}, "verified_signals": {"type": "object"},
+        "global_assignment": {"type": "object"}, "second_view": {"type": "object"},
+        "ranking": {"type": "object"}, "execution": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["schema_version", "contract_version", "selector_run_id", "policy", "inputs", "protocol", "records", "summary", "limitations"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "contract_version": {"const": "mapillary-evidence-selector-v2-result-v1"},
+        "selector_run_id": {"pattern": "^mapillary-selector-v2-sha256-[0-9a-f]{64}$"},
+        "policy": {"type": "object"}, "inputs": {"type": "object"}, "protocol": {"type": "object"},
+        "records": {"type": "array"}, "summary": {"type": "object"}, "limitations": {"type": "array"}
+      },
+      "additionalProperties": false
+    }
+  ]
+}

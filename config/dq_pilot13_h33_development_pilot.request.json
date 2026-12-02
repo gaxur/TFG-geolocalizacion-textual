@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot13-development-pilot-request-v1",
+  "status": "DRAFT_BLOCKED_NOT_AUTHORIZED_TRANSLATOR_PANEL_AND_RUNTIME_DEPENDENCIES",
+  "query_id": "H33",
+  "partition": "development_reused_not_independent",
+  "selection": {
+    "ground_truth_used": false,
+    "criterion": "within the already-open H26-H37 development cohort, exclude H26 completed dialogue, H27 prior DQ-Pilot, H28 V8/V9a, H29/H31/H36 V9b, and H37 Direct V1-V3; H33 is the only remaining case, but was already used in V7 and is not scientifically independent",
+    "selected_after_freeze": false,
+    "scientific_independence_claimed": false,
+    "description_sha256": "46a48440eb041ea4a689964ef690dcc5be292ce694c509edcdd83fbc6af96322",
+    "description_source": "docs/HXX_OFFICIAL_INPUTS.md#h33"
+  },
+  "maximum_questions": 3,
+  "top_n": 20,
+  "rounds": [0, 1, 2, 3],
+  "pipeline": ["Qwen3-8B accumulated transcript", "CrossText2Loc madrid-50m exhaustive 253", "dynamic metadata-only Mapillary panel exact 4_of_4", "independent panel review", "DQ-Pilot official", "host validation", "independent question review", "validated local EN-ES translation", "human literal answer"],
+  "models": {
+    "text_interpreter": {"model_id": "Qwen/Qwen3-8B", "revision": "b968826d9c46dd6066d109eabc6255188de91218", "maximum_calls": 4},
+    "retriever": {"model_id": "CrossText2Loc NewYork-mixed OSM", "checkpoint_sha256": "d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d", "maximum_calls": 4},
+    "questioner": {"model_id": "graysonggg/dlgpr", "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40", "maximum_calls": 3},
+    "translator": {"model_id": null, "revision": null, "candidate": "Helsinki-NLP/opus-mt-en-es", "status": "not_selected_no_validated_local_model", "maximum_calls": 3}
+  },
+  "budget": {
+    "qwen_text_loads": 1,
+    "qwen_text_calls": 4,
+    "ct2l_loads": 1,
+    "ct2l_calls": 4,
+    "dq_pilot_loads": 1,
+    "dq_pilot_calls": 3,
+    "translation_loads": 1,
+    "translation_calls": 3,
+    "human_answers": 3,
+    "automatic_retries": 0,
+    "fallbacks": 0
+  },
+  "estimated_resources": {
+    "dq_pilot_load_ms_reference": 90244.87,
+    "dq_pilot_generation_ms_reference_single_round": 42522.65,
+    "dq_pilot_cuda_peak_allocated_bytes_reference": 17489911296,
+    "ct2l_retrieval_ms_reference": 7967.35,
+    "qwen_text_latency": "must_be_measured; no stable comparable value is claimed",
+    "translation_latency": "unknown until a translator is selected and validated",
+    "maximum_model_calls": 11,
+    "minimum_sequential_gpu_loads_if_each_runtime_is_released_between_stages": 9,
+    "estimate_scope": "upper-bound call budget and historical single-stage references, not an end-to-end prediction"
+  },
+  "reviews": {
+    "panel_review_each_round": true,
+    "question_review_each_round": true,
+    "blind_to_ground_truth": true,
+    "automatic_approval": false
+  },
+  "stop_conditions": ["user_stop_after_updated_retrieval", "panel_not_exact_4_of_4", "panel_review_rejected", "dq_native_output_invalid", "question_review_rejected", "translation_unavailable_or_invalid", "three_answers_then_final_retrieval", "technical_failure_no_retry"],
+  "metrics_after_freeze": ["Recall@1/5/10", "GeoRecall@10_100m", "rank_changes", "topN_candidates_gained_lost", "latency_by_stage", "valid_question_rate", "effect_per_answer"],
+  "restrictions": {"ground_truth_during_inference": false, "synthetic_answers": false, "h38_h61": false, "frontend": false, "docker_changes": false, "real_execution_authorized": false},
+  "blockers": ["translator strategy/model/revision/license/download/runtime and comparative validation unresolved", "metadata-only panel requires independent perceptual approval every round", "generic DQ execution worker and per-call GPU authorizations absent", "human answers absent"]
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "madrid-map-context-candidate-v1",
+  "status": "VALIDATED_CANDIDATE_NOT_PROMOTED",
+  "artifact": {
+    "logical_path": "results/generated/map-assets-context-2000m-vegetation-3d-v3/madrid-context-2000m.pmtiles",
+    "sha256": "dfff769c24ad32347cfa978d772244ec0ebbffe9226f93a7f035b30ba76928bd",
+    "size_bytes": 14202784,
+    "margin_m": 2000,
+    "min_zoom": 11,
+    "max_zoom": 17
+  },
+  "source": {
+    "source_id": "f4-osm-madrid-geofabrik-sha256-9ef85f5c728a26995712a835a68f0cb30e01a32af6d2a7facd6744f3a3840db8",
+    "sha256": "9ef85f5c728a26995712a835a68f0cb30e01a32af6d2a7facd6744f3a3840db8",
+    "license": "ODbL-1.0",
+    "data_timestamp_utc": "2026-10-14T20:21:12Z"
+  },
+  "layers": {
+    "vegetation_point_source_features": 13182,
+    "vegetation_line_source_features": 685,
+    "vegetation_3d_source_features": 13213,
+    "vegetation_point_decoded_features": 92274,
+    "vegetation_line_decoded_features": 5088,
+    "vegetation_3d_decoded_features": 92189
+  },
+  "visual_policy": {
+    "tree_positions": "observed_osm_nodes",
+    "tree_species_inferred": false,
+    "explicit_height_used_when_present": true,
+    "missing_height_visual_m": 6.0,
+    "missing_height_is_illustrative": true,
+    "visual_canopy_radius_m": 2.5,
+    "canopy_radius_is_illustrative": true,
+    "candidate_interaction_layer_above_vegetation": true
+  },
+  "chromium_validation": {
+    "version": "156.0.0.0",
+    "camera": {"longitude": -3.7089496, "latitude": 40.4159601, "zoom": 18, "pitch": 55, "bearing": 22},
+    "rendered_buildings_3d": 190,
+    "rendered_trees_3d": 46,
+    "tree_source_features_in_camera": 277,
+    "http_range": true,
+    "external_cartographic_requests": 0,
+    "result": "APP_FLOW_BROWSER_PASS"
+  },
+  "promotion": {
+    "approved": false,
+    "reason": "Requiere revisión visual humana de las capturas y copia del binario ignorado al directorio lógico antes de despliegue PGX."
+  }
+}

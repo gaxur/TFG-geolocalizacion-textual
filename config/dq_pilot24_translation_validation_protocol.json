@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot24-translation-validation-protocol-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "corpus": "config/dq_pilot24_translation_corpus_v1.json",
+  "arms": {
+    "qwen3_8b": {"model_id":"Qwen/Qwen3-8B","revision":"b968826d9c46dd6066d109eabc6255188de91218","artifact_manifest_sha256":"d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570","compatibility":"local checkpoint and runtime already used for text transformation; translator prompt not validated","memory":"must be measured in the same GB10 runtime; cannot be assumed free while resident for interpretation","latency":"not measured for translation","reproducibility":"freeze prompt, tokenizer, decoding and one output per case; zero retries"},
+    "marian_opus_mt_en_es": {"model_id":"Helsinki-NLP/opus-mt-en-es","revision":null,"artifact_manifest_sha256":null,"compatibility":"candidate architecture only; local checkpoint/tokenizer absent","memory":"expected lower than an 8B causal LLM but not measured locally","latency":"not measured","reproducibility":"blocked until revision, files, license, hashes and offline runtime are frozen"}
+  },
+  "execution": {"gpu_authorization_required":true,"downloads_permitted":false,"network_permitted":false,"automatic_retries":0,"semantic_repair_permitted":false,"fallback_permitted":false,"outputs_per_case_per_arm":1},
+  "human_review": {"reviewers":2,"blind_arms":true,"absolute_before_pairwise":true,"dimensions":["polarity_preserved","alternatives_preserved","spatial_relations_preserved","proper_names_preserved","uncertainty_preserved","discriminative_content_preserved","no_added_information","no_deleted_constraints","single_clear_question","natural_spanish"],"decisions":["acceptable","reject","unresolved"],"adjudicate_disagreements":true},
+  "promotion_rule": "No translator is promoted unless every case has a real output, every semantic dimension is reviewed, no critical relation/polarity/name failure remains, and runtime memory/latency/provenance are frozen. Missing Marian output makes pairwise comparison not evaluable, not a Qwen win.",
+  "current_conclusion": "TRANSLATION_UNAVAILABLE"
+}

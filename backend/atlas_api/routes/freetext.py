@@ -34,6 +34,20 @@ class IterativeReview(BaseModel):
 class PilotTranslationDecision(BaseModel):
     model_config=ConfigDict(extra="forbid")
     decision:str;review:dict;client_operation_id:str
+class AdministrativeQ3Reformulation(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    client_operation_id: str = Field(min_length=1, max_length=200)
+    failed_operation_id: str
+    original_question_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    original_output_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    reformulated_question: str = Field(min_length=1, max_length=500)
+
+
+class NativeESPreparation(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    client_operation_id: str = Field(min_length=1, max_length=200)
+    generation_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    source_question_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
 class IterativeCancellation(BaseModel):
     model_config=ConfigDict(extra="forbid")
     client_operation_id:str
@@ -179,6 +193,55 @@ async def prepare_visual_translation(session_id: str, stage: str, question_sha25
     try:
         meta, applied = await anyio.to_thread.run_sync(service.supervisor.prepare_translation, session_id, stage, question_sha256)
         return {'applied': applied, 'session': service.public(meta)}
+    except (FreeTextConflict, FreeTextUnavailable) as error:
+        fail(error)
+
+
+@supervisor_router.post('/sessions/{session_id}/owner-q3-reformulation')
+async def owner_q3_reformulation(session_id: str, payload: AdministrativeQ3Reformulation, request: Request):
+    from backend.atlas_api.dq_q3_administrative import reformulate
+
+    service = supervised(request)
+    try:
+        meta = await anyio.to_thread.run_sync(reformulate, service.supervisor, session_id, payload.model_dump())
+        return service.public(meta)
+    except (FreeTextConflict, FreeTextUnavailable) as error:
+        fail(error)
+    except ValueError as error:
+        fail(FreeTextConflict(str(error)))
+
+
+@supervisor_router.post('/sessions/{session_id}/owner-panel-authorization')
+async def owner_panel_authorization(session_id: str, payload: IterativeReview, request: Request):
+    service = supervised(request)
+    try:
+        meta = await anyio.to_thread.run_sync(partial(
+            service.supervisor.panel_review, session_id, approved=payload.approved,
+            review=payload.review, operation_id=payload.client_operation_id, administrative=True))
+        return service.public(meta)
+    except (FreeTextConflict, FreeTextUnavailable) as error:
+        fail(error)
+
+
+@supervisor_router.post('/sessions/{session_id}/owner-question-review')
+async def owner_question_review(session_id: str, payload: IterativeReview, request: Request):
+    service = supervised(request)
+    try:
+        meta = await anyio.to_thread.run_sync(partial(service.supervisor.question_review, session_id,
+            approved=payload.approved, review=payload.review, operation_id=payload.client_operation_id, functional_owner=True))
+        return service.public(meta)
+    except (FreeTextConflict, FreeTextUnavailable) as error:
+        fail(error)
+
+
+@supervisor_router.post('/sessions/{session_id}/native-es/{stage}')
+async def prepare_native_es(session_id: str, stage: str, payload: NativeESPreparation, request: Request):
+    service = supervised(request)
+    try:
+        meta = await anyio.to_thread.run_sync(partial(service.supervisor.prepare_native_es, session_id, stage=stage,
+            source_hash=payload.source_question_sha256, generation_sha=payload.generation_sha256,
+            operation_id=payload.client_operation_id))
+        return service.public(meta)
     except (FreeTextConflict, FreeTextUnavailable) as error:
         fail(error)
 
@@ -495,7 +558,7 @@ async def answer(
             if service is None:raise FreeTextUnavailable("servicio DQ iterativo no configurado")
             if not isinstance(payload,DQIterativeAnswerRequest):raise FreeTextConflict("contrato de respuesta DQ iterativa requerido")
             if not gate.try_acquire():raise HTTPException(status_code=409,detail={"code":"FREETEXT_BUSY","message":"Otra transición está en curso."})
-            try:document,execute=await anyio.to_thread.run_sync(partial(service.prepare_answer,session_id,answer=payload.answer_literal,turn_index=payload.turn_index,question_id=payload.question_id,question_sha256=payload.question_sha256,client_operation_id=payload.client_operation_id,idempotency_key=idempotency_key or "",user_requests_stop=payload.user_requests_stop))
+            try:document,execute=await anyio.to_thread.run_sync(partial(service.prepare_answer,session_id,answer=payload.answer_literal,turn_index=payload.turn_index,question_id=payload.question_id,question_sha256=payload.question_sha256,client_operation_id=payload.client_operation_id,idempotency_key=idempotency_key or "",user_requests_stop=payload.user_requests_stop,answer_provenance=payload.answer_provenance.model_dump() if payload.answer_provenance else None))
             except Exception:gate.release();raise
             async def run_iterative_answer():
                 try:await anyio.to_thread.run_sync(service.run_answer,session_id)
@@ -670,11 +733,18 @@ async def event_stream(
     async def replay():
         cursor = last_event_id
         pending = list(events)
+        last_cpu_stage = None
         while not await request.is_disconnected():
             if not pending:
                 document = await anyio.to_thread.run_sync(service.load, session_id)
                 pending = await anyio.to_thread.run_sync(service.events, session_id, cursor)
                 if not pending:
+                    if follow and session_id.startswith('dq-iterative-'):
+                        from backend.atlas_api.dq_cpu_progress import cpu_progress
+                        cpu_stage = await anyio.to_thread.run_sync(cpu_progress, service, document)
+                        if cpu_stage != last_cpu_stage:
+                            last_cpu_stage = cpu_stage
+                            yield f"event: dq-progress\ndata: {json.dumps(cpu_stage)}\n\n"
                     waiting_supervisor = (session_id.startswith('dq-iterative-') and any(service.public(document).get(k) for k in
                         ('waiting_supervised_panel', 'waiting_supervised_translation'))) if document['status'] == 'waiting_review' else False
                     if not follow or (not waiting_supervisor and document["status"] in {"completed", "failed", "unknown", "waiting_review", "cancelled"}):

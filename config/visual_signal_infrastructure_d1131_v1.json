@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "visual-signal-infrastructure-policy-d1131-v1",
+  "policy_id": "d1131-visual-signal-infrastructure-cpu-v1",
+  "version": "1.0.0",
+  "status": "implemented_cpu_not_runtime_integrated",
+  "required_dimensions_for_d112": ["technical_quality", "stable_urban_relevance", "cell_representativeness"],
+  "cpu_screen": {
+    "technical_quality_pass_permitted": false,
+    "severe_fail_reasons": ["extreme_dark_fraction", "extreme_bright_fraction", "very_low_global_contrast", "small_dimensions"],
+    "ambiguous_reasons": ["very_low_edge_variance_possible_blur_or_uniformity"],
+    "no_warning_decision": "ABSTAIN"
+  },
+  "composer": {
+    "preserve_unknown_states": true,
+    "geometry_is_separate": true,
+    "score_composition_permitted": false,
+    "missing_required_dimension": "incomplete"
+  },
+  "d112_adapter": {
+    "automatic_projection_enabled": false,
+    "final_decision_synthesis_permitted": false,
+    "incomplete_bundle_projects_annotation": false
+  },
+  "cache": {
+    "namespace": "visual-signal-cache-d1131-v1",
+    "file_mode": "0600",
+    "identity_fields": ["image_sha256", "dimension", "evaluator_identity", "output_schema_sha256", "preprocessing_sha256", "policy_sha256"]
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "models_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted_in_evaluator": false,
+    "h38_h61_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-cer
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html vite.config.js ./
+COPY index.html development.html development-operator.html vite.config.js ./
 COPY src ./src
 COPY scripts ./scripts
 COPY tests ./tests

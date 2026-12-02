@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "contract_version", "fixture_id", "status", "reviewer_pseudonym", "locked_at_utc", "records", "phase1_commitment"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "contract_version": {"const": "d111-mapillary-phase1-human-review-v1"},
+        "fixture_id": {"type": "string"},
+        "status": {"const": "locked"},
+        "reviewer_pseudonym": {"type": "string", "minLength": 1},
+        "locked_at_utc": {"type": "string", "minLength": 1},
+        "phase1_commitment": {"pattern": "^sha256:[0-9a-f]{64}$"},
+        "records": {
+          "type": "array", "minItems": 18, "maxItems": 18,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["candidate_ref", "views", "complementarity"],
+            "properties": {
+              "candidate_ref": {"type": "string"},
+              "views": {"type": "array", "minItems": 1, "maxItems": 3, "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["view_ref", "technical_quality", "relevance", "representativeness", "decision", "reason_codes", "notes_es"],
+                "properties": {
+                  "view_ref": {"type": "string"},
+                  "technical_quality": {"enum": ["acceptable", "limited", "reject", "uncertain"]},
+                  "relevance": {"enum": ["relevant_stable_environment", "generic_but_usable", "irrelevant", "unverifiable"]},
+                  "representativeness": {"enum": ["representative", "partially_representative", "not_representative", "unverifiable"]},
+                  "decision": {"enum": ["accept", "reject", "review"]},
+                  "reason_codes": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 500}},
+                  "notes_es": {"type": ["string", "null"], "maxLength": 2000}
+                }
+              }},
+              "complementarity": {"type": "array", "maxItems": 2, "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["view_ref", "assessment", "notes_es"],
+                "properties": {
+                  "view_ref": {"type": "string"},
+                  "assessment": {"enum": ["adds_information", "redundant", "conflicts", "unverifiable"]},
+                  "notes_es": {"type": ["string", "null"], "maxLength": 1000}
+                }
+              }}
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "contract_version", "fixture_id", "phase1_commitment", "status", "reviewer_pseudonym", "reviewed_at_utc", "records"],
+      "properties": {
+        "schema_version": {"const": "1.0"},
+        "contract_version": {"const": "d111-mapillary-phase2-human-review-v1"},
+        "fixture_id": {"type": "string"},
+        "phase1_commitment": {"pattern": "^sha256:[0-9a-f]{64}$"},
+        "status": {"const": "reviewed"},
+        "reviewer_pseudonym": {"type": "string", "minLength": 1},
+        "reviewed_at_utc": {"type": "string", "minLength": 1},
+        "records": {
+          "type": "array", "minItems": 18, "maxItems": 18,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["candidate_ref", "views", "coverage_status", "candidate_notes_es"],
+            "properties": {
+              "candidate_ref": {"type": "string"},
+              "views": {"type": "array", "minItems": 1, "maxItems": 3, "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["view_ref", "geometry_compatibility", "final_decision", "changed_after_geometry", "change_justification_es", "notes_es"],
+                "properties": {
+                  "view_ref": {"type": "string"},
+                  "geometry_compatibility": {"enum": ["supported", "limited", "unsupported", "unverifiable"]},
+                  "final_decision": {"enum": ["accept", "reject", "review"]},
+                  "changed_after_geometry": {"type": "boolean"},
+                  "change_justification_es": {"type": ["string", "null"], "maxLength": 2000},
+                  "notes_es": {"type": ["string", "null"], "maxLength": 2000}
+                }
+              }},
+              "coverage_status": {"enum": ["accepted_single_view", "accepted_multiview", "insufficient_visual_evidence"]},
+              "candidate_notes_es": {"type": ["string", "null"], "maxLength": 2000}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

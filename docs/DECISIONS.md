@@ -14,6 +14,12 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 
 ## Resumen
 
+La instrucción del 22/11/2026 fija DQ-Pilot oficial como único generador de
+preguntas del recorrido objetivo, y Qwen3-VL-8B solo como reranker final.
+Top-50 es el valor por defecto posterior al diálogo; 10 y 100 son variantes
+técnicas. Se reutiliza el peso positivo de D093 sin reclamar validación
+geográfica de esta cascada. [Contrato y alcance](DIALOGUE_FINAL_VISUAL.md).
+
 | ID | Decisión | Estado | Componente |
 |---|---|---|---|
 | D001 | Identificar cada candidato como una celda y usar su centro como posición | ACEPTADA | Catálogo |
@@ -117,6 +123,22 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 | D099 | Completar edificios mediante alturas estimadas solo en MapLibre | ACEPTADA | Aplicación / cartografía visual |
 | D100 | Validador FreeText específico y sidecars de outputs rechazados | PROPUESTA | Aplicación / robustez |
 | D101 | Separar intención grounded y formulación lingüística controlada | PROPUESTA | DialogueVPR / preguntas |
+| D102 | Sustituir el selector principal por DialogueVPR visual generativo Qwen3-VL | ACEPTADA solo para smoke aislado consumido | DialogueVPR / VLM |
+| D103 | Evolucionar exclusivamente FreeText-v1 como base del DialogueVPR visual | ACEPTADA | DialogueVPR / arquitectura |
+| D104 | Instrumentar y reducir el coste inicial del questioner visual | PROPUESTA | DialogueVPR / latencia VLM |
+| D105 | Adoptar payload visual compacto con aliases y XGrammar | PROPUESTA | DialogueVPR / contrato questioner |
+| D106 | Materializar en host la cláusula de incertidumbre | PROPUESTA | DialogueVPR / preguntas visuales |
+| D107 | Validar referencias al medio y exigir revisión humana de grounding | PROPUESTA | DialogueVPR / calidad de preguntas |
+| D107.1 | Separar ausencia verificable, no verificable y discriminación | PROPUESTA | DialogueVPR / revisión visual |
+| D108 | Auditar evidencia y comparar estrategias libres antes de otro piloto visual | PROPUESTA | DialogueVPR / evidencia y evaluación |
+| D109 | Congelar piloto pareado V0/V1 y reservar DQ-Pilot para estudio separado | PROPUESTA | DialogueVPR / protocolo comparativo |
+| D110 | Diseñar selector jerárquico Mapillary por calidad y representatividad de celda | PROPUESTA | DialogueVPR / selección visual |
+| D111 | Preparar revisión bifásica y simulación S0-S3 del selector Mapillary | PROPUESTA | DialogueVPR / revisión de evidencias |
+| D113 | Evaluadores visuales por dimensión y composición fail-closed para D112 | PROPUESTA | DialogueVPR / señales visuales automáticas |
+| D113.2 | Piloto Qwen3-VL-8B de calidad técnica sobre D111 | DESCARTADA | VLM / quality gate |
+| D114 | Quality gate por observaciones y decisión host determinista | PROPUESTA | VLM / calidad técnica |
+| D114.1 | Imagen Docker XGrammar y preflight interno obligatorio | PROPUESTA | Infraestructura VLM / Docker |
+| D114.2 | Piloto GPU v2 de calidad técnica sobre 12 vistas | PENDIENTE DE EXPERIMENTO | VLM / quality gate |
 
 ## D053 — API HTTP interna del MVP
 
@@ -871,7 +893,7 @@ validación cierra la viabilidad técnica F5.11, no D076.
 
 ## D079 — Bbox fotográfica Mapillary con buffer y partición
 
-**Estado:** PROPUESTA
+**Estado:** ACEPTADA solo para smoke aislado consumido
 **Componente:** VLM / cobertura visual
 **Fecha:** 2026-10-22
 **Origen:** Auditoría del piloto visual Mapillary.
@@ -1390,7 +1412,11 @@ H38–H61 hasta una decisión expresa.
 
 ### Decisión
 
-Usar Qwen3-VL-8B como único VLM. La política previa a evaluación independiente
+Reservar `Qwen/Qwen3-VL-8B-Instruct` para el reranking visual final tras
+DialogueVPR. No genera preguntas en el flujo objetivo: esa función corresponde
+al DQ-Pilot oficial (`graysonggg/dlgpr`). Los questioners Qwen3-VL anteriores
+son experimentos de desarrollo, no un reemplazo ni un fallback de DQ-Pilot.
+La política previa a evaluación independiente
 es reserva CT2L Top-50, agregación positiva original, β=0,1, sin penalización por
 contradicción y fallback exacto al Top-10 CT2L. El gate de solapamiento es la
 variante automática conservadora y se documenta como no equivalente a revisión
@@ -4261,3 +4287,1124 @@ El contrato transporta intención, evidencia, hipótesis, utilidad y pregunta
 canónica sin mutarlas; la equivalencia del texto visible queda pendiente de
 revisión humana. El estudio vive fuera del runtime; cualquier activación exige
 policy versionada y regeneración D098.
+
+## D102 — DialogueVPR visual generativo con Qwen3-VL-8B
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Qwen3-VL / Mapillary
+**Fecha:** 2026-11-16
+
+Preparar una policy nueva en la que Qwen3-VL-8B sea el único componente que
+decide `ASK` o `STOP` y redacta una pregunta libre a partir de imágenes Mapillary
+de candidatos CT2L e historial. La selección determinista se limita al panel de
+evidencia: reserva Top-20, Top-3 protegido, tres candidatos espacialmente diversos,
+seis candidatos y máximo ocho imágenes cacheadas. No selecciona intención ni usa
+GT, métricas, referencias, H38-H61, outputs VLM o píxeles para construir el panel.
+
+El prototipo offline vive fuera de `src/tfg_phase0/` y `backend/atlas_api/` para
+no cambiar la identidad D098. Los contratos exigen evidencia identificable,
+respuestas libres, abstención y cero retries. D100 y D101 no se activan. La policy
+no pasa a `ACEPTADA`, no entra en el runtime y no sustituye al selector actual
+hasta completar una inferencia real autorizada, revisión de preguntas, perfil
+nuevo y aprobación expresa.
+
+### Autorización y resultado del smoke
+
+El operador autorizó el 2026-11-16 exactamente una carga y una inferencia máxima
+Qwen3-VL-8B sobre una fixture development no sellada, sin red, descargas, GT,
+H38-H61 o retries. El intento cargó los pesos una vez, pero terminó antes de
+`model.generate()` por incompatibilidad entre LM Format Enforcer 0.11.3 y
+Transformers 5.9.0: el adaptador importa `PreTrainedTokenizerBase` desde
+`transformers.tokenization_utils`, donde esa versión no lo expone.
+
+El worker persistió `STOP/OUTPUT_INVALID` como fallback fail-closed. No es una
+decisión generada por Qwen3-VL, no valida la calidad del chatbot y no autoriza un
+segundo intento. D102 queda aceptada exclusivamente para el smoke consumido; la
+integración E0-E3, el cambio de D098 y cualquier nueva inferencia siguen pendientes
+de propuesta y autorización nuevas.
+
+### Corrección preparada posterior
+
+La incompatibilidad se corrige mediante un alias process-local que verifica la
+identidad de `PreTrainedTokenizerBase` y el tipo del tokenizer antes de importar
+LMFE. No se parchea `site-packages`. La policy 0.2.0 sustituye además `const: []`
+por la restricción schema equivalente `type=array,maxItems=0`, compatible con
+LMFE 0.11.3. Tests CPU confirman replay completo y uso desde `generate()` de
+Transformers 5.9.0. El nuevo perfil permanece pendiente y no amplía la autorización
+consumida.
+
+### Resultado del segundo smoke
+
+El perfil `d102-qwen3-vl-8b-isolated-smoke-compat-20261116-v2` fue aprobado
+expresamente para una carga y una inferencia. El gate pasó y el modelo cargó sus
+750 tensores en aproximadamente 91 s. `model.generate()` comenzó una vez, pero no
+terminó dentro del timeout de 90 s. El worker persistió
+`STOP/WORKER_TIMEOUT` como fallback determinista, no como decisión del VLM. No
+hubo retry, pregunta ni salida Qwen3-VL validable. La autorización queda consumida.
+
+## D103 — FreeText-v1 como base única del DialogueVPR visual
+
+**Estado:** ACEPTADA
+**Componente:** DialogueVPR / arquitectura FreeText
+**Fecha:** 2026-11-16
+
+FreeText-v1 es la base funcional definitiva del nuevo DialogueVPR visual. No se
+creará un sistema conversacional paralelo. Se preservan descripción original,
+respuestas literales, historial, Qwen3-8B, CT2L exhaustivo, ciclo E0-E3, rankings,
+máximo de tres preguntas, parada, persistencia, SSE, frontend y último ranking
+válido.
+
+El cambio futuro sustituirá únicamente el puerto de selección/formulación de
+preguntas por un questioner visual desacoplado con contrato `ASK|STOP`. Qwen3-VL
+es la implementación inicial; la interfaz permitirá comparar posteriormente
+DQ-Pilot preentrenado sin entrenamiento. Esta decisión no autoriza modificar D098,
+integrar backend/SSE, desplegar frontend ni iniciar reranking u OSM.
+
+## D104 — Instrumentación y optimización inicial del questioner visual
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Qwen3-VL / rendimiento
+**Fecha:** 2026-11-16
+
+Preparar un smoke diagnóstico con telemetría atómica incremental y un panel
+reducido de cuatro candidatos/cuatro imágenes, sin sustituir la referencia de
+seis/ocho. La variante usa prompt compacto, `max_new_tokens=256`, mismos pesos,
+BF16, SDPA y constrained decoding ASK/STOP.
+
+El profiling CPU mide 5.632 tokens visuales/6.139 totales para ocho imágenes y
+2.816/3.054 para cuatro. JPEG y preprocessing CPU permanecen por debajo de 100 ms;
+no explican el timeout. LMFE completa STOP en ~233 ms de callbacks, pero el replay
+ASK canónico revela una tokenización contextual no aceptada en un token que cruza
+el cierre de string/campo. D104 sigue propuesta hasta evaluar esta limitación y
+obtener autorización expresa de una inferencia instrumentada.
+
+### Resultado del smoke autorizado
+
+El gate pasó y Qwen3-VL cargó una vez. La telemetría persistió 96,28 s de carga,
+4 imágenes decodificadas y 17,534/17,536 GB CUDA asignada/reservada. El intento
+falló en `multimodal_processing` al serializar `SizeDict`, antes de guidance o
+`model.generate()`. No hubo retry ni salida del modelo. La autorización queda
+consumida y D104 permanece `PROPUESTA`.
+
+### Worker endurecido posterior
+
+La telemetría adopta normalización tipada fail-closed, publicación atómica
+verificada, sidecar de emergencia, reconciliación de `running` y commit conjunto
+respuesta/telemetría. Un perfil nuevo queda pendiente; no amplía la autorización
+consumida ni modifica D103/D098.
+
+### Resultado del smoke endurecido D104-v2
+
+Qwen3-VL cargó y generó 256 tokens en una única llamada. El primer callback llegó
+a 2,25 s; generación duró 46,43 s y LMFE acumuló 30,17 s. La salida alcanzó
+`max_new_tokens` y quedó como JSON truncado; el worker publicó fallback
+`STOP/OUTPUT_INVALID`. Sin `commit.json`, no hay éxito ni decisión VLM validada.
+D104 permanece `PROPUESTA` y la autorización queda consumida.
+
+## D105 — Contrato compacto grounded y XGrammar
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / contrato ASK-STOP
+**Fecha:** 2026-11-16
+
+Sustituir para futuros smokes el payload D104 generado por un contrato compacto:
+ASK `a/q/c/i` y STOP `a/r`. Versiones, tipo de respuesta y referencias resueltas
+se materializan en host. Los aliases C1-C4/I1-I4 se derivan del contexto congelado
+y el modelo no puede emitir refs fuera de enums autorizados.
+
+La validación combina JSON Schema Draft y reglas semánticas slot-imagen,
+incertidumbre, no repetición y no exposición de IDs/coordenadas. XGrammar 0.2.1
+queda propuesto como decoder: acepta ASK mínimo/típico/máximo y STOP con tokenizer
+Qwen real; LMFE 0.11.3 rechaza las tres tokenizaciones ASK medidas. D105 no está
+autorizada para GPU ni integrada en D103/FreeText-v1.
+
+### Resultado del smoke D105
+
+Qwen3-VL generó un JSON ASK compacto completo en 49 tokens con XGrammar. Draft
+pasó, pero la validación semántica rechazó la pregunta por no incluir
+unknown/unobservable. El worker publicó fallback `STOP/OUTPUT_INVALID`; no hubo
+commit ni ASK válido. D105 reduce generación a 7,26 s y decoder a 2,93 s, pero
+permanece `PROPUESTA` y la autorización queda consumida.
+
+## D106 — Cláusula de incertidumbre materializada por host
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / materialización de preguntas
+**Fecha:** 2026-11-17
+
+El modelo genera únicamente el núcleo libre de la pregunta visual. El host añade
+de forma versionada e idempotente «Si no lo sabes o no puedes comprobarlo,
+indícalo.». La política no selecciona intención, rasgo, candidatos o imágenes y
+no añade contenido visual.
+
+El core se valida por longitud, forma interrogativa, IDs/coordenadas, repetición y
+grounding slot-imagen antes de materializar. La pregunta final conserva core y
+hash, refs resueltas, policy/version y cláusula host. STOP no se modifica. D106
+permanece propuesta y sin autorización GPU/integración FreeText-v1.
+
+### Preparación D106.1
+
+La ruta GPU queda implementada con XGrammar, telemetría endurecida, materializador
+D106, sidecar raw local, fallback y commit final. El perfil D106 CPU anterior no
+se reutiliza; una identidad nueva permanece pendiente. Esta preparación no cambia
+el estado `PROPUESTA` ni autoriza inferencia.
+
+### Resultado del smoke D106.1
+
+Qwen3-VL generó ASK válido y se publicó commit coherente. Core: «¿Dónde está el
+paso de cebra en la imagen?». La cláusula host se añadió correctamente. Es éxito
+técnico, pero la calidad queda pendiente: «en la imagen» no es apropiado para el
+usuario y el grounding visual no pudo revisarse en esta interfaz. D106 permanece
+`PROPUESTA`; autorización consumida.
+
+## D107 — Calidad lingüística y revisión humana de grounding
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / calidad de preguntas
+**Fecha:** 2026-11-17
+
+Clasificar preguntas como ACCEPT, TRANSFORM o REJECT respecto a referencias al
+medio interno. TRANSFORM se limita a eliminar un único adjunto locativo exacto
+como «en la imagen/foto/fotografía» cuando la pregunta restante sigue superando
+D106. No se sustituyen palabras, perspectiva, objetos o relaciones.
+
+Toda salida permanece no publicable hasta revisión humana de visibilidad,
+discriminación, respondibilidad y presuposición. Las refs estructurales no prueban
+grounding visual. D107 no modifica D106.1 histórico ni activa runtime.
+
+## D107.1 — Evidencia visual y discriminación corregidas
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / revisión visual humana
+**Fecha:** 2026-11-17
+
+Separar por imagen `visible`, `verified_absent`, `unverifiable`, `occluded` y
+`contradictory`, con fiabilidad independiente. Ausencia no verificable nunca se
+convierte en contradicción o ausencia. La presencia compartida del mismo objeto no
+demuestra discriminación.
+
+La aceptación puede basarse en presencia frente a ausencia verificable, relación
+espacial distinta, atributo distinto o contradicción fiable; no exige presencia
+bilateral. Preguntas espaciales requieren evidencia que permita responder una
+relación desde el lugar. D107 histórico permanece byte-exacto.
+
+### Resultado de la revisión humana
+
+El usuario confirmó la revisión como `autor-tfg`. I1 quedó `unverifiable`, sin
+reclamar ausencia; I2 `visible`. La discriminación espacial y respondibilidad in
+situ no quedaron demostradas y la presuposición falló. Decisión: `reject` para
+publicación automática. Validación D107.1 PASS.
+
+## D108 — Auditoría de evidencia y estrategia de preguntas visuales
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / evidencia / Qwen3-VL / DQ-Pilot
+**Fecha:** 2026-11-17
+
+La auditoría determina que el éxito técnico D106.1 no prueba suficiencia visual.
+El panel cubría cuatro candidatos con una asociación geométrica por candidato,
+pero tres cámaras estaban fuera de sus celdas y usaban FOV hipotético. La
+selección protegía Top-3, añadía un candidato por diversidad geográfica y escogía
+una sola imagen por candidato mediante prioridad geométrica. No optimizaba
+contraste visual, respondibilidad ni ganancia de información.
+
+El prompt pedía una diferencia visible y una pregunta grounded/respondible, pero
+no definía ausencia verificable, presuposición, relación in situ ni el carácter
+proxy de las fotografías. El schema acreditaba aliases y asociaciones, no una
+base discriminativa bilateral. D107.1 confirma presencia del paso en I2 y deja I1
+como no verificable; no se atribuye al modelo una diferencia correcta.
+
+Se proponen, sin aprobación de ejecución, variantes controladas de prompt,
+contraste estructurado, asociación geométrica, diversidad y multivista. Todas
+conservan generación y respuestas libres; no introducen un catálogo determinista.
+La ampliación de cuatro a ocho imágenes queda condicionada a una auditoría CPU de
+utilidad: duplicaría de 2.816 a 5.632 los tokens visuales medidos.
+
+DQ-Pilot se identifica como Qwen2.5-VL-7B ajustado por SFT+GRPO sobre el pipeline
+DlgPR. Recibe cuatro imágenes Top-4 de CMPL e historial, genera
+`<think>/<question>`, carece de STOP adaptativo y usa cinco rondas con un testigo
+sintético sobre captions privilegiados. Su comparación con Qwen3-VL exige separar
+calidad de pregunta y geolocalización, así como reproducción DQ-Cities y
+transferencia CT2L/Mapillary.
+
+D108 no autoriza inferencias, descarga de DQ-Pilot, integración en FreeText-v1,
+reranking, OSM, despliegue o apertura de H38-H61. El informe completo y los gates
+del siguiente piloto están en
+[D108_VISUAL_EVIDENCE_AND_QUESTION_STRATEGY_AUDIT.md](D108_VISUAL_EVIDENCE_AND_QUESTION_STRATEGY_AUDIT.md).
+
+## D109 — Piloto comparativo de questioners
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Qwen3-VL / evaluación ciega / DQ-Pilot
+**Fecha:** 2026-11-17
+
+Se congela como diseño un piloto development pareado con D106.1 como baseline V0
+y V1 como única variante primaria. V1 conserva pregunta/respuesta libres y la
+cláusula host, pero dirige la pregunta al entorno del usuario, declara Mapillary
+como proxy, exige contraste comprobable, evita presuposiciones/referencias internas
+y favorece STOP ante evidencia insuficiente. V2-V5 quedan reservadas.
+
+La cohorte contiene H26, H27, H28, H29, H31, H33, H36 y H37. Los paneles se
+derivan mecánicamente del baseline CT2L Top-100, catálogo 50 m, inventario y caché
+Mapillary mediante la política D106.1, sin GT, referencias, métricas, píxeles u
+outputs VLM. Los ocho paneles tienen 4/4 candidatos/imágenes y cero outputs.
+
+La comparación prevista son 16 inferencias Qwen3-VL bajo una carga, cero retries,
+seguidas por doble revisión ciega y adjudicación. ASK, STOP del modelo y fallback
+técnico permanecen separados. Calidad de pregunta y geolocalización no se mezclan.
+
+DQ-Pilot es viable solo como estudio posterior: checkpoint Apache-2.0, código MIT,
+dataset CC BY-NC 4.0, stack y benchmark propios, cinco rondas y ausencia de STOP.
+Su adaptación Mapillary/CT2L no constituye reproducción oficial.
+
+D109 no autoriza GPU, inferencias, descarga de DQ-Pilot, integración, despliegue,
+reranking, OSM o apertura de H38-H61. Véase
+[D109_QUESTIONER_COMPARATIVE_PILOT_PROTOCOL.md](D109_QUESTIONER_COMPARATIVE_PILOT_PROTOCOL.md).
+
+## D110 — Cobertura y calidad Mapillary por celda
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Mapillary / selección visual
+**Fecha:** 2026-11-17
+
+La auditoría determina que el selector D102/D106/D109 es metadata-only y
+cache-first. Prioriza clase geométrica, ambigüedad y distancias; `quality_score`
+solo desempata después. No comprueba blur, exposición, oclusión, relevancia,
+representatividad o duplicados perceptuales. El radio de 100 m se mide desde la
+superficie de la celda, no desde su centro, y el FOV perspective es hipotético.
+
+Sobre los 32 slots D109 se registran 7.070 asociaciones inventariadas y 1.619
+cacheadas. Diecinueve slots tienen interior cacheada y trece no. Treinta tienen al
+menos una alternativa nominal bajo geometría estricta y screening CPU; 27/23
+tienen capacidad metadata para dos/tres secuencias. Dos slots solo disponen de
+asociaciones cacheadas ambiguas/incompatibles en su contexto. Son estimaciones, no
+aceptaciones visuales.
+
+Se propone para un experimento posterior un selector jerárquico: interior estricto
+con calidad/representatividad revisadas; exterior solo con geometría y revisión de
+encuadre; en otro caso evidencia insuficiente sin completar panel ni alterar CT2L.
+Calidad técnica, relevancia, orientación, representatividad, diversidad y
+suficiencia permanecen dimensiones separadas. Multivista se limita inicialmente a
+una comparación 1 frente a hasta 2 vistas; 3 vistas queda reservada.
+
+D110 no implementa el selector, no cambia D109 y no autoriza GPU, VLM, descargas,
+integración, reranking, DQ-Pilot o H38-H61. Informe:
+[D110_MAPILLARY_CELL_COVERAGE_AND_QUALITY_AUDIT.md](D110_MAPILLARY_CELL_COVERAGE_AND_QUALITY_AUDIT.md).
+
+## D111 — Revisión bifásica y simulación del selector
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Mapillary / revisión humana / simulación CPU
+**Fecha:** 2026-11-17
+
+Se prepara un paquete cache-only para los 18 candidatos únicos D109 con 18
+originales y 32 alternativas mecánicas, 50 imágenes únicas. La ambigüedad se
+recalcula sobre un ámbito fijo de 18 celdas. Las alternativas son interiores
+estrictas o exteriores compatibles únicas, sin GT, VLM, red o descargas. Dos
+candidatos quedan sin alternativas y no se completan artificialmente.
+
+La revisión se divide físicamente: fase 1 contiene solo píxeles y refs opacas;
+fase 2 revela geometría únicamente tras importar una fase 1 completa y ligada por
+SHA-256. Ambas interfaces exportan JSON, pero la autoridad es el validador Python.
+No se generan aprobaciones humanas automáticas.
+
+La simulación provisional mecánica obtiene cobertura S0/S1/S2/S3 de 18/11/16/16
+candidatos y 18/11/16/32 vistas. Estos números no son aceptación visual; blur,
+iluminación, oclusión, relevancia, representatividad y complementariedad permanecen
+pendientes de revisión humana.
+
+D111 no implementa el selector real, no cambia D109/FreeText-v1 y no autoriza
+GPU, inferencias, descargas, DQ-Pilot, reranking o H38-H61. Informe:
+[D111_MAPILLARY_EVIDENCE_REVIEW_AND_SELECTOR_SIMULATION.md](D111_MAPILLARY_EVIDENCE_REVIEW_AND_SELECTOR_SIMULATION.md).
+
+### Resultado humano final
+
+Una rectificación humana autorizada corrigió exclusivamente el estado de
+cobertura de `KF67767F51E`; la fase 2 v2 validó 18 candidatos y 50 vistas. La
+revisión final contiene 29 accept, 20 reject y 1 review; cinco candidatos quedan
+sin evidencia suficiente.
+
+La simulación alineada obtiene cobertura aceptada S0/S1/S2/S3 de 13/12/13/13 y
+13/12/13/14 vistas. S2 mantiene cobertura histórica pero selecciona 13/13 vistas
+de calidad acceptable y representativas. S3 solo añade una segunda vista cuya
+complementariedad esté demostrada respecto de la primaria S2, sin ganar cobertura.
+
+Se recomienda proponer para D112 S2 jerárquica con una vista por defecto,
+exteriores cercanas bajo gates estrictos e insuficiencia explícita; multivista
+solo adaptativa. No se implementa ni acepta todavía. Informe:
+[D111_FINAL_HUMAN_REVIEW_AND_POLICY_DECISION.md](D111_FINAL_HUMAN_REVIEW_AND_POLICY_DECISION.md).
+
+## D112 — Selector Mapillary jerárquico offline
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / Mapillary / selector de evidencias
+**Fecha:** 2026-11-17
+
+Implementar, solo tras aprobación, una variante offline desacoplada basada en S2:
+interior estricta de calidad/representatividad suficiente; exterior única,
+orientada y próxima solo como fallback; en otro caso
+`insufficient_visual_evidence` sin alterar CT2L. Una segunda vista queda opcional
+y deshabilitada por defecto.
+
+El guard exterior de 15 m es una hipótesis development derivada de D111, no un
+umbral aceptado ni generalizable. D112 no autoriza GPU, inferencia, integración en
+FreeText-v1, reranking, descargas o test sellado.
+
+### Implementación offline autorizada
+
+El selector puro, policy, schema, CLI y tests quedan implementados fuera de
+`src/tfg_phase0` y runtime. Sobre annotations D111 validadas selecciona 13/18
+candidatos, con 11 interiores, 2 exteriores y 5 insuficientes; las 13 vistas son
+acceptable, representative y accept. Sin señales externas se abstiene 18/18,
+por lo que no se presenta como quality gate automático.
+
+El matching global maximiza cobertura antes de coste agregado y no recibe rank,
+score, texto o GT. Segunda vista permanece deshabilitada. D112 continúa
+`PROPUESTA` para integración/piloto GPU; la implementación offline autorizada no
+acepta el guard como universal ni modifica FreeText-v1. Informe:
+[D112_MAPILLARY_EVIDENCE_SELECTOR_V2.md](D112_MAPILLARY_EVIDENCE_SELECTOR_V2.md).
+
+## D113 — Señales visuales automáticas por dimensión
+
+**Estado:** PROPUESTA
+**Componente:** DialogueVPR / quality gate / relevancia / representatividad
+**Fecha:** 2026-11-17
+
+No existe un evaluador automático validado que complete todas las señales D112.
+Se propone una arquitectura desacoplada por dimensión: screening CPU, geometría,
+quality evaluator, relevance evaluator y representativeness evaluator producen
+predicciones con provenance; un composer genera el bundle y D112 se abstiene si
+falta cualquier señal requerida.
+
+El baseline CPU D110 sobre 50 vistas D111 cubre 100 % pero deja pasar las seis
+vistas de calidad humana no aceptable: 6 falsos pases, 12 % de la población.
+`quality_score` separa descriptivamente la muestra, pero no se fija cutoff por
+riesgo de ajuste retrospectivo. Qwen quality existe como código, pero tiene cero
+runs reales bajo ese contrato y requiere autorización independiente.
+
+D113 solo congela diseño, schema de prediction y baseline CPU. No implementa ni
+ejecuta un evaluador VLM, no modifica D112 y no autoriza GPU, DQ-Pilot, runtime o
+H38-H61. Informe:
+[D113_AUTOMATIC_VISUAL_SIGNAL_EVALUATION_PLAN.md](D113_AUTOMATIC_VISUAL_SIGNAL_EVALUATION_PLAN.md).
+
+### D113.1 implementada en CPU
+
+Se implementan puerto físico sin contexto de candidato, predicciones tipadas,
+caché content-addressed, compositor dimensional, adapter D112 fail-closed y
+métricas agrupadas. El screening CPU solo produce FAIL/ABSTAIN/ERROR, nunca PASS.
+Relevance y representativeness permanecen NOT_IMPLEMENTED, por lo que la fixture
+produce cero annotations D112.
+
+La implementación vive fuera del runtime y no modifica D112. D113.2 queda
+preparada como request no aprobada: 50 vistas, una carga Qwen3-VL-8B, máximo 50
+llamadas, cero retries y quality-only. Informe:
+[D1131_VISUAL_SIGNAL_INFRASTRUCTURE_CPU.md](D1131_VISUAL_SIGNAL_INFRASTRUCTURE_CPU.md).
+
+### Resultado D113.2
+
+El piloto autorizado completó una carga y 50 llamadas quality-only con cero
+retries. Solo 2 outputs fueron válidos, ambos REVIEW/ABSTAIN; 48 incumplieron la
+coherencia decisión-reason codes y quedaron ERROR. Cobertura de decisión 0 % y
+error 96 %. La variante exacta se descarta y no alimenta D112. No se relaja ni
+repara el contrato. Informe:
+[D1132_QWEN3_VL_QUALITY_PILOT_RESULTS.md](D1132_QWEN3_VL_QUALITY_PILOT_RESULTS.md).
+
+## D114 — Contrato de calidad por observaciones
+
+**Estado:** PROPUESTA
+**Componente:** VLM / quality gate / D113.1
+**Fecha:** 2026-11-17
+
+Sustituir el contrato D113.2 de decisión+reason codes por tres campos del modelo:
+`defects`, `severity`, `observability`. PASS/FAIL/ABSTAIN se derivan exclusivamente
+en host; combinaciones inválidas son ERROR y nunca se reparan.
+
+La validación CPU exhaustiva cubre 1.584 combinaciones: 985 válidas, 599 inválidas,
+985/985 aceptadas por XGrammar con tokenizer real, máximo 41 tokens bajo budget
+96. Existe una sola ruta PASS. El piloto GPU de 12 vistas permanece no autorizado.
+Informe: [D114_AUTOMATIC_MAPILLARY_QUALITY_GATE_REDESIGN.md](D114_AUTOMATIC_MAPILLARY_QUALITY_GATE_REDESIGN.md).
+
+### Intento GPU autorizado
+
+El modelo cargó una vez pero no se ejecutaron inferencias: la imagen concreta
+contenía LMFE/interegular y no XGrammar. Se consume la autorización con 1 carga,
+0 calls y 0 retries. Decisión `REDESIGN_REQUIRED`; D114 permanece propuesta y no
+se sustituye decoder ni se integra. Informe:
+[D114_GPU_QUALITY_PILOT_RESULTS.md](D114_GPU_QUALITY_PILOT_RESULTS.md).
+
+## D114.1 — Entorno Docker XGrammar
+
+**Estado:** PROPUESTA
+**Componente:** Infraestructura VLM / XGrammar / Docker
+**Fecha:** 2026-11-17
+
+Se crea sin red una imagen derivada nueva con XGrammar 0.2.1 y apache-tvm-ffi
+0.1.9, usando wheels reconstruidos desde distribuciones locales ARM64/Python 3.12
+y hashados. La imagen original LMFE queda intacta.
+
+El preflight dentro de la imagen verifica versiones/hashes, tokenizer/vocab/EOS,
+schema, 985 replays válidos, 599 inválidos, adversariales, budget 96 y worker sin
+fallback LMFE; no carga pesos ni inicializa CUDA. Resultado `GO_FOR_AUTHORIZATION`.
+El request GPU v2 permanece no aprobada. Informe:
+[D1141_XGRAMMAR_DOCKER_COMPATIBILITY_AND_PREFLIGHT.md](D1141_XGRAMMAR_DOCKER_COMPATIBILITY_AND_PREFLIGHT.md).
+
+### Resultado D114.2
+
+El piloto v2 supera el contrato: 12/12 válidos, 0 invalid, 0 retries, con 8 PASS y
+4 FAIL. Frente a D111: TP=8, FP=0, TN=1, FN=3; false-fail 27,3 %. Se decide
+`CONTINUE_VALIDATION`, no promoción: una negativa y 12 vistas no bastan, y el
+modelo sobredetectó defectos severos en tres vistas humanas acceptable. No se
+alimenta D112 ni se inicia D115. Informe:
+[D1142_QWEN_QUALITY_GPU_PILOT_RESULTS.md](D1142_QWEN_QUALITY_GPU_PILOT_RESULTS.md).
+
+## D114.3 — Protocolo ampliado de quality gate Mapillary
+
+**Estado:** PROPUESTA, BLOQUEADA POR ANOTACIÓN Y AUTORIZACIÓN
+**Componente:** VLM / calidad técnica Mapillary
+**Fecha:** 2026-11-17
+
+Se congela una muestra de 74 fotografías reales: 50 D111 y 24 vistas cache-only
+seleccionadas sin outputs del modelo, labels humanas o GT. Las 12 predicciones
+D114.2 se reutilizan y el máximo futuro queda en 62 inferencias físicas, una
+carga y cero retries. Las 24 nuevas permanecen pendientes de anotación humana
+ciega; señales CPU solo priorizan revisión y no constituyen labels.
+
+El request GPU queda `approved=false` y `gpu_authorized=false`. No se modifica el
+contrato D114, no se alimenta D112 y no se inicia D115. Informe:
+[D1143_MAPILLARY_QUALITY_VALIDATION_PROTOCOL.md](D1143_MAPILLARY_QUALITY_VALIDATION_PROTOCOL.md).
+
+### Resultado de ejecución D114.3
+
+Las 24 anotaciones humanas pasan schema e invariantes y quedan congeladas sin
+contaminación. La campaña autorizada carga Qwen una vez, pero las tres primeras
+llamadas terminan ERROR porque el root read-only impide crear `/root/.triton`;
+se aplica la parada predeclarada, con 0 outputs válidos, 0 retries y 59 no
+ejecutadas. La cobertura global queda 12/74 al reutilizar D114.2. Se decide
+`REDESIGN_QUALITY_GATE`, sin promoción, D112 o D115. Informe:
+[D1143_MAPILLARY_QUALITY_VALIDATION_RESULTS.md](D1143_MAPILLARY_QUALITY_VALIDATION_RESULTS.md).
+
+## D114.4 — Caché Triton y preflight de escritura
+
+**Estado:** PROPUESTA, GPU NO AUTORIZADA
+**Componente:** Infraestructura VLM / XGrammar / Triton
+**Fecha:** 2026-11-17
+
+Se confirma que XGrammar selecciona Triton para logits CUDA y que Triton intenta
+crear `/root/.triton/cache` al no existir override. D114.3 usó HOME `/root` y
+rootfs read-only. Se propone `TRITON_CACHE_DIR=/run/d1144-triton/cache` sobre
+tmpfs dedicado, más cachés auxiliares efímeras bajo `/tmp`.
+
+El preflight write/fsync/read/delete y seis negativos pasan sin GPU, CUDA o pesos.
+El wrapper repite los probes antes de delegar. Decisión
+`GO_FOR_NEW_GPU_AUTHORIZATION`; request futuro no aprobado. Informe:
+[D1144_TRITON_CACHE_PREFLIGHT_AND_RECOVERY.md](D1144_TRITON_CACHE_PREFLIGHT_AND_RECOVERY.md).
+
+## D114.5 — Recuperación GPU de quality Mapillary
+
+**Estado:** EXPERIMENTO COMPLETADO, REDISEÑO REQUERIDO
+**Componente:** VLM / quality gate Mapillary
+**Fecha:** 2026-11-17
+
+La recuperación D114.5 completa una carga y 62/62 inferencias con caché Triton
+aislada: 40 PASS, 16 FAIL, 6 ABSTAIN, 0 ERROR y 0 retries. Combinada con D114.2,
+la muestra de 74 produce TP=48, FP=0, TN=7, FN=13; false-fail 21,3 %.
+
+Las panorámicas alcanzan 63,6 % false-fail frente a 12 % convencional;
+`SEVERE_ARTIFACTS` aparece en siete panorámicas, todas humanas acceptable y FAIL.
+Decisión `REDESIGN_QUALITY_GATE`: no promoción, D112 o D115. Informe:
+[D1145_MAPILLARY_QUALITY_GPU_RECOVERY_RESULTS.md](D1145_MAPILLARY_QUALITY_GPU_RECOVERY_RESULTS.md).
+
+## D114.6 — Diagnóstico y rediseño controlado de quality
+
+**Estado:** PROPUESTA, EVIDENCIA DIAGNÓSTICA INSUFICIENTE
+**Componente:** VLM / quality gate Mapillary
+**Fecha:** 2026-11-17
+
+La auditoría confirma 13 falsos rechazos y sesgo panorámico: los siete
+`SEVERE_ARTIFACTS` son panoramas humanos acceptable. Las simulaciones post hoc
+sugieren un mapping conservador A+C+D+E basado en instrucciones, formato y
+abstención, pero no constituyen validación.
+
+Falta revisión humana causal de 26 casos y no hay panorámicas negativas en D114.5.
+Tras excluir secuencias development solo quedan cuatro secuencias panorámicas
+independientes locales. Decisión `NEEDS_MORE_DIAGNOSTIC_EVIDENCE`; no promoción,
+D112 o D115. Informe:
+[D1146_MAPILLARY_QUALITY_GATE_REDESIGN.md](D1146_MAPILLARY_QUALITY_GATE_REDESIGN.md).
+
+## D114.8 — Cierre pragmático del quality gate
+
+**Estado:** CERRADA CON POLÍTICA CONSERVADORA OFFLINE
+**Componente:** VLM / quality gate Mapillary
+**Fecha:** 2026-11-17
+
+La revisión causal D114.7 valida 26/26, pero contó con asistencia de IA y no es
+anotación humana independiente. Solo dos casos se diagnostican severos; la
+proyección normal, defectos limitados y sobreexposición local explican gran parte
+de los FAIL excesivos.
+
+Se congela D114.8 offline: SA panorámico y OE no corroborado pasan de FAIL a
+ABSTAIN; nunca a PASS. Los defectos corroborados permanecen FAIL. Simulación
+development: 48 PASS/10 FAIL/16 ABSTAIN, 0 false pass, false-fail 5,9 %, coverage
+78,4 %. Decisión `CLOSE_WITH_CONSERVATIVE_POLICY`; no integración automática.
+Informe:
+[D1148_MAPILLARY_QUALITY_FINAL_DIAGNOSIS_AND_CLOSURE.md](D1148_MAPILLARY_QUALITY_FINAL_DIAGNOSIS_AND_CLOSURE.md).
+
+## D115 — Relevancia y representatividad para S2-A
+
+**Estado:** MECÁNICA IMPLEMENTADA, SEÑALES SEMÁNTICAS BLOQUEADAS
+**Componente:** Mapillary / selector automático
+**Fecha:** 2026-11-17
+
+Se implementa una capa offline aditiva sin modificar D112: quality D114.8,
+relevance image-only, representativeness association-aware, diversidad y reservas
+por secuencia. Metadata-only devuelve NOT_IMPLEMENTED para las dos dimensiones
+semánticas: 0/18 selected y 18 insuficientes.
+
+El techo humano D111 reproduce 13/18 mediante el core D112 intacto. Decisión
+`S2A_MECHANICS_IMPLEMENTED / NEEDS_VALIDATED_SEMANTIC_EVALUATORS`; request VLM
+preparado y no autorizado. Informe:
+[D115_MAPILLARY_VISUAL_RELEVANCE_AND_REPRESENTATIVENESS.md](D115_MAPILLARY_VISUAL_RELEVANCE_AND_REPRESENTATIVENESS.md).
+
+## D115.1 — Preflight de evaluadores semánticos
+
+**Estado:** PROPUESTA, GPU NO AUTORIZADA
+**Componente:** Mapillary / Qwen relevance y suitability
+**Fecha:** 2026-11-17
+
+Se implementan dos contratos separados: relevance image-intrinsic y suitability
+visual condicionada, sin inferir geografía. Representativeness PASS solo es
+posible en interiores con geometry gate passing; 23 exteriores abstienen por host.
+
+Preflight XGrammar: 192/192 relevance, 64/64 suitability y 768 mappings; máximo
+35 tokens, reserva 61. Fixture: 50 imágenes, 27 interiores; campaña 77 calls, una
+carga, cero retries. Decisión `GO_FOR_GPU_AUTHORIZATION`; request pendiente/no
+autorizado. Informe:
+[D1151_MAPILLARY_SEMANTIC_EVALUATORS_PREFLIGHT.md](D1151_MAPILLARY_SEMANTIC_EVALUATORS_PREFLIGHT.md).
+
+## D115.2 — Campaña semántica GPU
+
+**Estado:** CERRADA CON FALLBACK
+**Componente:** Mapillary / relevance y suitability
+**Fecha:** 2026-11-17
+
+La campaña completa 77/77 calls, una carga, 0 retries y 0 ERROR. Relevance produce
+43 PASS/7 ABSTAIN y 0 FP, pero solo existe una negativa y queda abstained.
+Suitability produce 23 PASS/27 ABSTAIN y un falso PASS sobre referencia
+`partially_representative`.
+
+La simulación S2-A selecciona 10/18 e incluye ese falso PASS. Decisión
+`CLOSE_WITH_FALLBACK`: no alimentar D112, no integrar ni recalibrar de nuevo.
+Informe:
+[D1152_MAPILLARY_SEMANTIC_GPU_EVALUATION_RESULTS.md](D1152_MAPILLARY_SEMANTIC_GPU_EVALUATION_RESULTS.md).
+
+## DQ-Pilot — Preparación de evaluación DialogueVPR
+
+**Estado:** BLOQUEADA POR RESPUESTAS Y RANKINGS PAREADOS
+**Componente:** DialogueVPR / evaluación CT2L
+**Fecha:** 2026-11-17
+
+Se distingue la política Atlas implementada del DQ-Pilot oficial, que no dispone
+de source/checkpoint/datasets/answerer local ni reproducción. Se congela protocolo
+A0/A1/A2/A3 con GeoRecall@10(100 m) primaria y referencias post-freeze.
+
+Readiness development: 0/8. H26 solo tiene A3 E0-E2 y tres respuestas; H27 sigue
+pendiente; H28/H29/H31/H33/H36/H37 no iniciadas. Decisión
+`PILOT_NOT_READY / BLOCKED_PENDING_HUMAN_ANSWERS_AND_PAIRED_RANKINGS`; no GPU ni
+apertura H38-H61. Informe:
+[DQ_PILOT_DIALOGUEVPR_EVALUATION_PREPARATION.md](DQ_PILOT_DIALOGUEVPR_EVALUATION_PREPARATION.md).
+
+## DQ-DEV.1 — Readiness de trayectorias pareadas
+
+**Estado:** BLOQUEADA POR RUNNER GENÉRICO, AUTORIZACIONES Y RESPUESTAS
+**Componente:** DialogueVPR development / frontend aislado
+**Fecha:** 2026-11-17
+
+Se implementa estación CPU development aislada de D098, con persistencia,
+reanudación, respondent ciego, operador de rankings e import de checkpoints/A0-A3.
+H26 conserva respuestas y E0-E2; planifica A0/R1/R2 nuevos sin re-preguntar.
+
+H27-H37 quedan preparados secuencialmente: 21 Qwen, 42 CT2L y 21 respuestas
+máximas, 0 retries. Falta generalizar el runner H26-only y autorizar por etapa.
+Decisión `BLOCKED_WITH_SPECIFIC_DEPENDENCIES`; 0 GPU/GT/H38. Informe:
+[DQ_DEV1_DIALOGUEVPR_PAIRED_EVALUATION_READINESS.md](DQ_DEV1_DIALOGUEVPR_PAIRED_EVALUATION_READINESS.md).
+
+## DQ-DEV.2 — Runner genérico y requests H26
+
+**Estado:** READY PARA SOLICITAR AUTORIZACIÓN H26
+**Componente:** DialogueVPR / runtime transaccional development
+**Fecha:** 2026-11-18
+
+Se implementan modos answer/retrieval/paired con puertos CPU, call IDs,
+autorización exacta, checkpoints atómicos e idempotencia. Worker CT2L exhaustivo
+valida request antes de cargar y adapter externo conserva autorización.
+
+Se preparan tres requests H26 independientes A0/R0, A2/R1 y A2/R2, todos pending;
+templates H27-H37 sin auto-next. Decisión
+`READY_FOR_H26_RETRIEVAL_AUTHORIZATION`; 0 GPU/CT2L real. Informe:
+[DQ_DEV2_GENERIC_DIALOGUE_RUNNER_READINESS.md](DQ_DEV2_GENERIC_DIALOGUE_RUNNER_READINESS.md).
+
+## DQ-DEV.3 — Ejecución H26 detenida tras fallo pre-ranking
+
+**Estado:** PARTIAL_EXECUTION_WITH_CHECKPOINTS
+**Fecha:** 2026-11-18
+
+La auditoría y `stable-swap-v2` pasaron con D098 como único PID permitido. A0/R0
+consumió su autorización pero el worker devolvió 1 antes de publicar ranking; el
+adapter no persistió stderr. Cero retries: A0 no se repite y A2/R1–R2 no se
+inician. Cero rankings/inferencias completadas, GT o H38–H61. D098 intacto.
+
+El adapter queda endurecido para persistir supervisor en una futura fase, lo que
+exige nuevos plan/request/hash/autorización. Informe:
+[DQ_DEV3_H26_EXHAUSTIVE_RETRIEVAL_RESULTS.md](DQ_DEV3_H26_EXHAUSTIVE_RETRIEVAL_RESULTS.md).
+
+## DQ-DEV.4 — Diagnóstico y recuperación observable A0
+
+**Estado:** READY_FOR_NEW_A0_AUTHORIZATION
+**Fecha:** 2026-11-18
+
+El comando DQ-DEV.3 heredaba un Python host sin dependencias CT2L; el adapter
+además descartaba stderr. Se fija backend Docker F511 por image ID y supervisor
+atómico con attempt/stdio/returncode/tiempos/validación del universo. 14 tests de
+fallos CPU pasan; dry-run no consume autorización ni inicia subprocess.
+
+Nuevo A0 pending, sin reutilizar la autorización consumida ni las A2 previas.
+Informe:
+[DQ_DEV4_CT2L_FAILURE_DIAGNOSIS_AND_RECOVERY_READINESS.md](DQ_DEV4_CT2L_FAILURE_DIAGNOSIS_AND_RECOVERY_READINESS.md).
+
+## DQ-DEV.5 — A0 bloqueado antes de autorización por validador de universo
+
+**Estado:** BLOCKED_BY_INTEGRITY_FAILURE
+**Fecha:** 2026-11-18
+
+La auditoría byte-exacta pasa, pero el supervisor congelado compara el orden del
+ranking con el orden canónico de almacenamiento. A3/E0 demuestra sin GT que el
+mismo conjunto de 253 IDs aparece en orden distinto y sería rechazado. Tampoco
+se validan scores finitos. Se detiene antes de autorización, gate y GPU: 0 calls.
+
+Informe:
+[DQ_DEV5_H26_A0_DOCKER_RETRIEVAL_RESULT.md](DQ_DEV5_H26_A0_DOCKER_RETRIEVAL_RESULT.md).
+
+## DQ-DEV.5.1 — Validador CT2L v3
+
+**Estado:** READY_FOR_A0_AUTHORIZATION
+**Fecha:** 2026-11-18
+
+Supervisor/adapter nuevos separan set hash y ranking order hash, validan scores
+finitos en `[-1,1]`, monotonía y tie-break exacto. A3/E0 pasa read-only. Nuevo A0
+pending; dry-run sin subprocess/GPU. V2/DQ-DEV.4 permanecen congelados.
+
+Informe:
+[DQ_DEV51_CT2L_RANKING_VALIDATOR_CORRECTION.md](DQ_DEV51_CT2L_RANKING_VALIDATOR_CORRECTION.md).
+
+## DQ-DEV.5.2 — A0 falla observable en verificación Git pre-model
+
+**Estado:** FAILED_WITH_OBSERVABLE_DIAGNOSTICS
+**Fecha:** 2026-11-18
+
+Preflight PASS y una autorización A0 consumida. El worker falla antes de modelo:
+`git rev-parse HEAD` devuelve 128 dentro del mount CVG; adapter omitió
+`safe.directory`. Supervisor preserva stderr/returncode/tiempos. 0 ranking, retry,
+A2 o segundo PID GPU. D098 intacto.
+
+Informe: [DQ_DEV52_H26_A0_EXECUTION_RESULT.md](DQ_DEV52_H26_A0_EXECUTION_RESULT.md).
+
+## DQ-DEV.5.3 — `safe.directory` específico para CVG
+
+**Estado:** READY_FOR_NEW_A0_AUTHORIZATION
+**Fecha:** 2026-11-18
+
+Adapter nuevo inyecta tres variables Git solo al proceso Docker. `rev-parse`
+real en F511 sin GPU pasa rc 0, stderr vacío y commit `6910d274...1218`.
+Supervisor V3/worker intactos. Nuevo A0 pending y dry-run sin consumo/modelos.
+
+Informe: [DQ_DEV53_CVG_GIT_RUNTIME_FIX_AND_A0_READINESS.md](DQ_DEV53_CVG_GIT_RUNTIME_FIX_AND_A0_READINESS.md).
+
+## DQ-DEV.5.4 — A0 bloqueado por OOM CUDA concurrente
+
+**Estado:** FAILED_WITH_OBSERVABLE_DIAGNOSTICS
+**Fecha:** 2026-11-18
+
+Git/preflight pasan y una llamada A0 consume autorización. CT2L verifica/carga
+en CPU, pero `model.eval().to(cuda)` falla con `cudaErrorMemoryAllocation` junto
+a D098. 0 ranking/retry/A2; supervisor y stderr completos. No se detiene D098.
+
+Informe: [DQ_DEV54_H26_A0_RECOVERY_RESULT.md](DQ_DEV54_H26_A0_RECOVERY_RESULT.md).
+
+## DQ-DEV.5.5 — Liberación controlada de Atlas/D098
+
+**Estado:** READY_FOR_NEW_A0_AUTHORIZATION
+**Fecha:** 2026-11-18
+
+Se demuestra sesión waiting sin transición y persistencia en volumen
+`atlas-app-state`. Se detienen solo frontend/API/resource-monitor; D098 deja de
+estar activo, checkpoints intactos. Contenedores conservados detenidos. Gate
+posterior PASS con 0 compute y ~85,5 GB disponibles. Nuevo A0 pending, 0 CT2L.
+
+Informe: [DQ_DEV55_DOCKER_RESOURCE_RELEASE_AND_CT2L_READINESS.md](DQ_DEV55_DOCKER_RESOURCE_RELEASE_AND_CT2L_READINESS.md).
+
+## DQ-DEV.5.6 — H26 A0/R0 completado
+
+**Estado:** H26_A0_R0_COMPLETED
+**Fecha:** 2026-11-18
+
+Con Atlas detenido, CT2L termina exit 0 y publica ranking A0 completo/validado de
+253 candidatos. Supervisor host falla post-output por ranking root 0600; bytes se
+preservan, chmod 0644 no cambia SHA y checkpoint terminal se recupera con evento
+Docker exit 0. Cero retry/Qwen/A2/GT. Siguiente: preparar A2/R1, no iniciarlo.
+
+Informe: [DQ_DEV56_H26_A0_POST_RESOURCE_RELEASE_RESULT.md](DQ_DEV56_H26_A0_POST_RESOURCE_RELEASE_RESULT.md).
+
+## DQ-DEV.5.7 — Publicación 0644 y H26 A2/R1
+
+**Estado:** H26_A2_R1_COMPLETED
+**Fecha:** 2026-11-18
+
+Nuevo publicador fchmod 0644 pre-publicación + no-clobber resuelve lectura
+cross-UID. A2/R1 usa ES1/respuesta humana congelados y completa 253 candidatos
+en una llamada, supervisor directo, stderr vacío e idempotencia PASS. A0 intacto.
+
+Informe: [DQ_DEV57_H26_A2_R1_EXECUTION_RESULT.md](DQ_DEV57_H26_A2_R1_EXECUTION_RESULT.md).
+
+## DQ-DEV.5.8 — H26 A2/R2 completado
+
+**Estado:** H26_A2_R2_COMPLETED
+**Fecha:** 2026-11-18
+
+ES2 y dos respuestas humanas congeladas alimentan una única recuperación A2/R2.
+Ranking 253 válido/publicado 0644, supervisor exit 0 e idempotencia PASS. Se
+comparan A0/R0-A2/R1-A2/R2 sin GT; no se infiere mejora geográfica. Sin R3/E3.
+
+Informe: [DQ_DEV58_H26_A2_R2_EXECUTION_AND_RANKING_COMPARISON.md](DQ_DEV58_H26_A2_R2_EXECUTION_AND_RANKING_COMPARISON.md).
+
+## DQ-DEV.5.9 — Bundle H26 y cohorte preparada
+
+**Estado:** H26_BUNDLE_AND_COHORT_READY
+**Fecha:** 2026-11-18
+
+H26 se consolida A0/A1/A2/A3 hasta R2, con aliases A2/R0=A0 y A1=A3/E0 y
+ausencias R3/E3 explícitas. H27–H37 tienen solo ES0 real: 7 requests A0 y 7 Qwen
+E0 pending, ninguno aprobado. Restan 42 CT2L, 21 Qwen y 21 respuestas humanas.
+
+Informe: [DQ_DEV59_H26_BUNDLE_AND_COHORT_READINESS.md](DQ_DEV59_H26_BUNDLE_AND_COHORT_READINESS.md).
+
+## DQ-DEV.6.0 — H27 A0/R0 completado
+
+**Estado:** H27_A0_R0_COMPLETED
+**Fecha:** 2026-11-18
+
+Una llamada CT2L sobre ES0 original produce ranking 253 válido/0644/idempotente.
+A2/R0 reutilizará A0. Qwen E0 no se ejecuta: request/model existen, pero falta
+congelar/testear plan paired + worker en la frontera integrada. Otras consultas
+intactas.
+
+Informe: [DQ_DEV60_H27_A0_R0_EXECUTION_RESULT.md](DQ_DEV60_H27_A0_R0_EXECUTION_RESULT.md).
+
+## DQ-DEV.6.1 — Qwen H27 E0 paired listo
+
+**Estado:** H27_QWEN_READY_FOR_AUTHORIZATION
+**Fecha:** 2026-11-18
+
+Se reutiliza el worker histórico Qwen, congelando seis dependencias científicas.
+Adapter nuevo traduce paired/compile_en, valida artefacto histórico y publica
+proyección plana CompilerPort. Snapshot metadata-assisted PASS; plan/request
+pending y dry-run sin modelo/GPU/CT2L.
+
+Informe: [DQ_DEV61_H27_QWEN_PAIRED_ADAPTER_READINESS.md](DQ_DEV61_H27_QWEN_PAIRED_ADAPTER_READINESS.md).
+
+## DQ-DEV.6.2 — Policy visual Qwen3-VL questioner
+
+**Estado:** VISUAL_DIALOGUEVPR_IMPLEMENTED_READY_FOR_PILOT
+**Fecha:** 2026-11-18
+
+Policy nueva separada del selector determinista: Qwen3-VL decide ASK/STOP,
+candidatos, imágenes, OSM y pregunta; host solo valida/materializa incertidumbre.
+Orquestador literal iterativo, puerto común futuro DQ-Pilot, worker GPU V1 y
+piloto H26 A3/E0 pending. 0 inferencias y no integración D098.
+
+Informe: [DQ_DEV62_DIALOGUEVPR_QWEN3VL_QUESTION_GENERATOR_IMPLEMENTATION.md](DQ_DEV62_DIALOGUEVPR_QWEN3VL_QUESTION_GENERATOR_IMPLEMENTATION.md).
+
+## DQ-DEV.6.3 — Piloto visual bloqueado por revisión de panel
+
+**Estado:** H26_VISUAL_E0_BLOCKED_BY_PANEL
+**Fecha:** 2026-11-18
+
+Identidades y auditoría CPU pasan: 4 imágenes, 0 duplicados/near-duplicates dHash,
+4 quality screens. No existe revisión humana exacta ni capacidad visual en esta
+interfaz para confirmar utilidad/representatividad/answerability. Se detiene antes
+de stable-swap, autorización o GPU. Paquete ciego I1-I4 pending.
+
+Informe: [DQ_DEV63_H26_VISUAL_QUESTION_GPU_PILOT_RESULT.md](DQ_DEV63_H26_VISUAL_QUESTION_GPU_PILOT_RESULT.md).
+
+## DQ-DEV.6.4 — Revisión panel PASS, launcher visual falla pre-model
+
+**Estado:** H26_VISUAL_E0_FAILED
+**Fecha:** 2026-11-18
+
+Se registran quality/representativeness I1-I4 declaradas por usuario y se aprueba
+panel; criterios semánticos se difieren post-pregunta. Preflight PASS y auth única
+consumida. El comando usa Python host sin Torch en vez de F511: 0 model loads,
+0 inferencias, sin ASK/STOP/fallback. Requiere launcher Docker nuevo.
+
+Informe: [DQ_DEV64_H26_VISUAL_PANEL_REVIEW_AND_GPU_PILOT_RESULT.md](DQ_DEV64_H26_VISUAL_PANEL_REVIEW_AND_GPU_PILOT_RESULT.md).
+
+## DQ-PILOT.33 — Instrumentación de swap antes de reconsiderar tolerancias
+
+**Estado:** PROPUESTA, pendiente de aprobación expresa; no implementada.
+**Fecha:** 2026-11-20.
+
+El rechazo previo fue una página de `pswpin` global sin delta de swap-out,
+reclaim directo u OOM. La observación pasiva de 60 s fue estable, pero dejó
+constancia de swap casi lleno y ausencia de atribución al worker. Se recomienda
+conservar el gate actual, sin reintentar, y mejorar primero timestamps, deltas,
+lecturas del cgroup disponible y persistencia parcial del postflight. No se acepta
+ninguna tolerancia numérica de swap ni se prepara autorización nueva.
+
+La reserva/caducidad impiden reutilizar la aprobación original aunque su archivo
+inmutable conserve `authorization_consumed=false`. Una futura recuperación debe
+preservar el intento cerrado. Riesgos y pruebas CPU propuestas:
+[DQ_PILOT33_SWAP_GATE_DIAGNOSIS.md](DQ_PILOT33_SWAP_GATE_DIAGNOSIS.md).
+
+## DQ-PILOT.34 — Instrumentación aprobada, protecciones conservadas
+
+**Estado:** IMPLEMENTADA bajo petición expresa DQ-PILOT.34, solo instrumentación.
+**Fecha:** 2026-11-20.
+
+Se implementan timestamps, deltas, cgroups y persistencia del postflight aun con
+fallo. Las condiciones previas del gate, los límites y el contrato de inferencia
+permanecen iguales; 40 tests CPU pasan. La ausencia de métricas opcionales del
+cgroup se declara sin añadir gates, y una ocupación cgroup no se presenta como I/O.
+
+La lectura pasiva localiza swap ocupado en sesiones/servicios persistentes sin
+demostrar causantes históricos. Con aproximadamente 92,3 GiB disponibles y sin
+presión activa observada, se recomienda plantear recuperación para otro intento
+con los límites actuales, sin exigir vaciar/ampliar swap. Esto no acepta una
+relajación, no modifica la reserva fallida ni concede autorización GPU nueva.
+La preparación de recuperación/paquete/autorización sigue pendiente.
+
+Riesgos y evidencias:
+[DQ_PILOT34_MEMORY_INSTRUMENTATION_AND_SWAP.md](DQ_PILOT34_MEMORY_INSTRUMENTATION_AND_SWAP.md).
+
+## DQ-PILOT.35 — Segundo intento manual sin reutilizar reservas
+
+**Estado:** IMPLEMENTADA la preparación bajo petición expresa; GPU no autorizada.
+**Fecha:** 2026-11-20.
+
+El segundo intento usa identidad/registro/contrato nuevos y reserva de ejecución
+por intento; conserva el primer `FAILED`, su aprobación y telemetría sin cambios.
+La identidad y hashes forman parte de la autorización y del binding del resultado.
+No permite preparar otro «segundo intento» competidor ni repetir el mismo una vez
+reservado. Comparte la exclusión GPU previa, con gates/generación intactos.
+
+El paquete pasó 61 tests CPU, worker real sin modelo/GPU y preflight focalizado.
+Esto autoriza declarar preparación compatible, no éxito de inferencia ni una
+aprobación GPU. Siguiente gate: consentimiento explícito para la identidad y los
+hashes registrados, seguido de preflight vivo. No CT2L/DQ-Pilot automático.
+
+Evidencia: [DQ_PILOT35_QWEN_E0_RECOVERY_AUTHORIZATION.md](DQ_PILOT35_QWEN_E0_RECOVERY_AUTHORIZATION.md).
+
+## DQ-PILOT.35 — Operación aprobada y cerrada sin relajar el gate
+
+**Estado:** EJECUCIÓN AUTORIZADA CERRADA `FAILED`; política sin cambios.
+**Fecha:** 2026-11-20.
+
+La aprobación expresa vinculó una carga/inferencia Qwen E0 al intento 2 y los
+tres hashes del paquete. Preflight vivo pasó; el gate detuvo la carga real por
+incremento global de reclaim directo (+67 scan y +67 steal), sin swap I/O u OOM
+observados. Cgroup sin esos incrementos: no se adjudica causalidad al worker.
+
+Se mantienen código/umbrales y reserva única. Postflight registra por separado
+terminación verificada y CUDA compute vacío, sin convertir la divergencia global
+en un release integral válido. La sesión durable queda intacta; sus flags
+históricos no se presentan como telemetría del intento ejecutado. No hay salida
+E0 válida ni base para ejecutar CT2L. La autorización no puede reutilizarse.
+
+Siguiente decisión pendiente: si realizar diagnóstico pasivo focalizado del
+reclaim antes de plantear recuperación nueva. No se acepta automáticamente una
+tolerancia ni se prepara tercer intento/autorización. El consentimiento para
+esta operación no concede permiso para otras etapas o cambios de política.
+
+Evidencia: [DQ_PILOT35_QWEN_E0_ATTEMPT2_RESULT.md](DQ_PILOT35_QWEN_E0_ATTEMPT2_RESULT.md).
+
+## DQ-PILOT.36 — Propuesta B de vigilancia de reclaim, pendiente de aprobación
+
+**Estado:** PROPUESTA; solo simulación CPU implementada, gate vivo sin cambios.
+**Fecha:** 2026-11-20.
+
+Se recomienda conservar preflight estricto, swap sin tolerancia, memoria/PSI/OOM,
+restricciones y timeout; durante ejecución permitir vigilancia del primer
+reclaim global sin corroboración y detener repetición dentro de 10 s, presión
+reciente elevada o señales del cgroup. No se inventa tasa segura de páginas a
+partir de un evento ni se interpreta cgroup cero como memoria CUDA exhaustiva.
+
+Motivo: evento único observado con recuperación de caché/MemFree, PSI breve y
+swap/OOM cero; la carga detenida impide comprobar aislamiento futuro. B permite
+examinar continuación, no garantiza seguridad ni éxito. La ventana usa la escala
+PSI existente; detector por totales/recurrencia son reglas nuevas propuestas.
+Riesgo residual: presión brusca o asignaciones restringidas entre muestras, swap
+sin margen y reclaim benigno recurrente que todavía podría causar STOP.
+
+73 tests CPU pasan; no aprobación humana de política ni autorización GPU nueva.
+Siguiente decisión: aprobación explícita de B para implementación mínima,
+incluyendo postflight que conserve warnings sin repetir igualdad acumulada.
+Preparar tercer intento y autorizar GPU serán pasos separados, no iniciados.
+
+Evidencia: [DQ_PILOT36_RECLAIM_DIAGNOSIS_AND_POLICY_PROPOSAL.md](DQ_PILOT36_RECLAIM_DIAGNOSIS_AND_POLICY_PROPOSAL.md).
+
+## DQ-PILOT.37 — B implementada bajo petición expresa, no activa por defecto
+
+**Estado:** IMPLEMENTADA y VALIDADA CPU bajo petición DQ-PILOT.37; sin GPU.
+**Fecha:** 2026-11-20.
+
+Se incorpora B versionada exclusivamente al lanzador Qwen E0, con binding exacto
+de política/version/hash en plan autorizado y sin modificar A original/default.
+La vigilancia usa incrementos nuevos; registra episodios, cierra tras 10 s y
+detiene recurrencia. PSI por totales explicita µs/ns/porcentajes; no se cambian
+umbrales ni se añaden cupos de páginas/swap.
+
+Postflight conserva warnings sin igualdad acumulada falsa, pero no acredita
+liberación sin registro Torch/CUDA/terminación suficiente ni borra un fallo.
+Timeout, single-use, preflight y control de exclusión se conservan. 95 tests CPU
+verifican contrato y ciclo con mocks; no validan seguridad GPU ni el flujo final.
+
+Ambos FAILED y sesión intactos; no nueva identidad/autorización. La aprobación
+para implementar B no autoriza GPU ni su activación en otros componentes. Revisión
+del usuario pendiente antes de preparar el tercero; el contrato actual no se
+amplió a esa identidad ni se activó un pipeline posterior.
+
+Evidencia: [DQ_PILOT37_POLICY_B_CPU_IMPLEMENTATION.md](DQ_PILOT37_POLICY_B_CPU_IMPLEMENTATION.md).
+
+## DQ-PILOT.38 — Vinculación exclusiva de B al tercer intento manual
+
+**Estado:** ACEPTADA la preparación por petición expresa DQ-PILOT.38;
+ejecución GPU PENDIENTE DE EXPERIMENTO y autorización específica.
+**Fecha:** 2026-11-20.
+
+Se añade un contrato/worker/lanzador exclusivos del intento 3 en la misma sesión,
+sin alterar consumidores previos, inferencia DQ32, A default ni B/ciclo DQ37.
+Request, plan y pending vinculan B/código/historial/modelo/parámetros/paths;
+el worker comprueba código/identidad/manifiesto antes de cargar. Lock común,
+reserva por intento y rechazo de aprobación antigua/consumida/caducada conservados.
+No continuación CT2L/DQ-Pilot ni selección automática B por otras sesiones.
+
+122 tests CPU y validación del worker real ARM64 CPU/offline pasan; preflights
+pasivos PASS, sin nuevo resultado Qwen. Ambos FAILED y sesión original intactos.
+No se creó aprobación ni se consumió autorización; el registro nuevo es preparación,
+no ejecución. La selección B autorizada para preparar no demuestra seguridad GPU
+ni aprueba un cuarto intento. Swap/cgroup/CUDA unificada siguen con riesgos conocidos.
+
+Evidencia: [DQ_PILOT38_QWEN_E0_ATTEMPT3_AUTHORIZATION.md](DQ_PILOT38_QWEN_E0_ATTEMPT3_AUTHORIZATION.md).
+
+## DQ-PILOT.38 — Ejecución B expresamente aprobada, cerrada por STOP
+
+**Estado:** ACEPTADA exclusivamente la ejecución del intento 3 por el usuario;
+operación cerrada FAILED, no aprobación para modificar protecciones o reintentar.
+**Fecha:** 2026-11-20.
+
+Se ejecutó una invocación con preflight vivo PASS y paquete/B/hashes exactos.
+PSI reciente global some/full superó 0,10 % durante la carga; se detuvo y verificó
+el contenedor propio/CUDA. Sin salida E0, tiempos finales de carga/inferencia ni
+evidencia Torch de liberación: esos campos no se inventan. El postflight conserva
+STOP y distingue terminación/CUDA observada de liberación interna no acreditada.
+
+No cambio automático de B, umbral PSI o swap ante el fallo. Host PSI/reclaim no
+prueba atribución al worker y cgroup cero no demuestra aislamiento CUDA completo.
+Sesión y dos intentos previos intactos, autorización usada no reutilizable, sin
+cuarto intento, CT2L o DQ-Pilot. Siguiente decisión corresponde al usuario.
+
+Evidencia: [DQ_PILOT38_QWEN_E0_ATTEMPT3_RESULT.md](DQ_PILOT38_QWEN_E0_ATTEMPT3_RESULT.md).
+
+## DQ-PILOT.49 — Observar el reclaim global antes de otra carga E0
+
+**Estado:** PROPUESTA. **Fecha:** 2026-11-22.
+
+El control pasivo no reprodujo los pulsos de DQ38/DQ48, pero tampoco alcanzó
+su nivel de `MemFree`. No se puede atribuir los STOP a un proceso ni justificar
+una variante del cargador por ese resultado. La siguiente observación pasiva
+propuesta separa reclaim de archivo y de anónimas, compacción y memoria libre
+por zona, en relación con los cgroups. No se inicia esa observación ni se
+prepara otra carga; worker y política B quedan intactos.
+
+Evidencia: [comparación pasiva DQ-PILOT.49](DQ_PILOT49_PASSIVE_MEMORY_COMPARISON.md).
+
+## DQ-PILOT.50 — No repetir Qwen E0 sin un factor corregible demostrado
+
+**Estado:** PROPUESTA. **Fecha:** 2026-11-22.
+
+Mantener worker y B intactos. El reclaim de archivo y PSI global son observables;
+no se conoce el disparador ni la evolución del host sin STOP. Reconsiderar solo
+si una evidencia nueva justifica un cambio acotado y medible, con autorización
+separada para preparar paquete y para ejecutar. Esto no autoriza cargar modelos.
+
+Evidencia: [diagnóstico DQ-PILOT.50](DQ_PILOT50_E0_MEMORY_DECISION.md).
+
+## DQ-PILOT.51 — Separar reproducción histórica de inferencia nueva
+
+**Estado:** PROPUESTA. **Fecha:** 2026-11-22.
+
+Usar un modo local opt-in y de procedencia fijada para verificar interfaz,
+persistencia y revisión sin desbloquear el Gate B. En la reproducción H27 se
+conservan intactos ranking, panel y pregunta EN; cualquier traducción manual
+exige aceptación explícita por pregunta y no se atribuye a Qwen. Responder
+no crea E1 ni habilita un worker. No habilitar el modo en un despliegue público.
+
+Evidencia: [reproducción H27](DQ_PILOT51_HISTORICAL_REPLAY.md).
+
+## DQ-PILOT.52 — Operaciones visuales ligadas al ranking y GPU por etapas
+
+**Estado:** PROPUESTA. **Fecha:** 2026-11-22.
+
+Reutilizar el contrato y buzón supervisados para panel, pregunta y traducción,
+sin lanzar desde FastAPI. Mantener el worker oficial intacto y proponer un
+lease exclusivo compartido por supervisores por host, con liberación verificada
+antes de otra carga. El éxito CPU no autoriza una ejecución ni modifica DQ50.
+
+Evidencia: [puente visual supervisado](DQ_PILOT52_SUPERVISED_DIALOGUE.md).
+
+## DQ-PILOT.53 — Distinguir cierre interno y salida supervisada
+
+**Estado:** PROPUESTA. **Fecha:** 2026-11-22.
+
+Conservar las mediciones nativas del worker DQ17 aunque queden asignaciones
+antes de salir, y exigir una prueba independiente del contenedor, cgroup y host
+para publicar la pregunta o conceder otro lease. Mantener one-shot y no tratar
+una sonda inaccesible como ausencia de procesos o de modelos. El perfil Compose
+de CPU no constituye autorización ni despliegue GPU.
+
+Evidencia: [DQ53](DQ_PILOT53_SUPERVISED_WORKER_CPU.md) y [postflight histórico DQ18](DQ_PILOT18_GPU_PHASE_A_RESULT.md).
+
+## DQ-PILOT.56 — Worker visual directo en GB10, sin imagen nueva
+
+**Estado:** PROPUESTA. Reutilizar el `venv` de DQ18 con unidad systemd propia,
+gate previo a carga, sondeo de Ollama en loopback y comprobación de cgroup tras
+salir. Conservar worker y políticas intactos; no confundir preparación CPU con
+aprobación GPU. [Evidencia](EXPERIMENTS.md#dq-pilot56--supervisión-dq17-en-el-host-cpu).
+
+## Q1 GB10 — Aislamiento compatible con CUDA
+
+**Estado: `ACEPTADA` para la integración y pruebas sin pesos.** El lanzamiento existente usa un bootstrap
+que verifique namespaces privados de red e IPC, ausencia de capacidades y
+descriptores de socket heredados, filtro seccomp acotado y Landlock contra
+sockets por ruta antes de ejecutar el worker. No basta con permitir `AF_UNIX`
+ni con solicitar `PrivateNetwork=yes` sin verificar el namespace efectivo.
+Si falla cualquier control, no arrancar el worker ni degradar el aislamiento.
+
+El postflight y la política de liberación de StageLease se mantuvieron sin
+cambios. El [diagnóstico integrado](EXPERIMENTS.md#sesión-integral--aislamiento-cuda-integrado-en-dq56)
+no valida la pila del modelo ni protege por sí solo accesos generales a
+archivos. Una futura Q1 requerirá operación nueva, plan sellado y autorización
+separada.
+
+## DQ-PILOT.58 — Evidencia histórica fuera de producción
+
+**Estado:** PROPUESTA. Conservar la solicitud de DQ17 sin cambios y separar
+la identidad de validación, el formato y el destino de evidencia. Reutilizar
+el lease del host y el postflight sin introducir endpoints ni relajar los
+409. [Identidad del paquete](EXPERIMENTS.md#dq-pilot58--validación-histórica-aislada-h27).
+
+## TFG-INTEGRACIÓN-FINAL — Separar buzón y recibo de exclusión
+
+**Estado:** PROPUESTA; implementación parcial comprobada en CPU. El supervisor
+del host usa una única raíz persistente y el éxito de cada etapa debe coincidir
+con su recibo de liberación, leído por FastAPI desde un montaje de solo lectura
+distinto del buzón. Los perfiles históricos no autorizan ni alimentan este
+pipeline. No se autoriza GPU ni se modifica la política B.

@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "visual-signal-evaluation-plan-d113-v1",
+  "plan_id": "d113-visual-signal-evaluation-development-v1",
+  "status": "frozen_design_no_model_execution",
+  "fixture": {
+    "views": 50,
+    "candidates": 18,
+    "role": "reused_development_single_reviewer",
+    "independent_validation": false
+  },
+  "dimensions": [
+    "technical_quality",
+    "stable_urban_relevance",
+    "cell_representativeness",
+    "geometry_compatibility",
+    "duplicate_diversity"
+  ],
+  "decision_states": ["PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"],
+  "primary_safety_metric": "false_pass_count",
+  "baselines": [
+    "abstain_all",
+    "pass_all",
+    "d110_cpu_warning_screen",
+    "mapillary_quality_score_descriptive_only",
+    "d112_human_signal_assisted_ceiling"
+  ],
+  "reference_mapping": {
+    "technical_quality": {"positive": ["acceptable"], "negative": ["limited", "reject"], "unresolved": ["uncertain"]},
+    "stable_urban_relevance": {"positive": ["relevant_stable_environment", "generic_but_usable"], "negative": ["irrelevant"], "unresolved": ["unverifiable"]},
+    "cell_representativeness": {"positive": ["representative"], "negative": ["partially_representative", "not_representative"], "unresolved": ["unverifiable"]},
+    "geometry_compatibility": {"positive": ["supported", "limited"], "negative": ["unsupported", "unverifiable"], "unresolved": []}
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "model_execution_permitted": false,
+    "downloads_permitted": false,
+    "network_permitted": false,
+    "ground_truth_permitted": false,
+    "h38_h61_permitted": false,
+    "threshold_tuning_permitted": false,
+    "selector_modification_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

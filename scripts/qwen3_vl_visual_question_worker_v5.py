@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Worker visual V5 con materialización V3 directa y límites 300/500."""
+from pathlib import Path
+source=Path(__file__).with_name('qwen3_vl_visual_question_worker_v4.py').read_text()
+source=source.replace('dialoguevpr_visual_worker_v4 import process_raw_output_v4','dialoguevpr_visual_worker_v5 import process_raw_output_v5').replace("'dialoguevpr-qwen3-vl-visual-profile-v4'","'dialoguevpr-qwen3-vl-visual-profile-v5'").replace("'worker_support_sha256':ROOT/'research/dialoguevpr_visual_worker_v4.py'","'worker_support_sha256':ROOT/'research/dialoguevpr_visual_worker_v5.py'").replace("'grounding_policy_sha256':ROOT/'research/dialoguevpr_visual_grounding_v3.py'","'materialization_policy_sha256':ROOT/'research/dialoguevpr_visual_materialization_v4.py'").replace("request.get('prompt_version')!='dialoguevpr-qwen3-vl-visual-question-v3'","request.get('prompt_version')!='dialoguevpr-qwen3-vl-visual-question-v4'").replace('process_raw_output_v4(','process_raw_output_v5(').replace("'dialoguevpr-qwen3-vl-visual-worker-response-v4'","'dialoguevpr-qwen3-vl-visual-worker-response-v5'")
+exec(compile(source,str(Path(__file__)),'exec'),{'__name__':'__main__','__file__':str(Path(__file__))})

@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot14-gb10-runtime-v1",
+  "status": "CPU_STATIC_PREPARED_GPU_VALIDATION_PENDING",
+  "platform": {
+    "architecture": "aarch64",
+    "device": "NVIDIA GB10",
+    "compute_capability_observed": [12, 1],
+    "unified_memory": true
+  },
+  "software": {
+    "python": "3.12.3",
+    "torch": "2.11.0+cu130",
+    "cuda_build": "13.0",
+    "transformers_effective": "5.9.0",
+    "transformers_checkpoint_declared": "4.57.1",
+    "transformers_official_release": "4.55.2",
+    "scientific_equivalence_claimed": false
+  },
+  "model": {
+    "model_id": "graysonggg/dlgpr",
+    "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+    "checkpoint_root": "/home/dataai/models/hf/DQ-Pilot-cf5c7b8a79ce",
+    "checkpoint_manifest_sha256": "a966a6acdc2de262e58a2c8905c830fbd2f2cf54d2cb8b3ef13bcdae8a66f8b2",
+    "architecture": "Qwen2_5_VLForConditionalGeneration",
+    "parameter_count": 8292166656,
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "device_map": {"": "cuda:0"},
+    "quantization": false,
+    "lora": false,
+    "flash_attention_added": false
+  },
+  "generation": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 1024,
+    "repetition_penalty": 1.05,
+    "eos_token_ids": [151645, 151643],
+    "pad_token_id": 151643,
+    "use_cache": true,
+    "automatic_retries": 0,
+    "fallbacks": 0
+  },
+  "resource_policy": {
+    "policy_basis": "stable-swap-v2 operational precedent; DQ-PILOT.14 validation still pending",
+    "minimum_host_available_bytes": 42949672960,
+    "maximum_available_spread_bytes": 1073741824,
+    "maximum_memory_psi_avg10_exclusive": 0.10,
+    "blocking_vmstat_deltas": ["pswpin", "pswpout", "pgscan_direct", "pgsteal_direct", "oom_kill"],
+    "pgmajfault": "diagnostic_only_under_stable_swap_v2",
+    "foreign_cuda_processes_permitted": 0,
+    "ollama_models_permitted": 0,
+    "minimum_output_disk_free_bytes": 134217728,
+    "swap_percentage_alone_blocks": false
+  },
+  "resident_policy": {
+    "maximum_active_sessions": 1,
+    "maximum_concurrent_generations": 1,
+    "maximum_generations_per_session": 3,
+    "request_authorization_required_each_round": true,
+    "idle_unload_seconds": null,
+    "idle_unload_value_status": "PENDING_GPU_VALIDATION",
+    "pressure_unload_after_active_generation": true,
+    "release_failure_poison_runtime": true
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "generation_permitted": false,
+    "h33_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "training_permitted": false
+  }
+}

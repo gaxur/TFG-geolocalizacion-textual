@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_visual_generative_context_v1.schema.json",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "context_id", "policy_id", "session_id", "iteration", "question_budget", "description_original", "description_effective", "history", "ranking", "selection", "candidates", "images", "associations", "protocol", "coverage_summary"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-visual-generative-context-v1"},
+    "context_id": {"pattern": "^dialogue-visual-context-sha256-[0-9a-f]{64}$"},
+    "policy_id": {"const": "dialogue-vpr-visual-generative-offline-v1"},
+    "session_id": {"type": "string", "minLength": 1},
+    "iteration": {"type": "integer", "minimum": 0, "maximum": 3},
+    "question_budget": {"type": "object"},
+    "description_original": {"type": "string", "minLength": 1},
+    "description_effective": {"type": "string", "minLength": 1},
+    "history": {"type": "array", "maxItems": 3},
+    "ranking": {"type": "object"},
+    "selection": {"type": "object"},
+    "candidates": {"type": "array", "minItems": 1, "maxItems": 6},
+    "images": {"type": "array", "maxItems": 8},
+    "associations": {"type": "array", "maxItems": 8},
+    "protocol": {
+      "type": "object",
+      "required": ["ground_truth_used", "evaluation_metrics_used", "reference_images_used", "reserved_sets_used", "network_used", "pixels_used_for_selection", "vlm_outputs_used_for_selection", "ranking_scores_modified"],
+      "properties": {
+        "ground_truth_used": {"const": false},
+        "evaluation_metrics_used": {"const": false},
+        "reference_images_used": {"const": false},
+        "reserved_sets_used": {"const": false},
+        "network_used": {"const": false},
+        "pixels_used_for_selection": {"const": false},
+        "vlm_outputs_used_for_selection": {"const": false},
+        "ranking_scores_modified": {"const": false}
+      },
+      "additionalProperties": false
+    },
+    "coverage_summary": {"type": "object"}
+  }
+}

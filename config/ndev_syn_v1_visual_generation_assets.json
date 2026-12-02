@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-syn-v1-visual-generation-assets-v1",
+  "dataset_id": "NDEV-SYN-V1",
+  "ground_truth_included": false,
+  "coordinates_included": false,
+  "candidate_identity_included": false,
+  "ranking_included": false,
+  "assets": [
+    {"query_id": "NDEV-SYN-001", "image_alias": "ESCENA", "logical_path": "images/504507914030487.jpg", "sha256": "2d629c22993e7f1c0e3f47ebae49dc5ee50b9da744a62c2044aaf7eae0d75099", "size_bytes": 143067, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 504507914030487 by radnaj, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=504507914030487"},
+    {"query_id": "NDEV-SYN-002", "image_alias": "ESCENA", "logical_path": "images/818763389802643.jpg", "sha256": "4cdd67b226e8e965b0ccbae393461db055d3faed297898efa242ef679cd75356", "size_bytes": 133308, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 818763389802643 by miguel_andrade, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=818763389802643"},
+    {"query_id": "NDEV-SYN-003", "image_alias": "ESCENA", "logical_path": "images/598232298234908.jpg", "sha256": "c4a9373837eb8b8cf288191b30e382fd9eca434d338513ef254a98c9a1191264", "size_bytes": 88600, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 598232298234908 by pilar, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=598232298234908"},
+    {"query_id": "NDEV-SYN-004", "image_alias": "ESCENA", "logical_path": "images/284824823192165.jpg", "sha256": "97a4c4ba5cc2c347c5b4749f3e638fe1c2403c64e1dd9f61e4027356bb021c85", "size_bytes": 144835, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 284824823192165 by denisaraujo68, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=284824823192165"},
+    {"query_id": "NDEV-SYN-005", "image_alias": "ESCENA", "logical_path": "images/633353605560805.jpg", "sha256": "a86da6dbda80cfaa0e3e83f50763fa4d089d0d59c271ef884b68ad63acd32390", "size_bytes": 188284, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 633353605560805 by miguel_andrade, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=633353605560805"},
+    {"query_id": "NDEV-SYN-006", "image_alias": "ESCENA", "logical_path": "images/312040927026540.jpg", "sha256": "6773b810e5410879cea24280e614048db12a4a1293fa609ccd97d8e8322e05f8", "size_bytes": 84855, "license": "CC-BY-SA-4.0", "attribution": "Mapillary image 312040927026540 by ccossio, licensed under CC BY-SA 4.0", "source_page_url": "https://www.mapillary.com/app/?pKey=312040927026540"}
+  ]
+}

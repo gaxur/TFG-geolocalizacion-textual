@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "review_id", "blind_package_id", "assignment_id", "status", "reviewer_pseudonym", "reviewed_at_utc", "blindness", "records"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-visual-paired-human-review-d109-v1"},
+    "review_id": {"type": "string", "minLength": 1},
+    "blind_package_id": {"type": ["string", "null"]},
+    "assignment_id": {"type": ["string", "null"]},
+    "status": {"enum": ["template_pending_outputs", "pending", "reviewed"]},
+    "reviewer_pseudonym": {"type": ["string", "null"]},
+    "reviewed_at_utc": {"type": ["string", "null"]},
+    "blindness": {
+      "const": {
+        "variant_labels_visible": false,
+        "prompt_identity_visible": false,
+        "ground_truth_visible": false,
+        "coordinates_visible": false,
+        "ranking_scores_visible": false,
+        "candidate_real_ids_visible": false,
+        "provider_image_ids_visible": false,
+        "other_review_visible": false
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["blind_case_id", "presentation_order", "independent_arm_reviews_locked_before_pairwise", "arm_reviews", "pairwise_review", "review_status"],
+        "properties": {
+          "blind_case_id": {"type": "string"},
+          "presentation_order": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": {"type": "string"}},
+          "independent_arm_reviews_locked_before_pairwise": {"const": true},
+          "arm_reviews": {
+            "type": "array", "minItems": 2, "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["blind_output_id", "outcome_class", "assessment_status", "image_evidence", "candidate_discrimination", "discrimination_basis", "evidence_sufficiency", "user_answerable_in_situ", "presupposition_safe", "naturality", "media_reference", "ask_stop_appropriateness", "prospective_utility", "overall_decision", "reason_codes", "justification_es"],
+              "properties": {
+                "blind_output_id": {"type": "string"},
+                "outcome_class": {"enum": ["ask", "model_stop", "technical_fallback"]},
+                "assessment_status": {"enum": ["pending", "reviewed", "not_applicable_technical"]},
+                "image_evidence": {"type": "array", "items": {"type": "object"}},
+                "candidate_discrimination": {"enum": ["pending", "supported", "unsupported", "unverifiable", "not_applicable"]},
+                "discrimination_basis": {"enum": ["pending", "presence_vs_verified_absence", "different_spatial_relation", "different_visual_attribute", "reliable_contradiction", "shared_evidence_not_discriminative", "none", "unverifiable", "not_applicable"]},
+                "evidence_sufficiency": {"enum": ["pending", "sufficient", "insufficient", "unverifiable", "not_applicable"]},
+                "user_answerable_in_situ": {"enum": ["pending", "yes", "no", "uncertain", "not_applicable"]},
+                "presupposition_safe": {"enum": ["pending", "pass", "fail", "uncertain", "not_applicable"]},
+                "naturality": {"enum": ["pending", "pass", "fail", "uncertain", "not_applicable"]},
+                "media_reference": {"enum": ["pending", "none", "photo_or_frame_dependent", "candidate_or_internal", "uncertain", "not_applicable"]},
+                "ask_stop_appropriateness": {"enum": ["pending", "appropriate", "inappropriate", "uncertain", "not_applicable_technical"]},
+                "prospective_utility": {"enum": ["pending", "useful", "not_useful", "uncertain", "not_applicable"]},
+                "overall_decision": {"enum": ["pending", "acceptable", "reject", "unresolved", "technical_failure"]},
+                "reason_codes": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+                "justification_es": {"type": ["string", "null"], "maxLength": 3000}
+              }
+            }
+          },
+          "pairwise_review": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["preference", "preferred_output", "pair_evaluable", "pair_exclusion_reason", "justification_es"],
+            "properties": {
+              "preference": {"enum": ["pending", "A_better", "B_better", "tie", "both_unacceptable", "unresolved"]},
+              "preferred_output": {"type": ["string", "null"]},
+              "pair_evaluable": {"type": ["boolean", "null"]},
+              "pair_exclusion_reason": {"type": ["string", "null"]},
+              "justification_es": {"type": ["string", "null"], "maxLength": 3000}
+            }
+          },
+          "review_status": {"enum": ["pending", "reviewed"]}
+        }
+      }
+    }
+  }
+}

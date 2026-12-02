@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "mapillary-evidence-selector-v2-policy-v1",
+  "policy_id": "mapillary-evidence-selector-v2-development-d112",
+  "version": "1.0.0",
+  "status": "frozen_offline_development_not_integrated",
+  "enabled": true,
+  "scope": {
+    "cell_size_m": 50.0,
+    "inventory_maximum_surface_distance_m": 100.0,
+    "ambiguity_scope": "explicit_candidate_scope"
+  },
+  "primary": {
+    "strict_interior_first": true,
+    "boundary_is_interior": false,
+    "exterior_fallback_enabled": true,
+    "exterior_maximum_surface_distance_m": 15.0,
+    "exterior_guard_status": "development_guard_derived_from_d111_not_universal",
+    "exterior_requires_spatially_unique": true,
+    "exterior_requires_heading_or_panoramic": true,
+    "exterior_maximum_angular_difference_degrees": 90.0,
+    "exterior_requires_zero_automatic_warnings": true
+  },
+  "verified_signals": {
+    "technical_quality_required": "acceptable",
+    "relevance_priority": ["relevant_stable_environment", "generic_but_usable"],
+    "representativeness_required": "representative",
+    "final_decision_required": "accept",
+    "geometry_compatibility_priority": ["supported", "limited"],
+    "missing_signal": "ineligible",
+    "signal_source_required": true
+  },
+  "global_assignment": {
+    "image_capacity": 1,
+    "physical_identity": "image_sha256",
+    "objective": "maximum_coverage_then_minimum_aggregate_priority_v1"
+  },
+  "second_view": {
+    "enabled": false,
+    "maximum_views_per_candidate": 2,
+    "requires_external_need": true,
+    "requires_pairwise_adds_information": true,
+    "requires_exact_primary_reference": true,
+    "maximum_duplicate_dhash_hamming": 6
+  },
+  "ranking": {
+    "rank_input_allowed": false,
+    "score_input_allowed": false,
+    "modification_allowed": false
+  },
+  "execution": {
+    "offline_only": true,
+    "network_allowed": false,
+    "downloads_allowed": false,
+    "ground_truth_allowed": false,
+    "query_text_allowed": false,
+    "models_allowed": false,
+    "pixels_opened_by_selector": false
+  }
+}

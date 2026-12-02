@@ -94,6 +94,15 @@ function localMapAssets() {
 
 export default defineConfig({
   plugins: [localMapAssets()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(frontendRoot, 'index.html'),
+        development: resolve(frontendRoot, 'development.html'),
+        developmentOperator: resolve(frontendRoot, 'development-operator.html'),
+      },
+    },
+  },
   preview: {
     host: '127.0.0.1',
     proxy: {

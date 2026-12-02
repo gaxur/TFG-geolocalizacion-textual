@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1141-quality-gpu-pilot-request-v2",
+  "protocol_id": "d1141-quality-observation-qwen3-vl-8b-xgrammar-v2",
+  "status": "pending_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "parent_failed_pilot": "D114-GPU-QUALITY-PILOT-02",
+  "identity": {
+    "image_tag": "qwen3-vl-dialogue-worker:xgrammar-0.2.1-d1141-v1",
+    "image_id": "sha256:0e7d364ee7ccddfe59c2d38fa52fdc3e60197c05a8915442c630569839e8f7df",
+    "image_manifest_sha256": "54911117a0fec58231cb9b1d53f2f149cd04b5beaefe23cf31b4356ca830b649",
+    "preflight_id": "d1141-preflight-sha256-9d3fa6bc6a89cdf13e936d8d7c6df0a04dbe0bf7b041619453ca760aafafa3f1",
+    "preflight_sha256": "abd4ee5ea654665dc3fea8c45822587beb61b5d0020b4aae642ec5c456b44f39",
+    "base_worker_sha256": "b1ef3f91a3bf04da693ce0037cc4dcdaf9fb442ba15d15fc50da34b29a5afe9b",
+    "wrapper_worker_sha256": "de36603d909c9d6781221b2dcc174803da81da00209bbd701fa6a87d34b7272a",
+    "request_v1_sha256": "65279f7c3e445a20e366858e39c8d6b2b5430146234d2885e6aab385c9bcacbe",
+    "schema_sha256": "1ab859d04fd229073384e93d4516741fa17b5cdafb407e96554d0f8b8cb508a4",
+    "policy_sha256": "c1d6696fcde7203c95e7a18288de5e14535049d7ed1141567655b7e113665167"
+  },
+  "sample": {
+    "selection_id": "d114-sample-sha256-759321ddac69cf39422b9930af42be0823365d7c1854c972441514d24a2e0fbf",
+    "views": 12,
+    "same_bytes_as_d114": true,
+    "labels_hidden_until_commit": true
+  },
+  "execution": {
+    "model_loads": 1,
+    "maximum_inferences": 12,
+    "calls_per_image": 1,
+    "retries": 0,
+    "decoder": "xgrammar-0.2.1",
+    "maximum_new_tokens": 96,
+    "raw_and_diagnostics_required": true,
+    "new_output_root_required": true
+  },
+  "acceptance": {
+    "contract_valid": 12,
+    "invalid": 0,
+    "automatic_promotion": false,
+    "feed_to_d112": false,
+    "human_comparison_after_commit": true
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted": false,
+    "geometry_permitted": false,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_permitted": false,
+    "questioner_permitted": false,
+    "h38_h61_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

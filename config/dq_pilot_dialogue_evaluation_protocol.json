@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot-dialogue-evaluation-preparation-v1",
+  "protocol_id": "atlas-dialogue-ct2l-paired-a0-a3-development-v1",
+  "status": "frozen_preparation_blocked_pending_trajectories_and_human_answers",
+  "partition": "development",
+  "query_ids": ["H26", "H27", "H28", "H29", "H31", "H33", "H36", "H37"],
+  "gallery": {
+    "gallery_id": "madrid-50m",
+    "candidate_count": 253,
+    "ranking_method": "exhaustive_cosine",
+    "same_candidate_universe_required": true
+  },
+  "arms": {
+    "A0": "CT2L Spanish original, no dialogue and no Qwen reformulation",
+    "A1": "CT2L initial en_cartographic, no dialogue",
+    "A2": "CT2L literal Spanish transcript after each shared human answer",
+    "A3": "CT2L en_cartographic rebuilt after each shared human answer"
+  },
+  "comparisons": [
+    "A0_vs_A2_final_dialogue_literal",
+    "A1_vs_A3_final_dialogue_cartographic",
+    "A0_vs_A1_initial_reformulation",
+    "A2_vs_A3_final_query_construction"
+  ],
+  "dialogue": {
+    "maximum_questions": 3,
+    "same_questions_and_answers_for_A2_A3": true,
+    "human_answers_literal": true,
+    "automatic_retries": 0,
+    "terminal_ranking_rule": "last_ranking_actually_produced",
+    "best_round_selected_with_reference": false
+  },
+  "visual_evidence": {
+    "automatic_s2a_permitted": false,
+    "d1152_suitability_permitted": false,
+    "s2h_development_reference_permitted": true,
+    "s2h_is_deployable_selector": false,
+    "missing_evidence": "insufficient_visual_evidence",
+    "fallback": "textual_osm_or_stop",
+    "ranking_modified_by_visual_preparation": false
+  },
+  "metrics": {
+    "primary": "geo_recall_at_10_100m",
+    "ks": [1, 5, 10],
+    "geo_thresholds_m": [100],
+    "secondary": ["exact_recall_at_k", "top1_error_m", "minimum_error_at_10_m", "exact_rank", "jaccard_at_10_between_rounds"],
+    "paired": ["improved", "degraded", "tied_hit", "tied_miss", "net_improvement"],
+    "question_quality": ["contract_valid", "grounded", "discriminative", "answerable", "non_presupposing", "non_redundant", "informative_answer"],
+    "cost": ["qwen_loads", "qwen_calls", "qwen_tokens", "ct2l_loads", "ct2l_calls", "gpu_seconds", "wall_seconds", "human_response_seconds"]
+  },
+  "reference_policy": {
+    "opened_only_after_all_arm_rankings_frozen": true,
+    "ground_truth_used_for_questions": false,
+    "ground_truth_used_for_answers": false,
+    "mapillary_camera_proxy_is_official_gt": false,
+    "missing_ranking_counts_as_failure": true
+  },
+  "acceptance": {
+    "all_predeclared_queries_reported": true,
+    "zero_gt_leakage": true,
+    "zero_automatic_retries": true,
+    "no_primary_metric_regression": true,
+    "improvements_and_degradations_reported_individually": true,
+    "question_quality_review_blind_to_gt": true,
+    "development_result_is_not_independent_validation": true
+  },
+  "sealed_data": {
+    "h38_h61_opened": false,
+    "opening_permitted": false
+  },
+  "dq_pilot_official": {
+    "implemented_locally": false,
+    "checkpoint_present": false,
+    "source_checkout_present": false,
+    "training_reproduced": false,
+    "inference_authorized": false,
+    "madrid_transfer_is_official_reproduction": false
+  },
+  "execution": {
+    "gpu_authorized": false,
+    "new_human_answers_authorized": false,
+    "active_d098_session_modification_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

@@ -6,6 +6,8 @@ import json
 import re
 from typing import Literal
 
+from research.dq_pilot_flexible_v1 import is_concise_request, split_interrogatives
+from research.dq_pilot_zero_shot_v1 import DQPilotHostError
 from research.dq_pilot_iterative_controller_v1 import canonical, dialogue_history, digest, digest_text
 from research.dq_pilot_real_adapters_v1 import QWEN_IDENTITY, PreparedDQPilotQuestionerAdapter, native_round_request
 from research.dq_pilot_supervised_v1 import HEX, OPERATION, ContractError, Mode, StrictModel, make_terminal, validate_terminal
@@ -148,8 +150,15 @@ def project_question(expected, result):
             and all(HEX_RE.fullmatch(result[key] or '') for key in required if key.endswith('_sha256')), 'ligadura o privacidad DQ inválida')
     question = result['question']
     require(isinstance(question, str) and question == question.strip() and 1 <= len(question) <= 500
-            and '\n' not in question and '<' not in question and '>' not in question and question.count('?') == 1 and question.endswith('?')
+            and '\n' not in question and '<' not in question and '>' not in question and question.endswith('?')
             and question.casefold() not in {s.casefold() for s in inp['request']['history']['prior_questions']}, 'pregunta DQ inválida o repetida')
+    if is_concise_request(inp['request']):
+        try:
+            split_interrogatives(question)
+        except DQPilotHostError as error:
+            raise ContractError('proyección Flexible inválida') from error
+    else:
+        require(question.count('?') == 1, 'pregunta DQ inválida o repetida')
     return dict(result)
 
 

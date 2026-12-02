@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Congela fallo pre-import Qwen3-VL observado fuera del worker."""
+from __future__ import annotations
+import argparse,hashlib,json
+from datetime import datetime,timezone
+from pathlib import Path
+from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--run-root',type=Path,required=True);p.add_argument('--authorization',type=Path,required=True);p.add_argument('--profile',type=Path,required=True);p.add_argument('--request',type=Path,required=True);p.add_argument('--preflight',type=Path,required=True);p.add_argument('--monitor',type=Path,required=True);a=p.parse_args();error="ModuleNotFoundError: No module named 'torch'";trace='File scripts/qwen3_vl_visual_question_worker_v1.py, line 37, in main: import torch'
+ failure={'schema_version':'1.0','contract_version':'dq-dev64-h26-visual-preimport-failure-v1','status':'FAILED','failure_stage':'python_dependency_import_before_model_load','error_type':'ModuleNotFoundError','error_message':error,'traceback_summary':trace,'host_python':'/home/dataai/Projects/.venv/bin/python','required_runtime':'crosstext2loc-gb10:f511','required_runtime_has_torch':True,'model_loads':0,'physical_inferences':0,'gpu_process_observed':False,'automatic_retries':0,'authorization_consumed':True,'fallback_executed':False,'ask_stop_output':None,'recorded_at_utc':datetime.now(timezone.utc).isoformat().replace('+00:00','Z'),'artifacts':{'authorization_sha256':sha(a.authorization),'profile_sha256':sha(a.profile),'request_sha256':sha(a.request),'resource_preflight_sha256':sha(a.preflight),'monitor_sha256':sha(a.monitor)}};finalize_public_json_atomic(output_path=a.run_root/'failure.json',document=failure);supervisor={'schema_version':'1.0','contract_version':'dq-dev64-h26-visual-supervisor-v1','status':'FAILED','returncode':1,'stdout':{'text':'','sha256':hashlib.sha256(b'').hexdigest(),'size_bytes':0},'stderr':{'text':error,'sha256':hashlib.sha256(error.encode()).hexdigest(),'size_bytes':len(error.encode())},'failure_path':'failure.json','failure_sha256':sha(a.run_root/'failure.json'),'model_loads':0,'physical_inferences':0,'automatic_retries':0};finalize_public_json_atomic(output_path=a.run_root/'supervisor.json',document=supervisor);print(json.dumps({'status':'FAILED','failure_sha256':sha(a.run_root/'failure.json'),'supervisor_sha256':sha(a.run_root/'supervisor.json')}));return 0
+if __name__=='__main__':raise SystemExit(main())

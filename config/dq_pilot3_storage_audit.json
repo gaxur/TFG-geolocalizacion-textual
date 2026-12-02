@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot3-storage-audit-v1",
+  "status": "NO_SUITABLE_PERSISTENT_DESTINATION_AVAILABLE",
+  "audited_at_date": "2026-11-19",
+  "persistent_filesystems": [
+    {
+      "target": "/",
+      "source": "/dev/nvme0n1p2",
+      "fstype": "ext4",
+      "size_bytes": 982819848192,
+      "used_bytes": 926278225920,
+      "available_bytes": 6541586432,
+      "writable_by_operator": true,
+      "persistent": true,
+      "contains": [
+        "/home/dataai/models/hf",
+        "/home/dataai/.cache/huggingface/hub",
+        "/tmp/opencode",
+        "/var/lib/docker"
+      ]
+    },
+    {
+      "target": "/boot/efi",
+      "source": "/dev/nvme0n1p1",
+      "fstype": "vfat",
+      "available_bytes": 528072704,
+      "persistent": true,
+      "suitable": false
+    }
+  ],
+  "non_persistent_filesystems": [
+    {
+      "target": "/dev/shm",
+      "fstype": "tmpfs",
+      "available_bytes": 65297477632,
+      "writable_by_operator": true,
+      "persistent": false,
+      "suitable": false,
+      "reason": "RAM-backed and not persistent between boots/sessions"
+    },
+    {
+      "target": "/run",
+      "fstype": "tmpfs",
+      "available_bytes": 13048115200,
+      "writable_by_operator": false,
+      "persistent": false,
+      "suitable": false
+    }
+  ],
+  "mount_discovery": {
+    "fstab_data_mounts": [],
+    "nfs_or_shared_mounts": [],
+    "unmounted_data_disks": [],
+    "mnt_entries": 0,
+    "media_entries": 0,
+    "docker_root": "/var/lib/docker",
+    "docker_uses_root_filesystem": true,
+    "quota_reported": false,
+    "root_mount_quota_options_present": false,
+    "inode_constraint": false
+  },
+  "checkpoint": {
+    "model_id": "graysonggg/dlgpr",
+    "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+    "tensor_payload_bytes_from_index": 16584333312,
+    "download_object_bytes_from_hub": 16584414544,
+    "safetensors_container_overhead_bytes": 81232,
+    "metadata_bytes_already_present": 15941873,
+    "required_shards": [
+      {
+        "filename": "model-00001-of-00004.safetensors",
+        "size_bytes": 4968243304,
+        "sha256": "0b1ad543bfb04df37e421d79d734d92bfc97e049cff29698ee0b40e229777b32"
+      },
+      {
+        "filename": "model-00002-of-00004.safetensors",
+        "size_bytes": 4991495816,
+        "sha256": "006fcfec693e689d8a0897d8885c737afc79bd316b51d7d1c73f3807e9859137"
+      },
+      {
+        "filename": "model-00003-of-00004.safetensors",
+        "size_bytes": 4932751040,
+        "sha256": "4085adf2f29ae496e13c3f5929d6054003c08e59f6fbc7ab915821ce1f44945a"
+      },
+      {
+        "filename": "model-00004-of-00004.safetensors",
+        "size_bytes": 1691924384,
+        "sha256": "ca2531310ae63010c9022b57a4e7504ccc9924f73b040ecfab65d2dc15a7e65e"
+      }
+    ]
+  },
+  "cache_reuse": {
+    "authorized_roots": [
+      "/home/dataai/.cache/huggingface/hub/blobs",
+      "/home/dataai/models/hf/hub"
+    ],
+    "exact_official_blobs_found": 0,
+    "complete_shards_found": 0,
+    "partial_shards_verified": 0,
+    "hardlink_reuse_available": false,
+    "opaque_xet_chunks_treated_as_verified_shards": false
+  },
+  "space_policy": {
+    "minimum_final_reserve_bytes": 5368709120,
+    "minimum_available_before_download_bytes": 21953123664,
+    "minimum_available_before_download_gib": 20.44730229675723,
+    "recommended_available_gib": 22,
+    "current_shortfall_to_policy_bytes": 15411537232
+  },
+  "recommended_destination": {
+    "path_template": "/mnt/tfg-models/DQ-Pilot-cf5c7b8a79ce",
+    "currently_mounted": false,
+    "requirements": [
+      "persistent ext4, xfs, btrfs or authorized network filesystem",
+      "owned by or writable by the project operator",
+      "at least 22 GiB available before starting",
+      "not shared with an unmanaged Hugging Face cache",
+      "stable across sessions and reboots"
+    ]
+  },
+  "prohibited_actions_observed": {
+    "files_deleted": false,
+    "files_moved": false,
+    "docker_prune_run": false,
+    "caches_cleaned": false,
+    "weights_downloaded": false,
+    "gpu_used": false
+  }
+}

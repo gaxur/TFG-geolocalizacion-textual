@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_visual_generative_worker_request_v1.schema.json",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "request_id", "context_id", "model", "prompt_version", "prompt", "prompt_sha256", "images", "candidate_slots", "generation", "constraints"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-visual-generative-worker-request-v1"},
+    "request_id": {"pattern": "^dialogue-visual-request-sha256-[0-9a-f]{64}$"},
+    "context_id": {"pattern": "^dialogue-visual-context-sha256-[0-9a-f]{64}$"},
+    "model": {"type": "object"},
+    "prompt_version": {"enum": ["dialogue-visual-generative-question-v1", "dialogue-visual-generative-question-compact-v1"]},
+    "prompt": {"type": "string", "minLength": 1},
+    "prompt_sha256": {"pattern": "^[0-9a-f]{64}$"},
+    "images": {"type": "array", "minItems": 2, "maxItems": 8},
+    "candidate_slots": {"type": "array", "minItems": 2, "maxItems": 6},
+    "generation": {"type":"object","additionalProperties":false,"required":["do_sample","max_new_tokens","batch_size"],"properties":{"do_sample":{"const":false},"max_new_tokens":{"enum":[256,512]},"batch_size":{"const":1}}},
+    "constraints": {
+      "const": {"network_permitted": false, "ground_truth_permitted": false, "reserved_sets_permitted": false, "automatic_retries": 0, "maximum_inferences": 1}
+    }
+  }
+}

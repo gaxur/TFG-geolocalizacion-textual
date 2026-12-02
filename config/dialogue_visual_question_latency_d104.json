@@ -1,0 +1,11 @@
+{
+  "schema_version":"1.0",
+  "contract_version":"dialogue-visual-question-latency-policy-v1",
+  "policy_id":"dialogue-vpr-visual-question-latency-d104-v1",
+  "version":"1.0.0",
+  "status":"prepared_not_authorized",
+  "reference":{"candidate_count":6,"image_count":8,"max_new_tokens":512,"context_id":"dialogue-visual-context-sha256-c8b9d9adc88550b0a0cf00fbca8dc024f3841539e51163c6ed34a694306d6587"},
+  "optimized_probe":{"candidate_count":4,"protected_top_candidates":3,"spatially_diverse_additional":1,"image_count":4,"maximum_images_per_candidate":1,"max_new_tokens":256,"prompt_version":"dialogue-visual-generative-question-compact-v1","image_resolution_policy":"provider_cached_1024_no_additional_resize"},
+  "telemetry":{"incremental_atomic":true,"persist_stage_transitions":true,"persist_first_token":true,"persist_every_tokens":8,"persist_interval_seconds":1.0,"raw_tokens_persisted":false,"partial_text_persisted":false},
+  "constraints":{"gpu_inference_permitted":false,"network_permitted":false,"ground_truth_permitted":false,"h38_h61_permitted":false,"automatic_retries":0,"runtime_integration_permitted":false}
+}

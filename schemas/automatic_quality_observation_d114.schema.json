@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "automatic_quality_observation_d114.schema.json",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["defects", "severity", "observability"],
+      "properties": {
+        "defects": {"type": "array", "maxItems": 0},
+        "severity": {"const": "NONE"},
+        "observability": {"enum": ["FULL", "PARTIAL"]}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["defects", "severity", "observability"],
+      "properties": {
+        "defects": {"type": "array", "maxItems": 0},
+        "severity": {"const": "UNKNOWN"},
+        "observability": {"enum": ["FULL", "PARTIAL", "UNKNOWN"]}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["defects", "severity", "observability"],
+      "properties": {
+        "defects": {"$ref": "#/$defs/nonempty_defects"},
+        "severity": {"enum": ["LIMITED", "UNKNOWN"]},
+        "observability": {"enum": ["FULL", "PARTIAL", "UNKNOWN"]}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["defects", "severity", "observability"],
+      "properties": {
+        "defects": {"$ref": "#/$defs/nonempty_defects"},
+        "severity": {"const": "SEVERE"},
+        "observability": {"enum": ["FULL", "PARTIAL", "NONE", "UNKNOWN"]}
+      }
+    }
+  ],
+  "$defs": {
+    "nonempty_defects": {
+      "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+      "items": {"enum": ["BLUR", "UNDEREXPOSED", "OVEREXPOSED", "LOW_CONTRAST", "OCCLUDED", "OBSTRUCTED_LENS", "SEVERE_ARTIFACTS"]}
+    }
+  }
+}

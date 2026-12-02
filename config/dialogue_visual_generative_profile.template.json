@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-visual-generative-profile-v1",
+  "profile_id": "REPLACE_WITH_APPROVED_PROFILE_ID",
+  "policy_id": "dialogue-vpr-visual-generative-offline-v1",
+  "status": "PENDING_APPROVAL",
+  "approved": false,
+  "policy_sha256": null,
+  "execution_plan_sha256": null,
+  "executor_sha256": null,
+  "compatibility_sha256": null,
+  "telemetry_sha256": null,
+  "model_snapshot_sha256": null,
+  "mapillary_inventory_sha256": null,
+  "cache_manifest_sha256": null,
+  "dependency_identity": {
+    "python": "REPLACE",
+    "torch": "REPLACE",
+    "transformers": "REPLACE",
+    "tokenizers": "REPLACE",
+    "lm_format_enforcer": "REPLACE",
+    "compatibility_id": "lmfe-transformers-pretrained-tokenizer-base-alias-v1"
+  },
+  "fixture_identity": {
+    "checkpoint_sha256": null,
+    "context_sha256": null,
+    "request_sha256": null,
+    "candidate_count": 4,
+    "image_count": 8
+  },
+  "runtime_modification_permitted": false,
+  "gpu_inference_permitted": false,
+  "constraints": {
+    "network_permitted": false,
+    "ground_truth_permitted": false,
+    "reserved_sets_permitted": false,
+    "automatic_retries": 0
+  }
+}

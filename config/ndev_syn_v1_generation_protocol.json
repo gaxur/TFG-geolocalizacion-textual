@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "ndev-syn-v1-generator-v1",
+  "dataset_id": "NDEV-SYN-V1",
+  "scientific_classification": "synthetic_development",
+  "target_query_ids": [
+    "NDEV-SYN-001",
+    "NDEV-SYN-002",
+    "NDEV-SYN-003",
+    "NDEV-SYN-004",
+    "NDEV-SYN-005",
+    "NDEV-SYN-006"
+  ],
+  "status": "PREFREEZE_LOCATIONS_SELECTED_DESCRIPTIONS_BLOCKED",
+  "generator": {
+    "mode": "deterministic_human_evidence_gate",
+    "automatic_description_model": null,
+    "version": "ndev-syn-v1-generator-v1",
+    "selection_inputs": [
+      "madrid-50m catalog",
+      "frozen Mapillary inventory and cache",
+      "D111 human visual quality and representativeness review",
+      "F3 OSM associations"
+    ]
+  },
+  "predefined_acceptance_criteria": {
+    "camera_inside_madrid_50m_cell": true,
+    "mapillary_bytes_sha256_verified": true,
+    "license_and_attribution_required": true,
+    "d111_final_decision": "accept",
+    "d111_relevance": "relevant_stable_environment",
+    "d111_representativeness": "representative",
+    "minimum_pairwise_observer_distance_m": 30.0,
+    "description_requires_human_semantic_pixel_annotation": true,
+    "description_requires_claim_to_evidence_links": true,
+    "description_created_before_ct2l": true
+  },
+  "forbidden_inputs": [
+    "CT2L rankings or scores",
+    "DialogueVPR outputs",
+    "ground-truth metrics",
+    "H38-H61",
+    "I01-I20",
+    "candidate correctness labels"
+  ],
+  "freeze_gate": {
+    "descriptions_complete": false,
+    "claim_evidence_links_complete": false,
+    "inference_manifest_frozen": false,
+    "evaluation_manifest_frozen": false,
+    "ct2l_permitted": false,
+    "reason": "The available human D111 review establishes stable, representative pixels but does not name concrete visible structures. This runtime cannot inspect image pixels, so generating descriptions would fabricate visual claims."
+  },
+  "separation": {
+    "inference_artifact": "config/ndev_syn_v1_inference.pending.json",
+    "evaluation_artifact": "config/ndev_syn_v1_evaluation.private.pending.json",
+    "ground_truth_allowed_in_inference_artifact": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-syn-v1-visual-generation-gpu-request-v1",
+  "dataset_id": "NDEV-SYN-V1",
+  "status": "PENDING_EXPLICIT_OPERATOR_AUTHORIZATION",
+  "approved": false,
+  "gpu_authorized": false,
+  "model": {"model_id": "Qwen/Qwen3-VL-8B-Instruct", "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"},
+  "effective_authorized_budget": {"maximum_model_loads": 0, "maximum_inferences": 0},
+  "proposed_future_limits_not_authorized": {"maximum_model_loads": 1, "maximum_inferences": 6, "maximum_calls_per_image": 1, "maximum_new_tokens_per_inference": 512, "automatic_retries": 0, "fallback": false, "batching": false},
+  "constraints": {"network_permitted": false, "downloads_permitted": false, "ground_truth_permitted": false, "coordinates_permitted": false, "candidate_identity_permitted": false, "osm_permitted": false, "rankings_permitted": false, "ct2l_permitted": false, "dialoguevpr_permitted": false, "dq_pilot_permitted": false, "h38_h61_permitted": false, "i01_i20_permitted": false, "training_permitted": false, "fine_tuning_permitted": false},
+  "raw_first": true,
+  "human_review_required": true,
+  "historical_authorizations_reusable": false,
+  "dq_dev641_authorization_reusable": false
+}

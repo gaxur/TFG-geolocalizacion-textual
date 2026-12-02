@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "d115-cell-representativeness-observation-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["candidate_region_visibility", "frame_coverage", "proxy_exterior_support", "observability"],
+  "properties": {
+    "candidate_region_visibility": {"enum": ["CLEAR", "PARTIAL", "ABSENT", "UNCERTAIN"]},
+    "frame_coverage": {"enum": ["SUFFICIENT", "LIMITED", "INSUFFICIENT", "UNCERTAIN"]},
+    "proxy_exterior_support": {"enum": ["SUPPORTED", "UNSUPPORTED", "NOT_APPLICABLE", "UNCERTAIN"]},
+    "observability": {"enum": ["FULL", "PARTIAL", "NONE", "UNKNOWN"]}
+  }
+}

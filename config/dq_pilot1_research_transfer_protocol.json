@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot1-research-transfer-protocol-v1",
+  "status": "DESIGN_FROZEN_NO_DOWNLOAD_NO_INFERENCE",
+  "method_identity": {
+    "paper": {
+      "title": "DialogueVPR: Towards Conversational Visual Place Recognition",
+      "venue": "CVPR 2026",
+      "arxiv": "2607.14115",
+      "cvf_url": "https://openaccess.thecvf.com/content/CVPR2026/html/Song_DialogueVPR_Towards_Conversational_Visual_Place_Recognition_CVPR_2026_paper.html"
+    },
+    "official_repository": {
+      "url": "https://github.com/Graysonggg/DlgPR",
+      "commit": "61f101cd7078d97e592dc3730310c4187929ba12",
+      "commit_date_utc": "2026-08-23T07:57:51Z",
+      "license": "MIT"
+    },
+    "questioner_checkpoint": {
+      "model_id": "graysonggg/dlgpr",
+      "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+      "architecture": "Qwen2_5_VLForConditionalGeneration",
+      "base_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "parameters_bf16": 8292166656,
+      "hub_storage_bytes": 16595836440,
+      "license": "Apache-2.0",
+      "locally_present": false
+    },
+    "training_artifacts": {
+      "dataset_id": "graysonggg/dlgpr",
+      "revision": "752bc68077db919ee8092b9f1ec5835cfa36da4e",
+      "license": "CC-BY-NC-4.0",
+      "sft_samples": 20000,
+      "grpo_samples": 10000,
+      "locally_present": false
+    }
+  },
+  "native_method": {
+    "candidate_images": 4,
+    "candidate_source": "top4_from_CMPL_retrieval",
+    "dialogue_history_sent": true,
+    "output_format": "<think>...</think><question>...</question>",
+    "questions_per_round": 1,
+    "evaluation_rounds": 5,
+    "native_stop_supported": false,
+    "native_abstain_supported": false,
+    "native_alternatives_supported": false,
+    "question_generation": "free_generation_conditioned_on_four_candidate_images_and_dialogue_history",
+    "training": {
+      "stage_1": "LoRA SFT on low-DDI DQ-cities-20k",
+      "stage_2": "LoRA GRPO on high-DDI DQ-cities-10k",
+      "vision_tower_frozen": true,
+      "multimodal_projector_frozen_during_sft": true,
+      "task_rewards": ["question_format", "online_retrieval_gain", "detective_reasoning_structure"]
+    },
+    "privileged_training_or_evaluation_information": [
+      "target place identity for retrieval reward",
+      "fine-grained target description supplied to synthetic witness answerer",
+      "positive images from the same target place during dialogue construction",
+      "region-level text and bounding-box evidence during teacher dialogue construction"
+    ]
+  },
+  "tracks": {
+    "OFFICIAL_REPRODUCTION": {
+      "purpose": "Reproduce the released DlgPR evaluation on DQ-Cities",
+      "inputs": ["GSV-Cities images", "DQ-Cities annotations", "CMPL", "LongCLIP-B", "DQ-Pilot", "Qwen2.5-3B answerer"],
+      "rounds": 5,
+      "metrics": ["cumulative Recall@1", "cumulative Recall@5", "BRI exact full-gallery rank"],
+      "madrid_or_ct2l_claim_permitted": false,
+      "status": "BLOCKED_BY_DATA_LICENSE_REVIEW_DOWNLOADS_AND_GPU_RUNTIME"
+    },
+    "MADRID_ZERO_SHOT_TRANSFER": {
+      "purpose": "Evaluate the frozen official questioner on CT2L/Mapillary candidate panels",
+      "retriever": "CrossText2Loc frozen ranking",
+      "visual_source": "authorized Mapillary individual images",
+      "candidate_count": 4,
+      "questioner_weights_modified": false,
+      "training_or_fine_tuning_permitted": false,
+      "synthetic_answerer_permitted": false,
+      "ground_truth_permitted_during_generation": false,
+      "coordinates_permitted_during_generation": false,
+      "ct2l_scores_permitted_in_questioner_prompt": false,
+      "status": "DESIGNED_NOT_IMPLEMENTED"
+    }
+  },
+  "host_terminal_policy": {
+    "native_stop_supported": false,
+    "pre_inference_stop_reasons": [
+      "INSUFFICIENT_VISUAL_COVERAGE",
+      "ASYMMETRIC_CANDIDATE_PANEL",
+      "BUDGET_EXHAUSTED",
+      "POLICY_BLOCKED"
+    ],
+    "post_inference_abstain_reasons": [
+      "NATIVE_OUTPUT_INVALID",
+      "QUESTION_UNSAFE",
+      "GROUNDING_UNVERIFIABLE",
+      "QUESTION_REDUNDANT"
+    ],
+    "host_semantic_rewrite_permitted": false,
+    "host_question_template_permitted": false,
+    "terminal_decisions_attributed_to_dq_pilot": false
+  },
+  "minimum_pilot": {
+    "query_id": "H27",
+    "partition": "development_reused_not_independent",
+    "selection_reason": "only D112 development panel with 4_of_4 accepted visual slots",
+    "selection_uses_ground_truth": false,
+    "input_representation": "four individual Mapillary images in frozen candidate order",
+    "atlases_used": false,
+    "language": "English",
+    "dialogue_history": "initial description only",
+    "native_prompt_and_format": true,
+    "model_loads": 1,
+    "inferences": 1,
+    "automatic_retries": 0,
+    "human_answer_in_scope": false,
+    "ct2l_e1_in_scope": false,
+    "purpose": "technical zero-shot transfer and question-quality smoke only",
+    "quality_or_geographic_superiority_claim_permitted": false
+  },
+  "future_comparison": {
+    "arms": ["DIRECT_QWEN_FROZEN", "DQ_PILOT_NATIVE_TRANSFER"],
+    "same_candidate_panels": true,
+    "same_image_bytes_and_order": true,
+    "same_dialogue_history": true,
+    "same_human_answers_when_comparing_geographic_effect": true,
+    "question_quality_metrics": [
+      "native_output_valid",
+      "grounded",
+      "permanent",
+      "positive_evidence",
+      "discriminative",
+      "answerable",
+      "non_presupposing",
+      "non_redundant",
+      "internal_reference_free",
+      "valid_ask_rate",
+      "host_abstain_rate"
+    ],
+    "geographic_metrics_after_frozen_answers": [
+      "Recall@1",
+      "Recall@5",
+      "Recall@10",
+      "GeoRecall@10_100m",
+      "top1_error_m",
+      "minimum_error_at_10_m"
+    ],
+    "cost_metrics": ["model_load_ms", "generation_ms", "input_tokens", "output_tokens", "peak_cuda_allocated_bytes"]
+  },
+  "execution": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "gpu_permitted": false,
+    "inference_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "h38_h61_opened": false,
+    "i01_i20_used": false,
+    "ct2l_e1_permitted": false,
+    "frontend_changes_permitted": false
+  }
+}

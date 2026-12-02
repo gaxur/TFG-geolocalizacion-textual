@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d115-visual-semantic-signals-gpu-request-v1",
+  "status": "pending_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "purpose": "validate_stable_relevance_and_candidate_relative_representativeness_only",
+  "sample": {
+    "source": "d111_reused_development",
+    "views": 50,
+    "candidates": 18,
+    "independent_validation": false,
+    "labels_hidden_until_prediction_commit": true
+  },
+  "dimensions": {
+    "stable_urban_relevance": {
+      "task_identity": ["image_sha256", "evaluator_identity", "schema_sha256", "policy_sha256"],
+      "candidate_context_used": false,
+      "maximum_calls": 50
+    },
+    "cell_representativeness": {
+      "task_identity": ["candidate_id", "image_sha256", "geometry_source_sha256", "evaluator_identity", "schema_sha256", "policy_sha256"],
+      "candidate_context_used": true,
+      "geometry_used": true,
+      "maximum_calls": 50
+    }
+  },
+  "budget": {
+    "maximum_model_loads": 1,
+    "maximum_inferences": 100,
+    "maximum_calls_per_task": 1,
+    "retries": 0,
+    "maximum_new_tokens_per_call": 96,
+    "estimated_load_seconds": 92,
+    "estimated_mean_call_seconds": 3.0,
+    "estimated_total_seconds": 392,
+    "maximum_wall_seconds": 600,
+    "estimated_cuda_peak_bytes": 18188599296,
+    "network_bytes": 0
+  },
+  "mapping": {
+    "missing_or_invalid": "ERROR",
+    "uncertain_or_partial": "ABSTAIN",
+    "automatic_promotion": false,
+    "feed_to_d112": false
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "rankings_permitted": false,
+    "scores_permitted": false,
+    "h38_h61_permitted": false,
+    "selector_execution_permitted": false,
+    "questioner_execution_permitted": false,
+    "runtime_integration_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false
+  }
+}

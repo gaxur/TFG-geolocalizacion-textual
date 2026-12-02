@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-visual-generative-offline-policy-v1",
+  "policy_id": "dialogue-vpr-visual-generative-offline-v1",
+  "version": "0.2.0",
+  "status": "prepared_not_authorized_for_inference",
+  "enabled": false,
+  "serve_via_api": false,
+  "attach_to_d098_sessions": false,
+  "model": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+  },
+  "compatibility": {
+    "compatibility_id": "lmfe-transformers-pretrained-tokenizer-base-alias-v1",
+    "lm_format_enforcer": "0.11.3",
+    "transformers": "5.9.0",
+    "tokenizers": "0.22.2",
+    "scope": "worker_process_only"
+  },
+  "dialogue": {
+    "reserve_size": 20,
+    "panel_candidates": 6,
+    "protected_top_candidates": 3,
+    "maximum_images": 8,
+    "maximum_images_per_candidate": 2,
+    "maximum_questions": 3
+  },
+  "execution": {
+    "network_permitted": false,
+    "ground_truth_permitted": false,
+    "reserved_sets_permitted": false,
+    "automatic_retries": 0,
+    "maximum_vlm_calls_per_turn": 1,
+    "ranking_update_permitted": false,
+    "query_update_permitted": false
+  }
+}

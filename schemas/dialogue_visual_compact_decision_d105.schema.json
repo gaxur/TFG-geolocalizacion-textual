@@ -1,0 +1,7 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["a","q","c","i"],"properties":{"a":{"const":"A"},"q":{"type":"string","minLength":20,"maxLength":180},"c":{"type":"array","minItems":2,"maxItems":2,"uniqueItems":true,"items":{"enum":["C1","C2","C3","C4"]}},"i":{"type":"array","minItems":2,"maxItems":4,"uniqueItems":true,"items":{"enum":["I1","I2","I3","I4"]}}}},
+    {"type":"object","additionalProperties":false,"required":["a","r"],"properties":{"a":{"const":"S"},"r":{"enum":["A","C","D","Q"]}}}
+  ]
+}

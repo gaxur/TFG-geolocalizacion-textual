@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot2-arm64-runtime-plan-v1",
+  "status": "CPU_PREFLIGHT_PASS_WEIGHTS_MISSING_GPU_NOT_AUTHORIZED",
+  "platform": {
+    "os": "Linux",
+    "architecture": "aarch64",
+    "gpu": "NVIDIA GB10",
+    "driver": "580.173.02",
+    "compute_capability": "12.1",
+    "system_torch": "2.11.0+cu130",
+    "system_cuda_build": "13.0",
+    "sdpa_available": true,
+    "system_transformers": "5.9.0"
+  },
+  "checkpoint": {
+    "model_id": "graysonggg/dlgpr",
+    "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+    "architecture": "Qwen2_5_VLForConditionalGeneration",
+    "declared_transformers_version": "4.57.1",
+    "official_release_transformers_pin": "4.55.2",
+    "expected_weight_bytes": 16584333312,
+    "configuration_and_tokenizer_present": true,
+    "weight_shards_present": false
+  },
+  "official_full_stack": {
+    "python": "3.11",
+    "torch": "2.8.0+cu128",
+    "transformers": "4.55.2",
+    "sglang": "0.5.1",
+    "vllm": "0.10.2",
+    "flash_attention_wheel_architecture": "x86_64",
+    "compatible_as_is_with_gb10_arm64": false
+  },
+  "minimum_direct_inference_stack": {
+    "required": [
+      "Python isolated environment",
+      "PyTorch with GB10 CUDA support",
+      "Transformers with Qwen2.5-VL support",
+      "tokenizers",
+      "safetensors",
+      "Pillow",
+      "SDPA"
+    ],
+    "not_required": [
+      "SGLang",
+      "vLLM",
+      "FlashAttention",
+      "qwen-vl-utils",
+      "CMPL",
+      "LongCLIP",
+      "Qwen2.5-3B synthetic answerer",
+      "DQ-Cities",
+      "GSV-Cities"
+    ],
+    "global_install_permitted": false,
+    "heavy_compilation_permitted": false,
+    "weights_modified": false
+  },
+  "cpu_results": {
+    "config_loaded": true,
+    "tokenizer_loaded": true,
+    "processor_loaded": true,
+    "model_class_available": true,
+    "sdpa_supported_by_model_class": true,
+    "h27_processor_preflight": "PASS",
+    "h27_input_tokens": 3967,
+    "h27_image_grid_thw": [[1,54,74],[1,54,74],[1,54,74],[1,36,74]]
+  },
+  "storage_blocker": {
+    "persistent_filesystem_available_bytes_at_preflight": 6607691776,
+    "checkpoint_weight_bytes": 16584333312,
+    "minimum_shortfall_bytes": 9976641536,
+    "temporary_ram_filesystem_used": false,
+    "partial_weight_download_attempted": false,
+    "resolution": "provide_or_free_a_persistent_volume_with_at_least_18_GB_before_resuming"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot19-resident-policy-v1",
+  "status": "CPU_PREPARED_GPU_NOT_AUTHORIZED",
+  "session": {
+    "maximum_active_sessions": 1,
+    "maximum_model_loads": 1,
+    "maximum_generate_calls": 2,
+    "maximum_concurrent_generations": 1,
+    "idle_timeout_seconds": 300,
+    "reload_after_unload_permitted": false,
+    "third_request_permitted": false
+  },
+  "monitor": {
+    "interval_seconds": 1.0,
+    "minimum_host_available_bytes": 42949672960,
+    "maximum_memory_psi_avg10_exclusive": 0.1,
+    "maximum_owned_rss_bytes": 34359738368,
+    "swap_io_delta_permitted": 0,
+    "direct_reclaim_delta_permitted": 0,
+    "oom_delta_permitted": 0,
+    "major_faults_diagnostic_only": true,
+    "missing_metric_policy": "fail_closed"
+  },
+  "cuda_residual": {
+    "model_resident_memory": "expected_during_READY_PROCESSING_GENERATING_IDLE",
+    "allocator_cache_while_resident": "diagnostic_not_leak",
+    "post_unload_allocated_zero_required_for_reuse": true,
+    "post_unload_nonzero_action": "EXIT_REQUIRED_AND_RUNTIME_FAILED",
+    "growth_tolerance_bytes": 0,
+    "single_session_leak_claim_permitted": false
+  },
+  "authorization": {
+    "resident_lease_approved": false,
+    "gpu_authorized": false,
+    "request_authorizations_required": 2,
+    "request_authorizations_approved": 0,
+    "automatic_retries": 0,
+    "fallbacks": 0
+  },
+  "restrictions": {
+    "h33": false,
+    "h38_h61": false,
+    "ground_truth": false,
+    "synthetic_human_answers": false,
+    "phase_b_execution": false
+  }
+}

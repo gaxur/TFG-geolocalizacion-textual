@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-visual-questioner-pilot-d109-v1",
+  "protocol_id": "d109-qwen3-vl-v0-v1-paired-development-v1",
+  "status": "frozen_design_not_authorized_for_inference",
+  "enabled": false,
+  "arms": {
+    "V0": {
+      "role": "baseline",
+      "source": "D106.1",
+      "prompt_version": "visual-question-uncertainty-host-v1",
+      "prompt_sha256": "45b638b9c47213a37a54e850976c518942de4ddef0bc35fd6a2e1f4768064799"
+    },
+    "V1": {
+      "role": "primary",
+      "prompt_version": "visual-question-user-environment-v1"
+    }
+  },
+  "reserved_variants": ["V2", "V3", "V4", "V5"],
+  "model": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "do_sample": false,
+    "max_new_tokens": 96
+  },
+  "question_contract": {
+    "generated": "dialogue-visual-compact-core-decision-v2",
+    "materialized": "dialogue-visual-generative-decision-v3",
+    "expected_answer_type": "free_text",
+    "host_uncertainty_clause": "Si no lo sabes o no puedes comprobarlo, indícalo.",
+    "host_semantic_rewrite_permitted": false,
+    "automatic_retries": 0
+  },
+  "panel_policy": {
+    "partition": "development",
+    "query_ids": ["H26", "H27", "H28", "H29", "H31", "H33", "H36", "H37"],
+    "gallery_id": "madrid-50m",
+    "reserve_size": 20,
+    "protected_top_candidates": 3,
+    "panel_candidates": 4,
+    "maximum_images": 4,
+    "maximum_images_per_candidate": 1,
+    "maximum_camera_surface_distance_m": 100.0,
+    "candidate_method": "top3_plus_spatial_farthest_first_without_gt",
+    "image_method": "geometry_metadata_cache_first_sequence_diversity",
+    "selection_uses_pixels": false,
+    "selection_uses_ground_truth": false,
+    "selection_uses_references": false,
+    "selection_uses_vlm_outputs": false,
+    "selection_uses_evaluation_metrics": false
+  },
+  "comparison": {
+    "paired_same_panel": true,
+    "same_image_bytes_and_order": true,
+    "calls_per_arm_per_panel": 1,
+    "planned_qwen3_vl_calls": 16,
+    "reviewers_per_output": 2,
+    "variant_labels_hidden": true,
+    "geographic_evaluation_in_scope": false
+  },
+  "constraints": {
+    "gpu_permitted": false,
+    "inference_permitted": false,
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "h38_h61_permitted": false,
+    "d098_changes_permitted": false,
+    "freetext_v1_changes_permitted": false,
+    "reranking_permitted": false,
+    "deployment_permitted": false
+  }
+}

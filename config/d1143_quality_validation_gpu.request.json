@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "d1143-quality-validation-gpu-request-v1",
+  "status": "blocked_pending_human_annotation_and_explicit_authorization",
+  "approved": false,
+  "gpu_authorized": false,
+  "sample": {
+    "sample_manifest_path": "/tmp/opencode/d1143-mapillary-quality-validation-v1/sample-manifest.json",
+    "sample_manifest_sha256": "3209300bf67facb570e08c8dbcea6a2667d040b612a7171b7cbc3d65cfa2c3af",
+    "total_evaluation_views": 74,
+    "reused_predictions": 12,
+    "maximum_physical_inferences": 62,
+    "human_annotation_required_before_authorization": true
+  },
+  "identity": {
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "dtype": "bfloat16",
+    "attention": "sdpa",
+    "local_files_only": true,
+    "image_tag": "qwen3-vl-dialogue-worker:xgrammar-0.2.1-d1141-v1",
+    "image_id": "sha256:0e7d364ee7ccddfe59c2d38fa52fdc3e60197c05a8915442c630569839e8f7df",
+    "preflight_sha256": "abd4ee5ea654665dc3fea8c45822587beb61b5d0020b4aae642ec5c456b44f39",
+    "policy_sha256": "c1d6696fcde7203c95e7a18288de5e14535049d7ed1141567655b7e113665167",
+    "schema_sha256": "1ab859d04fd229073384e93d4516741fa17b5cdafb407e96554d0f8b8cb508a4"
+  },
+  "generation": {
+    "engine": "xgrammar-0.2.1",
+    "do_sample": false,
+    "maximum_new_tokens": 96,
+    "maximum_model_loads": 1,
+    "maximum_calls_per_image": 1,
+    "retries": 0
+  },
+  "gates": {
+    "blind_human_annotation_locked": false,
+    "annotation_schema_valid": false,
+    "sample_hash_verified": false,
+    "resource_preflight_repeated": false,
+    "explicit_operator_authorization": false
+  },
+  "constraints": {
+    "network_permitted": false,
+    "downloads_permitted": false,
+    "ground_truth_permitted": false,
+    "query_text_permitted": false,
+    "candidate_context_permitted": false,
+    "geometry_permitted": false,
+    "relevance_permitted": false,
+    "representativeness_permitted": false,
+    "selector_permitted": false,
+    "questioner_permitted": false,
+    "h38_h61_permitted": false,
+    "training_permitted": false,
+    "fine_tuning_permitted": false,
+    "runtime_integration_permitted": false
+  }
+}

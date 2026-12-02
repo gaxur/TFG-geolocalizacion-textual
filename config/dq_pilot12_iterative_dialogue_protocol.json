@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot12-iterative-dialogue-protocol-v1",
+  "status": "CPU_DESIGN_IMPLEMENTED_REAL_EXECUTION_NOT_AUTHORIZED",
+  "maximum_questions": 3,
+  "top_n": 20,
+  "states": [
+    "INITIAL_DESCRIPTION",
+    "LLM_INTERPRETATION",
+    "CT2L_RETRIEVAL",
+    "MAPILLARY_PANEL",
+    "AWAITING_PANEL_REVIEW",
+    "DQ_GENERATION",
+    "QUESTION_VALIDATION",
+    "SPANISH_TRANSLATION",
+    "AWAITING_USER",
+    "ACCUMULATE_ANSWER",
+    "CHECK_CONTINUATION",
+    "COMPLETED",
+    "FAILED"
+  ],
+  "cycle_after_answer": [
+    "ACCUMULATE_ANSWER",
+    "LLM_INTERPRETATION",
+    "CT2L_RETRIEVAL",
+    "MAPILLARY_PANEL",
+    "AWAITING_PANEL_REVIEW",
+    "DQ_GENERATION",
+    "QUESTION_VALIDATION",
+    "SPANISH_TRANSLATION",
+    "AWAITING_USER"
+  ],
+  "third_answer_cycle": [
+    "ACCUMULATE_ANSWER",
+    "LLM_INTERPRETATION",
+    "CT2L_RETRIEVAL",
+    "CHECK_CONTINUATION",
+    "COMPLETED"
+  ],
+  "components": {
+    "text_interpreter": "Qwen3-8B en_cartographic or another separately frozen textual interpreter",
+    "retriever": "CrossText2Loc frozen exhaustive Madrid gallery",
+    "panel_selector": "frozen Mapillary candidate/image selection for the current round ranking plus independent pre-inference review when metadata-only",
+    "questioner": "official frozen DQ-Pilot zero-shot adapter",
+    "validator": "host format, safety, novelty and independent perceptual-review gate",
+    "translator": {
+      "preferred": "local lightweight reproducible translator after comparative validation",
+      "selection_status": "AUDITED_NO_ADEQUATE_LOCAL_MODEL_AVAILABLE",
+      "qwen3_vl_translation_permitted": false,
+      "semantic_repair_permitted": false
+    }
+  },
+  "round_contract": {
+    "round_0": "initial description -> LLM -> CT2L -> panel -> DQ-Pilot -> question 1",
+    "round_1": "answer 1 -> accumulated description -> LLM -> CT2L -> new panel -> question 2",
+    "round_2": "answer 2 -> accumulated description -> LLM -> CT2L -> new panel -> question 3",
+    "round_3": "answer 3 -> accumulated description -> LLM -> CT2L -> final ranking; no fourth question",
+    "panels_may_be_reused_automatically": false,
+    "candidates_may_be_assumed_stable": false,
+    "metadata_only_panel_requires_independent_review_before_dq": true
+  },
+  "persistence": {
+    "atomic_state": true,
+    "immutable_step_artifacts": true,
+    "per_round_directories": true,
+    "resume_reuses_completed_artifacts": true,
+    "completed_inferences_repeated_on_resume": false,
+    "previous_rankings_overwritten": false
+  },
+  "inference_boundaries": {
+    "original_description_immutable": true,
+    "answers_must_be_literal_human": true,
+    "question_hypotheses_added_to_description": false,
+    "mapillary_features_added_to_description": false,
+    "ground_truth_used": false,
+    "coordinates_used_for_generation": false,
+    "ranking_manually_modified": false
+  },
+  "evaluation_after_freeze": {
+    "rounds_compared": [0, 1, 2, 3],
+    "metrics": [
+      "Recall@1",
+      "Recall@5",
+      "Recall@10",
+      "GeoRecall@10_100m",
+      "rank_changes",
+      "candidates_gained_lost",
+      "latency_by_stage",
+      "questions_asked",
+      "valid_question_rate",
+      "per_answer_effect"
+    ],
+    "ground_truth_opened_only_after_all_rankings_frozen": true,
+    "monotonic_improvement_assumed": false
+  },
+  "execution": {
+    "models_permitted": false,
+    "gpu_permitted": false,
+    "network_permitted": false,
+    "human_answers_collected": false,
+    "ct2l_e1_permitted": false,
+    "h38_h61_opened": false,
+    "frontend_modified": false
+  }
+}

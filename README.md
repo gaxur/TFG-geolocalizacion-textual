@@ -14,10 +14,6 @@ contexto original se conserva sin cambios en [BASELINE.md](BASELINE.md).
 
 ## Estado actual y siguiente experimento
 
-El cierre supervisado CrossText2Loc → DialogueVPR → Qwen3-VL-8B conserva el
-ranking por turno y el Top-10 final. Véase el [contrato y validación CPU](docs/DIALOGUE_FINAL_VISUAL.md).
-El supervisor de host y los pesos no forman parte de la distribución.
-
 Ya existen contratos propios de Fase 0 (`src/tfg_phase0/`, `schemas/`,
 `config/madrid.yaml`), documentación, una memoria LaTeX y un
 [frontend Vite](frontend/README.md) conectado a la API interna. La interfaz
@@ -52,10 +48,10 @@ manteniendo una sola instancia GPU.
 MVP.2 conecta el frontend Vite con esa API y muestra candidatos reales en un
 mapa interactivo. La interfaz sintética anterior se retiró de forma definitiva.
 
-MVP.3 cierra el despliegue integrado mediante `compose.mvp.yaml`: Nginx sirve el
-frontend estático y redirige `/api` a FastAPI dentro de la red Compose. Se
-publica únicamente el frontend en el puerto 8080 de la PGX y CrossText2Loc se
-carga una vez en GPU.
+MVP.3 introdujo históricamente Nginx, FastAPI y carga residente de CrossText2Loc.
+Desde DQ-PILOT.25, `compose.mvp.yaml` arranca por defecto en modo interactivo
+fail-closed, sin reservar GPU ni cargar modelos; la inferencia real requiere un
+perfil y autorizaciones separados.
 
 La modernización mantiene ese despliegue y utiliza MapLibre, GeoJSON F1 y el
 PMTiles local `data/processed/map-assets/madrid.pmtiles`, servido por el mismo
@@ -68,7 +64,84 @@ científicos. La auditoría, el esquema y la validación están en
 
 ## Ejecutar el MVP
 
-La guía completa de despliegue, configuración, parada y diagnóstico está en
+### DQ-PILOT.25: despliegue interactivo fail-closed
+
+Desde la raíz de este repositorio:
+
+```bash
+docker compose -f compose.mvp.yaml up --build
+```
+
+Abrir `http://127.0.0.1:18080/`. El puerto puede cambiarse con
+`MVP_HTTP_PORT`; Nginx es el único servicio publicado. El backend y el frontend
+se construyen desde el worktree actual, no desde una copia histórica.
+
+El header muestra el identificador del build. El build vigente de DQ-PILOT.28 es
+`dq-pilot28-20261120-v1`; si el navegador muestra otro comportamiento, recarga la
+página y comprueba ese identificador. El HTML principal se sirve con `no-store`.
+
+Este arranque prepara MapLibre, FastAPI, la API de sesiones y el panel
+DialogueVPR, pero no reserva GPU, no monta pesos y no carga Qwen, CT2L o
+DQ-Pilot. Mientras falten traducción EN→ES validada, revisión perceptual y
+autorizaciones, la política `dialogue-vpr-dq-pilot-v1` aparece como bloqueada y
+el botón de inferencia permanece deshabilitado. No se muestran preguntas
+simuladas.
+
+Comprobaciones y operación:
+
+```bash
+docker compose -f compose.mvp.yaml ps
+docker compose -f compose.mvp.yaml logs -f api frontend
+curl http://127.0.0.1:18080/api/v1/health/ready
+curl http://127.0.0.1:18080/api/v1/dialogue-freetext/policies
+docker compose -f compose.mvp.yaml down
+```
+
+Las sesiones futuras usan el volumen `atlas-mvp-dq-state`, que no se elimina con
+`down`. No usar `down -v` si se quieren conservar.
+
+Los recursos cartográficos pesados no se versionan. Para disponer de PMTiles y
+celdas deben existir antes del arranque:
+
+```text
+$MVP_MAP_ASSETS_DIR/map-assets.json
+$MVP_MAP_CONTEXT_DIR/madrid-context-2000m.pmtiles
+$MVP_MAP_CONTEXT_DIR/madrid-context-2000m.pmtiles.provenance.json
+```
+
+Por defecto se montan `./data/processed/map-assets` y
+`./results/generated/map-assets-context-2000m`. Si están vacíos, MapLibre se
+inicia sin la base PMTiles ni polígonos canónicos y lo declara en la interfaz.
+Si `.env` ya define `APP_MAP_ASSETS_DIR` y `APP_MAP_CONTEXT_DIR`, el Compose
+principal reutiliza esas rutas como fallback. DQ-PILOT.26 verificó el mapa
+original con 253 celdas, edificios, calles, agua, landuse y extrusiones 3D.
+
+El frontend separa la disponibilidad de la aplicación de la inferencia. Mapa,
+descripción, historial y panel DialogueVPR siguen accesibles cuando una nueva
+sesión real aún espera traducción revisada o autorización GPU; solo la acción de
+inferir permanece bloqueada. Véase
+[DQ_PILOT26_CARTOGRAPHY_AND_INTERACTIVE_FRONTEND.md](docs/DQ_PILOT26_CARTOGRAPHY_AND_INTERACTIVE_FRONTEND.md).
+
+El modo de pruebas de interfaz usa fixtures y nunca equivale a inferencia real.
+La activación real requiere primero las autorizaciones descritas en
+[DQ_PILOT25_MAIN_COMPOSE_AND_REAL_INFERENCE_PREPARATION.md](docs/DQ_PILOT25_MAIN_COMPOSE_AND_REAL_INFERENCE_PREPARATION.md).
+
+Cuando la inferencia real aún espera autorización, el frontend permite guardar una
+descripción como sesión durable mediante `Preparar sesión para autorización`. Esto
+no ejecuta modelos ni produce ranking. La preparación del primer piloto real y los
+formularios de revisión de traducción están en
+[DQ_PILOT27_FIRST_REAL_INTERACTION_READINESS.md](docs/DQ_PILOT27_FIRST_REAL_INTERACTION_READINESS.md).
+
+[DQ-PILOT.45](docs/DQ_PILOT45_INTERACTIVE_INTEGRATION.md) documenta el recorrido
+iterativo comprobado con fixtures explícitas y los gates pendientes para
+conectar los workers reales sin cambiar los controles de memoria.
+
+### Despliegue GPU histórico
+
+El bloque siguiente documenta el wrapper previo de retrieval real. No es el
+comando DQ-PILOT.25 ni debe usarse para el primer arranque fail-closed.
+
+La guía histórica de despliegue, configuración, parada y diagnóstico está en
 [MVP.md](docs/MVP.md). Para actualizar una rama en PGX, conservar su worktree y
 validar artefactos, SSE, HTTP Range y consultas reales, consulta
 [MVP_PGX_DEPLOYMENT.md](docs/MVP_PGX_DEPLOYMENT.md). Desde la raíz:
@@ -98,8 +171,7 @@ imagen API reconstruida con las dependencias F5.11; véase [MVP.md](docs/MVP.md)
 La imagen validada es `crosstext2loc-gb10:f511`; el smoke integrado real completó
 las cuatro combinaciones en la GB10.
 
-Este wrapper comprueba los artefactos externos y ejecuta el equivalente a
-`docker compose -f compose.mvp.yaml up --build`. Abrir
+Este wrapper comprueba artefactos externos para el perfil GPU histórico. Abrir
 `http://127.0.0.1:8080/` desde la PGX o `http://IP_LOCAL:8080/` desde un
 dispositivo de la misma LAN. El wrapper publica en `0.0.0.0` por defecto. Para
 segundo plano y parada:

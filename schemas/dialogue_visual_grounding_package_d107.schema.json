@@ -1,0 +1,5 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,
+  "required":["schema_version","contract_version","package_id","status","source","policy_validation","question","media","review_template","protocol","limitations"],
+  "properties":{"schema_version":{"const":"1.0"},"contract_version":{"const":"dialogue-visual-grounding-review-package-d107-v1"},"package_id":{"pattern":"^d107-review-package-sha256-[0-9a-f]{64}$"},"status":{"const":"pending_human_review"},"source":{"type":"object"},"policy_validation":{"type":"object"},"question":{"type":"object"},"media":{"type":"array","minItems":2,"maxItems":2},"review_template":{"type":"object"},"protocol":{"const":{"ground_truth_used":false,"coordinates_used":false,"ranking_scores_visible":false,"candidate_real_ids_visible":false,"model_review_used":false,"independent_human_review_required":true}},"limitations":{"type":"array"}}
+}

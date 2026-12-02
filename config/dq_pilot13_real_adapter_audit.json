@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot13-real-adapter-audit-v1",
+  "status": "REAL_ADAPTERS_AUDITED_STATIC_INTEGRATION_PREPARED_REAL_TRAJECTORY_BLOCKED",
+  "components": {
+    "interpreter": {
+      "implementation": "RealTextInterpreterAdapter",
+      "source": ["src/tfg_phase0/dialogue_freetext_v1.py", "src/tfg_phase0/f5_text_transform.py", "backend/atlas_api/dialogue_freetext_executor.py"],
+      "model_id": "Qwen/Qwen3-8B",
+      "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "artifact_manifest_sha256": "d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570",
+      "prompt_version": "dialogue-vpr-freetext-qwen-v1",
+      "status": "adapter_implemented_requires_hash_bound_qwen_port_not_invoked"
+    },
+    "retriever": {
+      "implementation": "RealCT2LRetrieverAdapter",
+      "source": ["src/tfg_phase0/crosstext2loc_runtime.py", "config/madrid_f46_retriever.json"],
+      "gallery": "madrid-50m",
+      "candidate_count": 253,
+      "checkpoint_sha256": "d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d",
+      "clip_sha256": "3035c92b350959924f9f00213499208652fc7ea050643e8b385c2dac08641f02",
+      "status": "adapter_implemented_requires_full_ct2l_envelope_not_invoked"
+    },
+    "panel": {
+      "implementation": "MetadataOnlyMapillaryPanelAdapter",
+      "source": "research/dialogue_visual_generative_v1.py::build_cached_visual_context",
+      "profile": "top3_plus_spatial_farthest_first_top20_four_candidates_four_images",
+      "status": "adapter_implemented_metadata_only_prepared_pending_independent_review",
+      "limitations": ["quality_score_not_semantically_validated", "representativeness_not_validated", "geometric_compatibility_not_visibility", "D112_strict_depends_on_frozen_human_annotations"]
+    },
+    "questioner": {
+      "implementation": "PreparedDQPilotQuestionerAdapter",
+      "model_id": "graysonggg/dlgpr",
+      "revision": "cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40",
+      "status": "generic_request_preparer_implemented_execution_port_not_invoked",
+      "historical_h27_workers_modified": false
+    },
+    "validator": {
+      "implementation": "DQPilotHostValidatorAdapter",
+      "status": "automatic_format_safety_plus_mandatory_pending_perceptual_review",
+      "automatic_grounding_approval": false
+    },
+    "translator": {
+      "implementation": "PendingSpanishTranslatorAdapter",
+      "selected_strategy": null,
+      "candidate_strategy": "Helsinki-NLP/opus-mt-en-es via MarianMT offline",
+      "status": "BLOCKED_NO_ADEQUATE_LOCAL_TRANSLATOR_VALIDATED",
+      "downloads_authorized": false,
+      "fallback": null,
+      "qwen3_vl_used": false,
+      "semantic_repair_permitted": false
+    }
+  },
+  "controller_corrections": {
+    "questioner_receives_original_description": true,
+    "questioner_receives_session_query_round_and_operation_root": true,
+    "validator_receives_current_panel": true,
+    "generation_bound_to_current_panel_and_ranking": true,
+    "validation_bound_to_generation_and_panel": true,
+    "panel_review_state": "AWAITING_PANEL_REVIEW",
+    "question_review_state": "AWAITING_QUESTION_REVIEW",
+    "review_required_before_translation": true,
+    "external_generation_idempotency_required": true
+  },
+  "translation_audit": {
+    "argos_translate": "absent",
+    "ctranslate2": "absent",
+    "sentencepiece": "present_in_unrelated_vllm_environment_but_no_translation_checkpoint",
+    "marian_opus_mt_model": "absent",
+    "nllb_model": "absent",
+    "m2m100_model": "absent",
+    "qwen3_8b": "available_but_heavy_and_en_es_not_validated",
+    "decision": "no_translator_selected; Marian_OPUS_MT_is_only_a_candidate_pending_acquisition_authorization_and_comparative_validation"
+  },
+  "real_execution": {
+    "models_run": false,
+    "gpu_used": false,
+    "downloads": 0,
+    "trajectory_executed": false,
+    "h38_h61_opened": false,
+    "frontend_modified": false
+  }
+}

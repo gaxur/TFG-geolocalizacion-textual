@@ -85,6 +85,7 @@ class ModelConfig:
     cvg_text_root: Path
     cvg_utils_sha256: str
     device: str = "cuda"
+    loader: str = "legacy"
 
 
 @dataclass(frozen=True)
@@ -168,8 +169,8 @@ class OpenAIClipTextEncoder:
         self.encode_count = 0
 
     @classmethod
-    def load(cls, config: ModelConfig) -> "OpenAIClipTextEncoder":
-        model, _, clip = load_model_components(config)
+    def load(cls, config: ModelConfig, *, phase=None) -> "OpenAIClipTextEncoder":
+        model, _, clip = load_model_components(config, phase=phase) if phase else load_model_components(config)
         return cls(model, clip, config.device, config.cvg_utils_sha256)
 
     def encode_text(self, text: str) -> Any:
@@ -208,12 +209,62 @@ class OpenAIClipTextEncoder:
             pass
 
 
-def load_model_components(config: ModelConfig) -> tuple[Any, Any, Any]:
+def _new_checkpoint_clip(torch, clip):
+    from clip.model import CLIP
+
+    # Arquitectura de la revisión fijada, con el contexto CT2L ya expandido.
+    with torch.device("meta"):
+        return CLIP(768, 336, 24, 1024, 14, CONTEXT_LENGTH, 49408, 768, 12, 12)
+
+
+def _install_final_state(torch, model, state):
+    expected = model.state_dict()
+    if expected.keys() != state.keys():
+        raise ModelCompatibilityError("checkpoint CT2L incompleto o con claves inesperadas")
+    for key, target in expected.items():
+        weight = state[key]
+        if weight.shape != target.shape or weight.dtype != torch.float32 or weight.device.type != "cpu":
+            raise ModelCompatibilityError(f"tensor CT2L incompatible: {key}")
+    model.load_state_dict(state, strict=True, assign=True)
+    if any(t.is_meta for t in (*model.parameters(), *model.buffers())):
+        raise ModelCompatibilityError("CT2L conserva tensores sin materializar")
+
+    # CLIP guarda attn_mask como atributo, fuera de state_dict.
+    with torch.device("cpu"):
+        mask = model.build_attention_mask()
+    for block in model.transformer.resblocks:
+        block.attn_mask = mask
+    return model
+
+
+def _load_checkpoint_direct(config, torch, clip, phase):
+    from clip.clip import _transform
+
+    if phase:
+        phase("map_ct2l_checkpoint_cpu")
+    state = torch.load(config.checkpoint, map_location="cpu", weights_only=True, mmap=True)
+    if phase:
+        phase("assign_ct2l_checkpoint_cpu")
+    model = _install_final_state(torch, _new_checkpoint_clip(torch, clip), state)
+    del state
+    if phase:
+        phase("transfer_model_to_device")
+    model.eval().to(config.device)
+    return model, _transform(model.visual.input_resolution), clip
+
+
+def load_model_components(config: ModelConfig, *, phase=None) -> tuple[Any, Any, Any]:
     """Carga explícitamente modelo, preprocess y CLIP; importar no inicializa CUDA."""
+    if phase:
+        phase("verify_model_resources")
     _verify_model_resources(config)
     try:
         import clip
         import torch
+        if config.loader == "direct_mmap":
+            return _load_checkpoint_direct(config, torch, clip, phase)
+        if config.loader != "legacy":
+            raise ResourceConfigurationError("cargador CT2L desconocido")
         utils_path = config.cvg_text_root / "utils.py"
         spec = importlib.util.spec_from_file_location(f"cvg_text_utils_{config.cvg_utils_sha256}", utils_path)
         if spec is None or spec.loader is None:
@@ -222,6 +273,8 @@ def load_model_components(config: ModelConfig) -> tuple[Any, Any, Any]:
         spec.loader.exec_module(module)
         interpolate_pos_embedding = module.interpolate_pos_embedding
 
+        if phase:
+            phase("load_clip_cpu")
         model, preprocess = clip.load(str(config.clip_weights), device="cpu")
         model = model.float()
         model.positional_embedding = torch.nn.Parameter(
@@ -232,10 +285,14 @@ def load_model_components(config: ModelConfig) -> tuple[Any, Any, Any]:
         mask.triu_(1)
         for block in model.transformer.resblocks:
             block.attn_mask = mask
+        if phase:
+            phase("load_ct2l_weights_cpu")
         state = torch.load(config.checkpoint, map_location="cpu", weights_only=True)
         incompatible = model.load_state_dict(state, strict=False)
         if incompatible.missing_keys or incompatible.unexpected_keys:
             raise ModelCompatibilityError(f"checkpoint incompatible: {incompatible}")
+        if phase:
+            phase("transfer_model_to_device")
         model.eval().to(config.device)
         return model, preprocess, clip
     except CrossText2LocRuntimeError:
@@ -288,9 +345,12 @@ class CrossText2LocRetriever:
         gallery_configs: Sequence[GalleryConfig],
         region_config: Path,
         deep_validate_visual_assets: bool = False,
+        phase=None,
     ) -> "CrossText2LocRetriever":
-        encoder = OpenAIClipTextEncoder.load(model_config)
+        encoder = OpenAIClipTextEncoder.load(model_config, phase=phase) if phase else OpenAIClipTextEncoder.load(model_config)
         try:
+            if phase:
+                phase("load_gallery_and_embeddings")
             galleries = [
                 ResidentGallery.load(config, region_config=region_config, deep_validate_visual_assets=deep_validate_visual_assets)
                 for config in gallery_configs

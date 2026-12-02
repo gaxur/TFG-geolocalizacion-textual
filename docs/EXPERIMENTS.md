@@ -1,12 +1,770 @@
 # Registro de experimentos
 
-## 2026-11-22 — Cierre supervisado con fixtures CPU
+## 2026-11-22 — Cierre DialogueVPR → VLM (fixtures CPU)
 
-Las pruebas en worktree aislado verifican la reserva exhaustiva, la actualización
-por respuesta, la selección visual del Top-50 final, promoción desde fuera del
-Top-10, abstención, fallback, rechazo de recibos inválidos y relectura. Se usaron
-dobles sintéticos: no se cargaron pesos ni se validó el supervisor del host.
-Véase [contrato y reproducción](DIALOGUE_FINAL_VISUAL.md).
+[`tests/test_final_visual_ranking.py`](../tests/test_final_visual_ranking.py)
+usa 253 candidatos ficticios y terminales supervisados simulados. Tras una
+respuesta, E1 reemplaza a E0 como fuente; el Top-50 cambia de C001–C050 a
+C002–C051 y C012 entra al Top-10 solo con soporte de la fixture. Se prueban
+abstenciones, fallback exacto, relectura, rechazo de GT y de artefactos ligados
+a otra ronda. DQ52 prueba además los tres turnos y las cuatro recuperaciones.
+[`frontend/tests/final-visual-ranking.test.js`](../frontend/tests/final-visual-ranking.test.js)
+verifica el contrato que alimenta MapLibre. No se cargaron pesos ni se usó
+ninguna consulta o imagen real; no son métricas de precisión.
+
+## Sesión integral — Panel Mapillary E0
+
+- Selección sin GT sobre el Top-20 real: puestos 1, 2, 3 y 16, JPEG
+  `2830720580478641`, `193161839298580`, `511149953394106` y
+  `521821832514685`. Evidencias y procedencia en el checkout principal,
+  `.runtime/dq-integrated-e0/dq-e0-panel-review`; SHA-256 de `SHA256SUMS`:
+  `59277734fcfbf214bbf01200d653b3597305ea8ce2bf88ea746ed5c713942fb7`.
+- El processor oficial en CPU obtuvo 4.340 tokens y `pixel_values`
+  `16576 × 1176`; la solicitud preliminar pasó el validador nativo. No se
+  cargaron pesos ni se ejecutó inferencia. El panel no fue admitido: el
+  selector omite `candidate_rank` y `within_round` al proyectar las
+  asociaciones, pero `panel_rows` exige ambos. La sesión y el ranking
+  permanecen intactos; no hay operación DQ17 ni aprobación humana registrada.
+
+## Sesión integral — Admisión del panel E0
+
+- La proyección conserva `candidate_rank` del ranking CT2L E0 y `within_round`
+  de la asociación geométrica. Quitando solo esos dos campos, el panel coincide
+  exactamente con el preliminar. Se verificaron los puestos 1, 2, 3 y 16, IDs,
+  atribución, licencia, fuentes Mapillary y SHA-256 de los cuatro JPEG.
+- Artefacto privado: `.runtime/dq-integrated-e0/inbox/panels/` del checkout
+  principal. SHA-256 del panel: `51817ca9268b3637525dd2619bd264b560859565a8795d6aaf24322226c84f45`.
+  El ranking de 253 candidatos y su reserva conservan sus hashes anteriores.
+- 19 pruebas pertinentes superadas. FastAPI admitió el paquete real (HTTP 200),
+  sirvió los cuatro JPEG con los hashes originales y mantuvo
+  `AWAITING_PANEL_REVIEW`. Firefox decodificó las cuatro imágenes y mostró los
+  puestos correctos. No se registró ninguna decisión humana ni se preparó o
+  ejecutó DialogueVPR; tampoco se ejecutaron de nuevo Qwen ni CT2L.
+
+## Sesión integral — Q1 oficial pendiente de autorización
+
+- FastAPI registró la aprobación humana explícita de I1–I4 mediante
+  `panel-reviews`, con reservas no excluyentes para I3 (contraluz y panorama)
+  e I4 (distorsión panorámica). Estado `DQ_SUPERVISED_PENDING`, etapa `DQ_E0`.
+  Descripción, interpretación Qwen E0, ranking CT2L E0 y recibos sin cambios.
+- Operación `0de6e547-0865-4ccf-847e-78e5a53b7cd6`, adaptador oficial de cuatro
+  imágenes `graysonggg/dlgpr@cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40`.
+  Paquete privado de solo lectura en `.runtime/dq-integrated-e0/dialoguevpr-q1-0de6e547-0865-4ccf-847e-78e5a53b7cd6/packet`
+  del checkout principal. SHA-256 del plan: `96e4aa9d05da93c8bdfeee8b4df5ddfec854fa70b3892509b7473839414dfd12`;
+  SHA-256 de `SHA256SUMS`: `9aafd812233065442ae93630ba6731547dd70a6c7fafd2b75378697276f24f3d`.
+  Solicitud de autorización pendiente hasta `2026-11-23T20:25:39Z`.
+- Se verificaron en CPU la solicitud nativa, el preprocesado y sus dimensiones,
+  el manifiesto y los auxiliares del checkpoint, la presencia y tamaños de
+  sus cuatro fragmentos y los bytes de los cuatro JPEG. StageLease libre en la
+  comprobación puntual. No se cargaron pesos ni se emitió permiso de ejecución.
+- Límites: un lanzamiento, una carga y una generación; 300 s, hasta 1.024
+  tokens nuevos, sin reintentos, alternativas, red, descargas ni GT. Pendiente
+  preflight vivo bajo StageLease y postflight obligatorio tras una eventual
+  ejecución autorizada. No se ejecutaron modelos.
+
+## Sesión integral — Q1 r2: aislamiento y cierre
+
+- Sonda CPU en systemd de usuario: el filtro seccomp devolvió `EPERM` al
+  crear sockets IPv4, IPv6 y Unix; el control sin filtro fue rechazado por el
+  gate. La sonda salió con código cero y su cgroup se retiró. El worker lee
+  la observación Ollama reciente del supervisor, sin consultar por red. Las
+  pruebas CPU comprueban que un cgroup vacío o poblado conserva StageLease y
+  deja `host_cgroup_not_removed` en el postflight.
+- Paquete sellado `.runtime/dq-integrated-e0/dialoguevpr-q1-0de6e547-0865-4ccf-847e-78e5a53b7cd6-r2/packet`
+  del checkout principal. SHA-256 del plan: `ec342bca68de8cb696dfb0ff4f7f89f40f900cac42db88e4389dcb5314ccd47a`;
+  SHA-256 de `SHA256SUMS`: `287dd92a44bd4adc7063cf53ccae0f5bdfffc7cbd67347187b5f1336fbcb4799`.
+  Caduca `2026-11-23T20:31:13Z`. Misma operación FastAPI pendiente, misma
+  solicitud nativa, modelo, cuatro JPEG y ranking; nueva identidad del plan.
+- Sin cargas de pesos, uso de GPU ni inferencias. Pendientes autorización
+  explícita del plan r2 y preflight en vivo bajo StageLease.
+
+## Sesión integral — Q1 r2 detenida antes del arranque
+
+- Tras verificar identidad, JPEG, ranking y vigencia se registró la
+  autorización explícita en `approval.operator.json` junto al paquete r2.
+  La herramienta de ejecución tenía un timeout de 1 s y envió `SIGTERM`
+  antes de completar el preflight del supervisor. No es un STOP del modelo.
+- Solo se observó `supervisor.lock`; no hay claim, intent, identidad del
+  worker, unidad systemd, cgroup, terminal ni recibo de liberación. StageLease
+  sigue libre. FastAPI permanece `DQ_SUPERVISED_PENDING` (`DQ_E0`), sin
+  pregunta ni métricas de inferencia. No hubo reintento.
+
+## Sesión integral — Q1 r2: fallo de inicialización CUDA
+
+- Tras la nueva autorización, el preflight vivo bajo el bloqueo de StageLease
+  pasó y se lanzó una vez el worker DQ17 con el plan r2. `cudaGetDeviceCount()`
+  devolvió error 304; el worker terminó con código 2, `BACKEND_LOAD_FAILED`
+  (`runtime_identity`). El registro acredita cero cargas y cero generaciones.
+- Pared del supervisor: 29,422 s, incluido preflight y postflight. Pico de
+  memoria del cgroup: 530,2 MiB (systemd), sin pico de swap; PSI de memoria
+  avg10 máximo 0,00 % y ningún delta bloqueante observado. Sin timeout u OOM.
+- Postflight físico verificado: worker terminado, cgroup retirado, cero
+  procesos CUDA en la comprobación y StageLease liberado con recibo. FastAPI
+  admitió el terminal `FAILED` (`supervised_dq_pilot_failed`), SHA-256 canónico
+  `952f08951327a6c1f9a856b922caf37a14301f2b4f6094fc0a8a5315b4028276`.
+- Artefactos privados en el directorio r2: `execution/failure.json`,
+  `dq56-control/monitor.jsonl`, `supervisor-timing.json` y `state/`.
+  No hubo reintento, Q2, traducción, ni cambios al ranking o las fotografías.
+
+## Sesión integral — Diagnóstico CUDA 304 y seccomp
+
+- El registro del worker sitúa el fallo en `torch.cuda.is_available()` →
+  `_cuda_getDeviceCount()`, antes de abrir pesos. En GB10 ARM64, dos unidades
+  de diagnóstico con el mismo entorno y dispositivos, sin contenedor ni
+  carga de modelo, compararon el filtro r2 con un control sin ese filtro.
+  Driver 580.173.02, PyTorch 2.11.0+cu130 y runtime CUDA 13.0 en ambos casos.
+- Control: `cuInit(0)` y `cudaGetDeviceCount()` devuelven 0 y se detecta una
+  GPU. Con r2: ambas llamadas devuelven 304. `strace` muestra `EPERM` al
+  crear un socket `AF_UNIX` de tipo `SOCK_SEQPACKET` con `~@network-io`;
+  en el control, el driver puede usarlo para el socket abstracto `cuda-uvmfd-*`.
+  Evidencia local privada: `/tmp/opencode/dq-cuda304-z7b11fff/`.
+- No se cambió el aislamiento del supervisor ni se reabrió la sesión.
+  Cero cargas y generaciones. Antes de cambiar seccomp, solicitar autorización
+  para una prueba desechable que habilite solo el IPC indispensable y demuestre
+  que siguen bloqueados la red y el acceso a servicios del host.
+
+## Sesión integral — Seccomp experimental con CUDA en GB10
+
+- Una unidad transitoria de usuario aplicó `NoNewPrivileges`, sin capacidades
+  ni descriptores de socket heredados, y namespaces privados de red e IPC.
+  `PrivateNetwork=yes` solo no cambió el namespace en este gestor de usuario;
+  se usó `unshare` con el perfil `rootlesskit` ya instalado, sin editarlo.
+- Diferencia respecto a r2: del grupo `@network-io` solo se exceptuaron
+  `socket(AF_UNIX, SOCK_SEQPACKET|SOCK_CLOEXEC, 0)`, `setsockopt` limitado a
+  `SOL_SOCKET/SO_PASSCRED`, `bind` y `listen`. Landlock `MAKE_SOCK` (ABI 7)
+  bloqueó `bind` por ruta. Se mantuvieron los bloqueos de `connect`, `accept`,
+  envío, recepción de mensajes y `io_uring`, entre otros; también se bloqueó
+  `pidfd_getfd` y el cambio de namespaces desde la sonda.
+- Primero se verificó el bloqueo de IPv4/IPv6 TCP y UDP, otras familias y
+  conexiones a dos sockets de control del host (ruta y abstracto). Desde el
+  host tampoco se pudo contactar el listener abstracto privado ni crear una
+  conexión por ruta. Después, `cuInit(0)` y `cudaGetDeviceCount()` devolvieron
+  0 con una GB10 detectada; PyTorch calculó y verificó `40 + 2 = 42` en CUDA.
+  La traza GPU solo muestra el socket UVM esperado y el intento MPS denegado;
+  no hubo IPC de sockets no previsto ni carga de pesos.
+- Unidad `dq-seccomp-test-1abcf02d605e4e.service` recogida; PID, cgroup,
+  namespaces y socket temporal ausentes. Sin cómputo CUDA residual ni titular
+  de StageLease. FastAPI, supervisor y paquete r2 sin cambios. Sondas, logs
+  y traza privados: `/tmp/opencode/dq-seccomp-gb10-hLdCUbav/`.
+  La prueba no cubre el modelo ni el aislamiento general del sistema de archivos.
+
+## Sesión integral — Aislamiento CUDA integrado en DQ56
+
+- DQ56 sella el código del bootstrap en el plan y usa el mismo aislamiento
+  en el preflight y antes del `exec` del worker. Verifica namespaces privados,
+  capacidades nulas, ausencia de sockets heredados, Landlock y denegaciones
+  de kernel antes del gate. No se modificó la lógica de cierre ni StageLease.
+- CPU: 30 pruebas superadas y 7 omitidas. La primera invocación diagnóstica
+  carecía de un argumento del arnés y terminó antes de crear la unidad. Tras
+  corregir solo el arnés, se ejecutó **una** sonda CUDA con `GB10HostPort` y
+  `VisualSupervisor`, operación privada y carga útil sin modelos. IPv4/IPv6
+  y sockets Unix del host bloqueados; `cuInit=0`, `cudaGetDeviceCount=0`
+  (una GB10), PyTorch `40 + 2 = 42`. Worker y cgroup ausentes; postflight
+  conforme y recibo durable de liberación en el StageLease diagnóstico.
+  Evidencia privada: `/tmp/opencode/dq-gb10-integrated-6Dc7Go9W/`.
+- Los cuatro JPEG, ranking, revisión del checkpoint y archivos sellados r2
+  se verificaron. FastAPI sigue `FAILED`, sin pregunta y sin operación
+  vigente (`expected`: HTTP 409); StageLease canónico libre. No hubo cargas
+  de pesos ni generaciones.
+- Candidato técnico `dialoguevpr-q1-0de6e547-0865-4ccf-847e-78e5a53b7cd6-r3-candidate`,
+  plan SHA-256 `173db347383286ca730a48bd262dd25c2653b547d4d679c6e140a23e04e3188d`,
+  caducidad `2026-11-23T20:48:15Z`. Tiene manifiesto e inventario de hashes;
+  no tiene `plan.pending.json` ni autorización. La operación r2 está consumida:
+  hace falta una nueva operación emitida por FastAPI y un nuevo sello ejecutable.
+
+## Sesión integral — Q1 r4 detenida por la guarda de memoria
+
+- Único lanzamiento de `ea2c6690-79c4-48eb-a2cf-2cd1a777dd18`, preflight
+  bajo StageLease superado. Comenzó la carga CUDA del checkpoint oficial en
+  GB10; última línea visible: 104/729 a los 39 s. No terminó la carga ni
+  hubo generación. La guarda detuvo la operación por deltas de reclaim
+  directo (`pgscan_direct` y `pgsteal_direct`: +114 páginas cada uno).
+- Pared total: 70,704 s. Pico cgroup: 7.353.724.928 bytes (6,85 GiB),
+  swap 0; mínimo de RAM disponible en monitor: 67,64 GiB. PSI de memoria
+  avg10 máximo 0,00 % durante el monitor y 0,54 % en postflight (límite
+  <0,10 %). Sin OOM ni timeout; no se emitió telemetría CUDA nativa.
+- Worker y cgroup ausentes, pero postflight no conforme por PSI. StageLease
+  retenido, sin recibo de liberación. FastAPI consumió `STOPPED_MEMORY`,
+  queda `FAILED` sin pregunta, terminal SHA-256
+  `b6588901c5a7abf097cf6a60b002b1be952f81c3312f61e566162cd69c42977a`.
+  Evidencias privadas en r4: `state/`, `dq56-control/`,
+  `operator-supervisor-timing.json` y `operator-fastapi-receipt.json`.
+  No se reintentó la inferencia.
+- Reconciliación posterior, sin relanzar: el comando oficial repitió el
+  postflight y verificó 90,97–91,01 GiB disponibles, cinco muestras de PSI
+  avg10 al 0,00 %, ningún delta bloqueante y cgroup retirado. StageLease
+  liberado con recibo SHA-256
+  `a32d15729e30e85af47377d5ffc2b187d3ea6b4e9d49e27888b6ac8e368cb95b`.
+  Terminal, postflight inicial y sesión FastAPI intactos. Los contadores de
+  reclaim son globales; no identifican el proceso que solicitó memoria.
+
+## Sesión integral — Validación pasiva del observador Q1
+
+- 2026-11-22 21:10:15–21:10:26 UTC. `--period 1 --duration 12`, ruta
+  histórica del cgroup r4 ausente, sin lanzar procesos de modelo ni ejecutar
+  CUDA. 12 muestras JSONL válidas con permisos `0600`, UTC/monotónico
+  consistentes, 3 lecturas de zonas y `ENOENT` solo en el cgroup/log ausentes.
+  PSI avg10 0,00 %; deltas de reclaim directo, swap I/O y OOM iguales a cero.
+- 1,00005–1,00054 s entre muestras, ≤0,54 ms por lectura, 6,43 ms de CPU de
+  muestreo en 11,00 s (~0,06 % de un núcleo); 12.792 KiB de RSS máximo y
+  24.615 B de JSONL. Medición sin worker; con cgroup activo el coste sube.
+- Cinco pruebas CPU superadas; la nueva fixture verifica ausencia, aparición,
+  retirada y nueva identidad sin tocar cgroups reales. Artefacto privado
+  `/tmp/opencode/dq56-q1-protocol.SflJJBzv/idle.jsonl`, SHA-256
+  `a7409636fab0e204779401ebff033aca0f2909e4d1935c4dbe77359894536e72`;
+  `sources.sha256` al lado. [Protocolo](DQ56_Q1_MEMORY_OBSERVATION.md).
+
+## Sesión integral — Reemisión tras STOP de memoria validada en CPU
+
+- Con sesiones ficticias: STOP por política de memoria, postflight original
+  no satisfactorio y reconciliación por el supervisor oficial con un worker
+  simulado y recibo StageLease de prueba. Se conservan terminal, postflight,
+  recibos y entradas científicas. Se verificó rechazo de evidencias ausentes,
+  alteradas o ajenas, presión residual, StageLease retenido y permisos antiguos;
+  también atomicidad, concurrencia y compatibilidad con `FAILED`.
+- Suites dirigidas al reemisor, DQ53 y DQ56: 67 aprobadas, una omitida (requiere
+  artefactos locales H27). No se ejecutó el reemisor real, ni CUDA, ni modelos.
+
+## Sesión integral — Identidad del modelo en r4
+
+- Auditoría estática: el plan sellado, el worker DQ17, DQ56, el prompt nativo
+  y el manifiesto de r4 coinciden con [DQ-Pilot oficial en la revisión fijada](https://huggingface.co/graysonggg/dlgpr/tree/cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40).
+  Es Qwen2.5-VL-7B-Instruct ajustado para preguntar, arquitectura
+  `Qwen2_5_VLForConditionalGeneration`, 8.292.166.656 parámetros BF16. Los cuatro
+  tamaños locales y SHA-256 registrados coinciden con los metadatos publicados;
+  no se releyeron los pesos. El log llegó a 104/729 durante la carga, sin generación.
+- `Qwen/Qwen3-VL-8B-Instruct` queda reservado al reranking final (D093), no al
+  generador de preguntas. Los ensayos de questioners Qwen3-VL no forman parte de r4.
+
+## Sesión integral — Reemisión administrativa real de Q1
+
+- Una invocación autorizada creó `0ff58a85-23ed-4e16-9d61-9ef02db19f92`.
+  Solicitud administrativa `2d08f899-9e99-4508-b74e-982df97d6ab7`, conservada
+  en `/tmp/opencode/dq-q1-reissue-r4.m0JL4KjI/request-id` y en el historial.
+  FastAPI acreditó `DQ_SUPERVISED_PENDING` (`DQ_E0`), sin pregunta ni turnos.
+- StageLease libre; los 32 archivos verificados conservan sus hashes. Sin
+  cambios en el ranking CT2L, reserva, cuatro JPEG, descripciones, DQ-Pilot ni
+  terminal y postflights de r4. No se creó paquete ni autorización, ni se
+  cargaron pesos. Evidencia privada en el mismo directorio de la solicitud.
+
+## Sesión integral — Nuevo paquete Q1 sellado
+
+- `dialoguevpr-q1-0ff58a85-23ed-4e16-9d61-9ef02db19f92`, en
+  `.runtime/dq-integrated-e0/` del checkout principal. Plan SHA-256
+  `3bdd5053497a2aa715a6d62b5cc26fda460c926362173200d1e74054613fb49d`;
+  inventario de 18 archivos, SHA-256 de `SHA256SUMS`
+  `4967c1d59c2b98ff214a0c25ed4e8e1e15d2526bb6111173b324a0ac7108c351`.
+  Sello pendiente hasta `2026-11-23T21:22:01Z`; no es una autorización.
+- Preprocesado oficial CPU: 4.340 tokens; manifest del checkpoint DQ-Pilot,
+  cuatro shards por inventario/tamaño y auxiliares validados sin cargar pesos.
+  Plan y aislamiento verificados estáticamente. Inputs de FastAPI vigentes;
+  panel, ranking, reserva y JPEG iguales a los aprobados. Sin launch, sondas
+  CUDA, permisos heredados ni cambios de sesión/StageLease. Evidencia privada:
+  `/tmp/opencode/dq-q1-seal.YC3iA0EP/seal-verification.json`.
+
+## Sesión integral — Q1 observada: STOP de memoria durante la carga
+
+- `0ff58a85-23ed-4e16-9d61-9ef02db19f92`: un lanzamiento autorizado, sin retries.
+  Línea base sin deltas bloqueantes; DQ-Pilot oficial llegó a 69/729 (`00:40` en
+  el log), sin completar carga ni generar. Pared DQ56: 74,68 s. Pico observado
+  `memory.peak`: 7.982.194.688 B. FastAPI recibió `STOPPED_MEMORY` y quedó
+  `FAILED (DQ_E0)`, sin pregunta ni turnos.
+- 125 muestras pasivas. En la muestra 85 (21:25:25,969 UTC), el host acumuló
+  +69 páginas de `pgscan_direct` y `pgsteal_direct` (276 KiB cada uno),
+  +190.730/+186.871 de `kswapd` y una página de swap-out. El cgroup registró
+  +0/+0 directos y +1/+1 de `kswapd`, sin swap ni OOM. El último progreso
+  ya constaba en la muestra 82; el cgroup dejó de verse en la 86. No hubo
+  CUDA ajena ni modelos Ollama en el monitor; no se atribuye el disparo a un PID.
+- PSI acumulado host some/full +84.547/+84.287 µs en la ventana (cgroup +0/+0).
+  Zona Normal: de 6.199.290 páginas libres en la primera lectura a un mínimo
+  observado de 272.652 (low: 154.881 en esa lectura); no se observó cruce de low.
+  Las lecturas son discretas y no excluyen un mínimo intermedio.
+- PSI avg10 0,72 % en el postflight inicial; StageLease retenido aunque el
+  worker y cgroup habían desaparecido. Tras la cola de observación, una
+  reconciliación oficial sin relanzamiento dio PSI 0,00 % y emitió recibo
+  `a05372a4f2b1d50bd64071646f24831c5ae790e56a7acad592231a6c6b5c0d83`.
+  Terminal y postflight original se conservaron. Evidencia privada:
+  `/tmp/opencode/dq56-q1-execution.xhJmNJzn/`.
+
+### Diagnóstico comparativo de los dos STOP de Q1 en GB10
+
+- El 22 de noviembre, r4 llegó a 104/729 (`00:39`), con pico de 6,85 GiB y
+  +114/+114 páginas `pgscan_direct`/`pgsteal_direct` globales. El segundo intento
+  llegó a 69/729 (`00:40`), con pico de 7,43 GiB y +69/+69 páginas. En ambos,
+  `MemAvailable` superaba 66 GiB y PSI avg10 era 0,00 % en la muestra del STOP;
+  el postflight original registró 0,54 % y 0,72 %, respectivamente. Solo el
+  segundo tiene serie local de reclaim y PSI acumulado: +0/+0 en ambos pares.
+- DQ56 para por cualquier delta consecutivo no nulo en `pgscan_direct`,
+  `pgsteal_direct`, `pswpin`, `pswpout` u `oom_kill` globales, por `MemAvailable`
+  inferior a 40 GiB o por PSI avg10 ≥0,10 %. Aquí solo disparó el reclaim directo
+  global. `memory.current` es diagnóstico, no predicado de ese STOP.
+- En el segundo intento, la muestra 80 registró el mínimo de Normal (272.652
+  páginas), con `boost=111.949` y `min/low/high=123.180/154.881/186.582`. No
+  hubo cruce de `low` muestreado. En la 85, unos tres segundos después del
+  último progreso registrado, subieron `allocstall_normal` (+1) y el reclaim
+  global de `kswapd`; el cgroup seguía visible, pero sin PID observado, y en la
+  86 ya no se veía. La coincidencia muestra presión del host, no identifica
+  el hilo que inició reclaim ni descarta contribución de la carga de DQ-Pilot.
+- Para GB10: correlacionar telemetría existente de servicios, memoria y driver
+  en 21:02:21–31 y 21:25:20–36 UTC; contrastar listas de bloques libres por
+  orden, reservas y watermarks. Si no basta, valorar trazas breves por PID y
+  cgroup de inicio/fin de reclaim directo (con orden y GFP), solo con aval del
+  administrador. Sirven para identificar el solicitante, no la causa única.
+  Una ventana reservada de CPU, E/S y GPU reduce interferencias; no garantiza
+  éxito. No se recomienda ajustar protecciones ni se prepara un nuevo intento.
+
+## Q1 — Contraste con Docker F5.11 y regresión CPU
+
+- F5.11 usó `gpus: all` / `--gpus all` y Compose fijó
+  `CUDA_VISIBLE_DEVICES=0`. `docker image inspect` confirmó que la imagen
+  histórica ARM64 `sha256:0775ff6757f13f28c9950eff2d2ee6a2bf9f8f6bb465e2946453dce8f1caff72`
+  sigue local. El contenedor CT2L integrado conservado muestra `runc`,
+  `DeviceRequests.Count=-1`, sin dispositivos manuales, red `none` y raíz RO.
+  No se arrancó ningún contenedor ni se repitieron los smokes del MVP.
+- Q1 r2 usó un venv del host y una unidad `systemd --user` en cgroup dedicado,
+  sin Docker DeviceRequest. Los nodos NVIDIA estaban presentes en el contraste
+  r2/control; con `~@network-io`, el socket Unix de UVM recibió `EPERM` y CUDA
+  devolvió 304. El bootstrap actual ya permite el IPC mínimo bajo aislamiento;
+  su sonda archivada registró una GB10 y denegó la red y sockets del host.
+  Los dos intentos posteriores llegaron a carga CUDA y pararon por reclaim
+  directo global, no por falta de GPU. No se cambió el lanzador, DQ56,
+  StageLease ni la política de memoria.
+- [`test_dq_q1_gpu_failure_cpu.py`](../tests/test_dq_q1_gpu_failure_cpu.py)
+  ejercita `GB10HostPort.wait`: exit 2 sin presión → `FAILED`; reclaim directo
+  → `STOPPED_MEMORY`. Junto a DQ53, DQ56, reemisión y el observador: **74
+  pasadas, 1 omitida**. Sin abrir pesos, inferencias ni Q1. La siguiente Q1
+  requiere ventana coordinada, nueva operación sellada y autorización; no se
+  preparó ni reemitió aquí.
+
+## 2026-11-23 — H11 V4 privado: preparación supervisada en CPU
+
+- [Protocolo, recursos y solicitud GB10](FINAL_VISUAL_V4_H11_ONE_SHOT.md).
+  Paquete `/tmp/opencode/dq-v4-h11-one-shot-20261123`, plan SHA-256
+  `52768ed78aa76a152cc2f89607ca7e1bea48b5a9b290d516d2e7a43dac2e67b5`, pendiente.
+- Fuente: ranking H11 congelado, una foto existente con atribución y un claim
+  revisado. Cotejo de hashes y arranque `--help` de la imagen LMFE ARM64 en
+  contenedor CPU, sin nodos NVIDIA ni montajes de pesos. 49 pruebas pasaron y
+  una se omitió; excluyen V4 y DQ-Pilot simultáneos y rechazan aprobación
+  pendiente/operación consumida. StageLease canónico libre al comprobar bajo
+  lock oficial; sin titular ni claim de esta operación.
+- No se cargaron pesos, no hubo inferencia, no se descargó evidencia ni se
+  publicó a la sesión. Falta confirmar ventana y emitir aprobación nueva.
+
+## Sesión integral — CT2L E0 pendiente
+
+- Operación `2f622f04-6ec9-4c37-a611-5b9021382acd`. Paquete privado en
+  `.runtime/dq-integrated-e0/ct2l-e0-packet`, SHA-256 de `SHA256SUMS`:
+  `dfc2e2c365353bdd72a3f6b560edc0791727f84339d7032078e17eccc0153c41`.
+  Caducidad `2026-11-23T20:08:27Z`; sin aprobación emitida.
+- FastAPI confirmó la operación enlazada al terminal auténtico Qwen, a su
+  recibo y al hash de la interpretación exacta. Configuración, política,
+  checkpoint, CLIP, manifiestos, recursos de galería y embeddings 253 × 768
+  verificados. El contrato conserva puntuaciones, ranking 253, reserva 20 y
+  Top-10; ningún ranking fue producido en esta preparación.
+- Preflight preliminar bajo el lock, sin titular: 91,03 GiB MemAvailable
+  mínimo, PSI avg10 0,00 %, imagen ARM64 y cgroup v2. Límite 240 s, ≥40 GiB
+  disponibles, PSI <0,10 %, exclusión CUDA/Ollama, sin reintentos. Exigir
+  preflight y postflight en vivo. Sin inicio de contenedores ni inferencias.
+- Ejecución posterior autorizada, única: `SUCCEEDED`. Tiempo del supervisor
+  26,454 s; consulta CT2L 285,195 ms, incluidos 283,856 ms de codificación y
+  0,617 ms de ranking. MemAvailable mínimo observado 89.927.460 KiB; pico
+  del cgroup 4.939.935.744 bytes en 40 muestras; PSI avg10 0,00 % en host y
+  cgroup. Exit 0, sin STOP, cgroup retirado y lease liberado con recibo.
+  FastAPI conserva las 253 puntuaciones originales, reserva Top-20 y Top-10
+  visible. Hash del ranking: `2e2493c05221de3584e118a4a30e3f89964530e93a40a4ac0f51866c2fca5ad3`.
+  Estado `waiting_review`; no se preparó la etapa visual.
+
+## Sesión integral — Preparación de Qwen E0
+
+- Sesión `dq-iterative-235b3b55-4fe4-4b64-8fe6-cdcdfde4ed51`; operación Qwen
+  `e822460b-bfb8-403d-9a98-7849adb36acf`. Paquete pendiente en el checkout
+  principal, `.runtime/dq-integrated-e0/qwen-e0-packet`. SHA-256 de
+  `SHA256SUMS`: `79ea8147708a15cdfcc46559eb9c4ebf7f0a7e9a298edda5f1679d0a0e5cbddc`;
+  caduca `2026-11-23T20:03:58Z`. FastAPI confirmó E0 tras reinicio; no se
+  generaron terminales ni se modificó la sesión aislada.
+- La galería local `madrid-50m` coincide con D098 en runtime, utilidades e
+  identidades de datasets. Verificados catálogo, selección, recursos visuales,
+  embeddings `253 × 768` (`float32`), checkpoint CT2L y CLIP por hash. Sin GT.
+- DQ17: runtime ARM64, manifiesto y configuración auxiliar comprobados sin
+  cargar el modelo. Inventario Mapillary D004 100 m: 649 JPEG en caché con
+  hash y metadatos concordantes. Cuatro fotos y su expectativa de processor
+  solo se fijarán sobre el Top-20 vivo. El contrato preserva Top-10 visible y
+  acumula respuestas sin modificar el original. No se validaron transiciones
+  reales más allá de la admisión E0. Siguiente paso: autorizar solo Qwen E0.
+- Ejecución autorizada posterior: una carga BF16 CPU (0,339 s) y una inferencia
+  E0 (31,956 s); 63,76 s de pared del supervisor. RSS máximo observado:
+  15.744.332 KiB (183 muestras); PSI avg10 0,00 % en host y cgroup. Sin STOP;
+  exit 0, cgroup retirado y lease liberado con recibo. FastAPI admitió el
+  terminal y confirmó la consulta exacta en CT2L E0
+  `2f622f04-6ec9-4c37-a611-5b9021382acd`, pendiente. No se ejecutaron CT2L,
+  DialogueVPR ni traducción.
+
+## Qwen_CPU — Validación E0 pendiente de autorización
+
+- Operación `836dc392-4037-4ce2-a5be-b45e28da5297`; paquete privado en
+  `.runtime/qwen-cpu-e0-final/packet` del checkout principal. SHA-256 de
+  `SHA256SUMS`: `fbbf84261807c014e4282aad932c5ee7205aa683812af9eccfa476d971d9cab2`.
+  Caduca `2026-11-23T19:55:38Z`. Aprobación pendiente, sin titular de StageLease.
+- Preflight preliminar `PASS`: hash por lectura de archivos del snapshot,
+  FastAPI vigente, imagen ARM64, cgroup v2, y aislamiento CPU comprobado en el
+  comando. MemAvailable mínimo 91,08 GiB y PSI avg10 máximo 0,00 %. 11 tests
+  CPU dirigidos; cierre, cgroup y postflight probados con dobles explícitos.
+  Sin arranque del worker ni inferencia. Exigir aprobación explícita y repetir
+  el preflight bajo lock antes del único arranque permitido.
+- Ejecución posterior autorizada, única: `SUCCEEDED`, Qwen BF16 en CPU,
+  237 tokens de entrada. Carga reportada: 0,345 s; generación: 33,932 s;
+  pared del supervisor: 65,76 s. RSS máximo observado: 15.735.760 KiB
+  (193 muestras); PSI avg10 y reciente: 0,00 % en host y cgroup. Sin STOP
+  ni avisos de memoria; exit 0, cgroup retirado y lease liberado con recibo.
+  La interpretación inglesa conservó las pistas, la cantidad y la negación.
+  No se ejecutaron traducción, CT2L ni DialogueVPR.
+
+## StageLease — Raíz persistente en el repositorio
+
+- `git --git-common-dir` vincula todos los worktrees con el checkout principal.
+  En la GB10, `.runtime/stagelease` reside en el volumen raíz ext4 de NVMe
+  configurado en `fstab`. `dataai:0700`; excluido por `.gitignore` y por la
+  exclusión Git local compartida, que cubre el checkout principal sin editar su
+  rama. No existía la raíz anterior ni se migraron recibos o permisos.
+- 39 pruebas CPU dirigidas: ruta idéntica desde otro directorio para los tres
+  supervisores, competencia y caída de procesos, cierre de cgroup y recibos
+  obligatorios. El Compose renderizado apunta a la misma raíz en solo lectura.
+  Sin arranque de contenedores. El paquete E0 anterior queda intacto y no se usa.
+
+## Qwen_CPU — Preparación de una E0 aislada
+
+- Operación `bc52b976-2399-4e12-a525-790efe7a0b75`, sesión
+  `dq-iterative-641d1cd1-c382-4043-aca4-dd3fc965758c`. Paquete privado en
+  `/tmp/opencode/qwen-cpu-e0-validation/packet`. SHA-256 de `SHA256SUMS`:
+  `1fa6a54b8a296d0949d0972a4a57dc2e123f086bfb1911329635256970f2b5d1`.
+  Caduca `2026-11-23T19:46:46Z`. Solo contiene solicitud de aprobación pendiente.
+- FastAPI de loopback recuperó la misma operación tras reiniciar. Imagen
+  ARM64 y cgroup v2 comprobados sin iniciar contenedores; cinco pruebas con
+  dobles pasaron. Falta `/var/lib/atlas-dq/gpu`: no se sustituyó ni se ejecutó
+  preflight vivo, hash completo del snapshot, carga o generación.
+- Se fijaron rúbricas de interpretación y traducción, y medición de carga,
+  generación, máximo RSS observado y PSI. Una carga/una generación por plan:
+  EN→ES solo es un caso documentado, no una segunda operación. La sesión no
+  habilita CT2L ni DialogueVPR.
+
+## Qwen_CPU — Supervisión opcional en CPU
+
+- [Selector DQ47](../scripts/run_dq_pilot47_qwen_e0.py): `qwen_cpu` es explícito
+  y no es fallback de CUDA. En un registro nuevo, fijar `qwen` y, si se desea
+  traducción, `qwen_translation` a `QWEN_CPU_CONFIG_SHA256` y `POLICY_B_SHA256`
+  del [contrato](../research/dq_pilot_supervised_v1.py). Conserva sesión, ronda,
+  operación, hashes, prompts y snapshot BF16. FastAPI exige el recibo real del
+  StageLease y no contabiliza una interpretación CPU como uso de GPU.
+- [Pruebas](../tests/test_dq_supervised_qwen_cpu.py) con dobles explícitos de
+  Docker, telemetría y modelo; StageLease, política B, diario y admisión FastAPI
+  reales en los tests. Cubren selección, dispositivo, ambos contratos, hashes,
+  STOP, timeout, competencia, reconciliación y entrega idempotente. 8 casos
+  nuevos; regresión dirigida total: 33 aprobados, 1 omitido. Sin Docker
+  en ejecución, carga de pesos ni inferencia. A antes del arranque y B durante
+  la operación. El postflight exige proceso terminado y cgroup cerrado; si
+  falta identidad durable, el permiso queda retenido.
+- Sin paquete ni autorización emitidos. Pendientes pico de RSS/PSI, latencia
+  frente al límite existente de 360 s y calidad de salida en ARM64. Para una
+  futura prueba: sesión/operación vigentes, imagen y snapshot locales fijados,
+  aprobación externa de un solo uso ligada al plan y caducidad, StageLease,
+  preflight A/B y postflight. Sin reintentos ni arranque del siguiente worker.
+
+## CT2L — Integración del supervisor en CPU
+
+- [Pruebas dirigidas](../tests/test_dq_supervised_ct2l.py): Docker, cgroup,
+  sondas y modelos simulados explícitamente. StageLease, diario y FastAPI
+  verifican competencia, timeout, caída/reconciliación, rechazo de entrada o
+  resultado cruzado y entrega idempotente con 253 candidatos, Top-20 y Top-10.
+  41 aprobadas y 1 omitida. No se arrancó un contenedor ni se cargó un modelo.
+- El [lanzador](../scripts/run_dq_supervised_ct2l.py) toma la operación vigente
+  por loopback en `prepare`, crea un paquete pendiente y exige aprobación
+  externa con hash y caducidad en `run-authorized`. El registro nuevo debe
+  fijar `configuration_sha256` al SHA-256 de `config/madrid_f46_retriever.json`
+  y `policy_sha256` a `POLICY_SHA256` de DQ53 (guardas de host DQ56). No se
+  edita el registro DQ47 histórico. `reconcile` nunca relanza.
+- Tras publicación, el operador notifica el terminal mediante
+  `POST /internal/dq-supervised/sessions/{sesión}/terminals/{operación}` en
+  loopback. Mantener imagen fija, buzón y lease separados; el contenedor no
+  monta ninguno de estos dos últimos. Qwen E0 sigue bloqueado.
+
+## TFG-INTEGRACIÓN-FINAL — Exclusión y admisión en CPU
+
+- Worktree `feature/integrated-app`, base `def1435`, cambios sin commit.
+  42 tests Python dirigidos aprobados, 7 omitidos; 3 tests Node aprobados.
+  `docker compose -f compose.mvp.yaml -f compose.dq-supervised.yaml config --quiet`
+  pasó sin arrancar contenedores. Sin GPU, descargas, inferencias ni nueva
+  reproducción histórica.
+- [Lease](../tests/test_dq_host_gpu_lease.py): hijo Linux trivial, caída real
+  del supervisor por SIGKILL y reconciliación; cgroup y CUDA explícitamente
+  simulados. [Admisión](../tests/test_dq_pilot46_supervised_sessions.py): rechazo
+  de terminal real sintético sin recibo, o con hash de terminal divergente.
+  [E0–E3](../tests/test_dq_pilot52_supervised_visual.py): 253 candidatos por
+  ronda y tres traducciones supervisadas de fixture; se conserva el original
+  y se termina tras el ranking E3. No es una sesión real del navegador.
+
+## DQ-PILOT.58 — Validación histórica aislada H27
+
+- Paquete privado `dq-pilot58-h27-a0-r0`, operación
+  `2c679455-d1ad-4fb3-a6ea-0e8d6c291eca`. SHA-256 canónico del plan:
+  `034919c0674753d5ef29ddc33fae9c28e0054c86f7b704ad7ca917e78953d1d8`;
+  fichero `plan.pending.json`: `9f2d616056b1fe268d2d72e16661ce8d90f815bced723fa4190470ee2eb7d964`.
+  Caduca `2026-11-23T19:30:00Z`; no contiene autorización ni resultado.
+- Ranking, Top-20 y cuatro JPEG enlazados a H27 A0/R0, sin GT. Solicitud DQ17
+  byte a byte; processor oficial CPU: 3.967 tokens y tensor `[14652,1176]`.
+- Nueve pruebas CPU dirigidas: 409 de replay, integridad, aislamiento del
+  formato/destino, rechazo sin aprobación válida, permiso ocupado, STOP,
+  timeout, postflight y persistencia. Evidencia futura solo en
+  `evidence/validation-result.json`. No se comprobó CUDA ni se cargaron pesos.
+
+## DQ-PILOT.56 — Supervisión DQ17 en el host (CPU)
+
+- [`check-cpu`](../scripts/run_dq_pilot56_host.py) confirmó Python ARM64 3.12.3,
+  Torch `2.11.0+cu130`, Transformers 5.9.0 y Ollama local con `models: []` en
+  esa observación. Se repite en vivo, no acredita CUDA ni recursos futuros.
+- 26 pruebas CPU afectadas: preparación de un paquete de forma real con
+  fixture, sin autorización; validación nativa de H27 sin inferencia; STOP,
+  timeout, Ollama inaccesible, permiso ocupado y liberación no acreditada.
+  Una unidad propia con un proceso CPU trivial confirmó `InvocationID`, PID y
+  salida del cgroup. No se ejecutó DQ17 en modo generación.
+- `prepare` usa el intérprete histórico, `CUDA_VISIBLE_DEVICES=''` y los modos
+  offline para el processor. No crea `authorization.json` ni abre el gate.
+  La futura ejecución usa un *lease* privado común y un `expected` confirmado
+  por FastAPI en loopback; `reconcile` nunca lanza. La exclusividad frente a
+  lanzadores externos no cooperantes depende además de las comprobaciones en vivo.
+
+## DQ-PILOT.53 — Validación CPU del worker oficial (2026-11-22)
+
+- H27 A0/R0: cuatro JPEG en orden I1–I4, 3.967 tokens y tensor `[14652,1176]`;
+  CLI oficial `--validate-only` sin carga ni generación.
+- Contrato post-exit, STOP/timeout y recuperación del permiso verificados con
+  dobles CPU. 75 pruebas Python; Firefox con fixtures DQ52, 70 tests frontend
+  (uno omitido); Compose estático. No se valida el lanzamiento GPU.
+- [Hashes, configuración y evidencias](DQ_PILOT53_SUPERVISED_WORKER_CPU.md).
+
+## DQ-PILOT.52 — Bucle visual supervisado CPU (2026-11-22)
+
+- Validación de solicitud nativa del worker y del puente terminal, revisión y
+  bucle E0–E3; negativo para STOP, timeout, hashes, release o panel cruzados.
+- Firefox: cuatro rankings y tres preguntas con fixtures declaradas, revisión,
+  respuesta, recarga y final E3. Sin WebGL, modelos ni nueva evidencia científica.
+- [Implementación y evidencia](DQ_PILOT52_SUPERVISED_DIALOGUE.md).
+
+## DQ-PILOT.51 — Reproducción de artefactos H27 (2026-11-22)
+
+- Caso `h27-a0-r0-dq18`: DQ-DEV.60 → panel/solicitud DQ17 → resultado público
+  oficial DQ18. Reserva Top-20 de un ranking que conserva 253 filas originales;
+  panel con los puestos 1, 2, 3 y 12. Sin nuevos datos ni inferencia.
+- CPU/Firefox: se verificaron procedencia, integridad, aislamiento, idempotencia,
+  persistencia, SSE y recarga. El recorrido usa JPEG históricos y acciones
+  humanas de fixture; mapa de respaldo, sin WebGL/PMTiles reales en esta prueba.
+- [Hashes, configuración y resultados](DQ_PILOT51_HISTORICAL_REPLAY.md).
+  Gate B real sigue bloqueado; esta prueba no mide calidad de la pregunta.
+
+## DQ-PILOT.50 — Memoria por zona y decisión E0 sin GPU (2026-11-22)
+
+- Relectura de DQ38/DQ48: se recuperaron 187 070 y 92 542 páginas de archivo
+  en los intervalos del STOP, respectivamente; sin cambios en swap I/O ni
+  OOM. No se registraron zonas ni watermarks en esos intentos.
+- Control de 180 s: `MemFree` 23,989–24,105 GiB, zona `Normal` lejos del
+  `high` nominal; no hubo PSI, reclaim, compacción, intercambio ni OOM.
+- [Decisión y evidencia pasiva acotada](DQ_PILOT50_E0_MEMORY_DECISION.md):
+  no se justifica otro intento ni una modificación del cargador o de B.
+
+## DQ-PILOT.49 — Contraste pasivo de PSI global (2026-11-22)
+
+- DQ38 y DQ48: pulsos breves de PSI global coincidentes con reclaim de archivo;
+  sin Δ PSI del worker, swap I/O ni OOM. DQ48 sí contabilizó 62 páginas de
+  `kswapd` en su cgroup durante el pulso del STOP.
+- Control GB10: 120 s, 241 muestras de host, sin Δ PSI, reclaim, swap I/O ni
+  OOM. Los 201 cgroups observados tampoco mostraron incremento de PSI o
+  reclaim. `MemFree` fue mayor que en las cargas al STOP. La atribución sigue
+  abierta. [Método, fuentes y artefactos](DQ_PILOT49_PASSIVE_MEMORY_COMPARISON.md).
+
+## DQ-PILOT.48 — Qwen E0 autorizado: `STOPPED_MEMORY` (2026-11-22)
+
+- Una invocación con los hashes y política B del paquete DQ47. Preflight vivo
+  PASS; carga parcial a 126/399 elementos. STOP por PSI reciente global
+  1,018599/1,017411 % some/full, sin deltas de intercambio u OOM.
+- Cierre Docker/PID/CUDA verificado; sin evidencia interna de liberación Torch,
+  sin inferencia completada. FastAPI incorporó el fallo una vez, sin CT2L.
+  [Telemetría, hashes y límites de las conclusiones](DQ_PILOT48_QWEN_E0_RESULT.md).
+
+## DQ-PILOT.47 — Paquete Qwen E0, preparación CPU (2026-11-22)
+
+- [Paquete, hashes y separación de autorizaciones](DQ_PILOT47_QWEN_E0_PACKAGE.md).
+  La lectura de archivos acreditó el snapshot; el tokenizer exacto en ARM64
+  produjo 203 tokens, sin carga de pesos ni acceso a GPU. FastAPI leyó la sesión
+  durable nueva; las pruebas terminales usaron únicamente fixtures aisladas.
+- Dos ventanas pasivas durante la preparación: 90,35–90,36 GiB disponibles en
+  sus últimas muestras; 2,75 MiB de swap libre, sin deltas de intercambio, PSI
+  o reclaim observados dentro de ellas. No equivale a un preflight GPU ni
+  demuestra capacidad suficiente durante la carga. No se ejecutó E0.
+
+## DQ-PILOT.46 — Incorporación supervisada con fixtures CPU (2026-11-21)
+
+- [Contrato, pruebas y especificación no ejecutable](DQ_PILOT46_SUPERVISED_RESULTS.md).
+  FastAPI consumió terminales de formato nativo con postflight simulado, no
+  inferencias reales. Verificó cierre sin salida por PSI, aplicación única tras
+  reenvío, aislamiento, recuperación tras reinicio y SSE persistido.
+- Firefox CPU observó los diez candidatos y la recuperación tras recargar sin
+  lanzar DialogueVPR. Gate A E0–E3 conserva su prueba; Gate B real sigue bloqueado.
+
+## DQ-PILOT.40 — Loader secuencial de Qwen E0, solo CPU (2026-11-20)
+
+- Fuentes: worker histórico cotejado, cabeceras del snapshot, fuentes y versiones
+  de la imagen exacta; [informe y hashes](DQ_PILOT40_QWEN_E0_LOAD_REVIEW.md).
+- Intervención: `HF_DEACTIVATE_ASYNC_LOAD=1` en módulo aislado, sin modificar
+  el worker ni A/B. Conserva dtype BF16, dispositivo y warmup.
+- 4/4 pruebas CPU: ruta real del loader con GPT-2 sintético sharded, igualdad de
+  pesos y tokens en la fixture, tokenizer y contrato E0 reales sin pesos Qwen.
+  Sin medida de pico GB10, GPU, carga Qwen, autorización o nuevo intento.
+
+## DQ-PILOT.39 — Replay CPU del STOP PSI (2026-11-20)
+
+- Fuentes: tres trazas persistidas (SHA-256 en el [informe](DQ_PILOT39_QWEN_E0_PSI_REVIEW.md)); código A/B sin cambios.
+- Resultado: A para por swap/reclaim/reclaim; B exige STOP por swap en 1 (traza
+  parcial), da WATCH en 2 y STOP PSI reciente en 3 (0,574792/0,574752 %).
+  El postflight del 3 supera `avg10` después de la intervención, no en el STOP.
+- Verificación: cálculo racional independiente, replay íntegro donde permite el
+  formato y 8 tests CPU de B. Sin evidencia suficiente para implementar/activar C;
+  pendiente decisión sobre observación focalizada. Sin GPU ni nuevo intento.
+
+## DQ-PILOT.38 — Intento 3 autorizado, FAILED por PSI reciente (2026-11-20)
+
+- Sesión/identidad/paquete y tres hashes exclusivamente autorizados; una invocación.
+  Sin modificaciones de código/parámetros/umbral, retry, fallback, red, descarga o GT.
+- Preflight vivo PASS; carga CUDA Qwen3-8B real iniciada, último progreso 155/399
+  elementos. No carga completa, inferencia completada ni salida Qwen E0.
+- STOP host PSI reciente some/full 0,574792/0,574752 % en 9,893 s (umbral 0,10 %).
+  avg10 0, reclaim global scan/steal +67, swap/OOM sin delta, cgroup sin señales.
+  No se atribuye causalidad; 0 episodios por gate PSI anterior a vigilancia.
+- Contenedor 61,226 s; lanzador 71,503 s. MemAvailable mínima 67,554 GiB;
+  RSS máximo muestreado 8,553 GiB, no pico CUDA. Carga/inferencia/Torch no disponibles.
+- Docker terminado/PID 0, CUDA compute vacío y PID worker ausente verificados.
+  Postflight/release persistidos, liberación interna/integral no acreditada.
+- Reserva/claim/terminal FAILED cierran la autorización; no reutilizable. Sesión
+  original, ambos FAILED anteriores, paquete y código intactos.
+- No cuarto intento, CT2L/DQ-Pilot, H33/H38–H61, cambios swap/Compose/frontend
+  ni contenedores ajenos; sin commit/push/PR.
+- Evidencia: [resultado real DQ38](DQ_PILOT38_QWEN_E0_ATTEMPT3_RESULT.md).
+  Siguiente decisión pendiente del usuario, no iniciada automáticamente.
+
+## DQ-PILOT.38 — Intento 3 preparado con B, sin inferencia (2026-11-20)
+
+- Misma sesión/entrada durable; nueva identidad manual
+  `qwen-e0-attempt-3-e22638ec-a5e1-42c2-8750-674e16f1f974`.
+- Paquete: `/tmp/opencode/dq-pilot38-qwen-e0-20261120T180859Z/pending/`.
+  Política `dq-pilot37-qwen-e0-memory-policy-b-v1` vinculada por hash; A default intacta.
+- 122 tests CPU OK; replay real intento 2: A STOP / B vigilancia +67.
+- Worker ARM64 real validó código/paquete/manifiesto/tokenizer en CPU, 203 tokens,
+  Transformers 5.9.0, sin thinking, carga de modelo o acceso CUDA/red.
+- Preflights: 10 muestras/9,392 s y 3/2,080 s; 92,17–92,32 GiB disponibles,
+  PSI y deltas swap/reclaim/OOM cero; CUDA compute vacío/Ollama sin modelos.
+- Swap libre 2,695 MiB: riesgo persistente, no se modificó ni se presume presión activa.
+- Ambos FAILED/artefactos/autorizaciones anteriores y sesión original intactos.
+  Nueva autorización solo pendiente; cero aprobación/consumo/reserva GPU.
+- Sin Qwen E0 real, CT2L, DQ-Pilot, GT o acceso a H33/H38–H61. Sin cambios frontend.
+- Evidencia y SHA-256: [informe DQ38](DQ_PILOT38_QWEN_E0_ATTEMPT3_AUTHORIZATION.md).
+  Siguiente operación pendiente: aprobación expresa Qwen E0 intento 3, no iniciada.
+
+## Cancelación de sesión preparada `4871bc5c` (2026-11-20)
+
+- Cancelada oficialmente antes de autorización/inferencia.
+- GPU, búsqueda y rankings: false; autorizaciones invalidadas: 0.
+- Registro durable conservado; otras sesiones intactas.
+- Chromium: `CANCELLED_SESSION_RECOVERY_PASS`.
+
+## DQ-PILOT.28 — Auditoría viva de mapa (2026-11-20)
+
+- Build usuario observado previamente: `main-DHNQF8WO.js`.
+- Build auditado: `dq-pilot28-20261120-v1`, bundle `main-DiLVT2zf.js`.
+- HTML no-store; service worker responses 0.
+- Chromium: `DQ_PILOT28_LIVE_MAP_AUDIT_PASS`.
+- 253 celdas, 19.318 edificios, 5.326 extrusiones, 10.012 calles, 87 agua,
+  1.145 landuse; consola/excepciones 0.
+- Cero GPU/modelos. Traducción formal sigue false; modo piloto por pregunta
+  preparado, no ejecutado.
+
+## DQ-PILOT.27 — Readiness de primera interacción (2026-11-20)
+
+- Dos formularios offline hash-bound preparados; cero inferencia.
+- Tests focalizados: 11 passed; frontend: 67 passed, 1 skipped.
+- Chromium Compose principal: `DQ_PILOT27_PREPARE_SESSION_BROWSER_PASS`.
+- Sesión CPU durable y recuperable, `gpu_used=false`, rankings 0.
+- Ninguna sesión técnica se considera piloto humano ni está autorizada para GPU.
+
+## DQ-PILOT.26 — Declaración humana positiva de traducción (2026-11-20)
+
+- El usuario/autor declaró correctas, comprensibles y fieles las 12 traducciones.
+- Declaración ligada a reporte/resultados/12 artefactos; outputs inmutables.
+- Cuenta como evidencia holística, no como revisión dimensional completa ni
+  independiente.
+- Revisión formal completa: 0/2. Segunda revisión y suplemento preparados.
+- `TRANSLATION_UNAVAILABLE`; promoción no realizada; cero nuevas inferencias.
+
+## DQ-PILOT.26 — Restauración cartográfica y UX (2026-11-20)
+
+- Sin GPU ni inferencias nuevas.
+- Assets originales montados read-only; hashes coincidentes.
+- Range PMTiles: 206, 64 bytes, total 12.068.745 B.
+- Chromium principal: `DQ_PILOT26_MAP_BROWSER_PASS`.
+- 253 celdas; 19.318 edificios fuente; 5.326 extrusiones renderizadas; 10.012
+  calles; 87 features de agua; 1.145 de landuse.
+- Fixture aislado de diálogo: `DQ_PILOT24_BROWSER_PASS`; no evidencia científica.
+- Captura SHA-256: `f592998341b60c3e1ed3f9ca174bfe4b4668ffc5115187d67b732513c0cf85e6`.
+- Qwen/CT2L/DQ-Pilot no cargados; H33 y H38-H61 sellados.
+
+## DQ-PILOT.25 — Validación GPU Qwen EN-ES (2026-11-20)
+
+- Autorización expresa single-use: una carga, máximo 12 inferencias.
+- Modelo: `Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218`.
+- Dispositivo: NVIDIA GB10; proceso local, offline, sin descargas.
+- Resultado: `COMPLETED_PENDING_BILINGUAL_REVIEW`.
+- Carga: `87.054,649 ms`; ejecución total: `118.736,067 ms`.
+- Inferencias: 12/12; retries 0; fallbacks 0.
+- CUDA tras carga: `16.381.490.176 / 16.385.048.576 B`
+  allocated/reserved; pico allocated `16.412.408.832 B`.
+- Tras `close`: `8.519.680 / 20.971.520 B`; tras exit, cero procesos CUDA.
+- Postflight: Ollama vacío, PSI avg10 0, cero swap I/O y OOM; se observaron
+  deltas de reclaim directo (`pgscan_direct +8305`, `pgsteal_direct +8215`).
+- Output: `/tmp/opencode/dq-pilot25-qwen-translation-validation-v1`.
+- Report SHA-256:
+  `0290ac53b5e5646485d660601db2deee8618138dfc16849d00e2cfcaa0cbb494`.
+- Las 12 salidas pasan inspección estructural preliminar, pero T07, T10 y T12
+  requieren especial atención bilingüe. No se promovió el traductor.
+- Autorización consumida y no reutilizable. No se ejecutaron CT2L, DQ-Pilot,
+  H33 o H38-H61.
+
+## DQ-PILOT.25 — Preflight de orquestación GB10 (2026-11-20)
+
+- Auditoría read-only de evidencia histórica real Qwen3-8B, CT2L/253 y DQ-Pilot.
+- Runner de traducción Qwen preparado; `--validate-only` pasó con `gpu_used=false`,
+  cero cargas y cero inferencias.
+- Qwen y DQ-Pilot locales encontrados; bundles CT2L Madrid no localizados en el
+  worktree/árbol principal consultado.
+- Primera interacción real congelada, no autorizada y sin respuesta humana.
+- No se ejecutaron GPU, modelos, descargas, H33 ni H38-H61.
+
+## DQ-PILOT.25 — Compose principal fail-closed (2026-11-20)
+
+- Comando: `docker compose -f compose.mvp.yaml up -d --build`, con puerto de
+  validación 18080 porque 8080 estaba ocupado por un contenedor ajeno no modificado.
+- Servicios propios: `atlas-mvp-api` y `atlas-mvp-frontend`, ambos healthy.
+- Backend: `dq-pilot-blocked-no-models-loaded`; `DeviceRequests=null`, CUDA no
+  inicializada y memoria CUDA 0.
+- Chromium sobre el Compose principal:
+  `DQ_PILOT25_MAIN_COMPOSE_BROWSER_PASS`.
+- Nginx/API/SPA/SSE: PASS. Se detectó y corrigió la validación tardía de un ID SSE
+  inexistente antes de abrir `StreamingResponse`.
+- Persistencia: marcador durable conservado tras reiniciar el API en el volumen
+  `atlas-mvp-dq-state`.
+- Cartografía: MapLibre se instanció, pero `map-assets.json` y el PMTiles no están
+  presentes porque ambos directorios host por defecto están vacíos. No se
+  descargaron artefactos.
+- CPU focalizado final: `37 passed`; frontend `64 passed`, `1 skipped`; build
+  Vite PASS. El gateway spool privado quedó cubierto por publicación, commit
+  terminal y timeout sin retry.
+- Inferencia real: cero. Qwen/CT2L/DQ-Pilot no se cargaron. H33 y H38-H61 sellados.
 
 Conservar por separado el protocolo oficial de Nueva York, cuya galería de 100
 vecinos se obtiene usando las coordenadas reales de cada consulta, y cualquier
@@ -1694,3 +2452,2098 @@ era el umbral de swap. El gate no se modificó.
 La plantilla `config/dialogue_observer_image_manifest.template.json` permanece
 `template_incomplete`, `authorized=false` y sin datos inventados; la preparación
 de una fotografía real `observer_view` continúa pendiente e independiente.
+## D113.2: quality gate Qwen3-VL-8B sobre D111
+
+- **Fecha:** 2026-11-17.
+- **Alcance:** una carga, 50 inferencias físicas, quality-only, cero retries,
+  local-only, sin texto/candidato/geometría/rank/score/GT/labels humanas.
+- **Modelo:** `Qwen/Qwen3-VL-8B-Instruct`, revisión `0c351dd...`, BF16/SDPA,
+  cuatro shards verificados.
+- **Preflight v1:** fallo antes de Torch/carga/inferencia por condición de privacy
+  invertida; 0 cargas y 0 llamadas. Worker y autorización regenerados.
+- **Ejecución v2:** 50 llamadas y una carga; 2 REVIEW válidos y 48 ERROR
+  contractuales; cero retries. Predictions comprometidas antes de abrir fase 1.
+- **Evaluación:** decision coverage 0 %, abstención 4 %, error 96 %. Cero falsos
+  pases es trivial porque no hubo PASS válido. No apto para D112.
+- **Recursos:** carga 98,61 s; ejecución 206,80 s; CUDA pico 18,09/18,18 GB;
+  RSS 18,55 GB; red 0 B.
+- **Estado:** `TECHNICAL_EXECUTION_COMPLETED`,
+  `SCIENTIFIC_QUALITY_GATE_FAILED`, `NO_RETRY`, `NOT_PROMOTED`.
+- **Evidencia:** [D1132_QWEN3_VL_QUALITY_PILOT_RESULTS.md](D1132_QWEN3_VL_QUALITY_PILOT_RESULTS.md).
+## D114: intento GPU del quality gate rediseñado
+
+- **Fecha:** 2026-11-17.
+- **Autorización:** una carga, máximo 12 inferencias, cero retries, XGrammar,
+  quality-only, sin red/GT/contexto científico.
+- **Preflight:** request/checkpoint/12 imágenes/recursos/runtime PASS.
+- **Ejecución:** Qwen3-VL-8B cargó una vez; fallo en `guidance_setup` antes de la
+  primera inferencia porque la imagen LMFE no contiene XGrammar.
+- **Resultado:** 1 carga, 0 inferencias, 0 retries, sin predicciones ni evaluación
+  científica. Autorización consumida.
+- **Decisión:** `REDESIGN_REQUIRED`; no sustituir decoder ni reintentar.
+- **Evidencia:** [D114_GPU_QUALITY_PILOT_RESULTS.md](D114_GPU_QUALITY_PILOT_RESULTS.md).
+## D114.2: piloto GPU v2 del contrato de calidad
+
+- **Fecha:** 2026-11-17.
+- **Entorno:** imagen XGrammar D114.1 `sha256:0e7d364e...e8f7df`, preflight interno
+  985/985, 0 CUDA/pesos en preflight.
+- **Ejecución:** una carga, 12 inferencias, 0 retries, 12 EOS, 25-41 tokens,
+  raw/diagnostic/observation/prediction/commit completos.
+- **Contrato:** 12/12 válidos; 8 PASS, 4 FAIL, 0 ABSTAIN/ERROR.
+- **Humano posterior:** 11 acceptable/1 limited; TP=8, FP=0, TN=1, FN=3;
+  precision PASS 100 %, false-fail 27,3 %, accuracy 75 %.
+- **Recursos:** carga 92,60 s; ejecución 131,64 s; CUDA 17,85/17,89 GB; RSS
+  18,58 GB; red 0.
+- **Decisión:** `CONTINUE_VALIDATION`, sin promoción ni alimentación D112.
+- **Evidencia:** [D1142_QWEN_QUALITY_GPU_PILOT_RESULTS.md](D1142_QWEN_QUALITY_GPU_PILOT_RESULTS.md).
+
+## D114.3: preparación CPU de validación ampliada
+
+- **Fecha:** 2026-11-17.
+- **Ejecución:** CPU-only; auditoría de 683 entradas cacheadas, 682 hashes únicos,
+  630 pins y pool cache-only de 53; cero red, descargas, GPU o modelos.
+- **Muestra:** 74 vistas: 50 D111 y 24 cache-only; 12 predicciones D114.2
+  reutilizables y máximo 62 inferencias físicas futuras.
+- **Estratos adicionales:** 4 por cola de edge variance, oscuridad, brillo y
+  contraste; 4 panorámicas; 4 controles hash. Las métricas CPU no son labels.
+- **Humano:** paquete ciego de 24 vistas listo, sin IDs/procedencia/estratos/
+  outputs/contexto; anotación todavía pendiente.
+- **Estado:** `SAMPLE_IMAGES_FROZEN`, `HUMAN_ANNOTATION_PENDING`,
+  `GPU_NOT_AUTHORIZED`, `NOT_FED_TO_D112`.
+- **Evidencia:** [D1143_MAPILLARY_QUALITY_VALIDATION_PROTOCOL.md](D1143_MAPILLARY_QUALITY_VALIDATION_PROTOCOL.md).
+
+## D114.3: preparación de revisión humana ciega
+
+- **Fecha:** 2026-11-17.
+- **Integridad:** 24/24 JPEG custodiales y checksums PASS; 74 SHA únicos, 12
+  predicciones D114.2 congeladas y 62 imágenes pendientes disponibles.
+- **Entrega:** paquete v2 aislado con HTML, instrucciones y 24 alias; sin hashes,
+  IDs, estratos, métricas CPU, outputs o contexto científico.
+- **Validación:** submission y commit tienen schemas separados; el validator fija
+  sample/fixture/bytes, invariantes, atestación y commitment reproducible.
+- **Acceso:** servidor temporal solo `127.0.0.1:18765`; smoke HTTP PASS; sin
+  modificación de contenedores.
+- **Estado:** `HUMAN_ANNOTATION_PENDING`, `ANNOTATION_NOT_COMMITTED`,
+  `GPU_NOT_AUTHORIZED`.
+- **Evidencia:** [D1143_HUMAN_ANNOTATION_PREPARATION.md](D1143_HUMAN_ANNOTATION_PREPARATION.md).
+
+## D114.3: ejecución GPU ampliada
+
+- **Fecha:** 2026-11-17.
+- **Humano:** 24/24 válidas; 23 acceptable/1 limited; commitment
+  `cff34406...b7aba`, commit SHA `c80bc5fe...9862b`, sin contaminación.
+- **Muestra:** 74 SHA únicos; referencias 67 acceptable, 6 limited, 1 reject; 62
+  imágenes pendientes verificadas.
+- **Preflight:** imagen/XGrammar/bindings/HF/985 replay/pesos/fixture/recursos/
+  runtime PASS; red/GT/labels/contexto prohibidos.
+- **Ejecución:** una carga, 3 inferencias físicas, 0 retries, 3 ERROR, 0 outputs
+  válidos; parada `more_than_2_errors_in_first_5_calls`; 59 no ejecutadas.
+- **Causa:** root read-only impide crear `/root/.triton`; 0 tokens y 0 raw en las
+  tres llamadas.
+- **Recursos:** carga 94,53 s; total 97,70 s; CUDA 17,85/17,89 GB; RSS 18,58 GB.
+- **Global:** 8 PASS, 4 FAIL reutilizados, 3 ERROR, 59 NOT_EXECUTED; cobertura
+  12/74; las métricas visuales no cambian respecto de D114.2.
+- **Decisión:** `REDESIGN_QUALITY_GATE`; sin promoción, D112, D115 o integración.
+- **Evidencia:** [D1143_MAPILLARY_QUALITY_VALIDATION_RESULTS.md](D1143_MAPILLARY_QUALITY_VALIDATION_RESULTS.md).
+
+## D114.4: preflight CPU de caché Triton
+
+- **Fecha:** 2026-11-17.
+- **Causa:** XGrammar CUDA usa kernel Triton; FileCacheManager resuelve
+  `/root/.triton/cache` desde HOME `/root`; rootfs D114.3 era read-only.
+- **Corrección:** tmpfs dedicado `/run/d1144-triton`, `TRITON_CACHE_DIR` explícito
+  y cachés HOME/HF/TorchInductor bajo `/tmp`; rootfs y red siguen cerrados.
+- **Preflight:** write/flush/fsync/read/delete en cuatro rutas; `/root/.triton`
+  ausente; Torch no importado durante probes, CUDA false, pesos false; D114.1
+  985/985 heredado.
+- **Negativos:** mount ausente/read-only, path cambiado, backend remoto, wrapper
+  read-only y entorno cambiado: 6/6 rechazados.
+- **Artefacto:** preflight `65058012...afb8`, ID
+  `d1144-preflight-sha256-a8815bc9...6f72`.
+- **Estado:** `GO_FOR_NEW_GPU_AUTHORIZATION`, request `approved=false`, 0 GPU.
+- **Evidencia:** [D1144_TRITON_CACHE_PREFLIGHT_AND_RECOVERY.md](D1144_TRITON_CACHE_PREFLIGHT_AND_RECOVERY.md).
+
+## D114.5: recuperación GPU del quality gate
+
+- **Fecha:** 2026-11-17.
+- **Autorización:** independiente SHA `b8564651...9b9ae`; request D114.4
+  permanece `approved=false`; una carga/62 calls/0 retries.
+- **Preflight:** overlays, tmpfs Triton, caches auxiliares, output parent,
+  XGrammar, 985 replay, 62 imágenes, pesos, recursos/runtime PASS.
+- **Ejecución:** 62/62 EOS, 25-41 tokens; 40 PASS, 16 FAIL, 6 ABSTAIN, 0 ERROR;
+  raw/observation/prediction/commit completos.
+- **Global 74:** TP=48, FP=0, TN=7, FN=13; PASS precision 100 %, false-fail
+  21,3 %, selective accuracy 80,9 %, coverage 91,9 %.
+- **Panorama:** false-fail 63,6 % frente a 12 % convencional; las siete
+  `SEVERE_ARTIFACTS` son panorámicas, humanas acceptable y FAIL.
+- **Recursos:** carga 91,79 s; total 275,98 s; CUDA 18,10/18,19 GB; RSS 18,58 GB.
+- **Decisión:** `REDESIGN_QUALITY_GATE`; sin promoción, D112 o D115.
+- **Evidencia:** [D1145_MAPILLARY_QUALITY_GPU_RECOVERY_RESULTS.md](D1145_MAPILLARY_QUALITY_GPU_RECOVERY_RESULTS.md).
+
+## D114.6: auditoría CPU y simulación de rediseño
+
+- **Fecha:** 2026-11-17.
+- **Alcance:** 74 outputs congelados; 13 false FAIL, 6 ABSTAIN, 7 negativas,
+  7 SEVERE_ARTIFACTS y 10 OVEREXPOSED; cero GPU/modelo/red.
+- **Hallazgo:** 7/7 SA son panorámicas, humanas acceptable y FAIL; false-fail
+  panorámico 63,6 % frente a 12 % convencional.
+- **Simulación:** candidata A+C+D+E post hoc produce 48 PASS/10 FAIL/16 ABSTAIN,
+  false-fail 5,9 %, pero fue diseñada con labels y no valida generalización.
+- **Disponibilidad:** tras excluir secuencias development quedan 4 panorámicas y
+  66 convencionales independientes; panorama insuficiente para gate recomendado.
+- **Estado:** `NEEDS_MORE_DIAGNOSTIC_EVIDENCE`; requiere revisión causal de 26
+  casos y negativos panorámicos independientes.
+- **Evidencia:** [D1146_MAPILLARY_QUALITY_GATE_REDESIGN.md](D1146_MAPILLARY_QUALITY_GATE_REDESIGN.md).
+
+## D114.8: diagnóstico asistido y cierre conservador
+
+- **Fecha:** 2026-11-17.
+- **Revisión:** 26/26 válidos, submission `a8bfaed2...7d11`, salida custodial
+  `8e0cc832...8777`; revisión humana con asistencia IA, no independiente.
+- **Diagnóstico:** 6 proyección normal, 12 defecto no severo, 2 severo, 5 mixed,
+  1 uncertain; 0 sobreexposición global severa; 3 stitching limitado.
+- **Policy:** D114.8 offline, SA panorámico y OE no corroborado → ABSTAIN; nunca
+  FAIL→PASS; corroboración grave preserva FAIL.
+- **Simulación development:** 48 PASS/10 FAIL/16 ABSTAIN; TP=48, FP=0, TN=7,
+  FN=3; coverage 78,4 %, false-fail 5,9 %; no validación independiente.
+- **Decisión:** `CLOSE_WITH_CONSERVATIVE_POLICY`; quality no bloquea selector,
+  pero usa alternativas/fallback y no se integra automáticamente.
+- **Evidencia:** [D1148_MAPILLARY_QUALITY_FINAL_DIAGNOSIS_AND_CLOSURE.md](D1148_MAPILLARY_QUALITY_FINAL_DIAGNOSIS_AND_CLOSURE.md).
+
+## D115: señales CPU y orquestación S2-A
+
+- **Fecha:** 2026-11-17.
+- **Implementación:** relevance metadata NOT_IMPLEMENTED, representativeness
+  association-aware NOT_IMPLEMENTED, diversidad dHash/secuencia y reserva S2-A.
+- **Automático real:** 50/50 relevance y 50/50 representativeness NOT_IMPLEMENTED;
+  0/18 selected, 18 insufficient; quality D114.8 9 FAIL/9 ABSTAIN.
+- **Techo humano:** 37 asociaciones completas; 13/18 selected, 11 interiores y 2
+  exteriores mediante D112 inmutable; no capability automática.
+- **Tests:** suite combinada D112/D113/D114.8/D115, 55 PASS.
+- **Dependencia:** VLM relevance image-only y representativeness candidate-image;
+  request máximo 100 calls, `approved=false`, 0 GPU.
+- **Decisión:** `S2A_MECHANICS_IMPLEMENTED`, `NEEDS_VALIDATED_SEMANTIC_EVALUATORS`.
+- **Evidencia:** [D115_MAPILLARY_VISUAL_RELEVANCE_AND_REPRESENTATIVENESS.md](D115_MAPILLARY_VISUAL_RELEVANCE_AND_REPRESENTATIVENESS.md).
+
+## D115.1: contratos y preflight semántico
+
+- **Fecha:** 2026-11-17.
+- **Contratos:** relevance image-only; suitability observable con contexto
+  abstracto; exterior ABSTAIN, sin inferencia de celda/geografía.
+- **Exhaustivo:** relevance 192/192 XGrammar (2 PASS/4 FAIL/186 ABSTAIN);
+  suitability 64/64 y 768 mappings (4 PASS/4 FAIL/760 ABSTAIN), 0 PASS exterior.
+- **Tokens:** máximo 35, budget 96, reserva 61; adversariales fail-closed.
+- **Fixture:** 50 SHA únicos, 27 interiores, 23 exteriores host-abstain; cero labels
+  o contexto prohibido.
+- **Campaña:** una carga, 77 calls, 0 retries, ~323 s, techo 480 s; request
+  `approved=false`, 0 GPU.
+- **Decisión:** `GO_FOR_GPU_AUTHORIZATION` para diagnóstico development, sin
+  promoción automática.
+- **Evidencia:** [D1151_MAPILLARY_SEMANTIC_EVALUATORS_PREFLIGHT.md](D1151_MAPILLARY_SEMANTIC_EVALUATORS_PREFLIGHT.md).
+
+## D115.2: campaña GPU semántica
+
+- **Fecha:** 2026-11-17.
+- **Ejecución:** una carga, 77 calls, 77 EOS, 31-46 tokens, 66 PASS/11 ABSTAIN,
+  0 FAIL/ERROR/retries; raw/observation/prediction/commit completos.
+- **Relevance:** 43 PASS/7 ABSTAIN; TP=43, FP=0; única negativa abstained,
+  resultado inconcluso para seguridad.
+- **Suitability:** 23 PASS/27 ABSTAIN; TP=22, FP=1; falso PASS sobre
+  partially_representative.
+- **S2-A simulada:** 18 asociaciones completas, 10/18 selected, todas interiores;
+  incluye el falso PASS y no se proyecta a D112.
+- **Recursos:** carga 94,45 s; total 403,57 s; CUDA 18,10/18,19 GB; RSS 18,58 GB.
+- **Decisión:** `CLOSE_WITH_FALLBACK`; no integración, D112 o DQ-Pilot.
+- **Evidencia:** [D1152_MAPILLARY_SEMANTIC_GPU_EVALUATION_RESULTS.md](D1152_MAPILLARY_SEMANTIC_GPU_EVALUATION_RESULTS.md).
+
+## DQ-Pilot: preparación de evaluación controlada
+
+- **Fecha:** 2026-11-17.
+- **Implementación real:** política Atlas determinista + Qwen textual + CT2L;
+  DQ-Pilot oficial documental, no implementado/ejecutado.
+- **Protocolo:** A0/A1/A2/A3 pareados, respuestas A2/A3 compartidas, universo 253,
+  GeoRecall@10(100 m) primaria, GT solo post-freeze.
+- **Estado datos:** H26 A3 E0-E2 y 3 respuestas, sin A2/E3; H27 request pendiente;
+  seis consultas sin trayectoria/respuestas.
+- **Readiness:** 0/8 ready, 8/8 blocked; audit SHA `aa433876...df47`.
+- **Restricciones:** S2-A D115.2 no permitida, S2-H development-only, H38-H61
+  cerrado, sesión D098 intacta, 0 GPU.
+- **Decisión:** `PILOT_NOT_READY`, requiere respuestas humanas y rankings pareados.
+- **Evidencia:** [DQ_PILOT_DIALOGUEVPR_EVALUATION_PREPARATION.md](DQ_PILOT_DIALOGUEVPR_EVALUATION_PREPARATION.md).
+
+## DQ-DEV.1: estación y planes pareados
+
+- **Fecha:** 2026-11-17.
+- **H26:** ES0-ES3 y A3 E0-E2 preservados; A0 histórico Top-50 insuficiente;
+  plan 3 CT2L nuevos para endpoint ronda 2, sin repetir respuestas.
+- **H27-H37:** 7 planes, 9 pasos por consulta, automatic-next false; presupuesto
+  21 Qwen, 42 CT2L, 21 respuestas, 0 retries; todo `approved=false`.
+- **Backend:** estación CPU aislada, import checkpoints/A0-A3, respuesta
+  idempotente pending-transition, 0 inference calls.
+- **Frontend:** páginas respondent/operator separadas, recovery y ranking history;
+  producción D098 sin imports/routes/mounts development.
+- **Evaluación:** A0/A1/A2/A3 y GeoRecall@10(100m) post-freeze implementados CPU,
+  no ejecutados con GT.
+- **Tests:** backend/protocolo/API y 58 frontend PASS salvo 1 skip; build 3 páginas;
+  Firefox 8 consultas y separación de roles.
+- **Decisión:** `BLOCKED_WITH_SPECIFIC_DEPENDENCIES`; falta runner genérico,
+  autorizaciones y respuestas humanas.
+- **Evidencia:** [DQ_DEV1_DIALOGUEVPR_PAIRED_EVALUATION_READINESS.md](DQ_DEV1_DIALOGUEVPR_PAIRED_EVALUATION_READINESS.md).
+
+## DQ-DEV.2: runner genérico CPU
+
+- **Fecha:** 2026-11-18.
+- **Motor:** answer/retrieval/paired, puertos inyectables, transition/call IDs,
+  autorización por call, checkpoints atómicos y resume idempotente.
+- **CT2L:** worker exhaustivo ES/EN k=253 y adapter pre-load; no ejecución real.
+- **H26:** tres requests pending A0/R0, A2/R1 y A2/R2; una carga/call cada uno,
+  cero retries, históricos intactos.
+- **H27-H37:** siete templates secuenciales; call IDs se materializan tras cada
+  respuesta humana; no auto-next.
+- **Tests:** 14 motor/adapters/request PASS; CLI fake ejecuta una call y resume sin
+  repetir; 0 GPU/modelos.
+- **Decisión:** `READY_FOR_H26_RETRIEVAL_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV2_GENERIC_DIALOGUE_RUNNER_READINESS.md](DQ_DEV2_GENERIC_DIALOGUE_RUNNER_READINESS.md).
+
+## DQ-DEV.3: intento controlado A0/R0 H26
+
+- **Fecha:** 2026-11-18.
+- **Preflight:** v1 bloquea por incompatibilidad nominal del gate sin carga; v2
+  D097 PASS, D098 único PID, Ollama vacío, PSI/deltas swap/reclaim/OOM 0.
+- **Autorizaciones:** tres nuevas; A0 consumida, A2/R1–R2 no consumidas.
+- **Ejecución:** A0 worker returncode 1 en 2,10 s, RSS 934.424 KiB; no ranking,
+  segundo PID GPU o recuperación completada; 0 retries.
+- **Persistencia:** worker request `c791b6fc...f916`, checkpoint terminal
+  `9d6f91b5...f67b`.
+- **Integridad:** H26/A3/respuestas/D098/H38–H61 intactos; GT no usado.
+- **Decisión:** `PARTIAL_EXECUTION_WITH_CHECKPOINTS`.
+- **Evidencia:** [DQ_DEV3_H26_EXHAUSTIVE_RETRIEVAL_RESULTS.md](DQ_DEV3_H26_EXHAUSTIVE_RETRIEVAL_RESULTS.md).
+
+## DQ-DEV.4: forense y supervisor CT2L observable
+
+- **Fecha:** 2026-11-18.
+- **Diagnóstico:** runtime host heredado sin Torch/CLIP/NumPy; adapter congelado
+  perdió stderr. Excepción histórica concreta irrecuperable.
+- **Corrección:** Docker F511/image ID, mounts read-only, red none, basename CLIP
+  exacto, supervisor attempt/stdio/returncode/tiempos/universo.
+- **CPU:** 14 tests de éxito/fallos/idempotencia/consumo PASS; dry-run PASS sin
+  subprocess, Torch, CUDA o modelos.
+- **Nuevo A0:** request `bee2ca5e...c77b5`, pending/false, cero retries; A2 no
+  reutilizadas.
+- **Decisión:** `READY_FOR_NEW_A0_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV4_CT2L_FAILURE_DIAGNOSIS_AND_RECOVERY_READINESS.md](DQ_DEV4_CT2L_FAILURE_DIAGNOSIS_AND_RECOVERY_READINESS.md).
+
+## DQ-DEV.5: preflight A0 bloqueado por integridad
+
+- **Fecha:** 2026-11-18.
+- **Identidades:** plan/request/manifest/supervisor/adapter/worker/model PASS.
+- **Bloqueo:** supervisor hashea IDs en orden de ranking contra orden canónico de
+  galería; A3/E0 tiene mismo set 253 y orden distinto, por lo que falla cerrado.
+- **Defecto adicional:** scores finitos/monótonos no validados.
+- **Recursos:** observación read-only segura, pero `stable-swap-v2` no ejecutado
+  porque el gate contractual falla primero.
+- **Ejecución:** 0 autorización, 0 attempt, 0 Docker GPU, 0 CT2L, 0 retries.
+- **Decisión:** `BLOCKED_BY_INTEGRITY_FAILURE`.
+- **Evidencia:** [DQ_DEV5_H26_A0_DOCKER_RETRIEVAL_RESULT.md](DQ_DEV5_H26_A0_DOCKER_RETRIEVAL_RESULT.md).
+
+## DQ-DEV.5.1: corrección CPU del validador CT2L
+
+- **Fecha:** 2026-11-18.
+- **Contrato:** set 253 independiente de orden; orden/scores/posiciones con hashes
+  separados; scores finitos `[-1,1]`, no crecientes; tie exacto por ID ascendente.
+- **Histórico:** A3/E0 PASS read-only; H26 SHA intacto.
+- **Tests:** 15 v3 y 30 supervisor/recovery PASS.
+- **A0:** request `d3ec533f...87b07`, pending/false; call nueva; A2 no reutilizada.
+- **Dry-run:** `5b6a3fb9...42919`, 0 subprocess/GPU/Torch/CUDA/consumo.
+- **Decisión:** `READY_FOR_A0_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV51_CT2L_RANKING_VALIDATOR_CORRECTION.md](DQ_DEV51_CT2L_RANKING_VALIDATOR_CORRECTION.md).
+
+## DQ-DEV.5.2: ejecución A0 observable
+
+- **Fecha:** 2026-11-18.
+- **Preflight:** stable-swap-v2 PASS; D098 único PID; RAM ~66 GB; PSI/deltas 0.
+- **Autorización:** A0 única `3bfed477...2923c`, consumida; 0 retries.
+- **Fallo:** pre-model, rc 1, 1,468 s; `git rev-parse HEAD` rc 128 en CVG mount;
+  falta `safe.directory` en comando Docker.
+- **Observabilidad:** attempt `7580b4db...04ec7`, supervisor
+  `6f652d06...3972`, stderr completo 2211 B.
+- **Recursos:** ningún segundo PID GPU, ranking ausente, D098 intacto.
+- **Decisión:** `FAILED_WITH_OBSERVABLE_DIAGNOSTICS`.
+- **Evidencia:** [DQ_DEV52_H26_A0_EXECUTION_RESULT.md](DQ_DEV52_H26_A0_EXECUTION_RESULT.md).
+
+## DQ-DEV.5.3: corrección Git runtime CVG
+
+- **Fecha:** 2026-11-18.
+- **Fix:** `safe.directory=/workspace/resources/external/CVG-Text` mediante tres
+  variables process-only; sin global/wildcard/permisos.
+- **Preflight real:** F511 sin GPU, rc 0, stdout commit completo esperado, stderr
+  vacío; 0 Torch/CUDA/modelos/red.
+- **Tests:** 25 Git/recovery/supervisor PASS.
+- **A0:** adapter `f50d39d4...afff`, request `9b114c25...f425`, pending/false;
+  autorización DQ-DEV.5.2 prohibida.
+- **Dry-run:** `7e17b693...fbad`, 0 subprocess/consumo/GPU.
+- **Decisión:** `READY_FOR_NEW_A0_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV53_CVG_GIT_RUNTIME_FIX_AND_A0_READINESS.md](DQ_DEV53_CVG_GIT_RUNTIME_FIX_AND_A0_READINESS.md).
+
+## DQ-DEV.5.4: intento A0 con Git corregido
+
+- **Fecha:** 2026-11-18.
+- **Preflights:** Git rc 0/commit correcto; stable-swap-v2 PASS previo.
+- **Autorización:** A0 `b3b8990c...c406`, consumida; cero retries.
+- **Fallo:** `model.eval().to(cuda)` → CUDA OOM → ModelCompatibilityError;
+  7,020 s supervisor, sin retrieval/ranking.
+- **Recursos:** solo PID D098 observado; RAM mínima 58,16 GB; PSI avg10 máximo
+  2,17 durante carga fallida.
+- **Persistencia:** attempt `dad215ad...3db3`, supervisor `4b83ddf3...00be`,
+  stderr 2650 B; idempotencia sin executor PASS.
+- **Integridad:** D098/H26/H38-H61 intactos; 0 A2/Qwen/GT.
+- **Decisión:** `FAILED_WITH_OBSERVABLE_DIAGNOSTICS`.
+- **Evidencia:** [DQ_DEV54_H26_A0_RECOVERY_RESULT.md](DQ_DEV54_H26_A0_RECOVERY_RESULT.md).
+
+## DQ-DEV.5.5: liberación Docker para ventana CT2L
+
+- **Fecha:** 2026-11-18.
+- **Auditoría:** D098 era PID 2577213 dentro de API; sesión waiting, lock libre,
+  E0-E2 completados; estado/rankings/SQLite persistidos en `atlas-app-state`.
+- **Acción:** stop exclusivo de tres contenedores; frontend/monitor exit 0, API
+  exit 143/SIGTERM, sin OOM; no rm/volumes/images/prune.
+- **Recursos:** 57→79 GiB disponibles; compute PID desaparece; contenedores
+  detenidos preservados.
+- **Gate:** stable-swap-v2 PASS con 0 compute, ~85,5 GB, PSI/deltas 0.
+- **A0:** request `197d17cd...96a3d`, pending/false; dry-run 0 ejecución.
+- **Decisión:** `READY_FOR_NEW_A0_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV55_DOCKER_RESOURCE_RELEASE_AND_CT2L_READINESS.md](DQ_DEV55_DOCKER_RESOURCE_RELEASE_AND_CT2L_READINESS.md).
+
+## DQ-DEV.5.6: H26 A0/R0 completado
+
+- **Fecha:** 2026-11-18.
+- **Ventana:** Atlas detenido, cero compute, preflights Git/memoria PASS.
+- **Ejecución:** un contenedor CT2L, Docker exit 0, retrieval 327,945 ms, 0 retry.
+- **Ranking:** 253 candidatos, SHA `592a9d4b...f6a7`, set/order/scores V3 PASS,
+  GT/red/referencias false.
+- **Incidencia:** output root:root 0600; supervisor host falla post-output.
+  chmod 0644 vía contenedor no GPU conserva SHA; supervisor terminal recuperado
+  `59cf4779...59c1` e idempotencia PASS.
+- **Integridad:** volumen D098/históricos intactos; contenedores siguen detenidos;
+  no Qwen/A2/H27.
+- **Decisión:** `H26_A0_R0_COMPLETED`.
+- **Evidencia:** [DQ_DEV56_H26_A0_POST_RESOURCE_RELEASE_RESULT.md](DQ_DEV56_H26_A0_POST_RESOURCE_RELEASE_RESULT.md).
+
+## DQ-DEV.5.7: publicación pública y A2/R1
+
+- **Fecha:** 2026-11-18.
+- **Fix:** helper `6e5198ca...3eca`, worker `ae13453a...887b`; fchmod 0644
+  antes de fsync/publicación hard-link no-clobber.
+- **Tests:** atomicidad/umask/idempotencia/fail-closed/cross-UID/F511 CPU PASS.
+- **Linaje:** ES1 `30103123...2fa4`, literal humano `c8e9d83e...a4a6`, A0/R0
+  reutilizado solo en ronda 0 y preservado.
+- **Ejecución:** A2/R1 exit 0, 253 candidatos, ranking
+  `f6042894...64a0`, supervisor `9de26c81...491d`, stderr vacío, 0 retries.
+- **Publicación:** ranking 0644 legible directamente; sin reparación post-output.
+- **Decisión:** `H26_A2_R1_COMPLETED`.
+- **Evidencia:** [DQ_DEV57_H26_A2_R1_EXECUTION_RESULT.md](DQ_DEV57_H26_A2_R1_EXECUTION_RESULT.md).
+
+## DQ-DEV.5.8: H26 A2/R2 y comparación no-GT
+
+- **Fecha:** 2026-11-18.
+- **Linaje:** ES2 `88fe76ce...3d4e`; respuestas humanas 1/2 en orden, replay
+  corregido `875c00c9...34c8`; cero Qwen/GT.
+- **Ejecución:** una llamada A2/R2, exit 0, ranking 253
+  `4cae4850...d23a`, 0644, supervisor `7c533271...b928`, idempotencia PASS.
+- **Comparación:** J@10 A0-R1 0,6667; R1-R2 0,8182; A0-R2 0,8182; cambios
+  Top-10/Top-1 reportados sin atribución geográfica.
+- **Integridad:** A0/R1/volumen D098/H26/H38-H61 intactos; no R3/E3/H27.
+- **Decisión:** `H26_A2_R2_COMPLETED`.
+- **Evidencia:** [DQ_DEV58_H26_A2_R2_EXECUTION_AND_RANKING_COMPARISON.md](DQ_DEV58_H26_A2_R2_EXECUTION_AND_RANKING_COMPARISON.md).
+
+## DQ-DEV.5.9: consolidación H26 y cohorte
+
+- **Fecha:** 2026-11-18.
+- **H26:** bundle A0/A1/A2/A3 primario completo; A1=A3/E0 y A2/R0=A0 como
+  aliases exactos; R3/E3 ausentes explícitos.
+- **Cohorte:** H27–H37, 7 ES0 y 0 reformulaciones/preguntas/respuestas/rankings
+  exhaustivos reales.
+- **Requests:** 7 CT2L A0 + 7 Qwen E0 pending; 0 aprobados/ejecutados.
+- **Presupuesto:** 42 CT2L + 21 Qwen + 21 respuestas; dedup exacta aplicada.
+- **Tests:** bundle/linaje/separación/presupuestos/inventario PASS.
+- **Decisión:** `H26_BUNDLE_AND_COHORT_READY`.
+- **Evidencia:** [DQ_DEV59_H26_BUNDLE_AND_COHORT_READINESS.md](DQ_DEV59_H26_BUNDLE_AND_COHORT_READINESS.md).
+
+## DQ-DEV.6.0: H27 A0/R0
+
+- **Fecha:** 2026-11-18.
+- **Input:** ES0 original `8e1a474d...37ba`, sin respuestas/reformulación.
+- **Ejecución:** una llamada CT2L, exit 0, ranking 253
+  `ef27a1e1...806f`, 0644, supervisor `ce6ae903...bbcc`, idempotencia PASS.
+- **Recursos:** Atlas detenido, PSI 0, compute efímero y cero compute final.
+- **Qwen:** request E0 y snapshot disponibles; adapter/worker integrado aún no
+  congelado como plan paired ejecutable; 0 inferencias Qwen.
+- **Restante:** 41 CT2L, 21 Qwen, 21 respuestas.
+- **Decisión:** `H27_A0_R0_COMPLETED`.
+- **Evidencia:** [DQ_DEV60_H27_A0_R0_EXECUTION_RESULT.md](DQ_DEV60_H27_A0_R0_EXECUTION_RESULT.md).
+
+## DQ-DEV.6.1: integración CPU Qwen H27/E0
+
+- **Fecha:** 2026-11-18.
+- **Audit:** prompt/generación/modelo/worker histórico y adapter paired revisados.
+- **Snapshot:** 30 files/5 shards/16,397 GB, manifest `d95b...1570` reconstruido
+  metadata-assisted sin Torch/CUDA/model load.
+- **Adapter:** `1eb68bfe...b211`, supervisor `43b7c96e...f913`; artifact histórico +
+  proyección plana 0644 compatible con CompilerPort.
+- **Plan:** `442908ab...ed86`, request `eaaf572f...c51d8`, pending/false.
+- **Tests/dry-run:** 9 PASS; 0 Qwen/CT2L/GPU.
+- **Decisión:** `H27_QWEN_READY_FOR_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV61_H27_QWEN_PAIRED_ADAPTER_READINESS.md](DQ_DEV61_H27_QWEN_PAIRED_ADAPTER_READINESS.md).
+
+## DQ-DEV.6.2: implementación DialogueVPR visual
+
+- **Fecha:** 2026-11-18.
+- **Policy:** `dialoguevpr_qwen3_vl_visual_questions_v1`; VLM selecciona/formula,
+  host valida y añade incertidumbre, fallback determinista deshabilitado.
+- **Evidencia:** panel metadata-only/geometry/cache/F3, sin GT/rank/score al VLM.
+- **Flujo:** transcript literal → Qwen texto/CT2L port → VLM questioner, max3 y
+  ranking final tras respuesta 3.
+- **Piloto:** H26 sobre A3/E0, 4 candidatos/imágenes/secuencias, profile/auth
+  pending y validate-only PASS.
+- **Tests:** 52 Python + 59 frontend (1 skip), 0 inferencias.
+- **Decisión:** `VISUAL_DIALOGUEVPR_IMPLEMENTED_READY_FOR_PILOT`.
+- **Evidencia:** [DQ_DEV62_DIALOGUEVPR_QWEN3VL_QUESTION_GENERATOR_IMPLEMENTATION.md](DQ_DEV62_DIALOGUEVPR_QWEN3VL_QUESTION_GENERATOR_IMPLEMENTATION.md).
+
+## DQ-DEV.6.3: gate de panel visual H26/E0
+
+- **Fecha:** 2026-11-18.
+- **Identidad:** policy/selector/orquestador/worker y plan/profile/request/context
+  coinciden con DQ-DEV.6.2.
+- **CPU:** 4/4 quality screen, 0 exact duplicates, 0 dHash near-duplicates,
+  distancias 24–42; sin GT/GPU.
+- **Bloqueo:** no hay revisión humana visual exacta de los cuatro hashes; métricas
+  automáticas no demuestran discriminación/representatividad/answerability.
+- **Review:** paquete ciego `c529008d...7d5e`, HTML `611a9bc...a396`, pending.
+- **Ejecución:** 0 inferencias, autorización no consumida, sin stable-swap.
+- **Decisión:** `H26_VISUAL_E0_BLOCKED_BY_PANEL`.
+- **Evidencia:** [DQ_DEV63_H26_VISUAL_QUESTION_GPU_PILOT_RESULT.md](DQ_DEV63_H26_VISUAL_QUESTION_GPU_PILOT_RESULT.md).
+
+## DQ-DEV.6.4: revisión humana y fallo pre-import visual
+
+- **Fecha:** 2026-11-18.
+- **Review:** I1-I4 quality acceptable/representative, hash-bound; rasgos y gates
+  semánticos no evaluados, diferidos post-pregunta.
+- **Panel:** `H26_VISUAL_PANEL_APPROVED`, gate `9ef935c9...f513`.
+- **Preflight/auth:** PASS; autorización `1d45f079...d359c`, una call, consumida.
+- **Fallo:** Python host sin Torch, rc1 antes de model load; 0 inferencias/GPU,
+  sin ASK/STOP/fallback.
+- **Decisión:** `H26_VISUAL_E0_FAILED`.
+- **Evidencia:** [DQ_DEV64_H26_VISUAL_PANEL_REVIEW_AND_GPU_PILOT_RESULT.md](DQ_DEV64_H26_VISUAL_PANEL_REVIEW_AND_GPU_PILOT_RESULT.md).
+
+## DQ-DEV.6.5: launcher Docker F511 y fallo Triton en generación
+
+- **Fecha:** 2026-11-18.
+- **Corrección:** launcher Docker F511 hash-bound, rootfs/red/mounts aislados;
+  worker/policy/panel/prompt intactos.
+- **Validate:** primer intento CPU detectó XGrammar ausente; segundo PASS mediante
+  mounts read-only de XGrammar/tvm-ffi D114.1, sin modelo/CUDA/inferencia.
+- **Preflight/auth:** `stable-swap-v2` PASS; autorización nueva
+  `1e0d865b...6832e`, una call, consumida; autorización DQ-DEV.6.4 no reutilizada.
+- **Ejecución:** una carga (92,691 s) y una llamada física; fallo en generación
+  antes del primer token porque `/tmp` era `noexec` y Triton no pudo mapear su SO.
+- **Resultado:** 0 tokens, sin ASK/STOP/ABSTAIN/pregunta/fallback, cero retries.
+- **Decisión:** `H26_VISUAL_E0_FAILED`.
+- **Evidencia:** [DQ_DEV65_H26_VISUAL_DOCKER_LAUNCHER_RETRY_RESULT.md](DQ_DEV65_H26_VISUAL_DOCKER_LAUNCHER_RETRY_RESULT.md).
+
+## DQ-DEV.6.6: caché Triton corregida y salida JSON truncada
+
+- **Fecha:** 2026-11-18.
+- **Corrección:** cache privada `/run/dq66-triton` tmpfs `rw,exec,nosuid,nodev`;
+  `/tmp` mantiene `noexec`, rootfs read-only, red none y `cap-drop ALL`.
+- **Validate:** mounts/variables/escritura/espacio PASS; una SO copiada a la cache
+  se cargó con `ctypes`; cero CUDA/modelo/inferencia.
+- **Preflight/auth:** stable-swap PASS; autorización nueva `5a1ab236...bd1e`, una
+  call, consumida; autorizaciones DQ-DEV.6.4/6.5 no reutilizadas.
+- **Ejecución:** una carga, una generación, 160 tokens, 160 calls XGrammar; cache
+  Triton operativa y máximo observado 18.130 MiB GPU.
+- **Fallo:** al alcanzar `max_new_tokens=160`, JSON incompleto;
+  `JSONDecodeError` post-generación. Sin raw publicado ni decisión/pregunta válida.
+- **Resultado:** sin ASK/STOP/ABSTAIN/fallback/retry; validación estructural FAIL y
+  semántica no aplicable.
+- **Decisión:** `H26_VISUAL_E0_FAILED`.
+- **Evidencia:** [DQ_DEV66_H26_VISUAL_TRITON_CACHE_FIX_AND_INFERENCE_RESULT.md](DQ_DEV66_H26_VISUAL_TRITON_CACHE_FIX_AND_INFERENCE_RESULT.md).
+
+## DQ-DEV.6.7: presupuesto 512, ASK real rechazado por seguridad
+
+- **Fecha:** 2026-11-18.
+- **Cambio:** worker V2 con `max_new_tokens=512` y raw durable antes de parse;
+  prompt/schema/panel/contexto/policy/modelo intactos.
+- **Validate/gate:** F511/Triton/SO/512/raw PASS; stable-swap PASS; autorización
+  nueva `3375d1da...b9b61`, una call, consumida.
+- **Ejecución:** una carga, una generación, 195 tokens, stop token, JSON/schema/
+  materialización/commit PASS; máximo observado 18.130 MiB GPU.
+- **ASK:** C1/C4, I1/I4, O1/O4/O9/O13; pregunta sobre el nombre de un
+  establecimiento con cierre verde.
+- **Rechazo:** aliases internos en justificación, presuposición definida y tipo
+  `visual_attribute` incoherente con petición de signage/nombre.
+- **Resultado:** estructural PASS, seguridad semántica FAIL; no lista para humano,
+  sin respuesta, E1, reparación, fallback o retry.
+- **Decisión:** `H26_VISUAL_E0_FAILED`.
+- **Evidencia:** [DQ_DEV67_H26_VISUAL_JSON_BUDGET_AND_INFERENCE_RESULT.md](DQ_DEV67_H26_VISUAL_JSON_BUDGET_AND_INFERENCE_RESULT.md).
+
+## DQ-DEV.6.8: pregunta mejorada, ASK rechazado por justificación/OSM
+
+- **Fecha:** 2026-11-18.
+- **Cambio:** prompt/policy semántica V2 y worker V3 fail-closed; no reescritura,
+  schema/panel/contexto/modelo/Triton/512 intactos.
+- **Preflight:** validate PASS; stable-swap v1 BLOCKED por span RAM transitorio y
+  v2 PASS sin relajar gates; autorización `89bb1282...a7c89` consumida.
+- **Ejecución:** una carga/llamada, 201 tokens, stop token, JSON/schema PASS;
+  máximo observado 18.312 MiB GPU.
+- **Mejora:** pregunta raw abierta de presencia, tipo `object_presence`, sin
+  presuposición, aliases o corrupción.
+- **Rechazo:** alias `I1` en justificación; O5-O8 pertenecen a C3 y no al par
+  seleccionado C1/C2. Sin response/commit/pregunta publicable.
+- **Decisión:** `H26_VISUAL_E0_FAILED`.
+- **Evidencia:** [DQ_DEV68_H26_VISUAL_SEMANTIC_QUESTION_VALIDATION_RESULT.md](DQ_DEV68_H26_VISUAL_SEMANTIC_QUESTION_VALIDATION_RESULT.md).
+
+## DQ-DEV.6.9: grounding V3 correcto, texto/adaptador bloquean publicación
+
+- **Fecha:** 2026-11-18.
+- **Contrato:** `selected_evidence` anidado, ramas schema por candidato y
+  validación host de duplicados/asociaciones/utilidad; no reparación.
+- **Gate:** tests/validate/schema XGrammar/stable-swap PASS; autorización nueva
+  `879fb476...f895d`, una call, consumida.
+- **Ejecución:** una carga/llamada, 257 tokens, stop token; máximo observado
+  18.130 MiB GPU.
+- **Grounding:** C1/I1/O1-O4 y C4/I4/O9-O13, todo válido; justificación sin
+  aliases y con intención discriminativa.
+- **Rechazo:** pregunta 140/140 y justificación 240/240 terminan en fragmentos;
+  adaptador V1 rechaza nueve refs globales aunque V3 las permite por candidato.
+- **Decisión:** `H26_VISUAL_E0_FAILED`; sin response/commit/retry/E1.
+- **Evidencia:** [DQ_DEV69_H26_VISUAL_GROUNDING_CONTRACT_RESULT.md](DQ_DEV69_H26_VISUAL_GROUNDING_CONTRACT_RESULT.md).
+
+## DQ-DEV.6.10: materialización directa y texto completo, comparativa rechazada
+
+- **Fecha:** 2026-11-18.
+- **Cambio:** decisión V3 directa, proyección plana lossless, conversión V1 con
+  pérdida rechazada, límites 300/500 y validación de integridad textual.
+- **Gate:** tests/validate/stable-swap PASS; autorización `6b227ad9...c77e2`
+  consumida, una call.
+- **Ejecución:** una carga/llamada, 248 tokens, stop token, response/commit PASS;
+  máximo observado 18.136 MiB GPU.
+- **Éxito:** nueve refs preservadas, grounding/materialización/texto completo PASS.
+- **Rechazo:** «frente a» fusiona candidatos como relación no grounded, tipo
+  `object_presence` incoherente y comparativa sin ambas/ninguna/no comprobable.
+- **Decisión:** `H26_VISUAL_E0_FAILED`; sin respuesta humana, retry o E1.
+- **Evidencia:** [DQ_DEV610_H26_VISUAL_V3_MATERIALIZATION_AND_TEXT_LIMITS_RESULT.md](DQ_DEV610_H26_VISUAL_V3_MATERIALIZATION_AND_TEXT_LIMITS_RESULT.md).
+
+## DQ-DEV.6.11: scope comparativo explícito y congelación H26 recomendada
+
+- **Fecha:** 2026-11-18.
+- **Policy:** scopes observación/comparación/relación local, candidato de relación
+  y neutral obligatoria para comparativas; sin reescritura.
+- **Gate:** tests/validate/stable-swap PASS; autorización final H26
+  `655574a3...f3d34`, una call, consumida.
+- **Ejecución:** una carga/llamada, 204 tokens, stop token; máximo observado
+  18.304 MiB GPU.
+- **Grounding:** C1/I1/O1-O4 y C2/I2/sin OSM, schema/integridad PASS.
+- **Rechazo:** aliases C1/C2 en justificación; pregunta de presencia etiquetada
+  spatial_relation; scope comparison sin comparación/neutral en pregunta.
+- **Decisión:** `H26_VISUAL_E0_FAILED`; `REJECTED_POLICY_FREEZE_RECOMMENDED`.
+- **Evidencia:** [DQ_DEV611_H26_VISUAL_COMPARATIVE_SEMANTICS_RESULT.md](DQ_DEV611_H26_VISUAL_COMPARATIVE_SEMANTICS_RESULT.md).
+
+## DQ-DEV.6.12: auditoría H26 y rediseño contractual V6 CPU
+
+- **Fecha:** 2026-11-18.
+- **Alcance:** análisis DQ-DEV.6.2-6.11 y prototipo CPU; 0 GPU, modelos, CT2L,
+  respuestas humanas o H38-H61.
+- **Diagnóstico:** fallos separados en infraestructura, contrato, generación,
+  semántica y límites proxy; no se atribuyen todos al modelo.
+- **Propuesta:** contrato V6 mínimo ASK/STOP/ABSTAIN; ASK solo pregunta y grounding
+  anidado; elimina type/scope/relation/justification del output mínimo.
+- **Trazabilidad:** sidecar host sin explicación inventada; utilidad y
+  contestabilidad `unverified`.
+- **Tests:** 71 PASS; cinco raws históricos rechazados como regresión de seguridad,
+  sin claim de mejora generativa.
+- **Decisión:** `VISUAL_CONTRACT_REDESIGN_RECOMMENDED`; V5/H26 congelados.
+- **Evidencia:** [DQ_DEV612_VISUAL_QUESTION_CONTRACT_REDESIGN.md](DQ_DEV612_VISUAL_QUESTION_CONTRACT_REDESIGN.md).
+
+## DQ-DEV.6.13: integración V6 y protocolo H27 preparado
+
+- **Fecha:** 2026-11-18.
+- **Integración:** worker V7, materializador/sidecar V6 y adaptador iterativo,
+  versionados y no activos en Atlas; V5 histórico preservado.
+- **Utilidad:** prompt prioriza infraestructura estable; gate rechaza fundamento
+  temporal único pero permite infraestructura como parada señalizada.
+- **Cohorte:** H27 único caso provisional con ranking congelado y 3 imágenes/
+  secuencias distintas; H28-H37 excluidos por ranking ausente, no dificultad.
+- **Protocolo:** rúbrica ciega, métricas con denominador completo y una llamada;
+  n=1 no generalizable ni Recall.
+- **Autorización:** histórica Mapillary no cubre 8B; request nuevo pending, no
+  aprobado. Validate Docker PASS, 0 GPU/model loads/inferences.
+- **Decisión:** `VISUAL_V6_READY_FOR_AUTHORIZED_EVALUATION`.
+- **Evidencia:** [DQ_DEV613_VISUAL_V6_INTEGRATION_AND_EVALUATION_PLAN.md](DQ_DEV613_VISUAL_V6_INTEGRATION_AND_EVALUATION_PLAN.md).
+
+## DQ-DEV.6.14: H27/V6 bloqueado por autorización pendiente
+
+- **Fecha:** 2026-11-18.
+- **Identidades:** contrato/worker/cohorte/protocolo/profile/request v4 verificados;
+  ranking H27 conserva `ef27a1e1...8806f`.
+- **Gate:** solicitud `662ae306...e9943` sigue
+  `PENDING_NEW_EXPLICIT_AUTHORIZATION`, `approved=false`,
+  `gpu_authorized=false`; la autorización Mapillary previa no cubre 8B.
+- **Ejecución:** 0 preflight consumible, GPU, cargas, inferencias, retries,
+  fallback, raw, decisión o pregunta.
+- **Decisión:** `H27_VISUAL_V6_BLOCKED_BY_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV614_H27_VISUAL_V6_REAL_INFERENCE_RESULT.md](DQ_DEV614_H27_VISUAL_V6_REAL_INFERENCE_RESULT.md).
+
+### Continuación autorizada DQ-DEV.6.14
+
+- **Autorización:** operador explícito; SHA `e19efef2...209ff`, una carga/llamada,
+  512 tokens, 0 retries/fallback; consumida.
+- **Preflight:** stable-swap PASS, F511/Atlas/compute/RAM/PSI/hashes PASS.
+- **Ejecución:** 1 carga, 1 generación, 189 tokens, máximo observado 18.048 MiB.
+- **Fallo:** wrapper V7 pasa `context=` al soporte que exige `history=`; TypeError
+  post-generación antes de persistir raw. Sin decision/response/commit/review.
+- **Decisión terminal:** `H27_VISUAL_V6_FAILED`; no retry ni E1.
+
+## DQ-DEV.6.15: reparación explícita worker V8 y seam CPU
+
+- **Fecha:** 2026-11-18.
+- **Causa:** wrappers V3-V7 por sustitución textual; V7 no alcanzó la llamada base
+  `context=` y soporte exigía `history=`.
+- **Corrección:** worker V8 explícito y finalizador único; raw es la primera
+  operación post-generación y usa publicación atómica/fsync/hash.
+- **Seam:** recorrido raw→schema→grounding→seguridad→sidecar→response→telemetry→
+  commit PASS; fallos post-raw conservan evidencia y fallo de persistencia corta.
+- **Readiness:** prompt/schema/cohorte H27 byte-exactos; profile V8 y autorización
+  nueva pending `0df97532...d8728`; validate Docker PASS, 0 GPU/modelos.
+- **Decisión:** `H27_V6_WORKER_READY_FOR_NEW_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV615_H27_V6_WORKER_INTEGRATION_REPAIR.md](DQ_DEV615_H27_V6_WORKER_INTEGRATION_REPAIR.md).
+
+## DQ-DEV.6.16: inferencia real H27 V6/Worker V8
+
+- **Fecha:** 2026-11-18.
+- **Autorización/preflight:** aprobación `7988577c...fab3a`; stable-swap PASS,
+  F511/Atlas/compute/RAM/PSI/hashes PASS.
+- **Ejecución:** una carga/llamada, 189 tokens, stop token, 18.048 MiB máximos;
+  0 retries/fallback.
+- **Resultado:** ASK completo; raw-first durable, grounding/seguridad/materialización/
+  commit PASS. Pregunta sobre intersección, fachada de piedra y carteles H27.
+- **Utilidad automática:** rasgos estables, no fundamento temporal único;
+  discriminación/observabilidad/presuposición pendientes de revisión ciega.
+- **Paquete:** blind review `78b86c4e...004b1`, sin GT/ranks/scores/IDs reales;
+  no respuesta humana ni E1.
+- **Decisión:** `H27_VISUAL_V6_ASK_READY_FOR_BLIND_REVIEW`.
+- **Evidencia:** [DQ_DEV616_H27_VISUAL_V6_WORKER_V8_INFERENCE_RESULT.md](DQ_DEV616_H27_VISUAL_V6_WORKER_V8_INFERENCE_RESULT.md).
+
+## DQ-DEV.6.17: revisión ciega de calidad H27
+
+- **Fecha:** 2026-11-18.
+- **Fuente:** paquete ciego `78b86c4e...004b1`; sin GT, coordenadas, IDs reales,
+  ranks, scores, históricos, GPU o modelos.
+- **Límite:** interfaz sin visión; hashes V1/V2 verificados, grounding visual y
+  discriminación marcados uncertain, sin inventar observaciones.
+- **Rúbrica:** comprensión PASS; estabilidad mixed; grounding/discriminación
+  uncertain; observabilidad NO; presuposición/seguridad FAIL.
+- **Causa:** «en qué intersección» exige potencialmente mapa, nombres de calles o
+  conocimiento previo; carteles comerciales son mutables.
+- **Decisión:** `H27_VISUAL_V6_QUESTION_REJECTED_BY_BLIND_REVIEW`; sin respuesta
+  humana ni E1.
+- **Evidencia:** [DQ_DEV617_H27_VISUAL_V6_BLIND_QUESTION_REVIEW.md](DQ_DEV617_H27_VISUAL_V6_BLIND_QUESTION_REVIEW.md).
+
+## DQ-DEV.6.18: rediseño CPU de contestabilidad post-V6
+
+- **Fecha:** 2026-11-18.
+- **Diagnóstico:** H27 pasa técnica/grounding pero pide identificar intersección;
+  contestabilidad exige mapa/nombres/conocimiento previo y señalización mutable.
+- **Diseño V7:** mantiene schema V6; prompt observacional + gate host de
+  conocimiento externo/presuposición/temporalidad, sin reescritura.
+- **Separación:** genericidad, discriminación, visibilidad y legibilidad quedan
+  para revisión perceptual; respuesta negativa nunca implica descarte automático.
+- **CPU:** fixtures de ubicación, observación, genericidad, carteles, móviles,
+  relaciones, abiertas, STOP/ABSTAIN y regresiones H26/H27; 56 PASS, 0 GPU.
+- **Decisión:** `VISUAL_ANSWERABILITY_REDESIGN_RECOMMENDED`.
+- **Evidencia:** [DQ_DEV618_VISUAL_QUESTION_ANSWERABILITY_REDESIGN.md](DQ_DEV618_VISUAL_QUESTION_ANSWERABILITY_REDESIGN.md).
+
+## DQ-DEV.6.19: integración V7 bloqueada por rankings H28-H37
+
+- **Fecha:** 2026-11-18.
+- **Integración:** Worker V9 explícito + finalizador raw-first + gate V7; seam CPU
+  y validate Docker PASS, 0 GPU/modelos.
+- **Rankings:** no existen A0 exhaustivos 253 para H28/H29/H31/H33/H36/H37;
+  Top-50/100 históricos no son sustituto válido.
+- **Plan:** seis IDs/call IDs predeclarados, seis llamadas CT2L separadas, 0
+  retries, solicitud `PENDING_EXPLICIT_CT2L_AUTHORIZATION` sin aprobar.
+- **Cohorte:** criterios objetivos congelados; selección posterior a rankings,
+  denominador seis y sin GT/H26/H27/H38-H61.
+- **Decisión:** `VISUAL_V7_BLOCKED_BY_RANKING_PREPARATION`.
+- **Evidencia:** [DQ_DEV619_VISUAL_V7_INTEGRATION_AND_COHORT_PREPARATION.md](DQ_DEV619_VISUAL_V7_INTEGRATION_AND_COHORT_PREPARATION.md).
+
+## DQ-DEV.6.20: seis rankings CT2L exhaustivos y cohorte V7
+
+- **Fecha:** 2026-11-18.
+- **Autorización/gate:** aprobación CT2L agregada `20354a19...01257`, stable-swap
+  PASS, seis autorizaciones one-shot derivadas; 0 retries/batching.
+- **Ejecución:** H28/H29/H31/H33/H36/H37, 6/6 rankings A0/R0 de 253 candidatos,
+  todos válidos, ~7,7-8,1 s por proceso/caso.
+- **Integridad:** universo/scores/orden/tie-break/call IDs/hashes PASS; cero GT,
+  referencias, VLM, Qwen textual, DQ-Pilot o E1.
+- **Cohorte:** 6/6 elegibles por criterios metadata/geometry/cache; denominador
+  completo seis y selección no basada en dificultad.
+- **Decisión:** `V7_COHORT_READY_FOR_VISUAL_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV620_CT2L_EXHAUSTIVE_RANKINGS_AND_V7_COHORT.md](DQ_DEV620_CT2L_EXHAUSTIVE_RANKINGS_AND_V7_COHORT.md).
+
+## DQ-DEV.6.21: campaña V7 detenida por cache env pre-modelo
+
+- **Fecha:** 2026-11-18.
+- **Cohorte/auth:** N=6 congelado; autorización v2 `b19c3e9d...6c553` y preflight
+  `ed191b70...14dda` PASS, 0 retries/fallback/batching.
+- **Ejecución:** H28 único intento, abortado en ~1,03 s antes de worker/modelo por
+  HOME/HF/TorchInductor `dq621-*` frente a policy `dq66-*`.
+- **Denominador:** 1 fallo técnico, 5 no ejecutadas, 0 inferencias/cargas/ASK/
+  STOP/ABSTAIN, sin paquetes ciegos.
+- **Corrección:** runner actualizado prospectivamente y testeado; no se reanudó
+  campaña ni reutilizó autorización consumida.
+- **Decisión:** `VISUAL_V7_EVALUATION_FAILED`.
+- **Evidencia:** [DQ_DEV621_VISUAL_V7_FROZEN_COHORT_EVALUATION.md](DQ_DEV621_VISUAL_V7_FROZEN_COHORT_EVALUATION.md).
+
+## DQ-DEV.6.22: recuperación del runner V7 y preflight equivalente
+
+- **Fecha:** 2026-11-18.
+- **Corrección:** policy DQ-DEV.6.7 como fuente única de env/tmpfs; runner y
+  entrypoint explícitos, sin sustituciones textuales dinámicas.
+- **Validación:** F511 validate-only PASS hasta model load; rutas `dq66-*`, mounts,
+  permisos, dependencias e identidades verificados dentro del contenedor.
+- **Recursos:** sin `--gpus`, CUDA no inicializada antes/después del Worker V9, 0
+  cargas, inferencias, tokens, intentos o autorizaciones consumidas.
+- **Campaña:** N=6 incluye H28; manifest `dbbe3646...5be48`; solicitud pending no
+  aprobada `b9fb29e1...7bf31`; raíz futura ausente.
+- **Decisión:** `VISUAL_V7_CAMPAIGN_READY_FOR_NEW_AUTHORIZATION`.
+- **Evidencia:** [DQ_DEV622_VISUAL_V7_CAMPAIGN_RUNNER_RECOVERY.md](DQ_DEV622_VISUAL_V7_CAMPAIGN_RUNNER_RECOVERY.md).
+
+## DQ-DEV.6.23: campaña visual V7 real sobre cohorte congelada
+
+- **Fecha:** 2026-11-18.
+- **Autorización:** v1 `d90e013e...2a204`; tras incidencia de permisos host H28,
+  continuación v2 limitada a cinco llamadas `3b2debe4...5de41`, sin retry H28.
+- **Ejecución:** seis inferencias/cargas, 989 tokens, 0 retries/fallback/batching;
+  seis raw ASK, cinco commits y un rechazo automático H37.
+- **Métricas:** 5/6 ASK aceptados automáticamente, 1/6 rechazado, 0 fallos
+  técnicos/no ejecutadas/STOP/ABSTAIN; cinco revisiones perceptuales pendientes.
+- **Incidencia:** H28 completó inferencia pero el supervisor host encontró JSON
+  root `0600`; se repararon solo permisos, se preservaron hashes y no se repitió.
+- **Decisión:** `VISUAL_V7_READY_FOR_PERCEPTUAL_REVIEW`.
+- **Evidencia:** [DQ_DEV623_VISUAL_V7_FROZEN_COHORT_REAL_INFERENCE.md](DQ_DEV623_VISUAL_V7_FROZEN_COHORT_REAL_INFERENCE.md).
+
+## DQ-DEV.6.24: revisión perceptual bloqueada por capacidad de entrada
+
+- **Fecha:** 2026-11-18.
+- **Entradas:** cinco paquetes ciegos DQ-DEV.6.23 verificados por manifest, hashes,
+  preguntas, responses e imágenes.
+- **Inspección:** la pasarela rechazó las diez vistas con `Cannot read image (this
+  model does not support image input)`; cero inspecciones de píxeles.
+- **Resultado:** 0 revisadas/aprobadas/rechazadas/inconclusas; 5 no revisadas;
+  H37 conserva su rechazo automático fuera de revisión.
+- **Export:** paquete humano ciego `aeb792d3...eda26`, con diez imágenes y cinco
+  plantillas vacías; no constituye revisión perceptual.
+- **Decisión:** `VISUAL_V7_PERCEPTUAL_REVIEW_BLOCKED`.
+- **Evidencia:** [DQ_DEV624_VISUAL_V7_INDEPENDENT_PERCEPTUAL_REVIEW.md](DQ_DEV624_VISUAL_V7_INDEPENDENT_PERCEPTUAL_REVIEW.md).
+
+## DQ-DEV.6.25: paquete externo ciego para revisión mediante ChatGPT
+
+- **Fecha:** 2026-11-18.
+- **Fuente:** export DQ-DEV.6.24 `aeb792d3...eda26`, cinco casos y diez imágenes
+  verificadas por SHA-256.
+- **Paquete:** ZIP autocontenido de 29 archivos y 1.255.900 bytes, SHA-256
+  `9784fccd...adb47`; IDs ciegos `CASE-01`–`CASE-05`.
+- **Cegamiento:** sin GT, coordenadas, candidatos, rankings, scores, históricos,
+  IDs H o vínculo privado dentro del ZIP.
+- **Schema:** Draft 2020-12; evaluaciones completas requieren ocho valores, ocho
+  justificaciones, dos inspecciones y atestaciones obligatorias.
+- **Decisión:** `VISUAL_V7_EXTERNAL_REVIEW_PACKAGE_READY`.
+- **Evidencia:** [DQ_DEV625_CHATGPT_EXTERNAL_PERCEPTUAL_REVIEW_PACKAGE.md](DQ_DEV625_CHATGPT_EXTERNAL_PERCEPTUAL_REVIEW_PACKAGE.md).
+
+## DQ-DEV.6.26: importación externa bloqueada por templates vacíos
+
+- **Fecha:** 2026-11-18.
+- **Entrada:** ZIP absoluto SHA-256 `9784fccd...adb47`, idéntico al ZIP vacío
+  distribuido en DQ-DEV.6.25; la ruta relativa `review-import/` no existe.
+- **Integridad:** ZIP 29/29 PASS; preguntas, diez imágenes, hashes y cinco vínculos
+  privados coinciden con las fuentes ciegas.
+- **Esquema:** 5/5 JSON válidos como templates, pero `completed=false`, 0/40
+  dimensiones, 0/40 justificaciones, 0/10 inspecciones y resultados `null`.
+- **Importación:** cero evaluaciones y cero métricas perceptuales nuevas; estado
+  N=6 permanece igual que DQ-DEV.6.24.
+- **Decisión:** `VISUAL_V7_PERCEPTUAL_REVIEW_IMPORT_BLOCKED`.
+- **Evidencia:** [DQ_DEV626_VISUAL_V7_PERCEPTUAL_REVIEW_RESULTS.md](DQ_DEV626_VISUAL_V7_PERCEPTUAL_REVIEW_RESULTS.md).
+
+## DQ-DEV.6.26 continuación: revisión externa importada
+
+- **Fecha:** 2026-11-18.
+- **Entrada:** ZIP `5492d478...b0d5c`, cinco JSON completos; schema final
+  DQ-DEV.6.25 `46d29d13...70900`.
+- **Integridad:** 5/5 schema, 10/10 inspecciones, 40/40 dimensiones y
+  justificaciones, preguntas/hashes/atestaciones PASS; originales byte-exactos.
+- **Resultados:** H36 aprobada; H28/H29/H31/H33 rechazadas perceptualmente; H37
+  conserva rechazo automático. N=6: 1 aprobada, 5 rechazadas, 0 inconclusas.
+- **Patrón:** 4/5 fallos de grounding, 4/5 de presuposiciones y 4/5 de utilidad
+  discriminativa; relaciones espaciales y rasgos temporales añaden fragilidad.
+- **Decisión:** `VISUAL_V7_PERCEPTUAL_REVIEW_COMPLETED`.
+- **Evidencia:** import v2 `795119af...2f0a1` y este mismo informe DQ-DEV.6.26.
+
+## DQ-DEV.6.27: rediseño V8 de grounding y discriminación
+
+- **Fecha:** 2026-11-18.
+- **Diagnóstico:** V7 presentó 4/5 fallos de grounding, presuposiciones y utilidad
+  discriminativa; relaciones de cámara y rasgos temporales añadieron fragilidad.
+- **Implementación:** policy V8 `3b259666...e4a73`, support V10 `f2c000b4...faa57`
+  y Worker V10 explícito `3a255be5...d95546`; persistencia raw-first.
+- **Validación:** 13 tests CPU y validate-only PASS; 0 modelos/GPU/outputs.
+- **Protocolo:** exige cohorte development nueva, selección pre-inferencia y revisión
+  perceptual ciega; H26-H37 prohibido como confirmatorio y H38-H61 sellado.
+- **Decisión:** `VISUAL_V8_BLOCKED_BY_COHORT`.
+- **Evidencia:** [DQ_DEV627_VISUAL_V8_GROUNDING_AND_DISCRIMINATION_REDESIGN.md](DQ_DEV627_VISUAL_V8_GROUNDING_AND_DISCRIMINATION_REDESIGN.md).
+
+## DQ-DEV.6.28: integración CPU V8 en FreeText-v1
+
+- **Fecha:** 2026-11-18.
+- **Arquitectura:** un único motor FreeText-v1 con `QuestionPolicyPort` común para
+  ASK/STOP/ABSTAIN/ERROR; adaptador legacy conserva el runtime actual.
+- **Flujo:** descripción original, Qwen textual, CT2L 253, policy visual, respuesta
+  libre e historial literal; E3 final después de la tercera respuesta.
+- **Persistencia:** decisión, pregunta, evidencia, raw, telemetry, lineage,
+  transcript, salida textual y ranking completo por ronda.
+- **Validación:** 308 tests pertinentes PASS; fake V8 y fake DQ-Pilot; cero modelos.
+- **Estado:** `VISUAL_V8_FREETEXT_INTEGRATED_CPU_ONLY`; factory runtime visual
+  disponible pero desactivada y sin autorización.
+- **Evidencia:** manifest `fd5e97c0...8953f` y
+  [DQ_DEV628_VISUAL_V8_FREETEXT_INTEGRATION.md](DQ_DEV628_VISUAL_V8_FREETEXT_INTEGRATION.md).
+
+## DQ-DEV.6.29: preparación runtime V8 FreeText-v1
+
+- **Fecha:** 2026-11-18.
+- **Perfil:** runtime V8 `308b1c3e...d3bb7`, policy/support/Worker V10, modelo,
+  XGrammar, F511, entorno dq66, selección y raw lineage hash-bound.
+- **Builder:** reconstruye panel por ranking E0/E1/E2, conserva las 253 filas y
+  audita falta de cobertura; catálogo development de 12 candidatos.
+- **Invoker:** solo validate-only; execute bloqueado, cero retries/fallback y
+  clasificación ASK/STOP/ABSTAIN/ERROR preparada.
+- **Validación:** E0 FreeText fixture → ranking 253 → builder real → Worker V10
+  real validate-only PASS; 315 tests pertinentes PASS, cero modelos/GPU.
+- **Autorización:** pending `80f56d1...20e3`, approved/GPU false y presupuesto 0.
+- **Decisión:** `VISUAL_V8_RUNTIME_READY_FOR_AUTHORIZATION`.
+- **Evidencia:** manifest final `22709532...7c3a` y
+  [DQ_DEV629_VISUAL_V8_RUNTIME_PREPARATION.md](DQ_DEV629_VISUAL_V8_RUNTIME_PREPARATION.md).
+
+## DQ-DEV.6.30: preflight H28/E0 visual V8
+
+- **Fecha:** 2026-11-18.
+- **Selección:** H28 por máxima cobertura visual; empate H28/H33 resuelto por orden
+  congelado. Cero GT/resultados geográficos/perceptuales en selección.
+- **Preflight:** recursos stable-swap-v2, Qwen textual, CT2L, F511 y runtime V8
+  PASS; GB10 dedicada reporta N/A y exige ejecución secuencial.
+- **Plan:** Qwen textual → release → CT2L nuevo → release → Worker V10 una vez →
+  stop antes de respuesta/E1; persistencia y revisión ciega preparadas.
+- **Autorización:** pending, approved/GPU false, presupuesto efectivo cero; futuro
+  propuesto 1+1+1 calls/loads, sin retries/fallback.
+- **Decisión:** `VISUAL_V8_FIRST_TRAJECTORY_READY_FOR_EXPLICIT_AUTHORIZATION`.
+- **Evidencia:** preflight `875b1a4a...c23f`, manifest `3d6e2cb3...31b56` y
+  [DQ_DEV630_VISUAL_V8_FIRST_TRAJECTORY_PREFLIGHT.md](DQ_DEV630_VISUAL_V8_FIRST_TRAJECTORY_PREFLIGHT.md).
+
+## DQ-DEV.6.31: H28/E0 detenido en publicación Qwen textual
+
+- **Fecha:** 2026-11-18.
+- **Autorización:** v3 `c12d5322...35fca`, one-shot H28/E0, 1+1+1 llamadas/cargas,
+  cero retries/fallback; v1/v2 supersedidas sin intento.
+- **Ejecución:** Qwen textual cargó 399 tensores y generó; falló al crear
+  `/run-output/.compiled-query.json.1.tmp` por `PermissionError`.
+- **Consumo:** Qwen 1 call/1 load, 98.261,11 ms, máximo 16.028 MiB; CT2L 0,
+  Qwen3-VL 0, preguntas 0, respuestas 0, E1 0.
+- **Decisión:** `VISUAL_V8_H28_E0_TECHNICAL_FAILED`; sin retry ni continuación.
+- **Evidencia:** manifest `7c51ef8c...74ac12` y
+  [DQ_DEV631_VISUAL_V8_H28_E0_EXECUTION.md](DQ_DEV631_VISUAL_V8_H28_E0_EXECUTION.md).
+
+## DQ-DEV.6.32: recuperación de publicación atómica Qwen
+
+- **Fecha:** 2026-11-18.
+- **Causa:** host/output `1000:1000` modo 0775 frente a contenedor `0:0`; dentro de
+  F511 `os.access(W_OK)=false`, fallo al crear temporal atómico.
+- **Corrección:** raíz nueva owner `1000:1000`, modo 0750 y contenedores futuros
+  `--user 1000:1000`; sin chmod 777 ni cambios históricos.
+- **Docker seam:** seis destinos PASS con atomic_write real, fsync, rename,
+  readback y cero temporales; incluye Qwen, CT2L, VLM, supervisor y review.
+- **Autorización:** pending `e418a659...79db2`, presupuesto cero; llamada Qwen
+  anterior consumida y repetición no autorizada.
+- **Decisión:** `QWEN_TEXT_PUBLICATION_RECOVERY_READY_FOR_AUTHORIZATION`.
+- **Evidencia:** manifest `2a6b47c3...1efd4` y
+  [DQ_DEV632_QWEN_TEXT_ATOMIC_PUBLICATION_RECOVERY.md](DQ_DEV632_QWEN_TEXT_ATOMIC_PUBLICATION_RECOVERY.md).
+
+## DQ-DEV.6.33: recuperación H28/E0 parcial, parada en CT2L OCI
+
+- **Fecha:** 2026-11-18.
+- **Autorización:** v4 `41c761c6...913a`; v1-v3 supersedidas sin intento.
+- **Qwen textual:** éxito, 1 call/load, 111.525,48 ms supervisor, 16.028 MiB;
+  output `be46bc41...b2992` y texto `b0919819...322e` persistidos.
+- **CT2L:** fallo OCI pre-modelo al montar `external` bajo
+  `/workspace/integrated` read-only; 0 calls/loads y sin ranking.
+- **Qwen3-VL:** no ejecutado; 0 ASK/STOP/ABSTAIN, sin paquete ciego ni respuesta.
+- **Decisión:** `VISUAL_V8_H28_E0_RECOVERY_PARTIAL_TECHNICAL_FAILED`.
+- **Evidencia:** manifest `fbaad487...95ec8` y
+  [DQ_DEV633_VISUAL_V8_H28_E0_RECOVERY_EXECUTION.md](DQ_DEV633_VISUAL_V8_H28_E0_RECOVERY_EXECUTION.md).
+
+## DQ-DEV.6.34: auditoría Docker CT2L/V10 y recovery sin Qwen
+
+- **Fecha:** 2026-11-18.
+- **Qwen:** output E0 real `be46bc41...b2992` verificado y reutilizado; cero calls.
+- **Mount fix:** código `/workspace/code:ro`, recursos `/workspace/resources:ro`,
+  CLIP `/opt/clip:ro`, output `/run-output:rw`; sin targets anidados.
+- **Seams F511:** CT2L valida imports/checkpoint/CLIP/CVG/catálogo/bundles/output;
+  V10 valida profile/prompt/schema/XGrammar/imágenes; cero modelos/GPU.
+- **Cadena:** Qwen real → CT2L seam → ranking fixture 253 → builder → V10
+  validate-only → decisión fixture; marcada no experimental.
+- **Autorización:** pending `e37406a0...859b`, presupuesto cero; futuro propuesto
+  CT2L 1 + VLM 1, Qwen 0.
+- **Decisión:** `VISUAL_V8_H28_E0_INFRASTRUCTURE_READY_FOR_AUTHORIZATION`.
+- **Evidencia:** manifest `196f7f3d...fd36f` y
+  [DQ_DEV634_DOCKER_RUNTIME_AUDIT_AND_H28_E0_RECOVERY.md](DQ_DEV634_DOCKER_RUNTIME_AUDIT_AND_H28_E0_RECOVERY.md).
+
+## DQ-DEV.6.35: CT2L real y raw ASK V8 rechazado
+
+- **Fecha:** 2026-11-18.
+- **Qwen:** reutilizado `be46bc41...b2992`; 0 calls/loads.
+- **CT2L:** 253 candidatos, ranking `7c1f10ff...0f7a6`, 10.264,23 ms y 1.954 MiB.
+- **Cobertura:** 12/253 con proxy; seleccionados ranks 12/14/17/76.
+- **VLM:** 1 call/load, 206 tokens, 144.139,80 ms, 18.392 MiB; raw ASK
+  persistido y rechazado por relación espacial dependiente.
+- **Decisión común:** ERROR; 0 ASK publicados, sin revisión/answer/E1.
+- **Decisión:** `VISUAL_V8_H28_E0_COMPLETED_WITH_REJECTED_RAW_ASK`.
+- **Evidencia:** manifest `793166e4...d1064` y
+  [DQ_DEV635_VISUAL_V8_H28_E0_CONTINUATION.md](DQ_DEV635_VISUAL_V8_H28_E0_CONTINUATION.md).
+
+## DQ-DEV.6.37: implementación CPU V9a
+
+- **Fecha:** 2026-11-18.
+- **Auditoría:** materializada DQ-DEV.6.36; cobertura runtime Top-10 0, Top-20 3,
+  Top-50 3; D112 accepted Top-20 2 y Top-50 5.
+- **Outcome:** V2 separa generación/validación/publicación y distingue rechazo de
+  fallo técnico con proyección legacy.
+- **V9a:** selector D112 adaptativo Top-10/20/50, prompt no duplicado, gate de
+  egocentrismo/redundancia y Worker V11 raw-first.
+- **Validación:** tests CPU y Worker V11 validate-only, cero modelos/GPU/descargas.
+- **Decisión:** `VISUAL_V9A_CPU_READY_FOR_REVIEW`.
+- **Evidencia:** manifest `f027f3f2...5f617` y
+  [DQ_DEV637_VISUAL_V9A_IMPLEMENTATION_AND_CPU_VALIDATION.md](DQ_DEV637_VISUAL_V9A_IMPLEMENTATION_AND_CPU_VALIDATION.md).
+
+## DQ-DEV.6.38: preflight final runtime V9a
+
+- **Fecha:** 2026-11-18.
+- **Identidades:** ranking H28 real, selección Top-50, package V9a, Worker V11 y
+  outcome v2 verificados byte-exactos.
+- **Evidencias:** cuatro candidatos D112 accepted, ranks 14/17/29/33, SHA y
+  secuencias distintas, geometría supported/limited.
+- **Docker:** F511 validate-only real con UID 1000, mounts/env efectivos, raw-first,
+  XGrammar e imágenes; 0 CUDA/modelos/output.
+- **Review:** visor ciego local preparado; D112 histórica no se presenta como
+  grounding perceptual nuevo.
+- **Autorización:** pending 0/0/0; futuro propuesto VLM 1 call/load, 512 tokens.
+- **Decisión:** `VISUAL_V9A_RUNTIME_READY_FOR_AUTHORIZATION`.
+- **Evidencia:** manifest `e668dd60...8e84` y
+  [DQ_DEV638_VISUAL_V9A_RUNTIME_PREFLIGHT.md](DQ_DEV638_VISUAL_V9A_RUNTIME_PREFLIGHT.md).
+
+## DQ-DEV.6.39: V9a bloqueada pre-modelo por identidad de autorización
+
+- **Fecha:** 2026-11-18.
+- **Preflight:** recursos y Docker V11 validate-only PASS, manifest/package/imágenes
+  íntegros.
+- **Autorización:** v2 `a64ec0a9...792be`, one-shot VLM 1; v1 supersedida sin intento.
+- **Fallo:** autorización aprobada omitió `profile_sha256`/`request_sha256`; Worker
+  V11 abortó en 1.026,48 ms antes de model import/load.
+- **Consumo observado:** 0 calls/loads, 0 tokens, sin raw/outcome/pregunta; 0 retry.
+- **Decisión:** `VISUAL_V9A_H28_E0_TECHNICAL_FAILED`.
+- **Evidencia:** manifest `8389f3cb...e972b` y
+  [DQ_DEV639_VISUAL_V9A_H28_E0_REAL_INFERENCE.md](DQ_DEV639_VISUAL_V9A_H28_E0_REAL_INFERENCE.md).
+
+## DQ-DEV.6.40: contrato de autorización V9a reparado
+
+- **Fecha:** 2026-11-18.
+- **Causa:** autorización DQ-DEV.6.39 omitió hashes profile/request y validate-only
+  no atravesaba gate approved.
+- **Contrato:** validador compartido content-addressed para worker/supervisor/seam;
+  campos, identidades, presupuesto, one-shot y output fail-closed.
+- **Seam F511:** autorización fixture aprobada superó el mismo gate Worker V11
+  antes de Torch/CUDA/model load; cero outputs/inferencias.
+- **Recovery:** package v4 y solicitud pending de presupuesto cero; futuro VLM 1
+  call/load no autorizado.
+- **Decisión:** `VISUAL_V9A_AUTHORIZATION_CONTRACT_READY`.
+- **Evidencia:** seam `cd916157...1ecfb`, manifest `4c01c7d3...68ff9` y
+  [DQ_DEV640_V9A_AUTHORIZATION_CONTRACT_RECOVERY.md](DQ_DEV640_V9A_AUTHORIZATION_CONTRACT_RECOVERY.md).
+
+## DQ-DEV.6.41: ejecución V9a bloqueada por proceso compute ajeno
+
+- **Fecha:** 2026-11-18.
+- **Preflight:** `stable-swap-v2` BLOCKED, SHA `596d4b1b...44bd`.
+- **Proceso:** PID 3696239, proyecto MaJor, 3.089 MiB reportados; no se detuvo.
+- **Autorización:** no materializada; cero attempt y raíz futura vacía.
+- **Consumo:** 0 calls/loads/tokens para Qwen textual, CT2L y Qwen3-VL.
+- **Decisión:** `VISUAL_V9A_H28_E0_TECHNICAL_FAILED` pre-ejecución.
+- **Evidencia:** [DQ_DEV641_VISUAL_V9A_H28_E0_REAL_INFERENCE.md](DQ_DEV641_VISUAL_V9A_H28_E0_REAL_INFERENCE.md).
+
+## DQ-DEV.6.41 continuación: primera inferencia real V9a
+
+- **Fecha:** 2026-11-19.
+- **Recursos:** stable-swap-v2 PASS SHA `aa62d9e6...9bbc1`; procesos MaJor previos
+  ya ausentes; ~88 GiB disponibles y pico GPU observado 18.274 MiB.
+- **Autorización:** one-shot nueva SHA `9e0a4daa...e1a7a0`, supervisor
+  `635aad18...5d273`; consumida exactamente una vez.
+- **Modelo:** Qwen3-VL-8B BF16/SDPA sin cuantización, cuatro imágenes, XGrammar,
+  169/512 tokens, una carga y una inferencia.
+- **Raw:** ASK sobre pendiente/curva y cruce/plaza, SHA
+  `d0a73d28...655f1`, preservado sin reescritura.
+- **Outcome:** `VALIDATION_REJECTED` por
+  `comparison_missing_neutral_answer` y `not_directly_observational`; publicación
+  `NONE`, cero retries/fallback/E1.
+- **Calidad:** rasgos permanentes y sin objetos temporales, pero redundancia parcial
+  con la descripción y comparación de imágenes proxy no observable por el usuario.
+- **Decisión:** `VISUAL_V9A_H28_E0_VALIDATION_REJECTED`.
+- **Evidencia:** supervisor `b349afa0...36f16`, outcome `b62af713...2b53` y
+  [informe actualizado](DQ_DEV641_VISUAL_V9A_H28_E0_REAL_INFERENCE.md).
+
+## DQ-DEV.6.43: implementación offline DialogueVPR V9b
+
+- **Fecha:** 2026-11-19.
+- **Objetivo:** separar comparación visual interna, grounding, grupos candidatos y
+  pregunta pública directamente contestable, sin modificar V8/V9a/V10/V11.
+- **Contrato:** ASK compacto con `stable_feature`, dos observaciones grounded,
+  grupos A/B, respuesta neutral y `public_question`; STOP/ABSTAIN terminales.
+- **Grounding CPU:** rechaza referencias proxy, temporales, comercios, perspectiva
+  no resuelta, evidencia no fiable, mismatch candidato/imagen/OSM y familia OSM
+  incompatible con el rasgo objetivo.
+- **Integración:** Worker V12 raw-first/outcome v2 y adaptador `QuestionPolicyPort`;
+  bucle fixture E0→respuesta neutral literal→ranking E1→nueva pregunta.
+- **Selección:** una imagen por candidato, Top-10/20/50, mínimo 2/objetivo 4, sin
+  modificar ranking ni descartar candidatos sin cobertura.
+- **Piloto:** protocolo NDEV de seis casos propuesto; presupuesto efectivo cero,
+  bloqueado por ausencia de material development independiente.
+- **Validación:** 60 tests CPU relacionados PASS; py_compile, JSON y diff-check
+  PASS; cero modelos, GPU, CT2L, Qwen textual o E1 real.
+- **Estado:** `V9B_IMPLEMENTED_OFFLINE_TESTED_FIXTURES_PENDING_REAL_INFERENCE`.
+- **Evidencia:** [DQ_DEV643_DIALOGUEVPR_V9B_IMPLEMENTATION.md](DQ_DEV643_DIALOGUEVPR_V9B_IMPLEMENTATION.md).
+
+## DQ-DEV.6.44: auditoría y readiness de cohorte NDEV V9b
+
+- **Fecha:** 2026-11-19.
+- **Auditoría:** no existe ningún caso que combine descripción humana nueva,
+  ranking CT2L completo de 253 y evidencia visual pre-revisada.
+- **Descartes:** H30/H32/H34/H35 ya contaminaron desarrollo y solo conservan
+  Top-50; H11-H25 ya usados y Top-10; H26-H37 históricos; I01-I20 reservado con
+  cero elegibles; H38-H61 sellado.
+- **Integridad:** no se renombraron casos históricos como NDEV, no se fabricaron
+  diferencias/descripciones y no se inspeccionó el conjunto sellado.
+- **Requisitos:** contrato NDEV de seis casos, rankings exhaustivos pre-pregunta,
+  selección visual Top-10/20/50, una imagen inicial por candidato y F3 no tratado
+  como visibilidad.
+- **Autorización:** solicitud CT2L pending con presupuesto efectivo cero; futuro
+  propuesto 1 carga/6 calls, `es_original`, 253 candidatos, cero retries/fallback.
+- **Review:** protocolo ciego de dos revisores separa ASK generado, contractual,
+  perceptualmente aprobado y potencialmente discriminativo.
+- **Resultado:** `NDEV_V9B_PILOT_BLOCKED_NO_ELIGIBLE_INDEPENDENT_COHORT`, 0 GPU,
+  0 modelos, 0 rankings y 0 packages reales.
+- **Evidencia:** [DQ_DEV644_NDEV_V9B_COHORT_AND_PILOT_READINESS.md](DQ_DEV644_NDEV_V9B_COHORT_AND_PILOT_READINESS.md).
+
+## DQ-DEV.6.45: pre-freeze sintético NDEV-SYN-V1
+
+- **Fecha:** 2026-11-19.
+- **Clasificación:** `synthetic_development`; no es observación humana ni
+  evaluación independiente y no reemplaza la cohorte NDEV de DQ-DEV.6.44.
+- **Selección:** seis cámaras Mapillary cacheadas, seis secuencias y seis celdas
+  `madrid-50m` distintas; bytes/hash/licencia/procedencia verificados y decisión
+  humana D111 `accept + relevant_stable_environment + representative`.
+- **GT:** coordenada `computed_geometry` de cámara como observador sintético
+  aproximado, WGS84 y EPSG:25830; precisión reportada ausente y no sobreafirmada;
+  separación mínima 41,956434 m.
+- **Descripciones:** 0/6. D111 no nombra estructuras visibles y esta pasarela no
+  puede inspeccionar píxeles; generar texto hubiese fabricado claims visuales.
+- **Leakage:** manifest inference pending sin coordenadas, referencia, candidato
+  correcto, distancias o métricas; GT/procedencia aislados en manifest privado.
+- **Gates:** solicitudes CT2L y V9b preparadas con presupuesto efectivo cero;
+  comparación futura DQ-Pilot planificada sin implementarla ni mezclar outputs.
+- **Validación:** validador CPU `NDEV_SYN_V1_PREFREEZE_VALID_BLOCKED_DESCRIPTIONS`,
+  32 tests relacionados PASS, `py_compile` y `git diff --check` PASS.
+- **Consumo:** cero GPU, modelos, CT2L, Qwen, red, descargas, rankings o métricas;
+  H38-H61 e I01-I20 no se abrieron.
+- **Evidencia:** [DQ_DEV645_NDEV_SYN_V1_GENERATION.md](DQ_DEV645_NDEV_SYN_V1_GENERATION.md).
+
+## DQ-DEV.6.46: readiness de generación visual NDEV-SYN-V1
+
+- **Fecha:** 2026-11-19.
+- **Objetivo:** preparar seis anotaciones/descripciones Qwen3-VL grounded sin
+  ejecutar GPU y sin crear más infraestructura ajena al dato utilizable.
+- **Contrato:** claims `OBSERVED/AMBIGUOUS/NOT_VERIFIABLE`, región y base visual;
+  descripción solo con al menos dos claims observados y permanentes.
+- **Worker:** independiente de V10/V11/V12, una carga y seis llamadas secuenciales,
+  XGrammar reiniciado por caso, raw-first, tokens/latencia, cero retry/fallback.
+- **Privacidad:** inputs sin GT, coordenadas, candidate ID, OSM, rankings, scores,
+  V9b o métricas; seis assets reales verificados por hash/tamaño/licencia.
+- **Review:** package preparado para claim y descripción; toda propuesta queda
+  `approved=false` y no es congelable hasta revisión visual humana independiente.
+- **Autorización:** solicitud nueva pending; efectivo 0 cargas/0 inferencias;
+  autorizaciones DQ-DEV.6.41 explícitamente no reutilizables.
+- **Preflight:** campaña temporal SHA `82d5b371...2046e1`; validate-only
+  `BLOCKED_PENDING_EXPLICIT_AUTHORIZATION` antes de Torch, sin output.
+- **Validación:** 40 tests relacionados, py_compile, JSON y diff-check PASS; cero
+  GPU/modelos/red/descargas/CT2L/V9b; H38-H61 e I01-I20 no abiertos.
+- **Evidencia:** [DQ_DEV646_NDEV_SYN_VISUAL_GENERATION_READINESS.md](DQ_DEV646_NDEV_SYN_VISUAL_GENERATION_READINESS.md).
+
+## DQ-DEV.6.47: campaña NDEV-SYN bloqueada antes de ejecución
+
+- **Fecha:** 2026-11-19.
+- **Autorización solicitada:** una carga Qwen3-VL-8B, seis inferencias secuenciales,
+  512 tokens, cero retry/fallback/batching; no CT2L ni V9b.
+- **Checks PASS:** seis imágenes/hash/tamaño, privacidad, output ausente, sin run
+  equivalente, snapshot `c6546ea3...f7abe`, runtime XGrammar exacto.
+- **Bloqueo:** PID 4039965 `/usr/lib/ollama/llama-server`, 35.557 MiB GPU, apareció
+  al cierre del preflight; no se detuvo ni se compitió por GPU.
+- **Resultado:** `NDEV_SYN_V1_VISUAL_GENERATION_BLOCKED_FOREIGN_GPU_PROCESS`.
+- **Consumo:** cero autorización materializada/consumida, attempt, cargas,
+  inferencias, raw, claims, descripciones, CT2L o V9b.
+- **Preparación:** campaña final `3a5cbb8a...bba54`; scripts one-shot de autorización
+  y supervisión preparados para una futura repetición exacta.
+- **Evidencia:** [DQ_DEV647_NDEV_SYN_VISUAL_EXECUTION_RESULT.md](DQ_DEV647_NDEV_SYN_VISUAL_EXECUTION_RESULT.md)
+  y `config/ndev_syn_v1_visual_generation_dq_dev647.preflight.json`.
+
+## DQ-DEV.6.48: seam funcional y resultado real negativo NDEV-SYN
+
+- **DQ-DEV.6.47 reanudada:** GPU libre en dos checks; autorización one-shot nueva
+  consumida; 1 carga, 6/6 inferencias, cero retries/fallback.
+- **Resultado real:** las seis salidas agotaron 512 tokens y quedaron JSON
+  incompleto; 6 raw, 6 rechazos, 0 propuestas/descripciones/abstenciones válidas.
+- **Recursos:** carga 152.823,148 ms; generación 361.538,112 ms; total
+  546.099,245 ms; 3.072 tokens salida; Ollama reapareció durante ejecución.
+- **Diagnóstico:** package SHA `1ed025da...dcbf7`; ningún fragmento se promovió a
+  claim. Contrato compacto CPU preparado, no ejecutado.
+- **Bucle CPU:** E0→fixture V9b→respuesta literal→E1 CT2L→STOP y postprocesado
+  Top-N conectados; CT2L full reserve intacta, final visual separado y fallback.
+- **Frontend:** MapLibre consume opcionalmente final visual y conserva baseline;
+  no se activa por defecto ni se hace integración definitiva.
+- **Validación:** backend relacionado y frontend fixture PASS; no GT, CT2L real
+  nuevo, V9b real, reranker real, H38-H61 o I01-I20.
+- **Evidencia:** [DQ_DEV648_FUNCTIONAL_LOOP_CPU_INTEGRATION.md](DQ_DEV648_FUNCTIONAL_LOOP_CPU_INTEGRATION.md).
+
+## DQ-DEV.6.49: Qwen3-VL compacto one-shot
+
+- **Fecha:** 2026-11-19.
+- **Diagnóstico:** seis salidas previas correctas al inicio pero truncadas a 512
+  tokens antes de descripción; no se repararon.
+- **Ejecución:** una carga y una inferencia NDEV-SYN-001, 1.049 tokens entrada,
+  509 salida, margen 3, cero retry/fallback.
+- **Resultado:** JSON/schema/gate PASS; propuesta natural parcialmente, tres claims
+  OBSERVED autodeclarados, `approved=false`, revisión independiente pendiente.
+- **Riesgos:** material/color no plenamente verificables, letrero comercial mutable
+  y formulación «La escena muestra»; no congelar.
+- **Recursos:** 96.584 ms carga, 50.817 ms generación, 177.991 ms supervisor, pico
+  17.420 MiB; sin proceso Ollama concurrente observado.
+- **Ruta V9b:** H31/H29/H36 verificados como development histórico con rankings 253
+  y evidencia 2/3/3; H31 seleccionado para futura conversión/piloto no autorizado.
+- **Evidencia:** [DQ_DEV649_COMPACT_VISUAL_AND_HISTORICAL_V9B_READINESS.md](DQ_DEV649_COMPACT_VISUAL_AND_HISTORICAL_V9B_READINESS.md).
+
+## DQ-DEV.6.50: primera inferencia real V9b H31
+
+- **Fecha:** 2026-11-19.
+- **Input:** ranking H31 exhaustivo 253, candidatos #2/#3, dos imágenes Mapillary
+  distintas aceptadas; conversión V7→V9b sin GT ni mutación.
+- **Ejecución:** Qwen3-VL-8B, 1 carga/1 call, 375 tokens, cero retry/fallback.
+- **Pregunta raw:** fachada beige con piedra gris frente a fachada roja con piedra
+  gris; neutral incluida.
+- **Outcome:** `VALIDATION_REJECTED` por respuestas no literales, observaciones
+  `NOT_VERIFIABLE`, OSM family/mismatch y target ya conocido.
+- **Decisión:** ASK generado pero no contract-valid, perceptually approved,
+  potentially discriminative ni geographically effective; no pedir respuesta.
+- **Evidencia:** [DQ_DEV650_H31_V9B_REAL_QUESTION_RESULT.md](DQ_DEV650_H31_V9B_REAL_QUESTION_RESULT.md).
+
+## DQ-DEV.6.51: V9b real H29/H36 tras filtrado de grounding
+
+- **Fecha:** 2026-11-19.
+- **Preparación:** rankings 253 intactos; candidatos Top-20; `commercial` eliminado;
+  aliases/candidate/image verificados; scores y GT no enviados.
+- **Ejecución:** una carga, H29+H36, 382/358 tokens, cero retry/fallback.
+- **H29:** ASK con referencia a imagen, rasgos ya conocidos, observaciones
+  NOT_VERIFIABLE y OSM mismatch; rechazado.
+- **H36:** ASK pendiente ascendente/descendente, observaciones NOT_VERIFIABLE y O5
+  cruzado; rechazado.
+- **Resultado:** `TWO_ASK_GENERATED_ZERO_CONTRACT_VALID`; ninguna respuesta humana,
+  CT2L E1, reranking o métricas.
+- **Evidencia:** [DQ_DEV651_V9B_DISCRIMINATIVE_QUESTION_RESULTS.md](DQ_DEV651_V9B_DISCRIMINATIVE_QUESTION_RESULTS.md).
+
+## DQ-DEV.6.52: implementación CPU DialogueVPR V9c
+
+- **Fecha:** 2026-11-19.
+- **Cambio:** V9c nueva y opcional; percepción Qwen por imagen separada de
+  asociación, comparación y formulación host determinista.
+- **Seguridad:** modelo sin candidatos/ranks/scores/OSM/GT/otras imágenes; host
+  verifica SHA y asociación; no verificable/ambiguo/perspectiva quedan fuera.
+- **Selección:** novedad semántica, cobertura positiva, grupos balanceados y scores
+  CT2L solo como desempate tardío; STOP si falta contraste.
+- **Integración:** adaptador QuestionPolicyPort reutiliza FreeText E0-E1; frontend y
+  reranker intactos.
+- **Piloto:** H27 con dos vistas D112 final_accept de ranks 3/12; manifest
+  `310cf159...7af85`; autorización pending con efectivo cero.
+- **Validación:** 42 tests relacionados, py_compile/JSON/diff PASS; cero GPU/modelos.
+- **Evidencia:** [DQ_DEV652_DIALOGUEVPR_V9C_IMPLEMENTATION.md](DQ_DEV652_DIALOGUEVPR_V9C_IMPLEMENTATION.md).
+
+## DQ-DEV.6.53: V9d con generación Qwen de preguntas
+
+- **Fecha:** 2026-11-19.
+- **Implementación:** percepción V9c por imagen; host asocia/filtra; Qwen V9d elige
+  diferencia, grupos, alternativas y redacción libre o abstención.
+- **Contrato:** catálogo de evidencias, no preguntas; alternativas <=40 caracteres,
+  neutral y public_question; reasoning breve no publicable.
+- **Gate:** correspondencia, fiabilidad, novedad, coherencia, literalidad y ausencia
+  de proxies/temporales; sin relajar validadores.
+- **Integración:** adaptador QuestionPolicyPort y bucle E0-respuesta-E1 fixture.
+- **Piloto:** H27 preparado para 1 carga, 2 percepciones x256 y hasta 1 generación
+  x384; máximo 3 calls, efectivo cero, no autorizado.
+- **Validación:** 42 tests relacionados y checks Python/JSON/diff PASS; cero GPU.
+- **Evidencia:** [DQ_DEV653_DIALOGUEVPR_V9D_GENERATIVE_QUESTIONS.md](DQ_DEV653_DIALOGUEVPR_V9D_GENERATIVE_QUESTIONS.md).
+
+## DQ-DEV.6.54: ejecución real V9d H27
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** una carga, percepciones I1/I2, 256 tokens cada una, cero retry.
+- **Resultado:** ambas JSON truncadas; raw preservados, 0 percepciones válidas.
+- **Control condicional:** host emitió STOP y no ejecutó la tercera inferencia
+  generativa; no se forzó ni formuló pregunta.
+- **Recursos:** carga 91.567 ms, percepciones 27.381/24.754 ms, total 166.788 ms,
+  pico 17.420 MiB.
+- **Integridad:** sin GT/CT2L/E1/reranker/respuesta; no reparación de fragmentos.
+- **Evidencia:** [DQ_DEV654_H27_V9D_REAL_EXECUTION.md](DQ_DEV654_H27_V9D_REAL_EXECUTION.md).
+
+## DQ-DEV.6.55: percepciones V9d completas, STOP por cobertura unilateral
+
+- **Fecha:** 2026-11-19.
+- **Contrato:** perception-v2 específico V9d, 2 observaciones, base <=60, 384
+  tokens; V9c no modificado.
+- **Ejecución:** una carga, I1 35 tokens e I2 190, ambos JSON completos; cero retry.
+- **Observaciones:** I1 ninguna; I2 `road_grade=level` y
+  `building_configuration=corner_building`, ambas elegibles.
+- **Gate:** solo C2 cubierto; cobertura I1 neutral; STOP sin tercera inferencia.
+- **Resultado:** percepciones válidas pero ninguna pregunta Qwen generada, respuesta
+  humana o CT2L E1.
+- **Evidencia:** [DQ_DEV655_H27_V9D_PERCEPTION_RESULT.md](DQ_DEV655_H27_V9D_PERCEPTION_RESULT.md).
+
+## DQ-DEV.6.56: auditoría y selección de evidencia V9d
+
+- **Fecha:** 2026-11-19.
+- **Casos:** H26/H27/H30/H32/H33/H34/H35/H37; H28/H29/H31/H36 y reservados
+  excluidos.
+- **Resultado:** cero casos con dos candidatos ya cubiertos por percepciones V9d
+  positivas; no se fabricó contraste ni request generativo.
+- **Reuso válido:** H27 rank 12, dos observaciones positivas; outputs incompatibles
+  o truncados excluidos.
+- **Piloto seleccionado:** H27 ranks 1/2, dos imágenes D112 accept nunca percibidas;
+  rank 12 reutilizado.
+- **Campaña pending:** 1 carga, 2 percepciones y generación condicional, efectivo
+  cero; manifest `b6c2a617...ddf06e`.
+- **Evidencia:** [DQ_DEV656_VISUAL_EVIDENCE_SELECTION.md](DQ_DEV656_VISUAL_EVIDENCE_SELECTION.md).
+
+## DQ-DEV.6.57: primera generación real V9d tras cobertura incremental
+
+- **Fecha:** 2026-11-19.
+- **Percepción:** ranks 1/2 válidos con 4 observaciones; rank 12 reutilizado con 2;
+  catálogo de 3 candidatos y contraste fiable disponible.
+- **Generación:** Qwen ejecutó tercera call y redactó pregunta pendiente leve/plana.
+- **Rechazo:** eligió evidencias con mismo value, grupos solapados, alternativa A
+  inventada y B no literal; validadores no relajados.
+- **Resultado:** ASK generado pero no contract-valid/perceptually approved/
+  potentially discriminative; sin respuesta ni E1.
+- **Recursos:** 1 carga, 3 inferencias, 523 tokens, 174.377 ms, pico 17.420 MiB.
+- **Evidencia:** [DQ_DEV657_H27_INCREMENTAL_V9D_RESULT.md](DQ_DEV657_H27_INCREMENTAL_V9D_RESULT.md).
+
+## DQ-DEV.6.58: V9d-r2 contrast_ref CPU
+
+- **Fecha:** 2026-11-19.
+- **Corrección:** catálogo host de contrastes admisibles; Qwen selecciona K y
+  redacta, host deriva grupos/evidencias.
+- **H27:** K1 continuous_frontage C2/E6 frente a corner_building C1+C3/E2+E4;
+  no level-vs-level ni solape.
+- **Gate:** alternativa semántica, novedad, literalidad A/B y seguridad validadas
+  post-generación sin reescritura.
+- **Campaña:** 1 carga/1 generación/384 tokens propuesta, percepciones reutilizadas,
+  efectivo cero y no autorizada.
+- **Evidencia:** [DQ_DEV658_V9D_CONTRAST_REF_PREPARATION.md](DQ_DEV658_V9D_CONTRAST_REF_PREPARATION.md).
+
+## DQ-DEV.6.59: inferencia real V9d-r2 H27
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** 1 carga, 1 generación, 382 input/130 output tokens, cero
+  percepciones/retry/fallback.
+- **Resultado:** Qwen seleccionó K1 y generó pregunta semánticamente grounded sobre
+  fachada continua vs edificio en esquina.
+- **Rechazo:** A/B eran preguntas con signos propios y no substrings literales de
+  public_question; solo `alternative_A/B_not_literal`.
+- **Decisión:** no reescribir, no responder, no E1; próxima revisión debe restringir
+  alternativas a frases declarativas sin relajar gate.
+- **Evidencia:** [DQ_DEV659_H27_V9D_R2_REAL_GENERATION.md](DQ_DEV659_H27_V9D_R2_REAL_GENERATION.md).
+
+## DQ-DEV.6.60: inferencia real V9d-r3 H27
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** 1 carga/1 call, 354 input y 384 output tokens, cero percepciones.
+- **Mejora:** Qwen generó A/B declarativas correctas.
+- **Rechazo:** ASK omitió K1, neutral y reasoning; pregunta sin cierre `?`; JSON
+  parseable pero no schema-valid, whitespace hasta max tokens.
+- **Decisión:** no reparar/reintentar/responder; próxima revisión compacta schema y
+  discriminador, sin relajar required/literalidad.
+- **Evidencia:** [DQ_DEV660_H27_V9D_R3_RESULT.md](DQ_DEV660_H27_V9D_R3_RESULT.md).
+
+## DQ-DEV.6.61: V9d-r4 y revisión de ambigüedad
+
+- **Fecha:** 2026-11-19.
+- **Diagnóstico:** guidance XGrammar no implica parada; r3 era prefijo incompleto,
+  EOS bloqueado y whitespace hasta presupuesto. oneOf/orden y regex no ASCII
+  problemáticos.
+- **Corrección CPU:** schema plano con todos los campos required e invariantes host;
+  ASK/STOP completos terminan, ASK incompleto rechazado.
+- **K1:** corner building y continuous frontage pueden coexistir; marcado ambiguo,
+  catálogo r4 vacío.
+- **Decisión:** no preparar inferencia GPU sin contraste discriminativo real;
+  presupuesto efectivo cero.
+- **Evidencia:** [DQ_DEV661_V9D_R4_XGRAMMAR_AND_AMBIGUITY.md](DQ_DEV661_V9D_R4_XGRAMMAR_AND_AMBIGUITY.md).
+
+## DQ-DEV.6.63: percepciones holísticas H37
+
+- **Fecha:** 2026-11-19.
+- **Datos:** ranks 1/2, dos vistas D112 accepted, asociaciones reconstruidas desde
+  ranking+D112, sin GT.
+- **Ejecución:** 1 carga, 2 calls, JSON válido; rank1 linear corridor, rank2
+  open-air + linear corridor.
+- **Matriz:** linear idéntico rechazado; linear/open-air coexistente; cero
+  contrastes inequívocos.
+- **Decisión:** no generar pregunta; falta evidencia positiva covered passage o
+  multi-arm intersection en el lado opuesto.
+- **Evidencia:** [DQ_DEV663_H37_HOLISTIC_PERCEPTION_RESULT.md](DQ_DEV663_H37_HOLISTIC_PERCEPTION_RESULT.md).
+
+## DQ-DEV.6.64: questioner visual directo H37
+
+- **Fecha:** 2026-11-19.
+- **Arquitectura:** una inferencia con dos imágenes; Qwen compara, selecciona,
+  agrupa, crea alternativas y redacta o abstiene; sin templates/ontología cerrada.
+- **Contrato:** envelope plano XGrammar con aliases/evidencia/referente/
+  exclusividad/permanencia/perspectiva/A-B/neutral/pregunta.
+- **Validación:** automática más revisión pixel independiente obligatoria; ASK no
+  se aprueba por autoafirmación del modelo.
+- **Piloto:** H37 ranks 1/2, dos vistas D112 accepted, una llamada de 512 tokens,
+  presupuesto efectivo cero, no ejecutada.
+- **Evidencia:** [DQ_DEV664_DIRECT_VISUAL_COMPARISON.md](DQ_DEV664_DIRECT_VISUAL_COMPARISON.md).
+
+## DQ-DEV.6.65: piloto directo multimodal H37
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** una carga, una inferencia conjunta con I1/I2 reales, 1472 input y
+  326 output tokens, cero retry/fallback.
+- **Resultado:** ASK schema-valid pero evidencias/alternativas idénticas y conocidas;
+  permanencia/referente NONE; pregunta doble incompleta.
+- **Gate:** rechazo automático, sin revisión pixel/respuesta/E1. Se añade detector
+  future-only de alternativas idénticas.
+- **Evidencia:** [DQ_DEV665_H37_DIRECT_REAL_RESULT.md](DQ_DEV665_H37_DIRECT_REAL_RESULT.md).
+
+## DQ-DEV.6.66: direct_v2 sin descripción en prompt
+
+- **Fecha:** 2026-11-19.
+- **Cambio:** nueva variante; dos imágenes conjuntas, prompt pixels-only, descripción
+  solo host para novedad; Qwen sigue seleccionando/redactando.
+- **Contrato:** envelope plano simplificado con evidencia A/B y visual_difference;
+  sin campos de autoafirmación.
+- **Validación:** identidad/paráfrasis, alternativas equivalentes, ausencia,
+  grounding, copia conocida, pregunta única; revisión semántica pixel obligatoria.
+- **Piloto:** H37 preparado para 1 call/512 tokens, efectivo cero, hipótesis
+  anti-copia falsable.
+- **Evidencia:** [DQ_DEV666_DIRECT_VISUAL_V2_PREPARATION.md](DQ_DEV666_DIRECT_VISUAL_V2_PREPARATION.md).
+
+## DQ-DEV.6.67: ejecución real Direct V2 H37
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** una carga/call con I1+I2, 1278 input y 260 output tokens.
+- **Anti-copia:** PASS; retirar descripción evitó repetir contexto original.
+- **Discriminación:** FAIL; diferencia basada en persona temporal, auto-marcada
+  ambigua/coexistente, alternativas truncadas y pregunta con referencia a imagen.
+- **Gate:** rechazo automático; sin review/respuesta/E1. Indicador lexical B=true se
+  conserva, pero evaluación contractual B=refuted.
+- **Evidencia:** [DQ_DEV667_H37_DIRECT_V2_REAL_RESULT.md](DQ_DEV667_H37_DIRECT_V2_REAL_RESULT.md).
+
+## DQ-DEV.6.68: auditoría visual CPU H37
+
+- **Fecha:** 2026-11-19.
+- **Resultado:** D111 confirma usabilidad, no semántica; Qwen aporta claims no
+  revisados y algunos truncados. No hay diferencia permanente acreditada.
+- **Diagnóstico Direct V2:** percepción parcial, selección temporal principal,
+  redacción truncada/proxy y contrato con autoafirmaciones.
+- **Decisión:** C, revisión humana ciega necesaria; no GPU.
+- **Package:** `/tmp/opencode/dq-dev668-h37-review-v1/`, manifest
+  `4f9aea1c...f084f`, sin datos sensibles en fase ciega.
+- **Evidencia:** [DQ_DEV668_H37_VISUAL_AUDIT.md](DQ_DEV668_H37_VISUAL_AUDIT.md).
+
+## DQ-DEV.6.69: UI ciega local H37
+
+- **Fecha:** 2026-11-19.
+- **Interfaz:** `/tmp/opencode/dq-dev668-h37-review-v1/blind/review.html`, zoom,
+  múltiples diferencias y decisión A/B/C.
+- **Export:** `dq-dev669-h37-human-review.json`, versionado, package-bound y sin
+  datos privados; draft permitido.
+- **Validador:** A exige diferencia bilateral/permanente/observable/exclusiva; B/C
+  permiten cero diferencias con nota.
+- **Checks:** 12 tests, JS y HTTP smoke PASS; cero GPU/modelos.
+- **Evidencia:** [DQ_DEV669_H37_BLIND_REVIEW_UI.md](DQ_DEV669_H37_BLIND_REVIEW_UI.md).
+
+## DQ-DEV.6.70: auditoría panorámica y perspectivas H37
+
+- **Fecha:** 2026-11-19.
+- **Formato:** ambas equirectangular confirmadas por inventario Mapillary; fuente
+  5660×2830, caché 1024×512, JPEG sin EXIF.
+- **Derivados:** 4 perspectivas por original, yaw cardinal, 90° HFOV, 1024²,
+  proyección esférica bilineal con wrap; 8 artefactos trazables.
+- **UI:** revisión ciega complementaria, sin alterar package H37 original.
+- **Validación:** 14 tests + JS/HTTP smoke PASS; fail-closed ante proyección no
+  confirmada; cero GPU/modelos.
+- **Evidencia:** [DQ_DEV670_H37_EQUIRECTANGULAR_PERSPECTIVES.md](DQ_DEV670_H37_EQUIRECTANGULAR_PERSPECTIVES.md).
+
+## DQ-DEV.6.71: entrada panorámica y rectilínea de mayor calidad
+
+- **Fecha:** 2026-11-19.
+- **Mapillary:** H37 confirma 1024×512 adquirido; `thumb_2048_url` está soportado
+  por el cliente pero no autorizado para H37; fuente 5660×2830 no descargable por
+  ningún campo permitido demostrado. No se abrió red.
+- **Entradas:** PANO, atlas 2×2 de cuatro perspectivas y MULTI_4 simétrico; yaws
+  completos por candidato, sin selección GT/rank/score.
+- **Direct V3:** envelope plano ASK/STOP/ABSTAIN, evidencias/diferencia/A-B/pregunta,
+  sin descripción ni autoafirmaciones; toda equivalencia incierta pasa a review.
+- **Experimento:** primero PANO-1024 vs ATLAS_4-1024; resolución y número de vistas
+  quedan como ablaciones separadas.
+- **Validación:** 12 tests, py_compile, XGrammar real y diff-check PASS; 0 GPU,
+  modelos, red o descargas.
+- **Estado:** `VISUAL_INPUTS_PREPARED_WITH_1024_ASSETS_2048_BLOCKED`; no hay ASK ni
+  mejora científica demostrada.
+- **Evidencia:** [DQ_DEV671_HIGH_RESOLUTION_VISUAL_INPUT.md](DQ_DEV671_HIGH_RESOLUTION_VISUAL_INPUT.md).
+
+## DQ-DEV.6.72: Mapillary 2048 y último piloto Direct V3
+
+- **Fecha:** 2026-11-19.
+- **Adquisición:** autorización exacta, preflight sin red y 2/2
+  `thumb_2048_url`; ambas JPEG equirectangulares 2048×1024, cero retries y URL
+  temporales no persistidas.
+- **Derivados:** ocho perspectivas 2048² y dos atlas 4096², cuatro yaw/HFOV 90°,
+  mismos parámetros para A/B; activos 1024 intactos.
+- **Calidad:** interfaz ciega 1024/2048 preparada; mayor muestreo verificado, pero
+  mejora perceptual no declarada automáticamente.
+- **Piloto:** una inferencia Direct V3 con dos atlas high-res, 1 carga, 512 tokens,
+  cero retries/fallback/batching; autorización GPU sigue pendiente.
+- **Validación:** 19 tests, XGrammar/tokenizer, JS y HTTP PASS; `--validate-only`
+  cero GPU/modelos.
+- **Evidencia:** [DQ_DEV672_MAPILLARY_2048_AND_DIRECT_V3_PILOT.md](DQ_DEV672_MAPILLARY_2048_AND_DIRECT_V3_PILOT.md),
+  manifest visual `d5e9affb...c83cfa3` y piloto `5d3c5f13...175b37ff`.
+
+## DQ-DEV.6.73: ejecución final Direct V3 H37
+
+- **Fecha:** 2026-11-19; finalizó 20:22 CET, antes del corte 20:30.
+- **Preflight:** hashes/atlas/yaws/prompt/snapshot/XGrammar/GPU PASS; processor CPU
+  registró 33142 tokens y grids 2×`[1,256,256]`.
+- **Ejecución:** Qwen3-VL-8B BF16/SDPA, 1 carga, 1 inferencia, 75/512 output
+  tokens, cero retries/fallback/batching.
+- **Recursos:** carga 94516,782 ms, generación 46357,185 ms, pico CUDA asignado
+  28429518336 B.
+- **Resultado:** `STOP/NO_RELIABLE_POSITIVE_DIFFERENCE`, JSON y terminal Direct V3
+  válidos; no hay evidencias, alternativas, pregunta o review ASK.
+- **Interpretación:** abstención razonable, no fallo técnico; no demuestra ausencia
+  de diferencias, pero el método directo no produjo pregunta utilizable.
+- **Decisión:** cerrar Direct V3 y recomendar DQ-Pilot bajo autorización separada;
+  no repetir, responder ni ejecutar E1.
+- **Evidencia:** [DQ_DEV673_DIRECT_V3_FINAL_PILOT_RESULT.md](DQ_DEV673_DIRECT_V3_FINAL_PILOT_RESULT.md),
+  manifest final `024217ac...10ff382`.
+
+## DQ-PILOT.1: investigación y diseño de transferencia
+
+- **Fecha:** 2026-11-19.
+- **Fuentes:** paper CVPR/arXiv, código oficial DlgPR commit `61f101c...`, modelo
+  HF revisión `cf5c7b8...` y dataset revisión `752bc68...` auditados sin descargar.
+- **Método real:** Qwen2.5-VL-7B SFT+GRPO, cuatro candidatos CMPL e historial;
+  pregunta libre `<think>/<question>` optimizada con retrieval reward.
+- **Límite:** cinco rondas y sin STOP/ABSTAIN nativos; answerer sintético usa
+  descripción fina target. Terminales futuros Atlas no se atribuyen a DQ-Pilot.
+- **Diseño:** reproducción oficial DQ-Cities separada de transferencia zero-shot
+  CT2L/Mapillary. No mezclar resultados ni afirmar reproducción en Madrid.
+- **Piloto recomendado:** una inferencia H27 sobre panel individual 4/4 D112,
+  checkpoint congelado, inglés, cero retries; primero adquisición/preflight aparte.
+- **Validación:** 5 tests CPU y JSON/diff PASS; cero red de adquisición, descargas,
+  GPU, modelos, training, H38-H61, I01-I20 o E1.
+- **Evidencia:** [DQ_PILOT1_RESEARCH_AND_TRANSFER_DESIGN.md](DQ_PILOT1_RESEARCH_AND_TRANSFER_DESIGN.md).
+
+## DQ-PILOT.2: adquisición parcial y preflight ARM64
+
+- **Fecha:** 2026-11-19.
+- **Código:** DlgPR adquirido en commit `61f101c...`, tree `9b5c693...`, limpio;
+  sin LFS/pesos/datasets auxiliares.
+- **Checkpoint:** config/tokenizer/processor/índice de revisión `cf5c7b8...`
+  adquiridos y verificados; cuatro shards (16.584.333.312 B) no descargados por
+  disponer solo de 6.607.691.776 B persistentes.
+- **ARM64:** Qwen2.5-VL config/tokenizer/processor y SDPA PASS en CPU; processor H27
+  3967 tokens y cuatro grids; carga de pesos/GPU no probada.
+- **H27:** panel D109+D112 4/4 congelado en orden C1–C4, ranks privados 1/2/3/12,
+  cuatro JPEG íntegros, cero GT/ranking expuesto.
+- **Adapter:** prompt/formato oficial, parseo think/question, reasoning privado,
+  pregunta no reescrita, validadores y STOP/ABSTAIN host separados.
+- **Validación:** 15 tests CPU, py_compile/JSON/diff PASS; 0 GPU/inferencias/training.
+- **Estado:** `H27_PANEL_READY_CHECKPOINT_WEIGHTS_MISSING`; solicitud GPU bloqueada.
+- **Evidencia:** [DQ_PILOT2_ACQUISITION_AND_ARM64_PREFLIGHT.md](DQ_PILOT2_ACQUISITION_AND_ARM64_PREFLIGHT.md).
+
+## DQ-PILOT.3: auditoría de almacenamiento
+
+- **Fecha:** 2026-11-19.
+- **Topología:** un único NVMe; raíz ext4 es el único volumen persistente de datos.
+  Home, tmp, HF y Docker comparten 6.541.586.432 B disponibles.
+- **Descartados:** `/dev/shm` 65,3 GB y `/run` son tmpfs; `/mnt`/`/media` vacíos;
+  sin NFS/NAS/disco de datos adicional.
+- **Reutilización:** 0/4 blobs oficiales por SHA en cachés HF autorizadas; no se
+  interpretaron chunks Xet opacos ni pesos de otros Qwen como equivalentes.
+- **Dimensionado:** objetos Hub 16.584.414.544 B más reserva 5 GiB =
+  21.953.123.664 B mínimos; recomendados 22 GiB.
+- **Plan:** descargador secuencial fail-closed preparado; SHA por shard, cero
+  retries, margen recalculado y autorización exacta obligatoria.
+- **Resultado:** `NO_SUITABLE_PERSISTENT_DESTINATION_AVAILABLE`; cero borrados,
+  movimientos, prune, pesos, GPU o inferencias.
+- **Evidencia:** [DQ_PILOT3_STORAGE_AUDIT_AND_DOWNLOAD_PLAN.md](DQ_PILOT3_STORAGE_AUDIT_AND_DOWNLOAD_PLAN.md).
+
+## DQ-PILOT.4: auditoría Docker selectiva
+
+- **Fecha:** 2026-11-19.
+- **Protección:** contenedores/volúmenes, CT2L, Qwen3-VL, F4 Carto, imágenes TFG
+  etiquetadas y todos los proyectos ajenos excluidos de eliminación.
+- **Hallazgo:** 26 imágenes untagged, cero contenedores, labels exactos
+  `atlas-app-test/browser-check`, historial `Dockerfile.browser`; outputs efímeros
+  funcionalmente reconstruibles.
+- **Propuesta:** lista cerrada de 21 imágenes antiguas, ~16,42 GB unique lógico;
+  disponible nominal posterior ~22,96 GB, gate 21,953 GB.
+- **Cautela:** recuperación física no garantizada por referencias BuildKit; medir
+  después de cada ID y detener al alcanzar gate.
+- **Build cache:** cuatro records TFG (~4,064 GB) clasificados review-only y fuera
+  de fase 1; requerirían autorización separada.
+- **Validación:** preflight 21/21 PASS, template pendiente, ejecutor sin force/prune
+  global; cero recursos modificados.
+- **Evidencia:** [DQ_PILOT4_DOCKER_RECOVERY_AUDIT.md](DQ_PILOT4_DOCKER_RECOVERY_AUDIT.md).
+
+## DQ-PILOT.5: eliminación selectiva autorizada
+
+- **Fecha:** 2026-11-19.
+- **Ejecución:** 21/21 imágenes untagged `atlas-app-test/browser-check` eliminadas
+  individualmente, sin force/prune; todos los comandos retornaron 0.
+- **Espacio:** 6.518.169.600 B → 6.518.595.584 B; solo 425.984 B físicos. Gate
+  21.953.123.664 B no alcanzado; déficit 15.434.528.080 B.
+- **Causa:** BuildKit conserva snapshots/capas; `UNIQUE SIZE` de imagen no se
+  materializó como bloques libres.
+- **Protección:** 5 reservas, 9 imágenes protegidas, 26 contenedores y 13 volúmenes
+  intactos; snapshot protegido idéntico.
+- **Restricciones:** build cache, pesos, GPU/inferencia, H38-H61 y GT intactos.
+- **Decisión:** autorización consumida y no reutilizable; detenerse. Preferir
+  almacenamiento externo o nueva auditoría/autorización de cache IDs exactos.
+- **Evidencia:** [DQ_PILOT5_DOCKER_REMOVAL_RESULT.md](DQ_PILOT5_DOCKER_REMOVAL_RESULT.md),
+  raw `0b2448db...afa0a5`.
+
+## DQ-PILOT.6: auditoría de snapshots BuildKit
+
+- **Fecha:** 2026-11-19.
+- **Hallazgo:** DQ-PILOT.5 reclasificó ~16,42 GB de Shared a Private sin reducir
+  total BuildKit. Se reconstruyeron 21 cadenas exactas por timestamp/padres.
+- **Candidatos:** 189 records privados/reclaimable, cero overlap protegido y cero
+  hijos externos; base Node, cinco reservas y siete tags browser excluidos.
+- **Tamaño:** 16.417.488.869 B lógico; 16.414.469.869 B conservador; Chromium
+  explica ~14,614 GB.
+- **Viabilidad:** déficit 15.459.906.896 B; margen conservador nominal ~0,955 GB.
+  Recuperación física plausible con probabilidad moderada, no garantizada.
+- **Procedimiento:** prune exacto `id=<full>` leaf-to-root, sin `--all`, stop por
+  gate, autorización hash-bound; preflight 189/189 PASS.
+- **Restricciones:** cero prune/modificación Docker/pesos/GPU/inferencia.
+- **Evidencia:** [DQ_PILOT6_BUILDKIT_SNAPSHOT_AUDIT.md](DQ_PILOT6_BUILDKIT_SNAPSHOT_AUDIT.md),
+  audit `c6e768b8...ed22a7`.
+
+## DQ-PILOT.7: prune selectivo BuildKit autorizado
+
+- **Fecha:** 2026-11-19.
+- **Preflight:** audit/roots exactos, 189/189 privados/reclaimable, cero overlap/
+  hijos externos, 12 terminales protegidas y cero builds concurrentes.
+- **Ejecución:** 171 records exactos eliminados leaf-to-root; stop automático al
+  gate; 18 records autorizados conservados; cero IDs fuera del audit.
+- **Espacio:** 6.488.915.968 B → 22.135.431.168 B; recuperación física
+  15.646.515.200 B; margen 182.307.504 B sobre gate.
+- **BuildKit:** 46,84 → 31,98 GB; private 25,78 → 10,92 GB; shared 21,06 GB.
+- **Protección:** terminales 12/12, imágenes 9/9, 26 contenedores y 13 volúmenes
+  intactos; cero imágenes/weights/GPU/inferencia.
+- **Decisión:** `TARGET_REACHED`; autorización consumida. No podar 18 restantes ni
+  descargar pesos sin autorización separada.
+- **Evidencia:** [DQ_PILOT7_BUILDKIT_PRUNE_RESULT.md](DQ_PILOT7_BUILDKIT_PRUNE_RESULT.md),
+  raw `c1bb88ba...fa77a`.
+
+## DQ-PILOT.8: checkpoint oficial completo
+
+- **Fecha:** 2026-11-19.
+- **Preflight:** 22.133.465.088 B libres, requerido 21.953.123.664 B, destino
+  persistente/escribible, cero shards/temporales previos.
+- **Descarga:** cuatro shards oficiales secuenciales, revisión `cf5c7b8...`, HTTP
+  local_dir, Xet deshabilitado, máximo un temporal, cero retries.
+- **Integridad:** 4/4 tamaños y SHA exactos; Safetensors 729/729 tensors, cero
+  missing/extra; config/tokenizer/processor PASS CPU.
+- **Espacio:** final 5.548.412.928 B; reserva 5 GiB mantenida con margen
+  179.703.808 B.
+- **Recursos:** 315,38 s; cero GPU/model load/inferencia/training; sin duplicados
+  en caché global ni parciales.
+- **Estado:** `CHECKPOINT_WEIGHTS_COMPLETE`, `CHECKPOINT_SHA256_VERIFIED`,
+  `CHECKPOINT_SAFETENSORS_VALID`.
+- **Evidencia:** [DQ_PILOT8_CHECKPOINT_DOWNLOAD_RESULT.md](DQ_PILOT8_CHECKPOINT_DOWNLOAD_RESULT.md),
+  raw `368e7b40...3a56d`, manifest `a966a6ac...66f8b2`.
+
+## DQ-PILOT.9: runtime ARM64 y preflight CPU
+
+- **Fecha:** 2026-11-19.
+- **Runtime:** venv fino ARM64, 14.729 B aparentes/57.344 B bloques, sin pip o
+  instalaciones; reutiliza explícitamente PyTorch 2.11/CUDA13 + Transformers 5.9.
+- **Decisión de versión:** 5.9 local validado frente a release 4.55.2/config 4.57.1;
+  equivalencia no afirmada y carga GPU aún pendiente.
+- **CPU H27:** 3967 tokens, grids 3×`[1,54,74]` + `[1,36,74]`, template exacto,
+  config/tokenizer/processor PASS, CUDA invisible.
+- **Meta:** arquitectura instanciada sin pesos; 8.292.166.656 params en device meta,
+  delta RSS 2,75 MB.
+- **Worker:** carga BF16/SDPA one-shot preparada; cero processor/query/images,
+  ausencia estática de `generate`, release/telemetría; validate-only PASS.
+- **Recursos:** 97,7 GB RAM disponible, PSI 0, swap casi llena; disco mantiene solo
+  ~177,5 MB sobre reserva.
+- **Estado:** `DQ_PILOT_ARM64_RUNTIME_READY`, GPU request pendiente y no autorizado.
+- **Evidencia:** [DQ_PILOT9_ARM64_RUNTIME_AND_CPU_PREFLIGHT.md](DQ_PILOT9_ARM64_RUNTIME_AND_CPU_PREFLIGHT.md).
+
+## DQ-PILOT.10: primera carga GPU controlada
+
+- **Fecha:** 2026-11-19.
+- **Preflight:** 97,6 GB RAM disponible, PSI 0, swap casi llena registrada, 0
+  procesos CUDA, una GB10, worker sin forward/generate y validate-only PASS.
+- **Carga:** Qwen2.5-VL DQ-Pilot, 8.292.166.656 params, todos BF16/cuda:0,
+  buffers cuda:0, SDPA, placement explícito; 88,99 s.
+- **Memoria:** pico CUDA allocated 16.584.355.840 B, reserved 16.588.472.320 B;
+  pico RSS 17.572.184.064 B; mínimo RAM disponible 63.435.976.704 B.
+- **Ejecución:** 1 carga, 0 processor/images/queries/forward/generate/inferencias,
+  cero warnings/retries/network/training.
+- **Liberación:** CUDA allocated/reserved 0, cero procesos compute, PSI 0.
+- **Estado:** `DQ_PILOT_GPU_LOAD_PASS`, compatibilidad BF16/SDPA validada solo para
+  carga; autorización consumida.
+- **Evidencia:** [DQ_PILOT10_GPU_LOAD_RESULT.md](DQ_PILOT10_GPU_LOAD_RESULT.md),
+  telemetría `db6daa48...fa5af`, release `89b88855...a2745`.
+
+## DQ-PILOT.11: primera generación real H27
+
+- **Fecha:** 2026-11-19.
+- **Input:** panel H27 D112 congelado I1–I4, 3967 tokens, cuatro grids exactos,
+  prompt/template nativos; cero GT/ranks/scores/CMPL/answerer.
+- **Ejecución:** 1 carga + 1 generate, BF16/SDPA, do_sample false, beams 1,
+  465/1024 tokens, EOS, cero retries/fallback.
+- **Pregunta:** “What specific feature can be seen on the building to the left of
+  the witness?”; raw think/question preservado, think privado.
+- **Validación:** formato y seguridad textual PASS; grounding/discriminación/
+  respondibilidad/novedad pendientes de revisión perceptual.
+- **Recursos:** carga 90,24 s, processor 43,62 ms, TTFT 2,71 s, generación 42,52 s;
+  pico CUDA 17.489.911.296 B, pico RSS 17.709.514.752 B.
+- **Liberación:** pequeño contexto CUDA antes de exit, cero procesos compute tras
+  exit; no persistent leak.
+- **Review:** UI ciega v2 preparada; sin respuesta humana ni E1.
+- **Evidencia:** [DQ_PILOT11_H27_GENERATION_RESULT.md](DQ_PILOT11_H27_GENERATION_RESULT.md),
+  raw `f9a11fe5...ba7177`, review `99485146...e7cb9`.
+
+## DQ-PILOT.12: corrección del bucle iterativo
+
+- **Fecha:** 2026-11-19.
+- **Corrección:** cada respuesta real vuelve a descripción acumulada → LLM → CT2L
+  → ranking/reserva nuevos → panel Mapillary nuevo → DQ-Pilot → validación → ES.
+- **Límite:** preguntas 1–3 desde rounds 0–2; respuesta 3 produce round 3 LLM+CT2L
+  final y nunca pregunta 4.
+- **Persistencia:** state atómico, artefactos inmutables por paso/ronda y resume sin
+  repetir LLM/CT2L/panel/DQ/translation ya completados.
+- **Parada:** usuario/insuficiencia/invalidación conservan ranking actualizado de la
+  respuesta antes de completar.
+- **Traducción:** puerto local/versionado obligatorio, sin reparación; modelo real
+  pendiente de auditoría.
+- **Validación:** 10 tests CPU; simulación completa rounds `[0,1,2,3]` y stop
+  temprano `[0,1]`; cero GPU/modelos/GT.
+- **Evidencia:** [DQ_PILOT12_ITERATIVE_LOOP_CORRECTION.md](DQ_PILOT12_ITERATIVE_LOOP_CORRECTION.md),
+  simulación `6665f15c...dc247`.
+
+## DQ-PILOT.13: auditoría e integración estática de adaptadores reales
+
+- **Fecha:** 2026-11-19.
+- **Auditoría:** Qwen3-8B FreeText, CT2L Madrid 50 m, selección Mapillary
+  metadata-only, DQ-Pilot oficial, gates host y alternativas locales EN→ES.
+- **Implementación:** adaptadores hash-bound para seis puertos; CT2L exige envelope
+  exhaustivo 253 por ronda; panel metadata-only queda `prepared_pending_review`.
+- **Controlador:** nuevo gate durable `AWAITING_PANEL_REVIEW`; un rechazo finaliza
+  antes de DQ-Pilot y conserva el ranking de la ronda.
+- **Traducción:** no hay modelo local adecuado/validado. Marian/OPUS-MT queda como
+  candidato pendiente, no seleccionado; adaptador fail-closed, cero fallback.
+- **Pruebas:** 24 tests CPU conjuntos, `py_compile`, JSON y `git diff --check` PASS.
+- **Ejecución:** 0 GPU, modelos, inferencias, generaciones, CT2L reales, red,
+  descargas, instalaciones o respuestas humanas.
+- **Piloto:** borrador H33 development reutilizado, máximo 3 preguntas; no
+  autorizado ni ejecutado.
+- **Evidencia:** [DQ_PILOT13_REAL_ADAPTER_AUDIT.md](DQ_PILOT13_REAL_ADAPTER_AUDIT.md),
+  `config/dq_pilot13_real_adapter_audit.json` y
+  `config/dq_pilot13_h33_development_pilot.request.json`.
+
+## DQ-PILOT.14: preparación del runtime genérico NVIDIA GB10
+
+- **Fecha:** 2026-11-19.
+- **Diagnóstico:** DQ-PILOT.10/11 prueban carga y una generación GB10 ARM64 con
+  PyTorch 2.11+cu130, Transformers 5.9.0, BF16 y SDPA; no prueban equivalencia con
+  4.55.2/4.57.1 ni estabilidad residente.
+- **Implementación:** lifecycle genérico one-shot/residente, backend Transformers
+  perezoso, worker CLI, guards stable-swap-v2, autorización por request, hasta tres
+  rounds únicos y ejecución serializada.
+- **Privacidad:** raw/think solo bajo `private/` 0700/0600; proyección pública sin
+  raw, con pregunta y hashes.
+- **Generación:** se explicitan parámetros antes heredados: repetition penalty
+  1,05, EOS 151645/151643, PAD 151643 y `use_cache=true`.
+- **Release:** distingue allocator cero, residual dentro del proceso y verificación
+  posterior a la salida.
+- **Validación CPU:** 38 tests conjuntos, incluido CLI validate-only con CUDA
+  invisible; sintaxis y JSON PASS.
+- **Ejecución:** 0 cargas, generate, GPU, modelos, inferencias, red, descargas,
+  respuestas humanas o H33.
+- **GPU posterior:** plan A/B/C con presupuesto efectivo cero y autorizaciones
+  separadas; ninguna fase se ejecutó.
+- **Traducción:** Marian/OPUS-MT sigue como candidato no adquirido/validado; tamaño
+  exacto desconocido y límite de 500 MiB solo propuesto, no autorizado.
+- **Evidencia:** [DQ_PILOT14_GB10_RUNTIME_PREPARATION.md](DQ_PILOT14_GB10_RUNTIME_PREPARATION.md).
+
+## DQ-PILOT.15: request y preflight GPU Fase A
+
+- **Fecha:** 2026-11-19.
+- **Selección:** H27 reutilizado como réplica técnica; único panel D112 development
+  4/4, sin selección por GT/métricas. No es independiente ni nueva evidencia.
+- **Package:** request genérico conserva mensajes y bytes H27; panel
+  `db118bd4...df60`, ranking exhaustivo `ef27a1e...8806f`, cuatro imágenes únicas.
+- **Preflight:** ARM64/GB10, Torch estático 2.11.0+cu130, Transformers 5.9.0,
+  checkpoint completo, 97,37 GB disponibles, PSI 0, deltas swap/reclaim/OOM 0,
+  cero CUDA/Ollama y 5,49 GB libres.
+- **Corrección:** v1 bloqueó solo porque metadata omitía `+cu130`; v2 leyó
+  `torch/version.py` sin importar Torch. Historial append-only preservado.
+- **Autorización:** pending v4 `9f8afc46...88bf`, ligada a request, panel, ranking,
+  runtime, módulo, worker, supervisor, checkpoint y preflight; no aprobada,
+  consumida ni reutilizable.
+- **Supervisor:** process group, timeout 300 s, TERM→KILL, cero retries y postflight
+  CUDA. Validate-only PASS con cero procesos posteriores.
+- **Pruebas:** 59 PASS; sintaxis y whitespace PASS; cero cargas, generate,
+  inferencias, GPU, red, descargas, H33 o conjuntos reservados.
+- **Evidencia:** [DQ_PILOT15_GPU_PHASE_A_PREFLIGHT.md](DQ_PILOT15_GPU_PHASE_A_PREFLIGHT.md),
+  `/tmp/opencode/dq-pilot15-h27-phase-a-v1/package-manifest-v4.json`.
+
+## DQ-PILOT.16: ejecución GPU Fase A
+
+- **Fecha:** 2026-11-19.
+- **Autorización:** one-shot explícita `aa9cb2d7...84e15`; una carga propuesta, un
+  generate, H27/4 imágenes, cero retries/fallback. Consumida tras un lanzamiento.
+- **Preflight inmediato:** PASS, hashes/shards/GB10/stable-swap/Ollama/CUDA ajena;
+  SHA `43342f78...43838`.
+- **Resultado:** FAIL antes de model load; `BACKEND_LOAD_FAILED/KeyError`, porque
+  backend esperaba `runtime_manifest.versions` y config autorizado usa `software`.
+- **Contadores:** 1 worker launch, 1 load attempt, 0 loads completadas, 0 generate,
+  0 inferencias, 0 preguntas/raw/think.
+- **Liberación:** in-process CUDA 0/0; cero procesos compute post-exit; postflight
+  estable SHA `4bb68e19...2683`.
+- **Autorización consumida:** `a9d86034...8098`, sin retry, reutilización, Fase B o
+  ejecución adicional autorizada.
+- **Comparación DQ-PILOT.11:** processor/tokens/grids/generación no alcanzados; no
+  existe salida nueva que comparar.
+- **Pruebas:** 63 PASS. H33/H38-H61/CT2L E1 no usados.
+- **Evidencia:** [DQ_PILOT16_GPU_PHASE_A_RESULT.md](DQ_PILOT16_GPU_PHASE_A_RESULT.md),
+  `/tmp/opencode/dq-pilot15-h27-phase-a-run-v1/final-manifest.json`.
+
+## DQ-PILOT.17: recuperación del contrato runtime y nuevo preflight
+
+- **Fecha:** 2026-11-19.
+- **Causa reproducida:** test CPU obtiene el mismo `KeyError("versions")` sobre el
+  runtime DQ-PILOT.14, sin importar Torch.
+- **Corrección:** normalizador/schema `dq-pilot-runtime-manifest-v2`; dispatch por
+  contrato exacto, backend tipado y normalización antes de imports/validate-only.
+- **Auditoría:** se reforzaron root/auxiliares checkpoint, lineage panel-ranking,
+  query projection, tipos/hashes request, perfil processor H27 y consumo atómico
+  prospectivo de autorización.
+- **Preflight profundo:** 4 shards/729 tensores, metadata/version files, schema,
+  request/panel/ranking/lineage/históricos; cero Torch/Transformers/Pillow/CUDA.
+- **Package final:** `/tmp/opencode/dq-pilot17-h27-phase-a-v2`, manifest
+  `99632f6d...1239`; H27 byte-exacto salvo envelope/perfil processor versionado.
+- **Autorización:** pending v2 `a288600b...955f`, no aprobada/consumida; output v2
+  ausente; DQ-PILOT.16 permanece consumida e intacta.
+- **Validate-only:** PASS, runtime v2, 0 loads/generate/GPU/procesos CUDA.
+- **Tests:** 84 PASS; sintaxis, JSON, hashes y whitespace PASS.
+- **Estado:** Fase B bloqueada; no H33/H38-H61/E1/modelos/inferencias.
+- **Evidencia:** [DQ_PILOT17_RUNTIME_CONTRACT_RECOVERY.md](DQ_PILOT17_RUNTIME_CONTRACT_RECOVERY.md).
+
+## DQ-PILOT.18: validación GPU one-shot del worker v17
+
+- **Fecha:** 2026-11-19.
+- **Autorización:** v2 one-shot `893c375b...1499`, reservada atómicamente y
+  consumida `80844456...d0a9`; 1 load/1 generate, cero retry/fallback.
+- **Resultado:** `GPU_PHASE_A_COMPLETED`; carga 93,815 s, processor 69,45 ms,
+  generación 42,462 s, TTFT 2,645 s, 465 tokens, 10,951 tokens/s.
+- **Salida:** pregunta y raw SHA byte-exactos a DQ-PILOT.11; mismos 3967 tokens,
+  grids y picos CUDA.
+- **Memoria:** pico allocated/reserved 17.489.911.296/18.211.667.968 B; residual
+  in-process 9.568.256/39.845.888 B, cero procesos tras exit.
+- **Privacidad:** raw/think 0700/0600, no presente en salida pública.
+- **Postflight:** estable, SHA `9a657f5a...107f`; PSI/reclaim/swap I/O/OOM 0.
+- **Limitación:** no hubo monitor continuo RSS/MemAvailable durante carga/generate.
+- **Restricciones:** Fase B/C, H33, H38-H61 y E1 no ejecutados.
+- **Evidencia:** [DQ_PILOT18_GPU_PHASE_A_RESULT.md](DQ_PILOT18_GPU_PHASE_A_RESULT.md),
+  manifest `4730d13a...0fb1`.
+
+## DQ-PILOT.19: preparación CPU de inferencia residente
+
+- **Fecha:** 2026-11-19.
+- **Runtime:** policy Fase B de 1 carga/2 requests/1 generación concurrente;
+  session binding, sin reload tras unload, tercer request rechazado.
+- **Monitor:** externo CPU-only, 8 etapas, RSS/MemAvailable/PSI/swap/vmstat y
+  snapshots CUDA opcionales; métricas ausentes/presión fallan cerrado.
+- **Residual:** memoria residente/cache separada de residual post-unload; allocated
+  post-unload >0 envenena runtime y exige exit, sin claim de fuga n=1.
+- **Persistencia:** journal/reservas/commits; proyección committed se reutiliza;
+  restart incierto o sin modelo bloquea nueva generación.
+- **Requests:** TECH-R1/R2 son fixtures opacas disjuntas, cero GT/respuestas y no
+  autorizables para GPU; dos auths y lease pending.
+- **Simulación v4:** 1 load, 2 generate, 1 release, monitor PASS, cero GPU/modelos;
+  report `77ed14b3...33ed4`.
+- **Validación:** 102 tests PASS, CLI validate-only PASS, hashes/schema/sintaxis y
+  whitespace PASS.
+- **Estado:** `RESIDENT_RUNTIME_PREPARED`, `CONTINUOUS_MEMORY_MONITOR_READY`,
+  `CUDA_RESIDUAL_POLICY_DEFINED`, `TWO_REQUEST_CPU_SIMULATION_PASS`,
+  `GPU_PHASE_B_NOT_EXECUTED`, `H33_NOT_EXECUTED`.
+- **Evidencia:** [DQ_PILOT19_RESIDENT_RUNTIME_PREPARATION.md](DQ_PILOT19_RESIDENT_RUNTIME_PREPARATION.md).
+
+## DQ-PILOT.20: preparación Fase B con paneles Mapillary reales
+
+- **Fecha:** 2026-11-19.
+- **Infraestructura:** supervisor externo CPU + un worker GPU residente, IPC JSONL,
+  monitor `/proc`, timeouts por etapa, TERM/KILL, una carga/dos calls/cero retry.
+- **Paneles:** H27 D112 4/4 y H28 V7 proxy 4/4; cuatro JPEG reales/distintos por
+  panel, rankings CT2L y lineage; H28 no se presenta como D112 4/4.
+- **Processor CPU:** H27 3967 tokens; H28 3972; mismos grids/pixel shape; cero
+  modelo/generate/GPU.
+- **Package:** `/tmp/opencode/dq-pilot20-real-phase-b-v4`, manifest
+  `cbd5d5e2...a6ed`; lease y dos auths pending/no consumidas.
+- **Validate-only:** PASS, 2 requests, 0 loads/generate/GPU.
+- **Tests:** 101 PASS; subprocess fake cubre happy path, timeout, fallo, monitor y
+  reserva duplicada; hashes/schema/whitespace PASS.
+- **Restricciones:** GPU/Fase B/H33/H38-H61/E1 no ejecutados; sin descargas.
+- **Evidencia:** [DQ_PILOT20_REAL_RESIDENT_PHASE_B_PREPARATION.md](DQ_PILOT20_REAL_RESIDENT_PHASE_B_PREPARATION.md).
+
+## DQ-PILOT.21: sesión GPU residente H27/H28
+
+- **Fecha:** 2026-11-20.
+- **Ejecución:** 1 worker, 1 model load, 2 generate, mismo proceso/modelo, cero
+  retry/fallback; monitor externo 204 muestras.
+- **H27:** ASK publicado, pregunta/raw byte-exactos a DQ-PILOT.18.
+- **H28:** generate completó, pero host rechazó `question:internal_reference`; no
+  pregunta pública y raw/think no preservado por orden de persistencia.
+- **Resultado:** `GPU_RESIDENT_PHASE_B_FAILED_AFTER_TWO_GENERATIONS`; residencia y
+  monitor validados, Fase B global FAIL por auditoría incompleta H28.
+- **Memoria:** una carga, IDLE y entrada H28 con allocated/reserved idénticos;
+  crecimiento pico +751.104 B; sin presión/reclaim/swap/OOM.
+- **Release:** residual 9,57/39,85 MB, exit requerido, cero procesos post-exit y
+  postflight estable.
+- **Autorizaciones:** lease y dos auths consumidas/no reutilizables; Fase C no
+  autorizada.
+- **Post-verificación:** un Ollama/Qwen externo apareció >1 h después del postflight;
+  no pertenece a la sesión. 91 tests propios PASS; dos tests históricos no
+  herméticos fallan al consultar el estado CUDA actual con esa carga externa.
+- **Evidencia:** [DQ_PILOT21_GPU_RESIDENT_PHASE_B_RESULT.md](DQ_PILOT21_GPU_RESIDENT_PHASE_B_RESULT.md),
+  manifest `d45390af...09ad`.
+
+## DQ-PILOT.22: persistencia privada antes de validación
+
+- **Fecha:** 2026-11-20.
+- **Causa:** runtime validaba antes de persistir; H28 generó pero perdió raw/think
+  al ser rechazado por `question:internal_reference`.
+- **Corrección:** transacción durable generate→raw/metadata/commit privado→decisión
+  host→proyección solo ACCEPT→commit terminal; 0700/0600 y fsync file/dir.
+- **Host:** reglas/regex sin cambios; fixtures documentan política léxica conservadora.
+- **Resume:** raw committed permite repetir solo validación CPU; generate iniciado
+  sin raw queda incierto/no-retry.
+- **Tests:** fault injection write/fsync/rename/fsync-dir y crashes por etapa;
+  109 PASS, PRIVACY_PASS.
+- **Simulación:** segunda generación fixture rechazada pero auditable; 1 load/2
+  generate, cero GPU; report `4d57eb5c...e844b`.
+- **Históricos:** DQ-PILOT.18–21 conservan hashes originales.
+- **Recomendación:** residencia técnica DQ-PILOT.21 se conserva; repetir Fase B solo
+  para validar dos publicaciones auditables/Fase C, con nueva autorización.
+- **Evidencia:** [DQ_PILOT22_PRIVATE_PERSISTENCE_RECOVERY.md](DQ_PILOT22_PRIVATE_PERSISTENCE_RECOVERY.md).
+
+## DQ-PILOT.23: traducción e integración iterativa CPU
+
+- **Fecha:** 2026-11-20.
+- **Integración:** factory real inyectable conecta Qwen FreeText, CT2L 253, panel
+  dinámico, DQ privado, validación y traductor contractual.
+- **Bucle:** E0–E3, máximo 3 preguntas; respuesta 3 y stop humano ejecutan retrieval
+  final; round 3 sin panel/pregunta.
+- **Rechazos:** host-rejected termina con último ranking; traducción inválida termina
+  antes de presentar; cero fallback/repair.
+- **Traducción:** ningún modelo EN→ES local validado. Marian sigue candidato ausente;
+  adapter default `TRANSLATION_UNAVAILABLE`.
+- **CPU:** 4 rankings ×253, Top-20 por ronda, paneles dinámicos, acumulación, resume,
+  GT/think leakage gates; report v2 `283b59c3...e3f`.
+- **Piloto:** plan de una pregunta bloqueado; no consulta seleccionada ni auths/GPU/
+  E1/respuesta humana.
+- **Estado:** `ITERATIVE_PIPELINE_PREPARED`, `FULL_CATALOG_RETRIEVAL_PRESERVED`,
+  `TRANSLATION_STATUS_EXPLICIT`, `REAL_HUMAN_PILOT_PENDING`, `GPU_NOT_USED`.
+- **Evidencia:** [DQ_PILOT23_ITERATIVE_PIPELINE_PREPARATION.md](DQ_PILOT23_ITERATIVE_PIPELINE_PREPARATION.md).
+# DQ-PILOT.24 — Integración web/API con fixtures CPU (2026-11-20)
+
+- Alcance: contratos frontend/API, persistencia, revisión perceptual/traducción y
+  flujo Chromium sobre fixture; cero GPU, cero modelos y cero respuestas humanas
+  reales.
+- Resultado Python focalizado final (controlador, integración, traducción, API y
+  regresión FreeText): `48 passed`.
+- Resultado frontend: `64 passed`, `1 skipped`; build Vite `PASS`.
+- Resultado browser: `DQ_PILOT24_BROWSER_PASS` con MapLibre único, Top-10 E0-E3,
+  tres respuestas fixture y sin cuarta pregunta.
+- El check general previo llegó a MapLibre pero falló porque el PMTiles fixture no
+  incluía `vegetation_3d`; no es un resultado de calidad DialogueVPR.
+- Estado científico: `TRANSLATION_UNAVAILABLE`, quality gate preparado pero no
+  ejecutado, inferencia real no autorizada. H33 y H38-H61 sellados.
+- Informe: [DQ_PILOT24_FRONTEND_TRANSLATION_QUALITY_INTEGRATION.md](DQ_PILOT24_FRONTEND_TRANSLATION_QUALITY_INTEGRATION.md).
+
+## DQ-PILOT.33 — Diagnóstico pasivo de swap de Qwen E0 (2026-11-20)
+
+- Sesión original `dq-iterative-a925b2a8-9b06-42ec-bc96-9f2dc0aa4b97` intacta.
+- Intento autorizado previo: `FAILED`, delta global `pswpin=+1` página/4 KiB;
+  sin incremento observado de swap-out, reclaim directo u OOM. Ninguna carga o
+  inferencia alcanzada; sin CT2L/DQ-Pilot para esta sesión.
+- Observación CPU pasiva 16:25:23–16:26:23 UTC, 61 muestras/60,00016 s:
+  deltas swap/reclaim/OOM/PSI-total cero, `MemAvailable` 92,28–92,36 GiB,
+  swap libre 2.740 KiB. CUDA compute vacío antes/después; Ollama activo sin modelos.
+- Atribución: contadores del host, no del worker; cgroup histórico no disponible.
+  Se conserva `release.json` original falso; Docker detenido/PID 0 verificados
+  independientemente en el diagnóstico nuevo.
+- Pruebas: 15 tests CPU existentes `OK`; reproducción del gate con muestra
+  original y rechazo de aprobación caducada. Ninguna nueva inferencia o autorización.
+- Recomendación: conservar gate; propuesta de mejor instrumentación pendiente de
+  decisión, sin implementar tolerancias ni alterar el paquete congelado.
+- Artefactos privados/hash index:
+  `/tmp/opencode/dq-pilot33-swap-diagnosis-20261120T162522Z/hashes.json`.
+- Informe: [DQ_PILOT33_SWAP_GATE_DIAGNOSIS.md](DQ_PILOT33_SWAP_GATE_DIAGNOSIS.md).
+
+## DQ-PILOT.34 — Instrumentación y diagnóstico pasivo de swap (2026-11-20)
+
+- Implementación: `scripts/dq_pilot34_memory_telemetry.py`, integración launcher
+  E0 y persistencia de postflight incluso con fallo; no se cambian umbrales,
+  inferencia, worker ni reserva single-use. Binding incorpora el módulo nuevo.
+- CPU: 40 tests `OK`, sin imports Torch/Transformers ni Docker real; AST de las
+  condiciones anteriores del gate y recursos/límites del plan verificados iguales.
+- Configuración observada: `/swap.img`, 16 GiB, swappiness 60, ext4/NVMe,
+  sin zram y zswap desactivado. 13,22 GiB de swap en `user.slice`, 2,78 GiB en
+  `system.slice`; no sumar descendientes a sus padres. No se conoce el causante
+  de los episodios históricos de presión.
+- Muestreo pasivo nuevo con la implementación: 11 muestras/10,00015 s,
+  16:36:20–16:36:30 UTC; 92,285–92,336 GiB disponibles; swap libre 2.752 KiB;
+  deltas swap/reclaim/OOM/PSI-total cero, CUDA compute vacío/Ollama sin modelos.
+  No es medición de inferencia ni autorización.
+- Estado: sesión y paquete anterior intactos; ninguna nueva autorización/GPU.
+  Recursos permiten plantear nuevo intento condicionado a recuperación explícita,
+  paquete/hash nuevos y preflight vivo; no bypass de reserva ni retry automático.
+- Evidencias: `/tmp/opencode/dq-pilot34-instrumentation-20261120T163131Z/` e
+  [DQ_PILOT34_MEMORY_INSTRUMENTATION_AND_SWAP.md](DQ_PILOT34_MEMORY_INSTRUMENTATION_AND_SWAP.md).
+
+## DQ-PILOT.35 — Recuperación manual Qwen E0 preparada (2026-11-20)
+
+- Mismo session ID/descripcion/hash; intento nuevo
+  `qwen-e0-attempt-2-84d3a9c8-efdc-4c90-8dfc-f8425f56dd01`. Registro preparado,
+  sin consumo/reserva de ejecución ni aprobación GPU. Antecedente `FAILED` intacto.
+- Código: contratos/lanzador/worker DQ35; generación y tokenizer delegados sin
+  cambios a DQ32; gates/monitor/postflight DQ34 y lock compartido conservados.
+- 61 tests CPU `OK`. Worker real con `runc`, red none y GPU ocultas:
+  validación íntegra de hashes + tokenizer/plantilla, 203 tokens, Transformers5.9,
+  10,678 s, sin cargar modelo/inferir; no confundir con latencia GPU.
+- Preflight 10 muestras a 16:52:25–16:52:35 UTC y comprobación final:
+  memoria aproximadamente 92,2 GiB, deltas swap/reclaim/OOM/PSI cero,
+  CUDA compute vacío y Ollama sin modelos; swap libre 2.752 KiB. Límites intactos.
+- Paquete validado: `/tmp/opencode/dq-pilot35-qwen-e0-20261120T164540Z/pending/`.
+  Request SHA `d1b617458df6aa738da26d95c5f25cd26d81af6313467f7985c9a7b47f09d400`;
+  plan SHA `602ffff45587e887e56b3ff4341a3b3433549bf8bc09ee6f5e50915a9b5646c9`.
+- Estado: `READY_FOR_EXPLICIT_QWEN_E0_ATTEMPT_2_AUTHORIZATION`, `GPU_NOT_EXECUTED`.
+  No rankings/salidas Qwen reales nuevos; CT2L/DQ-Pilot no autorizados ni ejecutados.
+- Evidencia: [DQ_PILOT35_QWEN_E0_RECOVERY_AUTHORIZATION.md](DQ_PILOT35_QWEN_E0_RECOVERY_AUTHORIZATION.md).
+
+## DQ-PILOT.35 — Ejecución autorizada del intento 2, FAILED (2026-11-20)
+
+- Solo sesión `dq-iterative-a925b2a8-9b06-42ec-bc96-9f2dc0aa4b97` e intento
+  `qwen-e0-attempt-2-84d3a9c8-efdc-4c90-8dfc-f8425f56dd01`, hashes aprobados
+  verificados; un lanzamiento manual, sin retry/red/descarga/fallback/GT.
+- Preflight vivo PASS, 17:03:34–17:03:36 UTC, 3 muestras, 92,221–92,230 GiB.
+  Qwen3-8B revisión `b968826d9c46dd6066d109eabc6255188de91218` inició CUDA/carga;
+  último progreso 142/399 (36 %, tiempo parcial 45 s), sin carga finalizada
+  acreditada ni salida E0/inferencia completada.
+- Parada por host global `pgscan_direct=+67`, `pgsteal_direct=+67` entre muestras
+  17:04:31.557004 y 17:04:32.109347; pswpin/pswpout/OOM sin incremento.
+  Cgroup observado sin swap/reclaim directo/OOM; causalidad no atribuida.
+- 102 muestras durante ejecución. Contenedor 58,678 s; lanzador 68,802 s;
+  MemAvailable mínimo 68,113 GiB y postflight 92,093 GiB; RSS máximo muestreado
+  8,002 GiB, cgroup 7,757 GiB. Pico allocator CUDA y tiempos definitivos de
+  carga/inferencia no disponibles; no sustituirlos por estas métricas.
+- Terminal FAILED, contenedor exited/PID 0/código 137/OOMKilled=false;
+  terminación y CUDA compute vacío verificados. Release global `verified=false`
+  por divergencia de counters, con postflight persistido incluso ante el fallo.
+- Autorización no reutilizable; sesión durable byte por byte intacta, sin rankings.
+  Campo histórico gpu_used=false no describe la carga CUDA real de este intento.
+  Ningún CT2L, DQ-Pilot, tercer intento ni cambio de umbrales/código.
+- Evidencia privada: `execution-result-audit.json` e índice de 42 archivos
+  `execution-evidence.hashes.json` en
+  `/tmp/opencode/dq-pilot35-qwen-e0-20261120T164540Z/`.
+  Paquete/código y primer intento conservados, hashes verificados.
+- Informe: [DQ_PILOT35_QWEN_E0_ATTEMPT2_RESULT.md](DQ_PILOT35_QWEN_E0_ATTEMPT2_RESULT.md).
+
+## DQ-PILOT.36 — Reproducción CPU y diagnóstico focalizado de reclaim (2026-11-20)
+
+- Inputs reales DQ35 preservados: 102 muestras durante carga, preflight/postflight
+  y log 142/399. No nuevos modelos/GPU, muestras de estrés ni autorización.
+- Un intervalo direct reclaim +67/+67, allocstall_normal +1, background steal
+  +186.633 páginas (729,035 MiB) y Cached −726,906 MiB; MemFree 0,946→1,657 GiB.
+  Sin swap/OOM; PSI breve, recent some reconstruido 0,020955 %. Patrón compatible
+  con recuperación de caché, sin identidad causal ni observación posterior activa.
+- Simulador de PROPUESTA, no integrado al lanzador. A STOP en muestra real;
+  B WATCH. Quietud posterior y recurrencia son escenarios CPU etiquetados,
+  no resultados de inferencia. No umbral de páginas nuevo.
+- 73 tests CPU OK: 61 regresiones y 12 nuevos; gate A real reproducido sin parche;
+  sin imports Torch/Transformers ni uso de contenedores por la simulación.
+- Gate/código runtime, nueve artefactos del FAILED inicial e índice de 42 archivos
+  del segundo intento verificados intactos; sesión durable byte por byte igual.
+- Artefactos: `/tmp/opencode/dq-pilot36-reclaim-proposal-diwtzfx8/`, especialmente
+  `simulation-delivery/`, `reclaim-reconstruction.json`, `cpu-tests-delivery.txt` y
+  `preservation-delivery.json`. Ningún tercer intento preparado ni gate modificado.
+- Informe y siguiente decisión de aprobación:
+  [DQ_PILOT36_RECLAIM_DIAGNOSIS_AND_POLICY_PROPOSAL.md](DQ_PILOT36_RECLAIM_DIAGNOSIS_AND_POLICY_PROPOSAL.md).
+
+## DQ-PILOT.37 — Implementación B y validación CPU (2026-11-20)
+
+- Gate puro versionado, ciclo B y opción explícita de lanzador E0 con binding
+  exacto al plan; no cambios en A original, generación o modelo. A por defecto.
+- 95 tests CPU OK (73 regresiones +22 nuevos), incluyendo gate real A, B,
+  deltas/episodios/frontera 10 s, cgroup/swap/OOM/PSI, errores/timeout,
+  postflight/liberación, lock concurrente y autorizaciones antiguas rechazadas.
+- Reproducción de telemetría DQ35: A STOP, B WATCH; PSI reciente some 0,020955 %.
+  No se ejecuta continuación GPU ni se extrapola seguridad de la carga completa.
+- Postflight con warning verificado con mocks CPU, separados terminación, CUDA
+  observada, Torch y política. Simulación integrada terminó con warning; no es
+  inferencia real ni evidencia nueva de liberación CUDA en GB10.
+- Archivos originales DQ32, sesión y ambos FAILED intactos por SHA; paquetes
+  anteriores conservados pero binding de código del lanzador actualizado distinto.
+  Cero GPU/nueva autorización/tercer intento/CT2L/DQ-Pilot en este trabajo.
+- Artefactos: `/tmp/opencode/dq-pilot37-policy-b-dhaglid8/`, especialmente
+  `cpu-tests-delivery.txt`, `real-telemetry-replay.json`, `verification-delivery.json`
+  e índice SHA final. Siguiente paso: revisión del usuario, no nueva ejecución.
+- Informe: [DQ_PILOT37_POLICY_B_CPU_IMPLEMENTATION.md](DQ_PILOT37_POLICY_B_CPU_IMPLEMENTATION.md).
+
+
+## 2026-11-24 — Q2 asistida y E2 bloqueado en CT2L
+
+Aprobación explícita y respuesta IA persistidas por FastAPI; formulario recuperable
+sin fragmento corregido. Qwen E2 SUCCEEDED (52,412 s); CT2L E2 STOPPED_MEMORY
+(23,542 s), sin ranking. Cierre reconciliado, StageLease liberado, E0/E1 intactos.
+[Informe, comparación, procedencia y evidencias](DQ_E2_FUNCTIONAL_VALIDATION.md).
+Siguiente paso bloqueado: nueva operación CT2L E2 y autorización independiente
+tras revisar el STOP; Q3 no tiene UUID/plan y no se ha generado. No repetir Qwen.

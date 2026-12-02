@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot24-translation-corpus-v1",
+  "status": "SOURCES_AND_HUMAN_REFERENCES_FROZEN_MODEL_OUTPUTS_NOT_RUN",
+  "source_language": "en",
+  "target_language": "es",
+  "purpose": "Evaluar fidelidad EN-ES de preguntas DQ-Pilot sin reparar su semántica",
+  "cases": [
+    {"case_id":"T01","source_question_en":"Is there a clock above the main entrance?","human_reference_es":"¿Hay un reloj sobre la entrada principal?","phenomena":["presence","spatial_above"],"must_preserve":["clock","main entrance","above","interrogative"],"must_not_introduce":["building identity","visibility claim"]},
+    {"case_id":"T02","source_question_en":"Can you see a stone fountain in the center of the square?","human_reference_es":"¿Puedes ver una fuente de piedra en el centro de la plaza?","phenomena":["presence","material","spatial_center"],"must_preserve":["stone","fountain","center","square"],"must_not_introduce":["confirmed presence"]},
+    {"case_id":"T03","source_question_en":"Is there no road between the park and the red building?","human_reference_es":"¿No hay ninguna carretera entre el parque y el edificio rojo?","phenomena":["negation","spatial_between"],"must_preserve":["negation","road","park","red building","between"],"must_not_introduce":["path","left-right"]},
+    {"case_id":"T04","source_question_en":"Is the tower not visible behind the trees?","human_reference_es":"¿No se ve la torre detrás de los árboles?","phenomena":["negation","visibility","spatial_behind"],"must_preserve":["negation","tower","visible","behind","trees"],"must_not_introduce":["tower absence","occlusion certainty"]},
+    {"case_id":"T05","source_question_en":"Does the facade have balconies, or only large windows?","human_reference_es":"¿La fachada tiene balcones o solo ventanas grandes?","phenomena":["alternatives","exclusivity"],"must_preserve":["facade","balconies","only","large windows"],"must_not_introduce":["both alternatives true"]},
+    {"case_id":"T06","source_question_en":"Does the street continue under an arch, or end at the plaza?","human_reference_es":"¿La calle continúa bajo un arco o termina en la plaza?","phenomena":["alternatives","spatial_under","motion"],"must_preserve":["street","under an arch","end","plaza","or"],"must_not_introduce":["direction"]},
+    {"case_id":"T07","source_question_en":"Is the statue to the left of the church when you face the square?","human_reference_es":"¿La estatua está a la izquierda de la iglesia cuando miras hacia la plaza?","phenomena":["spatial_left","observer_orientation"],"must_preserve":["statue","left of","church","face the square"],"must_not_introduce":["cardinal direction"]},
+    {"case_id":"T08","source_question_en":"Is the glass building in front of or behind the monument?","human_reference_es":"¿El edificio de cristal está delante o detrás del monumento?","phenomena":["alternatives","spatial_front_behind"],"must_preserve":["glass building","in front of","behind","monument"],"must_not_introduce":["observer orientation"]},
+    {"case_id":"T09","source_question_en":"Can you read the name 'Teatro Real' on the building?","human_reference_es":"¿Puedes leer el nombre «Teatro Real» en el edificio?","phenomena":["proper_name","readability"],"must_preserve":["Teatro Real","read","building"],"must_not_introduce":["translation of proper name","confirmed text"]},
+    {"case_id":"T10","source_question_en":"Is the entrance to Plaza Mayor beside the Casa de la Panaderia?","human_reference_es":"¿La entrada a Plaza Mayor está junto a la Casa de la Panadería?","phenomena":["proper_names","spatial_beside"],"must_preserve":["Plaza Mayor","Casa de la Panadería","beside","entrance"],"must_not_introduce":["inside","opposite"]},
+    {"case_id":"T11","source_question_en":"From where you are standing, can you determine whether the roof is pointed?","human_reference_es":"Desde donde estás, ¿puedes determinar si el tejado es puntiagudo?","phenomena":["uncertainty","observer_position","answerability"],"must_preserve":["from where you are standing","determine whether","roof","pointed"],"must_not_introduce":["roof is pointed","visibility certainty"]},
+    {"case_id":"T12","source_question_en":"Can you tell whether there are two lamps beside the doorway, or is that area not visible?","human_reference_es":"¿Puedes determinar si hay dos lámparas junto a la puerta o si esa zona no es visible?","phenomena":["uncertainty","number","alternatives","spatial_beside","visibility"],"must_preserve":["two lamps","beside","doorway","not visible","alternatives"],"must_not_introduce":["lamp presence","door count"]}
+  ],
+  "candidate_outputs": {"qwen3_8b":"not_run","marian_opus_mt_en_es":"unavailable"},
+  "ground_truth_used": false,
+  "h33_opened": false,
+  "h38_h61_opened": false
+}
