@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "interactive-dialogue-policy-config-v3-remediation-1",
+  "policy_id": "post-final-answer-retrieval-v3",
+  "parser_policy": "deterministic-structured-answer-v3",
+  "question_policy": "deterministic-grounded-hybrid-v1",
+  "correction_policy": "explicit-direction-replacement-v1",
+  "reference_policy": "materialize-local-references-v1",
+  "gallery_id": "madrid-50m",
+  "maximum_questions": 3,
+  "maximum_qwen_calls": 4,
+  "maximum_ct2l_calls": 4,
+  "automatic_retries": 0,
+  "memory_policy": "stable-swap-v2",
+  "ground_truth_permitted": false,
+  "vlm_permitted": false,
+  "h38_h61_permitted": false,
+  "execution_authorized": false
+}

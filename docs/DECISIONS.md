@@ -113,10 +113,6 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 | D095 | Diálogo adaptativo de hasta tres preguntas en contrato v2 | ACEPTADA | DialogueVPR / orquestación |
 | D096 | Evidencia visual opcional y no vinculante en DialogueVPR | ACEPTADA | DialogueVPR / VLM / provenance |
 | D097 | Perfil Python local para preparar PMTiles de D004 desde PBF F4 | PROPUESTA | Cartografía / frontend |
-| D098 | Separar admisión reutilizable de aplicación de la autorización científica FreeText | ACEPTADA | MVP / FreeText |
-| D099 | Completar edificios mediante alturas estimadas solo en MapLibre | ACEPTADA | Aplicación / cartografía visual |
-| D100 | Validador FreeText específico y sidecars de outputs rechazados | PROPUESTA | Aplicación / robustez |
-| D101 | Separar intención grounded y formulación lingüística controlada | PROPUESTA | DialogueVPR / preguntas |
 
 ## D053 — API HTTP interna del MVP
 
@@ -4185,79 +4181,68 @@ fake; no valida FastAPI ni Compose/Nginx real.
 Esta propuesta no se promueve a `ACEPTADA` sin aprobación expresa. Antes de
 distribuir el archive debe revisarse el paquete derivado conforme a ODbL. La
 validación en PGX/ARM64, Docker Compose/Nginx y hardware objetivo sigue pendiente.
-
-## D098 — Modo aplicación FreeText reutilizable y separado
+## D111 — Cierre administrativo del piloto semántico sin revisión humana
 
 **Estado:** ACEPTADA
-**Componente:** Aplicación integrada / FreeText-v1
-**Fecha:** 2026-11-16
+**Componente:** DialogueVPR / FreeText-v1/v2
+**Fecha:** 2026-11-13
+**Origen:** Decisión explícita del usuario tras completar el piloto pareado.
+
+### Decisión
+
+Cerrar el piloto de 24 generaciones como
+`SEMANTIC_PILOT_COMPLETED_HUMAN_REVIEW_WAIVED` y no solicitar nuevas revisiones
+manuales dentro de la planificación actual. Conservar outputs, ledger, verificador
+y paquete ciego sin modificación; no fabricar puntuaciones humanas.
+
+La renuncia es administrativa: no demuestra equivalencia semántica, no selecciona
+una variante ganadora, no autoriza descegado y no convierte el verificador
+determinista en validación humana. El siguiente estudio prioriza calidad geográfica
+en development y conserva fidelidad como señal de seguridad/análisis de errores.
+## D112 — Candidata operativa provisional FreeText-v1 medium
+
+**Estado:** ACEPTADA PROVISIONAL / DEFAULT OFF
+**Componente:** MVP MapLibre / DialogueVPR FreeText
+**Fecha:** 2026-11-15
+**Origen:** Aprobación explícita del operador tras evaluación development 3×3.
+
+### Decisión
+
+Priorizar `FreeText-v1` con descripción media como candidata para integración
+funcional controlada. Crear una identidad nueva
+`dialogue-vpr-freetext-v1-medium-provisional`, sin modificar silenciosamente v1,
+deshabilitada por defecto y sin autorización de ejecución.
+
+La aprobación es operativa/provisional, no una demostración de superioridad. La
+evidencia es development, no independiente, usa referencias Mapillary proxy y
+respuestas históricas contrafactuales. Baseline `en_cartographic` medio se mantiene
+como fallback/control. Habilitación real requiere autorización separada.
+
+## D113 — Gate de cierre de Fase 1 antes del VLM
+
+**Estado:** PROPUESTA / BLOQUEANTE
+**Componente:** MVP operacional / DialogueVPR / despliegue
+**Fecha:** 2026-11-15
+**Origen:** Auditoría forense de E0 y revisión de PR #1–#3.
 
 ### Propuesta
 
-Mantener intacta la autorización científica one-shot y añadir una policy distinta,
-`dialogue-vpr-freetext-v1-application`, para uso local reutilizable. Un perfil
-aprobado fija identidad, expiry y máximo de sesiones abiertas. El uso acumulativo
-no tiene límite de sesiones o descripciones. Cada sesión reserva como máximo 4
-Qwen, 4 CT2L y 3 preguntas, con cero retries; cuotas inciertas no se devuelven.
+No cerrar Fase 1 ni comenzar la integración Qwen3-VL-8B hasta que PR3 aplique
+autorización hash-bound y consumible, resuelva/documente la coexistencia entre
+`/retrievals` y workers FreeText, publique SSE FreeText sin buffering, alinee el
+límite de entrada y valide una sesión nueva E0-E3 con respuestas humanas.
 
-El despliegue queda ligado a `127.0.0.1`, con una sola operación de modelo,
-FastAPI/Nginx app-only, SQLite durable, modelos/datos read-only y sin GT, VLM,
-referencias ni H38-H61. Cambiar perfil, cuotas, expiry o identidad exige otra
-aprobación.
+La sesión E0 archivada demuestra el pipeline real hasta `waiting_user`, pero no
+se reutiliza: carece de `expires_at` exigido por el loader actual y no enlaza su
+autorización dentro de la sesión. PR1 y PR2 pueden revisarse/fusionarse primero;
+PR3 permanece bloqueada.
 
-### Aprobación registrada
+Esta entrada no autoriza E1-E3, no aprueba cambios de arquitectura ni autoriza
+VLM. Requiere aprobación expresa para pasar a `ACEPTADA`.
 
-- Perfil v1: `freetext-application-pgx-20261116-v1`, runtime efímero, supersedido
-  tras archivar íntegramente la sesión abierta.
-- Perfil v2 aprobado: `freetext-application-pgx-20261116-v2`, versión `2.0.0`,
-  runtime `resident-sequential-lazy-v1`.
-- Vigencia v2: `2026-11-16T18:34:52Z` a `2027-02-14T18:34:52Z`.
-- Sesiones/descripciones acumuladas: ilimitadas (`null`).
-- Sesiones abiertas: 1.
-- Retención: hasta revisión del TFG.
-- Acceso: loopback y túnel SSH, sin exposición pública.
-- GPU: secuencial y solo tras acción del usuario; Compose no infiere al arrancar.
-- Prueba autorizada: una sesión real, sin VLM ni campañas adicionales.
+### Evidencia posterior
 
-La aprobación fue emitida expresamente por el operador el 2026-11-16. El perfil
-real permanece fuera de Git en `runtime/` y está ligado a policies y executor.
-
-## D099 — Alturas estimadas exclusivamente para visualización MapLibre
-
-**Estado:** ACEPTADA
-**Componente:** Aplicación / frontend cartográfico
-**Fecha:** 2026-11-16
-
-La aplicación usa `height` OSM explícita cuando existe. Si falta, puede derivar
-una altura visual como `building:levels × 3 m`; sin ambos datos usa 9 m. Los tres
-casos se distinguen por color y la interfaz declara que niveles/fallback son
-estimaciones, no mediciones.
-
-La regla vive únicamente en expresiones `fill-extrusion` del navegador. No
-modifica PMTiles, geometrías OSM, catálogo F1, asociaciones F3, embeddings,
-CrossText2Loc ni evaluación. `min_height` se respeta cuando existe y se usa una
-sola capa de extrusión para no duplicar capas base/partes.
-
-## D100 — Validador específico y evidencia de rechazos FreeText
-
-**Estado:** PROPUESTA
-**Componente:** Aplicación / Qwen textual
-**Fecha:** 2026-11-16
-
-Separar la validación DialogueVPR del contrato histórico F5 para distinguir
-incapacidad, negación factual, entidades, direcciones y números/unidades. Ante
-rechazo se conservaría un sidecar diagnóstico excluido de retrieval. La propuesta
-mantiene cero retries y requiere nueva identidad/perfil D098 antes de activarse.
-
-## D101 — Selección grounded y formulación controlada separadas
-
-**Estado:** PROPUESTA
-**Componente:** DialogueVPR / preguntas
-**Fecha:** 2026-11-16
-
-Mantener el selector determinista actual como nivel semántico y estudiar variantes
-lingüísticas controladas, reproducibles y auditables como nivel de presentación.
-El contrato transporta intención, evidencia, hipótesis, utilidad y pregunta
-canónica sin mutarlas; la equivalencia del texto visible queda pendiente de
-revisión humana. El estudio vive fuera del runtime; cualquier activación exige
-policy versionada y regeneración D098.
+La sesión autorizada `mvp-phase1-e0-e3-20261116-02` completó E0-E3 con tres
+respuestas humanas y estado terminal. El gate experimental propuesto por D113
+queda satisfecho técnicamente, pero D113 conserva estado `PROPUESTA` hasta
+aprobación expresa y revisión/merge de PR1–PR3. Esta evidencia no autoriza VLM.

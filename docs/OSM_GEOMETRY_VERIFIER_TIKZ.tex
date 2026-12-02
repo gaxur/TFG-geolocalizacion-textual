@@ -1,0 +1,136 @@
+% Fragmentos para la futura memoria. Cargar después de latex-memory/config.tex.
+% Bibliotecas utilizadas: arrows.meta y babel. Las macros no crean floats.
+% Uso previsto: \begin{figure}\centering\OSMFuenteArquitectura
+% \caption{...}\label{fig:osm-fuentes}\end{figure}
+
+\tikzset{
+  osm caja/.style={
+    draw=tfgblue!70, fill=tfgpale, rounded corners=2pt,
+    align=center, text=tfgink, minimum height=9mm,
+    text width=25mm, inner sep=2mm, font=\small
+  },
+  osm futuro/.style={osm caja,dashed,fill=white},
+  osm flecha/.style={draw=tfgblue,thick,-{Stealth[length=1.8mm]}},
+  osm pendiente/.style={osm flecha,dashed},
+  osm nota/.style={font=\scriptsize,text=tfggray,align=center}
+}
+
+\newcommand{\OSMFuenteArquitectura}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[osm caja] (geofabrik) at (0,4) {Geofabrik F4\\14 de octubre};
+  \node[osm caja] (raster) at (3.7,4) {Mapnik y OSM Carto\\Rasters F4};
+  \node[osm caja] (ct2l) at (7.4,4) {CT2L y DialogueVPR\\Coseno y literales};
+  \node[osm caja] (pmtiles) at (3.7,2.6) {PMTiles\\MapLibre};
+
+  \node[osm caja] (f1) at (0,6) {F1\\Cuadrícula};
+  \node[osm caja] (xml) at (0,0) {Overpass F2\\6 de octubre};
+  \node[osm caja] (f3) at (3.7,0) {F3 y STRtree\\EPSG:25830};
+  \node[osm caja] (admission) at (7.4,2.6) {Admisión\\de evidencias};
+  \node[osm caja] (osm) at (7.4,0) {Verificación OSM\\y prueba conjunta};
+  \node[osm caja] (rerank) at (11.1,0) {Reranking\\de la reserva};
+  \node[osm futuro] (vlm) at (11.1,2.6) {Qwen3-VL-8B\\Integración futura};
+
+  \draw[osm flecha] (geofabrik) -- (raster);
+  \draw[osm flecha] (geofabrik.south) |- (pmtiles.west);
+  \draw[osm flecha] (f1.east) -| (raster.north);
+  \draw[osm flecha] (raster) -- (ct2l);
+  \draw[osm flecha] (ct2l) -- (admission);
+  \draw[osm flecha] (ct2l.east) -- (11.1,4) -- (13.03,4)
+     |- (rerank.east);
+  \draw[osm flecha] (xml) -- (f3);
+  \draw[osm flecha] (f1.west) -- (-1.8,6) -- (-1.8,-.95)
+     -| (f3.south);
+  \draw[osm flecha] (f3) -- (osm);
+  \draw[osm flecha] (admission) -- (osm);
+  \draw[osm flecha] (osm) -- (rerank);
+  \draw[osm pendiente] (rerank) -- (vlm);
+  \node[osm nota] at (7.4,-.96) {Verificación y orden propuesto en el prototipo offline};
+\end{tikzpicture}}
+
+\newcommand{\OSMGeometriaObservador}{%
+\begin{tikzpicture}[x=.32cm,y=.32cm]
+  \begin{scope}
+    \node[font=\small\bfseries,text=tfgink,anchor=west] at (0,12)
+      {A. Distancia a la celda y al centro};
+    \fill[tfgpale] (0,0) rectangle (10,10);
+    \draw[thick,tfgblue] (0,0) rectangle (10,10);
+    \draw[very thick,tfgink] (13,1) -- (13,9);
+    \node[osm nota,anchor=south] at (13,9) {Vía OSM};
+    \fill[tfgblue] (5,5) circle[radius=1.35pt];
+    \node[osm nota,anchor=north] at (5,5) {Centro};
+    \draw[osm flecha,dashed] (5,5) -- (13,5);
+    \draw[osm flecha] (10,2) -- (13,2);
+    \node[osm nota,anchor=south] at (9,5.25) {$d_{\rm centro}$};
+    \node[osm nota,anchor=north west] at (10,2) {$d_{\min}$};
+  \end{scope}
+  \begin{scope}[xshift=5.2cm]
+    \node[font=\small\bfseries,text=tfgink,anchor=west] at (0,12)
+      {B. Dos restricciones con soporte individual};
+    \fill[tfgblue!23] (0,0) rectangle (4,10);
+    \fill[tfgteal!40] (6,0) rectangle (10,10);
+    \draw[tfgblue,thick] (0,0) rectangle (10,10);
+    \draw[tfgblue!75] (4,0) -- (4,10);
+    \draw[tfgteal] (6,0) -- (6,10);
+    \node[osm nota,anchor=north] at (5,-.4) {Sin posición común};
+    \begin{scope}[xshift=3.8cm]
+      \fill[tfgblue!23] (0,0) rectangle (4,10);
+      \fill[tfgteal!40] (2,2) rectangle (8,8);
+      \fill[tfgblue!68] (2,2) rectangle (4,8);
+      \draw[dashed,tfgteal] (2,2) rectangle (8,8);
+      \draw[tfgblue,thick] (0,0) rectangle (10,10);
+      \draw[tfgblue!75] (4,0) -- (4,10);
+      \fill[white] (3,6) circle[radius=1.45pt];
+      \node[osm nota,anchor=north] at (5,-.4) {Zona común de búsqueda};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}}
+
+\newcommand{\OSMFlujoEvidencia}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[osm caja] (claim) at (0,0) {Claim admitido};
+  \node[osm caja] (check) at (3.25,0) {Predicado con\\identidad OSM};
+  \node[osm caja] (plus) at (6.5,2.2) {Respaldado\\\(\mathord{+}a_j k_j\)};
+  \node[osm caja] (null) at (6.5,0) {Indeterminado\\\(0\)};
+  \node[osm caja] (minus) at (6.5,-2.2) {Contradicho\\\(\mathord{-}a_j\lambda_j\) o \(0\)};
+  \node[osm caja] (group) at (10,0) {Grupo común\\y normalización};
+  \draw[osm flecha] (claim) -- (check);
+  \draw[osm flecha] (check.east) -- (4.95,0) |- (plus.west);
+  \draw[osm flecha] (check) -- (null);
+  \draw[osm flecha] (check.east) -- (4.95,0) |- (minus.west);
+  \draw[osm flecha] (plus.east) -- (8.25,2.2) |- (group.west);
+  \draw[osm flecha] (null) -- (group);
+  \draw[osm flecha] (minus.east) -- (8.25,-2.2) |- (group.west);
+  \node[osm nota] at (6.5,-3) {Penalización solo en política firmada};
+  \node[osm nota] at (10,-.9) {Conflicto dentro del grupo:\\contribución neutra};
+\end{tikzpicture}}
+
+\newcommand{\OSMEjemploReranking}{%
+\begin{tikzpicture}[x=1cm,y=.8cm]
+  \node[font=\small\bfseries,text=tfgink] at (0,2) {Orden previo};
+  \node[font=\small\bfseries,text=tfgink] at (4,2) {Orden propuesto};
+  \node[font=\small\bfseries,text=tfgink] at (9,2) {Casos de fallback};
+  \foreach \pos/\row in {1/1,2/2,10/4,11/5,12/6}{
+    \node[osm nota,anchor=east] at (-.75,{-\row}) {\pos};
+    \node[osm nota,anchor=west] at (4.75,{-\row}) {\pos};
+  }
+  \node[text=tfgink] (a) at (0,-1) {c01};
+  \node[text=tfgink] (b) at (0,-2) {c02};
+  \node[text=tfgink] (c) at (0,-4) {c10};
+  \node[text=tfgink] (d) at (0,-5) {c11};
+  \node[text=tfgink] (e) at (0,-6) {c12};
+  \node[text=tfgink] (aa) at (4,-2) {c01};
+  \node[text=tfgink] (bb) at (4,-1) {c02};
+  \node[text=tfgink] (cc) at (4,-5) {c10};
+  \node[text=tfgink] (dd) at (4,-6) {c11};
+  \node[text=tfgink] (ee) at (4,-4) {c12};
+  \draw[osm flecha,tfgteal] (a) -- (aa);
+  \draw[osm flecha] (b) -- (bb);
+  \draw[osm flecha,tfgaccent] (c) -- (cc);
+  \draw[osm flecha,tfgaccent] (d) -- (dd);
+  \draw[osm flecha] (e) -- (ee);
+  \node[osm nota] at (2,-3.05) {Puestos 3 a 9\\sin cambio en la fixture};
+  \node[osm caja] at (9,-1) {Reserva incompleta\\en el ranking};
+  \node[osm caja] at (9,-3) {Ajustes nulos};
+  \node[osm caja] at (9,-5) {Ajustes uniformes};
+  \node[osm nota] at (9,-6.4) {Se devuelve el orden anterior};
+\end{tikzpicture}}

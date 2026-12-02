@@ -1,13 +1,5 @@
 # Registro de experimentos
 
-## 2026-11-22 — Cierre supervisado con fixtures CPU
-
-Las pruebas en worktree aislado verifican la reserva exhaustiva, la actualización
-por respuesta, la selección visual del Top-50 final, promoción desde fuera del
-Top-10, abstención, fallback, rechazo de recibos inválidos y relectura. Se usaron
-dobles sintéticos: no se cargaron pesos ni se validó el supervisor del host.
-Véase [contrato y reproducción](DIALOGUE_FINAL_VISUAL.md).
-
 Conservar por separado el protocolo oficial de Nueva York, cuya galería de 100
 vecinos se obtiene usando las coordenadas reales de cada consulta, y cualquier
 evaluación sobre una galería que no utilice el ground truth para seleccionar
@@ -20,66 +12,171 @@ entorno, dataset, checkpoint y hash, configuración, comando, resultados,
 métricas, tiempo, memoria, problemas y cambios realizados. Solo se sustituirán
 valores pendientes por observaciones reales.
 
-## Aplicación FreeText GPU smoke 2026-11-16
+## Preparación del MVP MapLibre para DialogueVPR
 
-### Objetivo y alcance
+El 9 de noviembre de 2026 se añadió, sin ejecutar modelos, una capa web de
+sesiones HXX al worktree `feature/mvp-maplibre-progress-pgx`. La API valida
+descripciones oficiales por bytes/SHA-256, sirve la imagen original, persiste
+estados incrementalmente y permite reanudar sin repetir `start`. Las consultas
+exploratorias usan IDs `X-` y almacenamiento separado por sesión.
 
-Validar una sesión reutilizable autorizada bajo D098, sin VLM, ground truth,
-referencias, H38-H61, retries ni campañas adicionales.
+La UI conserva el diseño MapLibre existente y añade selector oficial/exploratorio,
+HXX, hash esperado, imagen, pregunta y respuesta literal. La respuesta pública no
+expone rankings, scores, coordenadas o GT. Una autorización por sesión limita tres
+preguntas, cargas/llamadas, cero retries y exclusiones metodológicas.
 
-### Resultado
+La integración posterior incorporó un supervisor ligero y dos workers efímeros:
+Qwen3-8B termina antes de cargar CT2L. Se conserva `stable-swap-v2`, retrieval
+exhaustivo de 253 candidatos, cero retries, tres preguntas y parada inmediata sin
+EN3/E3. Las sesiones se reservan antes de inferencia y una caída queda marcada
+`runtime_error_no_retry`.
 
-- Perfil: `freetext-application-pgx-20261116-v1`.
-- Sesión: `freetext-application-7cf633c5-bf33-4acf-9aa7-a0841e0c8c19`.
-- Descripción SHA-256:
-  `4d77bbff9dd7593266a053ad9e5a4dbc36659d50ec9d1667dd8a902972cdae37`.
-- Estado: `failed`, `runtime_error_no_retry`, sin snapshots E0.
-- Reserva: una unidad E0 Qwen/CT2L/pregunta, sin refund.
-- Modelos cargados: ninguno.
+Validación final sin modelos: 35 tests Python PASS, 30 tests Node PASS, build Vite
+7.3.7 PASS, Compose/`py_compile`/`bash -n`/`git diff --check` PASS. El smoke real
+sirvió health, catálogo H26–H37, imagen H27 y PMTiles Range; `start` devolvió 503
+por autorización pendiente. Los cinco assets MapLibre coinciden con manifests y
+provenance. No hubo inferencias, sesiones H27 ni cambios en el checkout original.
 
-El resource gate observó 99-100 GB disponibles, PSI 0, cero procesos GPU y cero
-deltas bloqueantes. Bloqueó por `URLError` al consultar Ollama desde la red
-interna. Después se añadió un sidecar allowlist para `/api/ps` y se verificó
-`{"models":[]}` desde API, pero el agente no repitió inferencia: otro smoke
-automatizado requiere autorización nueva. D098 sí mantiene autorizado el uso
-interactivo iniciado por el operador.
+## Mejora 3D y preparación de longitudes
 
-## Auditoría de latencia E0 de aplicación 2026-11-16
+El 9 de noviembre de 2026 se separó el límite de navegación de D004 sin modificar
+la región científica. Se generó un PMTiles visual nuevo con margen de 2.000 m,
+SHA-256 `c170faa62cf5e664d3481f19bca0efe86dc9e1df8ea7c981479b3d81de61e2ba`,
+sin sobrescribir el original de 250 m. `maxBounds` usa un margen interior cercano
+a 1.000 m y zoom mínimo 14,5 para evitar que el viewport alcance el vacío.
+El botón `Centrar región evaluada` usa la bbox científica exacta y margen
+responsive.
 
-Se inspeccionó en lectura la sesión iniciada por el operador
-`freetext-application-599db399-b8d3-48bd-a172-0fd7628d342a`. El agente no la
-inició, no respondió su pregunta y no ejecutó modelos adicionales.
+La provenance muestra 6 alturas explícitas entre 3.517 edificios base y 105 entre
+2.510 partes. Para visualización se añadió una única extrusión con tres casos
+identificados por color: `height` explícita, `building:levels × 3 m` y 9 m por
+defecto. Estas dos últimas son estimaciones visuales, no mediciones. Chromium
+headless real observó 19.318 features fuente, 5.278 huellas y 5.278 extrusiones
+con la base ampliada;
+también validó 2D/3D, contorno, centrado e interfaz de longitudes sin modelos.
 
-- E0 completo: 134,813 s.
-- Qwen por eventos: 119,296 s.
-- Generación interna Qwen: 3,046 s.
-- Supervisor Qwen: carga visible de 399 pesos durante aproximadamente 93 s.
-- CrossText2Loc por eventos: 15,491 s.
-- Resultado: 253 candidatos exhaustivos, Top-10 público y primera pregunta.
-- Estado al cerrar esta auditoría: `waiting_user`.
+Se prepararon 24 variantes pareadas y 48 condiciones pendientes en
+`results/generated/description-length-experiments/manifest.json`, SHA-256
+`cfd54ee90ec80baac1dc076fbf5b3d2428a02932a5e26262b120055707fe4bbf`.
+El conteo CLIP se hizo sin pesos ni GPU. `literal_conversion` no existe: el brazo
+real es `literal_concatenation`. No se ejecutó Qwen, CT2L, VLM ni evaluación.
 
-La comparación con el MVP residente identifica las cargas repetidas como cuello
-de botella dominante. No se modificó el backend porque hacerlo invalidaría la
-identidad D098 y la sesión abierta. Véase [APP_PERFORMANCE_AND_UX_AUDIT.md](APP_PERFORMANCE_AND_UX_AUDIT.md).
+## Auditoría de texturas 3D en D004
 
-La sesión se archivó posteriormente, antes del runtime v2, en
-`runtime/freetext-application/superseded-sessions/` con manifest
-`a06e6401baa785582ece933737420fae0e97eacc0fa1dd96b92c2c420f6312e8`.
-El original conserva ranking/eventos y quedó `unknown` por supersession, no por
-fallo de inferencia. No se ejecutaron E1-E3.
+Se auditaron activos locales, Mapillary, Google Photorealistic 3D Tiles, Cesium,
+deck.gl, MapLibre/Three.js y servicios I3S del Ayuntamiento de Madrid. No se
+encontró una fuente de bajo riesgo que cubra D004 con fachadas reales y permita
+recorte, caché y reproducción compatibles con el TFG.
 
-## Fallo E1 Qwen residente 2026-11-16
+El servicio municipal `EdificiosMadrid_LOD1v2` cubre Madrid, pero usa renderer
+blanco y geometría extruida. La `IntegratedMesh` municipal
+`VUELOS_2019_TEXTURAS` sí declara JPEG/DDS, pero comienza en latitud 40.4369974;
+D004 termina en 40.420, por lo que no existe solape. Google sería la vía visual
+viable, pero exige billing/key, operación online, atribución dinámica y prohíbe
+caché persistente/modelos derivados. No se añadió ninguna dependencia, clave o
+llamada externa. Resultado: `D004_TEXTURED_3D_BLOCKED_NO_COMPATIBLE_SOURCE`.
 
-- Sesión: `freetext-application-5f0b0122-b141-4489-a0b5-385d342a16af`.
-- Perfil: D098 v2, lifecycle `resident-sequential-lazy-v1`.
-- Respuesta persistida antes de inferencia; SHA-256 `1c93ebdd…`.
-- Qwen: cache hit, carga 0 ms, ejecución 3.677,003 ms.
-- Resultado: `ValueError: salida FreeText rechazada por validación`.
-- CT2L E1: no iniciado; ranking E0 conservado.
-- Evidencia saneada:
-  `docs/evidence/freetext-e1-qwen-failure-5f0b0122.json`.
-- Limitación: no se persistieron raw output rechazado ni issues; no puede
-  atribuirse honestamente el rechazo a una regla concreta sin nueva inferencia.
+## Auditoría conjunta DialogueVPR H27–H37
+
+Se auditaron las siete sesiones oficiales terminales sin nuevas inferencias y se
+abrió posteriormente la referencia development congelada de cámara Mapillary.
+Los hashes contractuales, 12 rankings exhaustivos de 253 candidatos, 26 gates y
+26 supervisores son válidos. Se observaron 12 llamadas Qwen y 12 CT2L, todas con
+retorno correcto, sin retries, VLM, GT en requests ni EN3/E3.
+
+El resultado aproximado development no es una mejora uniforme. Recall@5 exacto
+pasó de 0/7 a 1/7 por H28; la distancia Top-1 media bajó 7,096 m únicamente por
+H37; GeoRecall@10(100 m) bajó de 4/7 a 3/7 por una regresión Top-10 de H36.
+Cinco sesiones terminaron porque el selector repitió una familia ya preguntada.
+Las respuestas libres se guardan completas, pero sus detalles laterales no se
+extraen como claims. En H36/H37 A3 crea claim, pero el cierre ocurre antes de
+Qwen/CT2L y el ranking final real es E2.
+
+Artefactos reproducibles:
+`results/generated/dialogue-h27-h37-joint-evaluation-v1/`. La referencia es una
+cámara remota con precisión desconocida, no GT F5.4 ni validación independiente.
+
+## Mejoras adaptativas DialogueVPR v1
+
+Se implementó sin modelos una política exploratoria separada para corregir tres
+problemas auditados: parser de respuestas libres, repetición de familias y falta
+de recuperación tras A3. El parser extrae observaciones estructuradas y conserva
+dirección/distancia/nombres mediante plantillas controladas; texto incierto,
+contradictorio o adversarial queda fuera de retrieval. El selector filtra
+intenciones usadas antes de elegir y persiste todas las opciones/descartes.
+
+La política `post-final-answer-retrieval-v1` admite E3 con presupuesto máximo 4+4
+solo si A3 añade información elegible; no genera Q4. La política oficial v1 y sus
+sesiones permanecen intactas. Validación CPU con dobles demuestra ES3/EN3/E3 y
+persistencia final; no se ejecutó Qwen, CT2L o VLM real. La autorización
+experimental permanece pendiente. Artefactos:
+`results/generated/dialogue-vpr-adaptive-improvements-v1/`.
+
+## Primer piloto adaptativo H28
+
+La sesión `X-DIALOGUE-ADAPTIVE-H28-V1` terminó con tres preguntas, tres Qwen,
+tres CT2L y `max_questions_reached_no_new_information`. El hash contractual
+`51407be4c74393afbebc95b3e81db22aa26fae31887e6f5254783ac892c4c94c`
+es válido. Todos los gates y supervisores pasaron; no hubo E3.
+
+La auditoría ciega mostró que A3 sí contenía una intersección nueva con relación
+izquierda/detrás, pero el léxico no reconoce `intersection`; por tanto la parada
+es coherente con el parser, no con el contenido lingüístico. También se perdió
+información sobre heading, paso de peatones, taberna, acera y parada de bus, se
+duplicó farmacia y se asignó erróneamente `delante` a farmacia en una cláusula
+donde modificaba a la parada. Q1 pidió heading cardinal sin que la fotografía
+aportase una brújula; el selector sí evitó repetir intenciones y alcanzó Q3.
+
+Tras el freeze ciego se abrió la referencia development. Adaptativo E2 redujo
+Top-1 de 273,116 m a 166,751 m frente al oficial, pero empeoró rank exacto 2→7 y
+perdió Recall@5/GeoRecall@5(50 m); min Top-10 permaneció 24,354 m. No hay mejora
+global concluyente ni atribución causal con una sola consulta. Artefactos:
+`results/generated/dialogue-adaptive-h28-pilot-evaluation-v1/`, manifest SHA-256
+`9f697d27540cde624337e45f7332fe2205b1266f7b5c6b4083fb18d88de8df1e`.
+
+## Correcciones P0/P1 adaptativas v2
+
+Se implementó offline una revisión no autorizada posterior al piloto. El parser
+extrae paso de peatones/izquierda, farmacia/delante, taberna/detrás, acera
+amplia/derecha, parada de bus, intersección `back_left` y relaciones explícitas
+`square next_to tavern`, `sidewalk connects_to bus_stop`,
+`bus_stop in_front_of pharmacy` y `street converge_at intersection`.
+
+La deduplicación clasifica observaciones `new`, `redundant`, `enriched`,
+`contradictory` o `uncertain`. Solo nuevas/enriquecidas entran en consulta. El
+selector descarta aclaración cardinal sin heading fiable y bloquea
+`intersection` F3 por coasociación insuficiente. El fixture byte-exacto A1–A3
+produce mediante mocks ES3/EN3/E3 con 4+4 y sin Q4. No se ejecutaron modelos ni se
+modificó la sesión original. Artefactos:
+`results/generated/dialogue-vpr-adaptive-improvements-v2/`, manifest
+`41b81d7157a7400202f6f78796844c2f350f824bb8dd98b54280bc5e9e1b7922`.
+PGX carga parser v2 `b4447881…`, selector `5e92bec6…` y ejecutor
+`cba9cd74…`. El piloto v2 `X-DIALOGUE-ADAPTIVE-H28-V2` permanece pendiente,
+ligado al plan `878eaeaf…` y autorización `6f5f696c…`.
+
+## Cierre funcional del piloto adaptativo H28 v2
+
+La sesión `X-DIALOGUE-ADAPTIVE-H28-V2` terminó con hash contractual
+`eee744c947d9bca30efaec0552d12406c1674ebbff88f5c76dd6c773e2f13710` y
+autorización consumida. Ejecutó tres preguntas, tres Qwen y tres CT2L, con cero
+retries, sin Q4 y con seis gates `stable-swap-v2` válidos. A1 fue incierta y no
+activó retrieval; A2 generó E2 y A3 añadió la taberna identificada como
+`La Fontanilla` detrás del observador, por lo que activó E3. La numeración física
+compacta conserva E3 como `round=2`; no existe un cuarto ranking.
+
+La fase ciega se congeló antes de abrir H28 development. Los tres rankings tienen
+253 candidatos únicos e íntegros. Tras abrir la referencia permitida, el rank
+exacto v2 evolucionó 8→10→20 y la distancia Top-1 273,116→516,357→273,116 m.
+E3 perdió Recall@10 y GeoRecall@10 a 25/50/100 m. Este resultado development no
+demuestra mejora y no se utilizó para seleccionar retrospectivamente otra ronda.
+
+No se encontraron errores P0. Se cerró la depuración funcional y se congelaron
+parser, selector, ejecutor, presupuesto 3 preguntas/4 Qwen/4 CT2L y política
+`post-final-answer-retrieval-v1` como candidata funcional, aceptando limitaciones
+P1 de trazabilidad sin otra iteración. Artefactos:
+`results/generated/dialogue-adaptive-h28-v2-evaluation-v1/`; manifest SHA-256
+`954cf62f44a9efe2abe17ecbe890563afb70d597002057a133d7f4485bde72a6`.
+No se ejecutaron modelos durante la auditoría ni se abrió H38–H61.
 
 ## F4.1b-B: galería visual OSM de Madrid
 
@@ -1694,3 +1791,86 @@ era el umbral de swap. El gate no se modificó.
 La plantilla `config/dialogue_observer_image_manifest.template.json` permanece
 `template_incomplete`, `authorized=false` y sin datos inventados; la preparación
 de una fotografía real `observer_view` continúa pendiente e independiente.
+## Piloto semántico FreeText-v1 frente a FreeText-v2
+
+El 13 de noviembre de 2026 se ejecutó la campaña autorizada
+`DIALOGUE-FREETEXT-V2-SEMANTIC-PILOT-01` con Qwen/Qwen3-8B en la revisión
+`b968826d9c46dd6066d109eabc6255188de91218`. Se completaron 24 generaciones,
+12 por brazo, en cuatro cargas, sin retries, fallos ni estados inciertos. Los
+cuatro gates `stable-swap-v2` pasaron. No se ejecutaron CT2L, VLM, sesiones
+DialogueVPR, consultas de ground truth ni la matriz de 48.
+
+Los resultados están congelados en
+`results/generated/dialogue-vpr-freetext-v2-semantic-pilot-execution-v1/`,
+manifest SHA-256
+`f25a6f0434bc4986abdb909543e7ebc40ccb43d0305921f95f5ba8f1f89415ce`.
+El paquete A/B permanece pendiente de revisión humana; no se interpreta el
+resultado del verificador como preferencia ni se declara ganadora ninguna
+variante. Los diez casos humanos y los dos controles sintéticos se mantienen
+separados.
+## Diseño geográfico de tres variantes y tres longitudes
+
+El 13 de noviembre de 2026 se cerró administrativamente el piloto semántico como
+`SEMANTIC_PILOT_COMPLETED_HUMAN_REVIEW_WAIVED`: 24/24 generaciones, cero fallos y
+retries, revisión humana omitida por decisión explícita, sin ganador ni
+equivalencia semántica demostrada.
+
+Se preparó, sin inferencia ni GT, un diseño geográfico en dos estratos. El baseline
+sin diálogo contiene 24 condiciones (8 consultas × 3 longitudes). El replay
+FreeText usa siete consultas con transcripts históricos, tres longitudes y dos
+prompts; conserva 19 etapas por longitud/brazo, 114 rankings, de los cuales 42 son
+terminales. El total físico máximo es 138 Qwen y 138 CT2L. Seis outputs Qwen son
+solo candidatos a reutilización exacta; se presupuestan cero rankings reutilizados.
+
+Evidencia:
+`results/generated/dialogue-vpr-three-variants-three-lengths-design-v1/`.
+Estado: `THREE_VARIANTS_THREE_LENGTHS_DESIGN_READY_PENDING_AUTHORIZATION`.
+
+## Smoke real E0 del MVP FreeText operacional
+
+**Fecha:** 2026-11-15
+**Estado:** `E0_INTERNALLY_VALID_WITH_ARCHIVAL_AND_LINEAGE_LIMITATIONS`
+
+Una autorización de consumo único ejecutó una sesión nueva con descripción libre,
+una carga/llamada Qwen3-8B y una carga/llamada CrossText2Loc. Los gates
+`stable-swap-v2` pasaron, no hubo retries, respuestas, GT, VLM ni H38-H61.
+
+La sesión terminó en `waiting_user` con E0, una pregunta FreeText-v1 y un ranking
+`madrid-50m` exhaustivo de 253 candidatos. El hash canónico interno de sesión es
+`6b35fd59...aba29`; el SHA del archivo es `add10a2c...31ff9`; el ranking canónico
+es `ecd638c8...d269`.
+
+Latencia E0: 125.281,777 ms. Envelopes observables: Qwen 109.590 ms y CT2L
+15.686 ms. Generación Qwen medida 2.897,170 ms; retrieval+close CT2L 173,791 ms.
+La mayor parte corresponde a gates/carga/startup/release no instrumentados por
+subfase, especialmente carga efímera Qwen.
+
+Límites: la sesión no incluye `expires_at` ni binding de autorización, los
+supervisores son overwriteables y no existe captura SSE raw. E1-E3 no fueron
+ejecutadas. Evidencia y plan de cierre:
+`results/generated/mvp-phase1-closure-preparation-v1/`.
+
+## Validación real E0-E3 del MVP FreeText operacional
+
+**Fecha:** 2026-11-16
+**Estado:** `E1_E3_REAL_INTERACTIVE_PASS`
+
+Una autorización nueva y de consumo único, SHA `ff828741...84d015`, ligada a la
+descripción SHA `a3cdc6ea...f5468`, ejecutó una sesión nueva sobre PR3
+`8737f62`. La autorización anterior `afdb48b6...70a37` quedó superseded sin
+receipt, idempotencia, sesión ni inferencia.
+
+Se completaron E0-E3 con exactamente cuatro Qwen y cuatro CT2L, ocho gates PASS,
+ocho supervisores return code 0, tres preguntas y tres respuestas humanas
+literales, cuatro rankings exhaustivos de 253 candidatos y cero retries. La
+sesión terminó `completed`, `final_stage=E3`, sin pregunta 4.
+
+Latencias: E0 129.555,355 ms; E1 135.178,414 ms; E2 134.660,920 ms; E3
+131.639,596 ms; total 531.034,285 ms. Tras E1 se ejercitó recarga real,
+reconciliación GET y replay SSE de eventos 8–13. La recuperación terminal mostró
+E0-E3, Top-10 y transcript completo.
+
+Evidencia:
+`results/generated/mvp-freetext-operational-e0-e3-real-v1/`, manifest SHA-256
+`37cfa80d1e6a892abc5273ca53e423fec69733f3df940a9bb86f9a35b6bfa582`.
+No se usaron GT, VLM, referencias ni H38-H61.

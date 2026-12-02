@@ -44,10 +44,10 @@ o relaciones egocéntricas sin orientación. Exige contradicción atómica valid
 trazabilidad por fotografía y evaluación de falsos descartes. Los candidatos
 retirados permanecen en los artefactos.
 
-La ampliación estudiará una reserva Top-20/Top-50 o recuperación dinámica. Un
-candidato nuevo no se considera mejor por ocupar una plaza liberada: debe pasar
-el mismo protocolo visual y evaluación posterior. El GT no participa en
-selección, descarte o sustitución.
+La planificación vigente fija Top-50 también para el ámbito ampliado.
+La recuperación CT2L es exhaustiva tras cada respuesta. El verificador OSM
+y el VLM final reordenan los mismos 50 candidatos. La propuesta de descarte
+de esta sección queda como antecedente.
 
 Criterio de entrada: un verificador que demuestre validez contractual y
 contradicciones suficientemente fiables en development. El 2B actual no lo

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/dialogue-freetext-semantic-validation-v1.json",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "status", "source", "target", "checks", "human_review_required", "semantic_equivalence_claimed"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-freetext-semantic-validation-v1"},
+    "status": {"enum": ["pass", "fail", "unknown"]},
+    "human_review_required": {"const": true},
+    "semantic_equivalence_claimed": {"const": false},
+    "checks": {"type": "array"}
+  },
+  "additionalProperties": true
+}

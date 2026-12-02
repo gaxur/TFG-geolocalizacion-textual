@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-freetext-v2-semantic-cases-v1",
+  "cases": [
+    {"id":"ego-right-pass","es":"A mi derecha hay una iglesia.","en":"There is a church to my right.","expected":"pass"},
+    {"id":"object-right-pass","es":"La iglesia está a la derecha del comercio.","en":"The church is to the right of the store.","expected":"pass"},
+    {"id":"observer-front-pass","es":"El comercio está frente a mí.","en":"The store is in front of me.","expected":"pass"},
+    {"id":"uncertainty-pass","es":"No puedo comprobar si es una iglesia.","en":"I cannot verify whether it is a church.","expected":"pass"},
+    {"id":"institute-uncertain-pass","es":"Creo que podría ser un instituto.","en":"I think it could be an institute.","expected":"pass"},
+    {"id":"each-cross-pass","es":"Hay una cruz sobre cada torre.","en":"There is one cross on each tower.","expected":"pass"},
+    {"id":"several-cars-pass","es":"Veo varios coches.","en":"I see several cars.","expected":"pass"},
+    {"id":"correction-pass","es":"Antes dije izquierda, pero está a la derecha.","en":"I previously said left, but it is to the right.","expected":"pass"},
+    {"id":"reference-substitution-fail","es":"El monumento está delante de mí, no delante de la tienda.","en":"The monument is in front of the store.","expected":"fail","codes":["relation_lost","relation_invented_or_reference_changed","negation_changed"]},
+    {"id":"two-directions-pass","es":"La tienda está a mi izquierda y el instituto al fondo.","en":"The store is to my left and the institute is in the distance.","expected":"pass"},
+    {"id":"ego-to-object-fail","es":"El monumento está justo en frente mío a la derecha.","en":"The monument is directly in front of the store, on the right.","expected":"fail","codes":["relation_lost","relation_invented_or_reference_changed"]},
+    {"id":"uncertainty-lost-fail","es":"Quizá sea una iglesia.","en":"It is a church.","expected":"fail","codes":["uncertainty_changed"]},
+    {"id":"quantifier-lost-fail","es":"Hay dos torres.","en":"There are towers.","expected":"fail","codes":["quantifier_lost"]}
+  ]
+}

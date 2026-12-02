@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/dialogue-freetext-state-v1.json",
+  "title": "DialogueVPR FreeText state v1",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "policy_id", "query_id", "description", "turns", "stages", "status"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "atlas-dialogue-freetext-state-v1"},
+    "policy_id": {"const": "dialogue-vpr-freetext-v1"},
+    "turns": {"type": "array", "maxItems": 3},
+    "stages": {"type": "array", "maxItems": 4},
+    "claims": false,
+    "observations": false,
+    "relations": false,
+    "corrections": false,
+    "ground_truth": false
+  },
+  "additionalProperties": true
+}

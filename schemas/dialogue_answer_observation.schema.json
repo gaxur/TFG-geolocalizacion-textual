@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_answer_observation.schema.json",
+  "type": "object",
+  "required": ["schema_version", "contract_version", "parser_policy", "literal", "literal_sha256", "dialogue_act", "observations", "conflicts"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "contract_version": {"const": "dialogue-answer-observation-v1"},
+    "parser_policy": {"const": "deterministic-structured-answer-v1"},
+    "literal": {"type": "string", "minLength": 1, "maxLength": 1200},
+    "literal_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "dialogue_act": {"enum": ["answer", "additional_observation", "unobservable", "stop"]},
+    "target_response": {"type": ["object", "null"]},
+    "observations": {"type": "array", "maxItems": 12, "items": {"type": "object"}},
+    "conflicts": {"type": "array", "items": {"type": "object"}}
+  },
+  "additionalProperties": true
+}

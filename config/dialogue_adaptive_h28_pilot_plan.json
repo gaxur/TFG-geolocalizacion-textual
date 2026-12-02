@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "atlas-dialogue-adaptive-pilot-plan-v1",
+  "plan_id": "atlas-dialogue-adaptive-h28-pilot-v1",
+  "status": "prepared_not_authorized",
+  "selection_rule": "first_development_query_after_frozen_h26_h27",
+  "selection_inputs": {
+    "query_order_only": true,
+    "ground_truth_used": false,
+    "rankings_used": false,
+    "evaluation_metrics_used": false,
+    "vlm_outputs_used": false
+  },
+  "experimental_query_id": "X-DIALOGUE-ADAPTIVE-H28-V1",
+  "source_query_id": "H28",
+  "description_es": "Me encuentro junto a una calle asfaltada que asciende ligeramente y se curva hacia la derecha. Delante de mí hay un paso de peatones formado por franjas blancas. Al otro lado de la calzada, ligeramente a mi izquierda, observo una fachada cubierta de carteles publicitarios y una farmacia con dos letreros que indican «Farmacia». Junto a estos establecimientos hay varias personas caminando o esperando en la acera. A mi derecha, la calle continúa entre edificios de varias plantas, con bolardos metálicos junto a las aceras y una doble línea blanca que marca el recorrido de la calzada.",
+  "description_sha256": "427bf38366cd55a06b8afa53acc221fa9cdf843b940c102d6ae6b93b0ba26f5e",
+  "reference_image": {
+    "image_id": "1684882465446169",
+    "filename": "1684882465446169.jpg",
+    "sha256": "944bd47a62109da8941a34cc54255e0543f953e0c206d4c165b0e5624c50b2e0",
+    "role": "human_observation_only",
+    "available_to_qwen": false,
+    "available_to_ct2l": false
+  },
+  "policy_id": "post-final-answer-retrieval-v1",
+  "maximum_questions": 3,
+  "maximum_qwen_calls": 4,
+  "maximum_ct2l_calls": 4,
+  "automatic_retries": 0,
+  "memory_policy": "stable-swap-v2",
+  "ground_truth_permitted": false,
+  "vlm_permitted": false,
+  "h38_h61_permitted": false
+}

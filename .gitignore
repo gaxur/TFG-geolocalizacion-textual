@@ -49,13 +49,21 @@
 # Salidas voluminosas y temporales; los CSV/JSON pequeños siguen permitidos.
 /logs/
 /results/generated/
+!/results/generated/
+/results/generated/*
+!/results/generated/description-length-experiments/
+/results/generated/description-length-experiments/*
+!/results/generated/description-length-experiments/manifest.json
+!/results/generated/description-length-experiments/manifest.sha256
+!/results/generated/map-assets-context-2000m/
+/results/generated/map-assets-context-2000m/*
+!/results/generated/map-assets-context-2000m/README.md
+!/results/generated/map-assets-context-2000m/madrid-context-2000m.pmtiles.provenance.json
 /results/raw/
 /results/large/
 /results/cache/
 /results/cross_text2loc_docker/
 /results/cross_text2loc_wait_run/
-/runtime/
-/.runtime/
 *.log
 *.tmp
 *.temp
@@ -65,6 +73,7 @@
 # Entornos, cachés Python y herramientas ML.
 .venv/
 .venv-geo/
+/.venv-cvgtext
 venv/
 env/
 .conda/
@@ -103,7 +112,6 @@ Desktop.ini
 .env.*
 !.env.example
 !.env.mvp.example
-!.env.app.example
 credentials.json
 *service-account*.json
 *service_account*.json

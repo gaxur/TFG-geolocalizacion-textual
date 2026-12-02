@@ -1,5 +1,14 @@
 # Plan de verificación visual y reranking Top-10 mediante VLM
 
+## Alcance del VLM final
+
+El piloto Top-10 de este documento es histórico. El sistema integrado
+con Qwen3-VL-8B usa una reserva fija Top-50, incluso tras ampliar el
+catálogo. El handoff del verificador OSM conserva los mismos 50 IDs.
+La selección de vistas, los pesos de combinación y los límites de
+procesamiento se evaluarán con N fijo.
+[Handoff OSM](OSM_GEOMETRY_VERIFIER.md#entrada-del-mvp-y-piloto-del-sistema-integrado).
+
 ## Estado y recomendación
 
 Este documento planifica una extensión posterior a F5.11. No implementa ni
@@ -531,7 +540,7 @@ Antes de implementar deben aprobarse explícitamente:
 3. Qwen3-VL-4B o alternativa 2B y revisión exacta;
 4. output estructurado y política de evidencia desconocida;
 5. verificación sin orden frente a reranking visual;
-6. presupuesto Top-N y número de vistas;
+6. número de vistas y presupuesto de procesamiento dentro del piloto;
 7. ciclo de vida GPU y convivencia con Qwen textual;
 8. retención, atribución y publicación;
 9. conjunto development/test independiente;

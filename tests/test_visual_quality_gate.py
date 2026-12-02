@@ -5,9 +5,33 @@ import unittest
 from pathlib import Path
 
 import jsonschema
+import pytest
 
 from src.tfg_phase0.quality_gated_visual_postprocessor import QualityGatedVisualPostprocessor
 from src.tfg_phase0.visual_quality_gate import ManifestAssetResolver,ScriptedQualityVerifier,VisualQualityError,accepted_associations,freeze_quality_reserves,parse_quality_decision,quality_schema,quality_task_id,run_quality_replacement
+from src.tfg_phase0.visual_quality_gate import PRIMARY_QUALITY_REASONS, validate_generated_quality
+
+
+def test_native_generation_only_completes_for_decision_and_compatible_single_reason():
+    for decision, reasons in PRIMARY_QUALITY_REASONS.items():
+        for reason in reasons:
+            raw = json.dumps({"decision": decision, "reason_codes": [reason]}, separators=(",", ":"))
+            validate_generated_quality(raw, eos_reached=True)
+            assert parse_quality_decision(raw) == {"decision": decision, "reason_codes": [reason]}
+
+    invalid = (
+        '{"decision":"ACCEPT","reason_codes":["SCENE_NOT_OBSERVABLE"]}',
+        '{"decision":"ACCEPT","reason_codes":["USABLE_SCENE","USABLE_SCENE"]}',
+        '{"decision":"REVIEW","reason_codes":["BLUR"]}',
+        '{"decision":"REJECT","reason_codes":["USABLE_SCENE"]}',
+        '{"decision":"REVIEW","reason_codes":[]}',
+        '{"decision":"REVIEW","reason_codes":["PARTIAL_SCENE"]',
+    )
+    for raw in invalid:
+        with pytest.raises(VisualQualityError):
+            validate_generated_quality(raw, eos_reached=True)
+    with pytest.raises(VisualQualityError):
+        validate_generated_quality('{"decision":"REVIEW","reason_codes":["PARTIAL_SCENE"]}', eos_reached=False)
 
 ROOT=Path(__file__).resolve().parents[1]
 

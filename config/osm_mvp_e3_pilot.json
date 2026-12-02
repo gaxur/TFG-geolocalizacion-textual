@@ -1,0 +1,107 @@
+{
+  "annotation_id": "mvp-e3-osm-manual-development-v1",
+  "source_kind": "manual_development",
+  "source_session_id": "0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826",
+  "source_scope": "fixture funcional sintética histórica E0–E3; anotación manual de literales, sin extracción LLM nueva",
+  "context_sha256": "252f3450e91dad562f603705f23c33253e887a2ee1ab430d6ca3fbfca0a88516",
+  "claims": [
+    {
+      "id": "observer-in-square",
+      "turn": 0,
+      "span": [
+        0,
+        34
+      ],
+      "text": "Estoy en una plaza peatonal amplia",
+      "status": "eligible",
+      "reason": "Se verifica únicamente contención en una plaza cartografiada. Anchura y peatonalidad no puntúan.",
+      "geometry": {
+        "relation": "inside",
+        "target": {
+          "any_tags": [
+            [
+              "place",
+              "square"
+            ]
+          ]
+        },
+        "target_entity": "square"
+      }
+    },
+    {
+      "id": "streets-leave-square",
+      "turn": 2,
+      "span": [
+        82,
+        133
+      ],
+      "text": "Dos de ellas salen de esquinas opuestas de la plaza",
+      "status": "unverifiable",
+      "reason": "Falta una identidad cartográfica explícita de la plaza y las calles.",
+      "geometry": {
+        "relation": "streets_into",
+        "target": {
+          "any_tags": [
+            [
+              "place",
+              "square"
+            ]
+          ]
+        },
+        "target_entity": "square",
+        "minimum_streets": 2
+      }
+    },
+    {
+      "id": "trees-near-facades",
+      "turn": 3,
+      "span": [
+        15,
+        107
+      ],
+      "text": "árboles de tamaño mediano distribuidos principalmente cerca de las fachadas de los edificios",
+      "status": "unverifiable",
+      "reason": "Proximidad entre entidades sin distancia ni referentes únicos. El tamaño y la distribución son visuales.",
+      "geometry": {
+        "relation": "near",
+        "subject": {
+          "any_tags": [
+            [
+              "natural",
+              "tree"
+            ]
+          ]
+        },
+        "target": {
+          "any_tags": [
+            [
+              "building",
+              "yes"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "entrances-without-obstruction",
+      "turn": 3,
+      "span": [
+        168,
+        220
+      ],
+      "text": "no hay árboles bloqueando las entradas de las calles",
+      "status": "unverifiable",
+      "reason": "Una negación de obstrucción visual no se verifica por ausencia en el snapshot.",
+      "geometry": {
+        "relation": "intersects",
+        "negated": true
+      }
+    }
+  ],
+  "pilot_parameters": {
+    "beta": 0.1,
+    "minimum_coverage": 0.5,
+    "contradiction_strength": 0.5,
+    "explicit_contradiction_ids": []
+  }
+}

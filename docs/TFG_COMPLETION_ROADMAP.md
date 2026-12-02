@@ -1,17 +1,5 @@
 # Hoja de ruta permanente para completar el TFG
 
-## 2026-11-22 — Cierre supervisado DialogueVPR → VLM
-
-- `IMPLEMENTED` en modo CPU con fixtures: reserva por turno, selección visual
-  Top-10/50/100, abstenciones, ranking combinado y fallback exacto, con FastAPI
-  y MapLibre. [Contrato y pruebas reproducibles](DIALOGUE_FINAL_VISUAL.md).
-- StageLease y DQ56 quedan externos. FastAPI conserva la verificación de
-  recibos; la prueba propia del host es opcional y no acredita inferencia real.
-- Verificación en worktree aislado y sin pesos: 104 pruebas Python aprobadas
-  (1 de StageLease omitida), 67 frontend aprobadas (1 omitida) y build Vite correcto.
-- **Siguiente acción:** acordar con el operador de GB10 la procedencia y versión
-  del supervisor, una ventana segura y permisos de inferencia. No se reemite Q1.
-
 ## Propósito y uso
 
 Este documento es la referencia operativa permanente para terminar el TFG de
@@ -210,6 +198,175 @@ Reducción R0→R3: **255,548601 m**. Es una sola consulta, la referencia es una
 cámara Mapillary y no GT humano F5.4. El error Top-1 mejora, pero la recuperación
 exacta de la celda no mejora y queda fuera del Top-10. No demuestra mejora general.
 
+### Verificador geométrico OSM offline · 2026-11-26
+
+**Estado** — `IMPLEMENTED` y `TESTED` con fixtures. La integración y la
+calibración quedan pendientes. El preflight de Qwen E0 y la validación real de
+DialogueVPR siguen pausados durante esta tarea.
+
+| Trabajo existente | Reutilización |
+|---|---|
+| F1 y F4 | El manifest F1 identifica las celdas de 25/50 m en EPSG:25830. F4 enlaza sus footprints raster en EPSG:3857 y los rankings mediante `candidate_id`. El verificador reconstruye las celdas con `build_candidate_cell` de F3. |
+| F2 y F3 | `source.osm` del snapshot F2, carga verificada, tags y normalización métrica D049. F3 ya indexa geometrías asociables con STRtree y calcula intersección, contención, contacto y distancia mínima desde el centro. El módulo consume el inventario normalizado y reutiliza `build_osm_spatial_index`. |
+| OSM estructurado v4 | El experimento ya extrae nombres y categorías, combina asociaciones F3 y ensaya reranking. Se reutilizan la normalización textual y los nombres OSM. Los selectores usan etiquetas explícitas y el verificador aplica predicados por claim. |
+| Qwen y DialogueVPR | FreeText conserva la transcripción literal, las respuestas humanas, la reformulación cartográfica y un ranking completo por etapa. La reformulación devuelve texto. F5.3 dispone de entidades, relaciones, fragmentos literales, negación y marco de referencia estructurados. Su calidad previa fue insuficiente para una integración automática. |
+
+Véanse [D022, D049 y D050](DECISIONS.md), [el cierre de F3](PHASE3_CLOSURE.md),
+[los contratos F4](PHASE4_VISUAL_CONTRACTS.md), [OSM estructurado v4](H26_H37_EXPLORATORY_V4_STRUCTURED_OSM.md)
+y [la extracción geográfica F5.3](PHASE5_GEOGRAPHIC_EXTRACTION.md).
+
+```mermaid
+flowchart LR
+    D[Refinement result E0–E3] --> V[Verificador geométrico]
+    F1[Celdas F1 en EPSG:25830] --> V
+    F3[Inventario F3 y STRtree] --> V
+    C[Claims estructurados] --> V
+    V --> R[Evidencias por candidato y orden opcional]
+    R -.-> H[Contrato futuro para el VLM]
+    M[Evidencia Mapillary] -.-> H
+```
+
+#### Contratos
+
+- `refinement_result/v1` conserva descripción original, transcripción literal
+  acumulada, respuestas humanas, último ranking válido, etapa final E0–E3 y
+  reserva persistente Top-N ordenada. Conserva por separado la reformulación
+  cartográfica y el ranking original CT2L cuando se suministran. El adaptador
+  recibe el estado FreeText terminal ya verificado y los IDs de una reserva
+  externa. E0 con reformulación sigue siendo una etapa de DialogueVPR.
+- `Claim` conserva identificador, fragmento literal, procedencia, relación,
+  clase de evidencia, negación y marco de referencia. Un selector admite referencia OSM, nombre
+  normalizado o alternativas de tags, combinables entre sí. La distancia
+  necesita un intervalo explícito en metros. En claims entre objetos, el
+  sujeto se vincula al candidato por intersección o por un radio de contexto
+  declarado. Las preguntas del diálogo aportan contexto a las respuestas.
+  Esta etapa recibe claims de fixture. La adaptación futura debe reutilizar
+  extracciones F5.3 validadas cuando existan, mapear entidades a selectores y
+  resolver negaciones y ambigüedades antes de generar los claims.
+- `osm_geometry_verification/v1` conserva `refinement_result`, el identificador
+  del snapshot, la política de geometrías, el CRS y, con el catálogo F1, su
+  manifest. Cada candidato de la reserva devuelve su score CT2L si está
+  disponible, score OSM opcional y un resultado por claim. Cada resultado
+  expone estado, motivo, limitaciones, alcance, referencias y tags OSM, y
+  geometría y distancias si proceden. Las geometrías se representan como
+  mappings de Shapely con coordenadas métricas en el CRS declarado.
+- `vlm_refinement_input/v1` transporta ese resultado y la evidencia Mapillary
+  indexada por candidato. Conserva contexto humano, ambos rankings cuando
+  están disponibles, geometría OSM y los scores por separado. El consumidor
+  debe recorrer la reserva completa, incluidos los candidatos fuera de los
+  diez del diálogo. Atlas v3 es la política visual congelada de referencia
+  para comparar los ensayos con Qwen3-VL-8B. La evidencia visual conserva
+  identidad de imagen, procedencia, cobertura y abstención conforme al
+  [contrato visual](../schemas/dialogue_visual_evidence.schema.json) y a los
+  permisos vigentes.
+
+#### Predicados y alcance
+
+| Relación | Comprobación de esta versión |
+|---|---|
+| Dentro de | Para un observador posible, intersección de interiores entre celda y área OSM. Para un objeto, cobertura de su geometría por el área. |
+| Fuera de | Requiere referencia OSM explícita. Una parte de la celda puede quedar fuera del área o, entre objetos, las geometrías pueden ser disjuntas. |
+| Cerca de, junto a, al lado de | Distancia mínima entre geometrías con umbral explícito. Entre objetos exige que el sujeto esté en el contexto de la celda. |
+| Distancia aproximada | Entre objetos se evalúa su distancia mínima respecto al intervalo. Para el observador se acepta un punto posible en la banda cuando se puede demostrar. Si el mínimo queda por debajo y las muestras no alcanzan la banda, se conserva la incertidumbre. |
+| Intersección | Contacto geométrico en 2D, incluido el del borde, entre celda y objeto o entre objetos. |
+| Conexión o calles que desembocan | Pendiente de una comprobación topológica con nodos y niveles. Un cruce en planta también puede corresponder a niveles separados. |
+| Entre o rodeado de | Pendientes de definir las dos o más referencias, el criterio geométrico y las tolerancias. |
+| Cardinales o egocéntricas | Una relación cardinal requiere referencias ancladas, un marco explícito y tratamiento de solapes. Izquierda, derecha, delante y detrás requieren una orientación suficiente del observador. Ambas familias se abstienen en esta versión. |
+
+Los cálculos usan EPSG:25830 y la geometría OSM más próxima según D022. La
+distancia centro–OSM y el cumplimiento del predicado en el centro son
+informativos. Una compatibilidad de la celda puede admitir solo parte de su
+superficie y varias evidencias compatibles pueden corresponder a posiciones
+distintas dentro de ella. F3 no expande las relaciones OSM ni reconstruye
+multipolígonos en este inventario.
+
+`supported` conserva un testigo geométrico. `contradicted` exige geometrías
+válidas, referencias OSM explícitas y un fallo demostrable del predicado para
+el alcance declarado. `unverifiable` conserva faltas de cobertura o geometría,
+casos ambiguos y relaciones sin predicado aplicable. La falta de un objeto o
+de una etiqueta en el snapshot se registra como incertidumbre. Colores,
+materiales no registrados, apariencia y estados temporales quedan como
+evidencias visuales o no cartografiadas. La compatibilidad geométrica acota
+posibilidades dentro de la celda.
+
+#### Agregación y próxima integración
+
+CT2L aporta similitud coseno con el raster cartográfico. El verificador
+comprueba restricciones explícitas de métrica y topología sobre geometrías
+identificadas, incluidas relaciones entre objetos. La agregación experimental
+permite un peso por claim y estado y funciona sin pesos por defecto. Cada
+claim aporta como máximo una vez por candidato, con independencia del número
+de objetos OSM. El orden opcional intercambia solo candidatos de la reserva
+con score geométrico dentro de los puestos que ya ocupan en el último ranking.
+Los empates conservan su orden previo. El documento de ranking original se
+conserva íntegro y el orden propuesto coincide exactamente con el anterior
+si no hay aportaciones útiles. Toda la reserva recibe resultados aunque haya
+IDs ausentes del ranking suministrado.
+
+Tras incorporar el MVP a `main`, queda pendiente conectar el adaptador de
+sesión y los manifests de reserva, validar el mapeo F5.3 a claims y resolver
+cobertura, homónimos, umbrales y compatibilidad conjunta. Comparar CT2L, CT2L
+con OSM, CT2L con DialogueVPR y OSM, y el sistema completo con VLM sobre
+reservas equivalentes. Calibrar los pesos en development antes de probar
+generalización. La futura proyección para el modelo visual debe mantener
+las restricciones de la política congelada y sus permisos.
+
+**Comprobación offline** — 102 pruebas aprobadas, 35 subpruebas y dos
+omisiones por falta de artefactos históricos v4. Se comprobaron celdas
+sintéticas, contención, intersección, distancia al borde y al centro,
+contradicciones, obstáculos de cobertura, geometrías inválidas, reserva,
+fallback exacto y estados E0–E3. Se utilizaron
+[`test_osm_geometry_verifier.py`](../tests/test_osm_geometry_verifier.py)
+y las suites locales F3, OSM estructurado y FreeText v1. Cero inferencias,
+cargas de modelos, uso de GPU y acceso a GT. Implementación en
+[`osm_geometry_verifier.py`](../src/tfg_phase0/osm_geometry_verifier.py).
+
+**Síntesis para la memoria** — Se implementó un verificador desacoplado que
+contrasta relaciones espaciales de la descripción con las geometrías OSM
+cercanas a cada celda candidata. El método reutiliza la proyección métrica
+EPSG:25830 y el índice STRtree de F3. Clasifica cada relación como compatible,
+contradictoria o no verificable y conserva el ranking de CrossText2Loc y la
+reserva para el análisis visual posterior. Las pruebas sintéticas verifican
+el comportamiento del algoritmo. Su aportación a la recuperación geográfica
+queda pendiente de evaluación.
+
+#### Ampliación offline del verificador · 2026-11-26
+
+**Estado** — Ampliación implementada y probada en CPU. Se comprobó que F2
+alimenta F3 y que las galerías CT2L y el PMTiles del frontend comparten el
+PBF Geofabrik F4. Se incorporaron predicados con anclajes, topología por nodos
+OSM, compatibilidad conjunta conservadora, adaptador F5.3 y una política
+experimental con cobertura, desglose y promoción dentro de la reserva.
+El [informe técnico](OSM_GEOMETRY_VERIFIER.md) conserva los hashes, el diagrama
+de fuentes, la cobertura de etiquetas, las fórmulas, el ejemplo reproducible
+y la síntesis para la memoria.
+
+#### Admisión de evidencias OSM e integración offline · 2026-11-26
+
+**Estado** — Se reprodujeron los 30 dictámenes históricos F5.3 desde salidas
+archivadas. Los 15 rechazos corresponden a 12 fallos estructurales y tres
+semánticos. Cinco de los 15 válidos no extrajeron evidencias. Se preparó
+un adaptador con revisión ligada por hash, negaciones e incertidumbre,
+correcciones y deduplicación, y ensamblaje offline E0–E3 hacia OSM y VLM.
+El [informe de admisión](OSM_GEOMETRY_VERIFIER.md#admisión-de-evidencias-para-la-integración-offline)
+recoge los 30 dictámenes por variante, la comparación de estrategias y la
+síntesis para la memoria. La vía preparada reutiliza evidencias revisadas y
+una regla literal acotada. Su coste adicional en inferencias es cero.
+
+#### Cierre documental del verificador geométrico OSM · 2026-11-26
+
+**Estado** — Desarrollo algorítmico independiente cerrado provisionalmente.
+El [informe consolidado](OSM_GEOMETRY_VERIFIER.md), la
+[síntesis para LaTeX](OSM_GEOMETRY_VERIFIER_THESIS_SYNTHESIS.md) y el
+[catálogo de evidencias](OSM_GEOMETRY_VERIFIER_EVIDENCE_CATALOG.md)
+documentan fuentes, predicados, admisión, puntuación y contrato visual.
+El [código TikZ](OSM_GEOMETRY_VERIFIER_TIKZ.tex) y el
+[prompt de incorporación](OSM_GEOMETRY_VERIFIER_LATEX_PROMPT.md) quedan
+disponibles para la futura fase editorial. Los resultados de 113 pruebas
+más 35 subpruebas y de 28 pruebas selectivas corresponden a ejecuciones
+diferentes y solapadas. Pendientes el piloto de diálogos nuevos, la
+calibración, la evaluación geográfica y la activación en el MVP.
+
 ## F. Fase 4 — Integración VLM
 
 **Objetivo:** determinar si evidencia visual autorizada aporta información útil y,
@@ -379,7 +536,7 @@ identidades, resultados, limitaciones y relación con objetivos.
 | P10-02 | [ ] Completar análisis y `tab:requisitos` | `NOT_STARTED` / OBLIGATORIA | Roadmap técnico | Requisitos con IDs y estados verificables | `capitulos/03_analisis.tex` | Resolver referencia rota. |
 | P10-03 | [ ] Completar estado del arte y bibliografía | `IMPLEMENTED` parcial / OBLIGATORIA | Fuentes primarias | Sin placeholders ni citas ausentes | `capitulos/02_estado_del_arte.tex`, `bibliografia.bib` | Añadir OSM, SPOT, comparación y claves faltantes. |
 | P10-04 | [ ] Actualizar arquitectura y diseño real | `IMPLEMENTED` parcial / OBLIGATORIA | P5 freeze | Diagrama y fronteras actualizados | `capitulos/04_diseno.tex` | Distinguir implementado/propuesto. |
-| P10-05 | [ ] Documentar implementación F0–F5, LLM, diálogo y VLM | `NOT_STARTED` en memoria / OBLIGATORIA | P9 | Rutas relativas, contratos, pruebas y procedencia | `capitulos/05_implementacion.tex` | Corregir afirmación de que no hay galería Madrid. |
+| P10-05 | [ ] Documentar implementación F0–F5, LLM, diálogo y VLM | `NOT_STARTED` en memoria / OBLIGATORIA | P9 | Rutas relativas, contratos, pruebas y procedencia | `capitulos/05_implementacion.tex` | Corregir la afirmación sobre la galería Madrid e incorporar la síntesis OSM offline. |
 | P10-06 | [ ] Escribir experimentación y evaluación | `NOT_STARTED` / OBLIGATORIA | P7, P8 | Protocolos, resultados y amenazas trazables | `capitulos/06_evaluacion.tex` | Separar New York, Mapillary y evaluación independiente. |
 | P10-07 | [ ] Escribir conclusiones | `NOT_STARTED` / OBLIGATORIA | P10-06 | Objetivos cumplidos/parciales, sin resultados nuevos | `capitulos/07_conclusiones.tex` | Tras cerrar evaluación. |
 | P10-08 | [ ] Completar anexos de reproducción, acrónimos e IA | `NOT_STARTED` / OBLIGATORIA | P9, registro de IA | Ningún anexo vacío; coherencia con declaración institucional | `anexos/anexo_a.tex` a `anexo_c.tex` | Registrar uso de agentes y revisión humana. |
@@ -475,178 +632,20 @@ Si una tarea falla:
 
 Las entradas son append-only.
 
-### 2026-11-16 — APP-DEPLOYMENT-PREPARATION-01
+### 2026-11-09 — MVP-DIALOGUE-MAPLIBRE-PREPARATION-01
 
-- **Tarea:** preparar el despliegue aislado de la aplicación integrada sin
-  ejecutar contenedores, modelos ni inferencias.
-- **Resultado:** Compose autónomo con API GPU interna, frontend Nginx en loopback,
-  mounts de modelos/datos solo lectura, estado persistente y perfil fail-closed;
-  guía operativa y tests estáticos añadidos.
-- **Evidencia:** `compose.app.yaml`, `.env.app.example`,
-  `docs/APP_DEPLOYMENT.md`,
-  `config/freetext_application_profile.template.json` y
-  `tests/test_app_compose.py`.
-- **Decisiones:** el modo aplicación permanece desactivado y la plantilla no está
-  aprobada; no se montan cohortes, autorizaciones científicas, imágenes ni VLM.
-- **Bloqueos:** activación condicionada a perfil aprobado, hashes/identidad reales
-  y revisión explícita de recursos y limitaciones.
-- **Próximo paso:** revisar y aprobar un perfil de aplicación separado; no
-  habilitar ni ejecutar inferencia automáticamente. La próxima tarea científica
-  recomendada del roadmap no cambia.
-
-### 2026-11-16 — FREETEXT-APPLICATION-ADMISSION-01
-
-- **Tarea:** implementar un modo de admisión reutilizable para la aplicación,
-  separado de la autorización científica FreeText por ejecución.
-- **Resultado:** modo deshabilitado por defecto, perfil aprobado fail-closed,
-  ledger SQLite `FULL`/WAL, límites transaccionales, cuotas E0-E3 4/4/3,
-  idempotencia durable y acceso solo loopback implementados con tests fake.
-- **Evidencia:** `backend/atlas_api/freetext_application.py`,
-  `schemas/atlas-dialogue-freetext-application-profile-v1.schema.json`,
-  `config/freetext_application_profile.template.json` y
-  `tests/test_freetext_application.py`.
-- **Decisiones:** D098 se registra como `PROPUESTA`; no modifica ni aprueba el
-  flujo científico existente.
-- **Bloqueos:** falta crear y aprobar un perfil real con hashes exactos; no se
-  ejecutaron modelos ni se habilitó el modo.
-- **Próximo paso:** revisión humana de D098 y del perfil antes de cualquier
-  activación; no crear ni aprobar el perfil automáticamente.
-
-### 2026-11-16 — INTEGRATED-APPLICATION-COMPOSE-01
-
-- **Compose:** comando autónomo, loopback 18085, API interna, imágenes app propias,
-  datos/modelos read-only y estado SQLite persistente.
-- **Frontend:** MapLibre principal montado, E0-E3 incremental, PMTiles local, 3D
-  solo con `height` explícita, UI app-only y recovery por sesión/operation ID.
-- **Backend:** policy application separada, cuotas globales/per-session, no refunds,
-  una operación global, rutas científicas ausentes, GT/VLM/H38 prohibidos.
-- **Validación:** backend 72 PASS; frontend 45 PASS +1 skip; build/Compose/Nginx;
-  `APP_DISABLED_BROWSER_PASS`, `APP_FLOW_BROWSER_PASS` y SSE integration PASS.
-- **Runtime:** stack pendiente activo en `127.0.0.1:18085`; readiness 503 esperado,
-  cero POST de inferencia y cero modelos residentes.
-- **Estado:** `APP_INTEGRATED_PENDING_D098_PROFILE_APPROVAL_AND_REAL_GPU_TEST`.
-- **Próximo paso:** aprobar D098/perfil concreto; no activar inferencia ni VLM
-  automáticamente.
-
-### 2026-11-16 — FREETEXT-APPLICATION-D098-APPROVAL-01
-
-- **Aprobación:** D098 aceptada expresamente por el operador.
-- **Perfil:** `freetext-application-pgx-20261116-v1`, 90 días, sesiones
-  acumuladas ilimitadas, una abierta, máximos 4 Qwen/4 CT2L/3 preguntas,
-  cero retries y retención hasta revisión del TFG.
-- **Restricciones:** loopback/SSH, GPU secuencial, sin GT, VLM, referencias ni
-  H38-H61; ninguna inferencia al arrancar Compose.
-- **Separación:** core application con stop temprano explícito; core científico
-  original sin cambios.
-- **Autorización de prueba:** una sesión GPU real E0-E3 como máximo.
-- **Estado:** `APP_INTEGRATED_D098_APPROVED_PENDING_REAL_GPU_TEST`.
-
-### 2026-11-16 — FREETEXT-APPLICATION-GPU-SMOKE-01
-
-- **Sesión:** `freetext-application-7cf633c5-bf33-4acf-9aa7-a0841e0c8c19`.
-- **Resultado:** fallo E0 `runtime_error_no_retry`; sin ranking, pregunta o carga
-  de Qwen/CT2L.
-- **Causa:** `URLError` al consultar Ollama desde la red interna; GPU, memoria,
-  PSI y vmstat estaban limpios.
-- **Cuota:** reserva E0 conservada; cero retries y cero refunds.
-- **Corrección CPU/config:** sidecar allowlist `resource-monitor` para `/api/ps`,
-  healthy antes de API; no se repitió inferencia.
-- **Perfil posterior:** app `c4fef72d…`, core application `80a13a5d…`, executor
-  `d5a003a3…`, expiración `2027-02-14T16:56:53Z`.
-- **Estado:** `APP_INTEGRATED_D098_APPROVED_GPU_PREFLIGHT_FAILED_NO_RETRY`.
-- **Próximo paso:** autorización nueva antes de otro smoke GPU automatizado; el
-  uso interactivo del operador permanece autorizado por D098.
-- **Validación final CPU/contratos:** 79 backend PASS; frontend 45 PASS +1 skip;
-  browser app fake PASS; Compose/py_compile/diff PASS; revisión final 0 blockers.
-
-### 2026-11-16 — INTEGRATED-APP-UX-PERFORMANCE-01
-
-- **Infraestructura:** `atlas-mvp` y `atlas-historical-view` detenidos con
-  `compose stop`; contenedores, redes, imágenes, sesiones, volúmenes y evidencia
-  conservados. La app principal publica solo `127.0.0.1:8080`.
-- **Diagnóstico real:** E0 134,813 s; Qwen 119,296 s (3,046 s generación,
-  ~93 s carga); CT2L 15,491 s. Top-10 y pregunta existían en backend.
-- **Frontend:** recovery SSE de sesiones activas, errores visibles, nueva búsqueda
-  terminal, operation ID segura, mapa dominante, sidebar/drawer responsive y
-  conservación del último ranking válido.
-- **MapLibre:** D099 aplica `height`, niveles ×3 m y fallback 9 m solo en estilo;
-  Chromium observó 4.800 extrusiones y 8.031 features fuente en la cámara final;
-  el recuento depende del encuadre y no es un censo.
-- **Validación:** 48 frontend PASS +1 skip, 79 backend/regresión PASS,
-  `APP_FLOW_BROWSER_PASS`, sesión real Top-10/pregunta PASS y cero POST.
-- **Bloqueo:** modelos residentes requieren cambiar backend, regenerar perfil D098
-  y decidir el tratamiento de la sesión abierta `freetext-application-599d…`.
-- **Próximo paso:** decisión humana sobre preservar la sesión o regenerar perfil;
-  no ejecutar otra inferencia automáticamente.
-
-### 2026-11-16 — FREETEXT-APPLICATION-RESIDENT-V2-PREPARATION-01
-
-- **Sesión v1:** archivada byte-exacta con manifest `a06e6401…`; original marcado
-  `unknown/runtime_identity_superseded_no_retry`, ranking E0 y eventos conservados.
-- **D098 v2:** perfil `freetext-application-pgx-20261116-v2`, versión 2.0.0,
-  lifecycle residente secuencial lazy y vigencia hasta `2027-02-14T18:34:52Z`.
-- **Runtime:** una carga física lazy por modelo, dos preflights independientes,
-  un único `ModelGate` global, lock residente y cierre best-effort.
-- **Inferencia:** no ejecutada para v2; viabilidad conjunta Qwen+CT2L pendiente de
-  una futura prueba autorizada.
-- **Perfil final v2:** executor `6f7adaab…`, readiness
-  `resident-sequential-lazy-v1`, solo galería 50 m, cero POST/modelos al startup.
-- **Validación:** 83 backend PASS; 48 frontend PASS +1 skip; browser fake E0-E3
-  PASS; Compose/py_compile PASS.
-
-### 2026-11-16 — FREETEXT-APPLICATION-SSE-BOUNDARIES-01
-
-- **Defecto:** el frontend cerraba SSE ante `E0_qwen: completed`, antes de CT2L y
-  del límite global E0 `waiting_user`.
-- **Corrección:** clasificación explícita componente/sesión, reconexión por cursor,
-  guards de generación/session ID y doble reconciliación ante carrera terminal.
-- **Pruebas:** 50 frontend PASS +1 skip; app browser reload durante E0/E2 y E0-E3
-  PASS; Nginx desconexión/replay PASS; fallo E1 conserva Top-10 E0.
-- **Despliegue:** solo frontend recreado; API ID/start time y sesión/hash intactos,
-  contador POST 2→2, ninguna inferencia nueva.
-- **Estado real:** sesión v2 terminó posteriormente `failed` en E1 Qwen por una
-  respuesta externa; frontend final recupera E0 y muestra el fallo sin responder.
-
-### 2026-11-16 — INTEGRATED-APP-PROFESSIONAL-UX-01
-
-- **Diseño:** mapa dominante 70 %, panel derecho DialogueVPR, ranking compacto y
-  bottom sheet móvil; sistema visual documentado sin dependencias nuevas.
-- **Modal:** `<dialog>` bloqueante, focus trap, Escape/backdrop desactivados,
-  estados reales Qwen/CT2L/persistencia y cierre global seguro.
-- **Chat:** composer autoajustable, Enter/Shift+Enter, borrador durable, pregunta
-  N/3, scroll independiente y último ranking válido ante fallo.
-- **Validación:** 50 frontend PASS +1 skip; APP_FLOW, Nginx SSE y diseño responsive
-  Chromium PASS; capturas fake versionadas, sin inferencia GPU.
-- **E1 real:** Qwen cache hit y generación 3,677 s; fallo exacto post-generación
-  `ValueError: salida FreeText rechazada por validación`; CT2L E1 no ejecutado.
-- **Bloqueo:** output/validation issues rechazados no se persistían; propuesta de
-  sidecar diagnóstico pendiente de aprobación antes de cambiar runtime/D098.
-
-### 2026-11-16 — FREETEXT-FAILURE-MODES-AUDIT-01
-
-- **Auditoría:** rutas `failed/unknown`, reservas, persistencia, Qwen, CT2L,
-  ModelGate, SSE y recovery inventariadas.
-- **Causa intermitente demostrada:** validación post-Qwen en E1/E3; existen otras
-  sesiones v2 E3 completadas, por lo que no es un fallo global de residencia.
-- **Propuesta:** validador específico y sidecar de rechazo diseñados, pero no
-  conservados en código tras revisión de alcance/privacidad; cero GPU.
-- **Frontend:** mensajes de validación/CT2L/unknown contextuales; último ranking y
-  acción Nueva búsqueda conservados. Desplegado solo frontend, API no reiniciada.
-- **Decisión:** D100 permanece `PROPUESTA`; runtime autorizado restaurado byte a
-  byte, D098 no regenerado. Requiere aprobación de alcance y retención.
-
-### 2026-11-16 — DIALOGUEVPR-SCIENTIFIC-AUDIT-01
-
-- **Implementación real:** selector propio determinista sobre Top-20, clusters 75 m
-  y evidencia F3; DQ-pilot no implementado; Qwen no selecciona preguntas.
-- **Adaptatividad CPU:** ranking distinto cambia intención; scores reescalados sin
-  cambio de orden no; familias usadas se bloquean; shared feature produce stop.
-- **Naturalidad:** estudio determinista bajo `research/`, no importado ni desplegado;
-  7 tests nuevos de auditoría/wording y 43 regresiones relacionadas dentro de un
-  comando de 50 PASS, sin GPU y sin tocar sesión activa.
-- **Limitaciones:** utilidad heurística, unión de features por cluster, ausencia F3
-  unknown, sin entropía/visibilidad/parser semántico o convergencia.
-- **Decisión:** D101 `PROPUESTA`; no cambia policy, preguntas reales ni D098.
+- **Tarea:** preparar el MVP MapLibre para recoger sesiones HXX desde navegador.
+- **Resultado:** API de catálogo/start/estado/respuesta, validación byte-exacta de
+  descripciones oficiales, imagen original hashada, persistencia atómica,
+  reanudación y autorización por sesión. El frontend conserva MapLibre/PMTiles,
+  mapa 3D, ranking y SSE y añade solo controles DialogueVPR.
+- **Validación:** 28 tests Python (2 skips por map assets reales ausentes), 30
+  tests Node dirigidos y build Vite PASS. El test Vite Range aislado queda
+  bloqueado por límite global de watchers, sin cambiar sysctl.
+- **Bloqueos:** faltan cinco map assets originales y conectar/versionar el
+  ejecutor secuencial HXX; `ATLAS_DIALOGUE_ENABLED=false` por defecto.
+- **Próximo paso:** transferir los map assets desde Windows y aprobar la
+  integración del ejecutor real antes de habilitar sesiones oficiales.
 
 ### 2026-11-06 — P2-04-CONTINUATION-BLOCKED-01
 
@@ -774,13 +773,694 @@ Las entradas son append-only.
 - **Bloqueos:** sin GT F5.4 enlazado.
 - **Próximo paso:** evaluación exploratoria separada, ya completada en P3-03.
 
+### 2026-11-09 — MVP-DIALOGUEVPR-RUNTIME-01
+
+- **Tarea:** integrar el runtime secuencial DialogueVPR y preparar H27 desde el
+  MVP MapLibre sin ejecutar modelos.
+- **Resultado:** `IMPLEMENTED`, `TESTED` y `VALIDATED` técnicamente con dobles y
+  smoke HTTP. La API `dialogue-only` no mantiene modelos residentes; lanza Qwen
+  y CT2L como procesos efímeros secuenciales, aplica `stable-swap-v2`, persiste
+  antes de cada transición y no ejecuta EN3/E3 al cerrar por tres preguntas.
+- **Evidencia:** `backend/atlas_api/dialogue_executor.py`,
+  `scripts/run_mvp_dialogue_worker.py`, `tests/test_api_dialogue.py`,
+  `tests/test_dialogue_executor.py`, [MVP_DIALOGUEVPR.md](MVP_DIALOGUEVPR.md) y
+  [HXX_OFFICIAL_INPUTS.md](HXX_OFFICIAL_INPUTS.md). Health, catálogo, imagen H27
+  y PMTiles Range respondieron desde Compose en `http://127.0.0.1:8080`.
+- **Decisiones:** una autorización sirve para una sola sesión; los hashes de
+  cohorte, descripción, imagen y runtime son vinculantes; un fallo queda
+  `runtime_error_no_retry` y no se reanuda automáticamente. H26 permanece
+  bloqueado y H38–H61 no se incorporaron.
+- **Bloqueos:** H27 continúa `PENDING_OPERATOR_AUTHORIZATION`. Durante el smoke
+  había un `llama-server` de Ollama ajeno en GPU; no se detuvo ni modificó.
+- **Próximo paso:** tras liberar recursos, revisar `stable-swap-v2` y aprobar de
+  forma explícita `config/dialogue_h27_session_authorization.request.json`; no
+  iniciar H27 automáticamente.
+
+### 2026-11-09 — MVP-MAP-3D-LENGTH-01
+
+- **Tarea:** mejorar navegación/3D MapLibre y preparar experimentos de longitud
+  sin ejecutar modelos.
+- **Resultado:** `IMPLEMENTED`, `TESTED` y `VALIDATED` técnicamente. La cámara se
+  limita a un margen interior del PMTiles visual D004 más 2.000 m, mientras D004 sigue como región
+  científica y el botón de centrado usa `fitBounds`. El 3D distingue por color altura explícita, estimación
+  `building:levels × 3 m` y fallback visual de 9 m; ninguna estimación se presenta
+  como medida. Chromium real observó 19.318 features fuente, 5.278 huellas y 5.278
+  extrusiones visibles.
+- **Cobertura:** el PMTiles visual cubre D004 más 2.000 m
+  (`[-3.7328530, 40.3937753, -3.6751663, 40.4382180]`). Los centros se limitan
+  aproximadamente al margen interior de 1.000 m para no mostrar el borde. La bbox científica,
+  253 candidatos, embeddings y rankings no cambiaron.
+- **Experimentos:** 24 variantes (8 cortas, 8 medias, 8 largas), 48 condiciones
+  `literal_concatenation`/`en_cartographic` y conteos CLIP congelados en
+  [DESCRIPTION_LENGTH_EXPERIMENTS.md](DESCRIPTION_LENGTH_EXPERIMENTS.md). El
+  selector web prepara IDs `X-`; no reutiliza la autorización oficial.
+- **Recursos:** GPU sin procesos compute; Ollama `/api/ps` vacío. Solo Xorg y
+  GNOME usan GPU gráfica. H27 continúa pendiente y no existe ninguna sesión H27.
+- **Próximo paso:** revisión visual humana desde Windows y, después, autorización
+  explícita de H27. No iniciar automáticamente variantes ni las 48 condiciones.
+
+### 2026-11-09 — D004-TEXTURED-3D-AUDIT-01
+
+- **Tarea:** incorporar texturas reales en edificios únicamente dentro de D004 si
+  existía una vía de bajo riesgo.
+- **Resultado:** auditoría completada; integración `BLOCKED`. No hay malla local
+  texturizada. El I3S municipal que cubre D004 es geometría blanca extruida; la
+  malla municipal JPEG/DDS encontrada está en AZCA y no intersecta D004.
+- **Evidencia:** [D004_TEXTURED_3D_FEASIBILITY.md](D004_TEXTURED_3D_FEASIBILITY.md),
+  metadata pública ArcGIS, políticas de Google Map Tiles, documentación de
+  MapLibre `maplibre-gl-three` y deck.gl `Tile3DLayer`.
+- **Decisiones:** no proyectar imágenes Mapillary sin calibración ni presentar
+  texturas genéricas como realidad. Google Photorealistic 3D Tiles es la vía
+  propuesta, condicionada a facturación, key restringida, atribución dinámica,
+  operación online y clipping estricto D004.
+- **Bloqueos:** faltan autorización de cuenta/facturación, API key y prueba de
+  cobertura. No se incorporó dependencia, credencial ni llamada externa al MVP.
+- **Próximo paso:** solo con autorización expresa, crear una prueba Google online
+  separada y validar clipping/licencia antes de integrarla.
+
+### 2026-11-10 — MVP-DIALOGUE-MULTI-AUTH-01
+
+- **Tarea:** preparar H28, H29, H31, H33, H36 y H37 para ejecución secuencial
+  desde el navegador sin reconfigurar el backend entre sesiones.
+- **Resultado:** autorización seleccionada por `query_id` desde directorio,
+  consumo único inferido de sesiones persistidas, duplicados HXX bloqueados,
+  lock global de transición y catálogo con texto/imagen/estado. H27 se verificó
+  terminal con `no_discriminative_question`, una ronda y 253 candidatos.
+- **Autorizaciones:** seis documentos `PENDING_OPERATOR_AUTHORIZATION`, mismos
+  presupuestos y política `stable-swap-v2`; ninguna inferencia ejecutada.
+- **Pruebas:** dobles CPU para selección, pending, consumo, duplicado,
+  persistencia/reanudación y `DIALOGUE_BUSY`; frontend muestra H28 pendiente y
+  deshabilita Inicio.
+- **Próximo paso:** aprobación conjunta explícita de las seis autorizaciones;
+  después cada HXX se inicia manualmente y `stable-swap-v2` se ejecuta dentro del
+  runtime antes de cada carga Qwen/CT2L.
+
+### 2026-11-10 — DIALOGUE-H27-H37-JOINT-AUDIT-01
+
+- **Tarea:** auditar inferencia, respuestas, preguntas, rankings y evaluación
+  geográfica posterior de H27–H37 sin repetir modelos.
+- **Resultado:** `AUDITED`, `EVALUATED` development aproximada y reproducible.
+  Siete sesiones/hashes válidos, 12 rondas Qwen/CT2L, 12 rankings completos y
+  cero EN3/E3. Recall@5 mejoró por H28, Top-1 medio mejoró 7,096 m por H37, pero
+  GeoRecall@10(100 m) empeoró por H36; no existe mejora general consistente.
+- **Hallazgos:** cinco paradas son repeticiones de intención usada; parser no
+  aprovecha detalles libres; A3 se interpreta y persiste, pero no llega a una
+  recuperación posterior; `answer_kind` no gobierna la interpretación real.
+- **Evidencia:** `results/generated/dialogue-h27-h37-joint-evaluation-v1/`,
+  incluyendo inventario, integridad, respuestas, preguntas, rankings, métricas,
+  gráficos, recomendaciones y manifest de hashes.
+- **Limitaciones:** cámara Mapillary development con precisión desconocida, no GT
+  F5.4 ni test independiente; H31 cae en hueco de cobertura 50 m.
+- **Próximo paso:** revisar y aprobar qué correcciones se experimentarán antes de
+  longitud/conversión; no modificar la política oficial retrospectivamente.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-IMPROVEMENTS-01
+
+- **Tarea:** corregir parser libre, repetición de preguntas y aprovechamiento A3
+  sin alterar sesiones oficiales.
+- **Resultado:** `IMPLEMENTED`, `TESTED` CPU, `NOT_AUTHORIZED` para ejecución real.
+  Parser estructurado y seguro, selector híbrido con auditoría y política
+  `post-final-answer-retrieval-v1` con E3 condicional y presupuesto 4+4.
+- **Compatibilidad:** legado oficial conserva estado v1, máximo 3+3 y ausencia de
+  EN3/E3. La política nueva usa estado/publicación v2, solo modo exploratorio y
+  autorización independiente pendiente.
+- **Evidencia:** `results/generated/dialogue-vpr-adaptive-improvements-v1/`, tests
+  de parser, selector, servicio y ejecutor mock E3. Manifest SHA-256
+  `bcf2213d8dca3a18e1d10b2d1e451e68be6c9a8f42cb3fe2bba9f9fda9c5270e`.
+  No hubo modelos, GT, VLM ni acceso H38–H61.
+- **Próximo paso:** revisión humana del parser y autorización explícita de un
+  piloto exploratorio; congelar diseño antes de medir geografía development.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-H28-PILOT-PREP-01
+
+- **Tarea:** preparar una primera sesión real adaptativa sin ejecutar modelos.
+- **Selección:** H28 por regla predeclarada `first_development_query_after_frozen_h26_h27`,
+  usando solo orden de cohorte y disponibilidad de activos; sin GT, rankings,
+  evaluación o VLM.
+- **Resultado:** `X-DIALOGUE-ADAPTIVE-H28-V1`, descripción e imagen H28 hashadas,
+  frontend preparado y autorización ligada a ID/texto/imagen/plan/runtime.
+- **Estado:** `PENDING_OPERATOR_AUTHORIZATION`; tres intentos pending/ID/texto
+  divergentes bloqueados antes de persistencia o modelos. Sesiones oficiales
+  byte-idénticas.
+- **Próximo paso:** solicitar aprobación explícita; después repetir recursos y
+  `stable-swap-v2` inmediatamente antes del inicio manual.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-H28-PILOT-AUDIT-01
+
+- **Tarea:** auditar íntegramente el primer piloto adaptativo, congelando primero
+  interacción/rankings y abriendo después la referencia development.
+- **Resultado:** integridad `PASS`; 3 preguntas, 3 Qwen, 3 CT2L, E0–E2 y ausencia
+  de E3. El selector evitó repetición, pero Q1 de heading fue poco respondible y
+  A3 nueva no fue reconocida por el parser.
+- **Métricas:** adaptativo final mejoró Top-1 frente a oficial (273,116→166,751 m),
+  pero empeoró rank exacto (2→7) y perdió Recall@5/GeoRecall@5(50 m). Min Top-10
+  quedó en 24,354 m. No hay evidencia de mejora general ni causalidad aislada.
+- **Prioridades:** P0 añadir/interpetar intersección y corregir scope espacial;
+  P1 deduplicar observaciones y evitar aclaración cardinal no respondible; P1
+  revisar grounding de intersección F3.
+- **Evidencia:** `results/generated/dialogue-adaptive-h28-pilot-evaluation-v1/`,
+  manifest `9f697d27540cde624337e45f7332fe2205b1266f7b5c6b4083fb18d88de8df1e`.
+- **Próximo paso:** revisar P0/P1 antes de otro piloto; no cambiar política mirando
+  solo el GT de H28 ni ejecutar otra sesión automáticamente.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-P0-P1-V2-01
+
+- **Tarea:** corregir pérdidas/scope/deduplicación del piloto H28 y preguntas no
+  respondibles, sin ejecutar otro piloto.
+- **Resultado:** `IMPLEMENTED`, `TESTED` CPU, `NOT_AUTHORIZED`. Parser v2 con
+  entidades P0, relaciones sujeto-predicado-objeto, merge semántico y A3→E3 mock;
+  selector descarta heading no respondible e intersección F3 no demostrada.
+- **Evidencia:** fixtures byte-exactos A1–A3, 92 tests Python y 35 Node,
+  `results/generated/dialogue-vpr-adaptive-improvements-v2/`, manifest
+  `41b81d7157a7400202f6f78796844c2f350f824bb8dd98b54280bc5e9e1b7922`.
+- **Integridad:** piloto v1 y H26–H37 byte-idénticos; cero modelos, sesiones, GT,
+  VLM o H38–H61. Autorización v2 permanece pendiente.
+- **Próximo paso:** revisión humana de consultas v2 y, solo con autorización,
+  preparar un segundo ID exploratorio; no reutilizar el piloto v1.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-V2-READY-01
+
+- **Tarea:** revisión de cierre y preparación operativa del único piloto v2.
+- **Resultado:** observaciones/relaciones A1–A3 metodológicamente aceptables tras
+  corregir marco entidad-entidad; PGX seleccionado explícitamente a la solicitud
+  v2 pendiente y hashes verificados.
+- **Evidencia:** [DIALOGUE_ADAPTIVE_V2_VALIDATION_PLAN.md](DIALOGUE_ADAPTIVE_V2_VALIDATION_PLAN.md),
+  bundle v2 y tests CPU/mock E3.
+- **Hitos restantes:** un piloto v2 y freeze; 48 condiciones longitud ×
+  transformación; freeze A0–A3; evaluación independiente P7. No añadir nuevas
+  funciones ni VLM antes de esos hitos.
+- **Próximo paso:** solicitar aprobación manual del piloto v2; no ejecutar modelos
+  automáticamente.
+
+### 2026-11-10 — DIALOGUE-ADAPTIVE-H28-V2-CLOSURE-01
+
+- **Tarea:** auditar y congelar el piloto v2 antes de consultar H28 development y
+  cerrar la depuración funcional adaptativa.
+- **Resultado:** `VALIDATED` funcional, `EVALUATED` solo en development y
+  `FROZEN` como candidata de versión. Hash contractual válido, autorización
+  consumida, tres preguntas, tres Qwen, tres CT2L, cero retries, seis gates
+  `stable-swap-v2` válidos y 253 candidatos íntegros por ranking. No hay P0.
+- **Rondas:** A1 incierta no produjo E1; A2 produjo E2; A3 aportó
+  `La Fontanilla` detrás y produjo E3. La numeración física compacta almacena E3
+  como ronda 2 y ranking final. Esta limitación P1 queda aceptada sin reabrir el
+  parser.
+- **Métricas development:** rank exacto v2 8→10→20 y Top-1
+  273,116→516,357→273,116 m; E3 pierde Recall@10 y GeoRecall@10 a
+  25/50/100 m. No hay mejora geográfica demostrada ni selección retrospectiva.
+- **Freeze:** parser `b4447881…`, selector `5e92bec6…`, ejecutor `cba9cd74…`,
+  política `95ae34e5…`, máximo 3 preguntas/4 Qwen/4 CT2L, cero retries y
+  `stable-swap-v2`.
+- **Evidencia:** `results/generated/dialogue-adaptive-h28-v2-evaluation-v1/`,
+  pre-GT `5f799e46…` y manifest final
+  `954cf62f44a9efe2abe17ecbe890563afb70d597002057a133d7f4485bde72a6`.
+- **Bloqueos:** la matriz de 48 está preparada, pero la autorización vigente está
+  pendiente y no fija el presupuesto real de 24 Qwen/48 CT2L, runner, outputs,
+  hashes o revisión semántica/token CLIP.
+- **Próximo paso:** preparar y probar offline el runner batch y una autorización
+  inmutable exacta para la matriz; no ejecutar ninguna condición sin aprobación
+  expresa posterior.
+
+### 2026-11-11 — DIALOGUE-ORIGINAL-VS-ADAPTIVE-STUDY-01
+
+- **Tarea:** congelar el diseño mínimo A0–A3 antes de nuevas inferencias o
+  sesiones humanas.
+- **Resultado:** `DESIGNED`, `NOT_AUTHORIZED`, `NOT_EXECUTED`. Se inventariaron
+  nueve sesiones íntegras: siete oficiales y H28 adaptativo v1/v2, tratados como
+  un solo caso exploratorio. A0/A1 están disponibles en siete HXX; el replay CPU
+  A2 detecta nueve estados elegibles pendientes de ranking.
+- **Cohorte:** H27/H29/H31/H33/H36/H37 forman la comparación prospectiva por
+  pertenencia e integridad; H28 queda fuera de selección final por haber servido
+  para depuración, no por sus métricas. H38–H61 permanece sellado.
+- **Presupuesto:** ejecutar primero A2 con 9 Qwen + 9 CT2L y cero interacción. A3
+  requiere como máximo seis sesiones, 18 respuestas, 24 Qwen y 24 CT2L. Total
+  máximo adicional: 33+33, cero retries y `stable-swap-v2`.
+- **Criterio:** prioridad lexicográfica GeoRecall@10(50/100 m), Recall@10,
+  distancia mínima Top-10, regresiones y coste. En empate gana la configuración
+  más simple; A3 no se presume superior.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-original-vs-adaptive-study-v1/`, manifest
+  `0e44c9dfccf3a4ea8d1e8362a6c867fd17b121d9e7eb0c8149b96928a1329ab8`.
+- **Matriz de 48:** permanece íntegra, pendiente y ortogonal; no se ejecutó ni se
+  usará para atribuir efectos de parser, selector o diálogo.
+- **Próximo paso:** revisión humana ciega de `a2_offline_replay.json` y, solo tras
+  congelar el runner/outputs y aprobar su autorización, ejecutar A2 una vez. No
+  iniciar A3 automáticamente.
+
+### 2026-11-11 — DIALOGUE-A2-SEMANTIC-AUDIT-BLOCKED-01
+
+- **Tarea:** revisar humanamente los nueve estados ES de A2 antes de implementar
+  runner o autorizar inferencias, sin GT, referencias ni métricas.
+- **Resultado:** `BLOCKED`. Solo H28-T1 y H36-T1 son válidos tal como están;
+  H28-T2, H33-T1, H36-T2 y H36-T3 se excluyen por scope/duplicación/provenance;
+  H37-T1–T3 quedan bloqueados por contradicción acumulada y pérdida semántica.
+- **Integridad:** no se modificaron parser, selector, replay, sesiones ni manifest
+  padre `0e44c9df…`; el informe es un addendum separado. Cero modelos, runner,
+  dry-run, autorizaciones nuevas o sesiones.
+- **Presupuesto:** propuesta histórica 9+9 no aprobable; presupuesto autorizado
+  0+0. No se reduce automáticamente a dos jobs porque no completaría una
+  comparación terminal de cohorte.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-original-vs-adaptive-study-v1/A2_HUMAN_SEMANTIC_AUDIT.md`
+  y `a2_semantic_audit.json`.
+- **Próximo paso:** decisión expresa entre cancelar A2, reducirlo reconociendo su
+  límite, o autorizar una rematerialización offline versionada. No implementar
+  runner ni aprobar la solicitud histórica mientras permanezca el bloqueo.
+
+### 2026-11-11 — DIALOGUE-A2-CANCELLED-A3-PREPARED-01
+
+- **Tarea:** cerrar A2 y preparar la cohorte prospectiva A3 sin inferencia.
+- **A2:** `CANCELLED_SEMANTIC_VALIDATION_FAILED`. Replay y auditoría permanecen
+  intactos; la solicitud histórica 9+9 sigue pendiente/no aprobable; no se
+  ejecutan los dos estados aislados y no existe evidencia de mejora o regresión
+  del parser.
+- **A3:** `PREPARED_NOT_AUTHORIZED_NOT_EXECUTED` para H27→H29→H31→H33→H36→H37.
+  H28 queda exploratorio y fuera de selección. Seis planes y autorizaciones
+  individuales pending ligan ID, descripción, imagen, plan y runtime congelado.
+- **Presupuesto:** máximo agregado 24 Qwen + 24 CT2L, tres preguntas por sesión,
+  cero retries y `stable-swap-v2`; no se permite sustitución de HXX ni selección
+  retrospectiva de ronda.
+- **Envolvente:** catálogo adaptativo multi-ID fail-closed, consumo único,
+  binding de activos y validación en persistencia de 253 candidatos, ranks,
+  scores, universo y hash. Parser, selector, ejecutor y política permanecen
+  byte-idénticos.
+- **Validación:** 41 tests Python, 35 Node, build Vite, `py_compile` y Compose
+  PASS. Catálogo real muestra seis IDs pending con imágenes válidas y rechaza
+  inicio sin crear sesión. Cero modelos o sesiones A3.
+- **Evidencia:** `results/generated/dialogue-vpr-a3-prospective-evaluation-v1/`,
+  manifest `24d8b27b03306dfc2d9411a327048864651c7e1fd817c04a2cc0c4f119eb848d`.
+- **Próximo paso:** revisión y aprobación expresa de una copia operativa de H27;
+  no aprobar ni iniciar automáticamente ninguna sesión.
+
+### 2026-11-11 — DIALOGUE-A3-H27-AUDIT-P0-BLOCKED-01
+
+- **Tarea:** auditar y congelar ciegamente la primera sesión prospectiva A3-H27
+  antes de preparar H29.
+- **Integridad:** `PASS` contractual/mecánico. Sesión
+  `056b53da4164ef31c2361c8ed3b5e53dcd49d0be6521f9f9127309a30c25c1e5`,
+  autorización consumida una vez, tres preguntas/respuestas, cuatro Qwen y cuatro
+  CT2L, cero retries, sin Q4, 8/8 gates y 8/8 supervisores válidos; cuatro
+  rankings exhaustivos de 253 candidatos.
+- **Semántica:** `P0 FAIL`. A3 corrige comercio a izquierda/no derecha, pero E3
+  conserva simultáneamente derecha e izquierda; se pierde la relación comercio
+  frente al instituto y los IDs de `target_response`/merge son inconsistentes.
+  A1 además sobreafirma certeza y pierde detalles del instituto.
+- **Freeze:** E3 permanece ranking terminal real, sin seleccionar otra ronda ni
+  abrir GT. Evidencia en `results/generated/dialogue-vpr-a3-h27-audit-v1/`;
+  freeze `644da41b748e23a5d6f4bb68c98dfb92c67951e89607007d26d22d0877dba5ff`,
+  manifest `6fa97bf2b8b4e52b6ccbb156096f9b8116681c591904594323cf43f11906c1cd`.
+- **Bloqueo:** H29 queda `NOT_PREPARED_DUE_TO_H27_P0`; su solicitud congelada
+  continúa pending y no se creó copia operativa. H27 no puede reiniciarse.
+- **Próximo paso:** decisión metodológica expresa sobre la continuidad de A3 ante
+  P0 semántico. No modificar automáticamente parser/selector ni preparar H29.
+
+### 2026-11-11 — DIALOGUE-ADAPTIVE-P0-REMEDIATION-V3-01
+
+- **Tarea:** una única remediación P0 aislada, sin alterar v2 ni continuar su
+  cohorte.
+- **Causa raíz:** v2 trata la dirección opuesta como enriquecimiento, no reconoce
+  instituto/relación copulativa y persiste IDs locales antes de renumerarlos.
+- **Resultado:** `IMPLEMENTED`, `CPU_VALIDATED`, `NOT_AUTHORIZED`. Parser
+  `deterministic-structured-answer-v3`, política propuesta
+  `post-final-answer-retrieval-v3` y ejecutor paralelo materializan referencias
+  antes de persistir, sustituyen una dirección solo con corrección inequívoca y
+  conservan `commercial in_front_of institute` con antecedente único.
+- **Evidencia:** replay H27 deja comercio-derecha inactivo, comercio-izquierda
+  activo y relación preservada; 41 tests Python, 35 Node, build y comprobaciones
+  estáticas PASS. Bundle:
+  `results/generated/dialogue-vpr-adaptive-p0-remediation-v3/`, manifest
+  `ed28f9136f858413ddff0f011289f2252176a63c04ea160fe2905efb463ac261`.
+- **Integridad:** sesiones, parser, selector, ejecutor, política, autorizaciones,
+  rankings y freezes v2 byte-idénticos. Cero modelos, sesiones, GT, VLM o apertura
+  H38–H61.
+- **Continuidad:** cohorte A3-v2 interrumpida tras H27; autorizaciones v2 H29–H37
+  no son reutilizables. v3 requeriría protocolo, cohorte y autorizaciones nuevas;
+  máximo propuesto para seis consultas: 24 Qwen + 24 CT2L. DialogueVPR original
+  permanece como fallback de coste cero y menor complejidad.
+- **Próximo paso:** revisión metodológica del protocolo v3 propuesto. No activar,
+  seleccionar cohorte ni crear autorizaciones automáticamente.
+
+### 2026-11-11 — DIALOGUE-V3-FUNCTIONAL-H27-PREP-01
+
+- **Tarea:** preparar una única validación funcional dirigida H27-v3 antes de
+  decidir cualquier cohorte.
+- **Resultado:** `PREPARED_NOT_AUTHORIZED_NOT_EXECUTED`. API, servicio y frontend
+  registran `post-final-answer-retrieval-v3`, `AdaptiveDialogueExecutorV3`, parser
+  v3 y contratos de sesión públicos v3 sin sustituir v2. Los workers reales se
+  heredan, pero no se ejecutaron.
+- **Selección:** H27 development por ser el caso que motivó la remediación; no
+  selecciona configuración, no es independiente y H38–H61 sigue sellado.
+- **Criterios:** integridad mecánica, referencias persistentes, incertidumbre,
+  correcciones y relaciones ejercitadas naturalmente, ES/EN fieles y ranking
+  terminal real. Capacidades no aparecidas se registran
+  `NOT_NATURALLY_EXERCISED`, no validadas.
+- **Presupuesto:** una sesión, máximo 3 preguntas, 4 Qwen, 4 CT2L, cero retries,
+  `stable-swap-v2`, sin GT/VLM/H38–H61 y consumo único.
+- **Validación:** 44 tests Python, 36 Node, build, sintaxis y contratos PASS;
+  catálogo/Chromium muestran H27-v3 pending con activos correctos e Inicio
+  deshabilitado. Cero modelos y sesiones.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-adaptive-v3-functional-validation-v1/`,
+  manifest `a8296a5fdaa19d590aba20b2b23e1a8e7cf57bae9506ccf88f746162541e4ee8`.
+- **Próximo paso:** revisión y autorización expresa de esta única solicitud. No
+  aprobar, ejecutar ni iniciar una cohorte automáticamente.
+
+### 2026-11-11 — DIALOGUE-V3-FUNCTIONAL-H27-RESET-02
+
+- **Tarea:** preservar el primer intento funcional H27-v3 fallido y preparar un
+  reinicio limpio sin reutilizar su autorización.
+- **Fallo anterior:** autorización consumida y sesión
+  `9be449b61d8f43f1925c13a2ec3037847dda489938c8fea7df7b33adca788adb`
+  congelada como `runtime_error_no_retry`. E0 terminó; el gate previo a Qwen del
+  segundo turno bloqueó por Ollama `qwen3.8:latest` residente y `pswpin=35`.
+- **Resultado:** nuevo ID `X-DIALOGUE-V3-FUNCTIONAL-H27-02` y autorización
+  `atlas-dialogue-v3-functional-h27-02`, ambos independientes. Estado
+  `BLOCKED_EXTERNAL_GPU_PROCESS_PENDING_AUTHORIZATION`; no se creó sesión ni se
+  ejecutaron modelos durante el reset.
+- **Evidencia:** `results/generated/dialogue-vpr-adaptive-v3-functional-h27-reset-02/`,
+  manifest `ae074f17d133dd8956a880971ca47e41e1ba4ac829c1be8a4309cd27505bc6fa`,
+  request pending `9c3b7d53a8ae0841e06ceadc03992ade8d8b561ec2bf6e6ca8dc7c1c19ff9364`.
+- **Bloqueo actual:** PID externo 3948401, `/usr/lib/ollama/llama-server`, 36.271
+  MiB; no detener ni modificar. El MVP muestra solo `-02` pending con Inicio
+  deshabilitado.
+- **Próximo paso:** cuando Ollama/GPU queden libres, repetir `stable-swap-v2` y
+  solicitar aprobación expresa de `-02`; no reutilizar `-01`.
+
+### 2026-11-12 — DIALOGUE-V3-FUNCTIONAL-H27-02-AUDIT-01
+
+- **Tarea:** auditoría final mecánica y semántica de la única validación funcional
+  H27-v3-02, congelada antes de GT.
+- **Mecánica:** `PASS`. Sesión
+  `816815ee9ad771b1681025f145d08c46ad8f30494f14c9f3c07a970bb0db9acc`,
+  tres preguntas/respuestas, tres Qwen y tres CT2L, cero retries, sin Q4, seis
+  gates/supervisores válidos y tres rankings exhaustivos de 253 candidatos. El
+  ranking terminal real es el físico 2, lógico E3.
+- **Semántica:** `BLOCKED_SEMANTIC_P0`. La respuesta natural del turno 2 sitúa el
+  espacio peatonal en la entrada del instituto previo; v3 crea un instituto
+  duplicado, no enlaza el antecedente y deja `relations=[]`. `target_response`
+  mantiene además certeza asserted frente a observación incierta (P1).
+- **Cobertura:** corrección direccional y supersesión no aparecieron naturalmente,
+  por lo que quedan `NOT_NATURALLY_EXERCISED`. IDs globales, ausencia de
+  contradicción activa y fidelidad EN respecto de ES sí pasan.
+- **Freeze:** sin GT ni métricas, sin reselección de ronda. Evidencia en
+  `results/generated/dialogue-vpr-adaptive-v3-h27-02-audit-v1/`; freeze
+  `c6df537338b7c242692cec5af1e553e309cd871d3c354b3886c1eeca99ca1936`,
+  manifest `e890c29f32a31206ba0e419e3ddfce605ec08d469664373711cc236482d9b0fa`.
+- **Decisión recomendada:** no abrir una cohorte prospectiva v3 ni otra iteración
+  de parser. Para cerrar el TFG, detener el desarrollo adaptativo y conservar
+  DialogueVPR original como baseline/configuración principal, salvo nueva
+  decisión metodológica expresa.
+- **Próximo paso:** cerrar documentalmente DialogueVPR y retomar el siguiente hito
+  ya aprobado del ROADMAP; no ejecutar automáticamente ninguna campaña.
+
+### 2026-11-12 — DIALOGUEVPR-FINAL-CLOSURE-01
+
+- **Tarea:** cerrar formalmente el linaje adaptativo, auditar la arquitectura real
+  del original y restaurarlo como configuración principal antes de VLM.
+- **Adaptativo:** `CLOSED_BLOCKED_SEMANTIC_P0`. v1/v2/v3 se conservan como
+  prototipos reproducibles; no v4, nuevas cohortes o autorizaciones. La envolvente
+  usa `ATLAS_DIALOGUE_ADAPTIVE_ENABLED=false`, oculta filas adaptativas y rechaza
+  inicios antes de sesión/modelos, sin borrar código o resultados.
+- **Original:** `IMPLEMENTED`, `TESTED`, `EVALUATED_DEVELOPMENT`, configuración
+  principal/baseline. Qwen transforma ES→EN; CT2L recupera 253 candidatos; Top-20
+  se agrupa a 75 m; F3 selecciona preguntas cerradas; las respuestas se reducen
+  principalmente a polaridad de la familia. Máximo real 3 preguntas y 3+3; la
+  última respuesta no genera retrieval.
+- **Evaluación A0/A1:** Recall@5 0/7→1/7, Recall@10 1/7→1/7, Top-1 medio
+  449,768→442,672 m y GeoRecall@10(100 m) 4/7→3/7. No hay mejora uniforme; cámara
+  Mapillary proxy, n=7 development, H31 con hueco exacto de catálogo.
+- **MVP:** 53 tests Python, 36 Node, build, sintaxis, Compose y Chromium PASS;
+  original seleccionado, adaptativo visible como cerrado, MapLibre/PMTiles ready,
+  cero modelos/sesiones nuevas.
+- **Evidencia:** `results/generated/dialogue-vpr-adaptive-final-closure-v1/`,
+  manifest `ed3f32ef6db5decdaec49ab5606e46eb69430f24d24661187e1bd30af73f4a7c`.
+- **Limitación:** original admite texto libre sintácticamente, pero su parser no
+  comprende lenguaje libre general, múltiples observaciones, direcciones o
+  relaciones. Se mantiene por estabilidad y menor complejidad, no por superioridad
+  geográfica demostrada.
+- **Próximo paso:** preparar/revisar autorización y runner de la matriz congelada
+  de 48 condiciones longitud × transformación. No ejecutar automáticamente ni
+  integrar VLM antes de cerrar ese hito textual.
+
+### 2026-11-12 — DIALOGUEVPR-FREETEXT-V1-DESIGN-01
+
+- **Tarea:** implementar una última variante aislada de diálogo literal y preparar
+  un piloto H27 separado de la matriz textual.
+- **Resultado:** `IMPLEMENTED_CPU_VALIDATED_NOT_INTEGRATED_NOT_AUTHORIZED`.
+  FreeText-v1 conserva descripción y Q/A byte-exactas en orden, usa un prompt
+  Qwen específico y ejecuta E0–E3 con retrieval exhaustivo; no importa parser
+  semántico ni crea claims/observaciones/relaciones locales.
+- **Preguntas:** presencia/observabilidad F3 positiva, orientación solo desde span
+  humano, relación abierta solo entre entidades humanas con soporte individual,
+  y preguntas de rasgo/proximidad cualitativa condicionadas. Intersección,
+  curvatura y final de calle quedan auditadas y descartadas sin topología/LOS.
+- **Piloto:** H27 four-way A0/A1/A2/A3. A0 y A1 oficiales son reutilizables y
+  coinciden; A2 v3 es reutilizable pero `BLOCKED_SEMANTIC_P0`; A3 FreeText queda
+  pending. Comparación descriptiva development, no causal ni independiente.
+- **Matriz de 48:** permanece separada, hash `cfd54ee9…`; estudia longitud ×
+  transformación sin diálogo. Presupuesto estático correcto 24 Qwen + 48 CT2L;
+  la autorización histórica 24 sesiones 3+3 debe sustituirse antes de ejecutar.
+- **Validación:** 59 tests Python, 37 Node, build, sintaxis, contratos, Compose y
+  Chromium PASS; POST real bloqueado con 503, cero modelos/sesiones.
+- **Evidencia:** `results/generated/dialogue-vpr-freetext-v1-h27-comparison-design/`,
+  manifest `8f7d9d5f36910ecef2105ed698e2b5a92890ce751b3bb09640145353de361c01`.
+- **Próximo paso:** revisar integración de servicio/ruta persistente y autorización
+  independiente del único H27 A3. No aprobar ni ejecutar automáticamente.
+
+### 2026-11-12 — DIALOGUEVPR-FREETEXT-V1-INTEGRATION-01
+
+- **Tarea:** integrar FreeText-v1 en backend/UI como servicio aislado y preparar
+  H27 sin autorizar ni ejecutar.
+- **Resultado:** `INTEGRATED_CPU_VALIDATED_PENDING_OPERATOR_AUTHORIZATION`.
+  Namespace API propio, autorización/consumo único, persistencia hashada,
+  recuperación GET, SSE observado, snapshots Top-10 E0–E3 e interfaz con
+  transcript literal y mapa. Original/adaptativos no cambian semánticamente.
+- **Seguridad:** servicio deshabilitable, pending bloquea antes de sesión/modelo,
+  lock global + filesystem, respuesta persistida antes de transición, rankings
+  privados de 253 validados y cero retries. Workers efímeros secuenciales con
+  `stable-swap-v2` antes de cada carga.
+- **Pruebas:** 62 Python, 39 Node, build, sintaxis, contratos, Compose, API/SSE y
+  Chromium PASS. Catálogo/imagen H27 correctos, POST 503, root de sesiones vacío,
+  original principal, adaptativo cerrado y FreeText pending/deshabilitado.
+- **Recursos:** preflight informativo PASS, RAM mínima 101,56 GB, PSI/deltas 0,
+  GPU/Ollama vacíos; swap libre mínima ~340 KB, riesgo residual que exige repetir
+  gate antes de cada carga.
+- **Evidencia:** diseño
+  `results/generated/dialogue-vpr-freetext-v1-h27-comparison-design/`, manifest
+  `e35953e33481db8e5cd33cc51ae4e225f9e0b70acd81820f25f4fe30dcb9c891`;
+  integración `results/generated/dialogue-vpr-freetext-v1-h27-integration-v1/`,
+  manifest `3d2c0cb88e90a1cb4bd4a81321819d1156457c8955a06bd9528553d66da2a1e7`.
+- **Próximo paso:** revisión de recursos y aprobación explícita de una copia
+  operativa del único piloto H27. No iniciar automáticamente ni extender a otras
+  consultas.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-H27-AUTH-PREFLIGHT-01
+
+- **Tarea:** revisar recursos y autorización operativa del único piloto H27 sin
+  aprobar, consumir o ejecutar.
+- **Resultado:** `H27_FREETEXT_READY_FOR_EXPLICIT_OPERATOR_APPROVAL`. Worktree,
+  manifests, plan, imagen y sesión ausente verificados; copia operativa pending
+  reemitida con identidad runtime base completa, sin modificar el request padre.
+- **Recursos:** `stable-swap-v2` informativo PASS: RAM mínima 101,58 GB,
+  variación 48,24 MB, PSI/deltas 0, GPU/Ollama vacíos. Swap libre mínima ~340 KB,
+  riesgo residual crítico; repetir gate antes de aprobar y cada carga.
+- **MVP:** API/frontend healthy, catálogo H27 pending, imagen/hash correctos, SSE
+  conectado, POST 503 antes de sesión/modelos, root FreeText vacío; Chromium
+  muestra panel pending/deshabilitado, original principal y MapLibre ready.
+- **Autorización:** padre `7dd63497…`; copia operativa pending `4eeb2c41…`,
+  máximo 3 preguntas/4+4, cero retries, consumo único y sin GT/VLM/H38–H61.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-h27-authorization-preflight-v1/`,
+  manifest `e37000fadc4ae82bd20322b7e61f5d08ed46ea174cb0ab58164a0eebea375f77`.
+- **Próximo paso:** aprobación explícita del operador sobre una nueva copia
+  `approved=true` con UTC real. No habilitar ni iniciar automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-H27-JSON-INCIDENT-01
+
+- **Tarea:** diagnosticar respuesta no JSON tras el inicio manual sin repetir una
+  operación irreversible.
+- **Clasificación:** caso E. Backend consumió autorización, creó sesión, ejecutó
+  Qwen+CT2L E0 y persistió Q1; Nginx aplicó timeout genérico 120 s a
+  `/dialogue-freetext/` y devolvió HTML 504 antes de la cabecera JSON. Frontend
+  intentó `response.json()` y perdió el `session_id` local.
+- **Sesión recuperada:** `dialogue-freetext-b23259ca-4213-46ef-b301-588553d9e47b`,
+  `awaiting_answer`, E0 completo/253 candidatos, Q1 pendiente, hash contractual
+  `b2c7ac88c5f39c93f39260eabd5b3beb294ff1cd7ac534b8f11520d2297142da`.
+- **Corrección:** timeout Nginx específico 900 s; errores HTML/502–504 se marcan
+  `UPSTREAM_RESPONSE_LOST`; reconciliación pilot→session_id→GET sin segundo POST;
+  recarga recupera desde `pilot.session_id` aun sin localStorage.
+- **Validación:** 22 Python, 41 Node, build y Compose PASS; Chromium limpio
+  recupera E0/Q1 y crea puntero local sin POST. Cero modelos/sesiones nuevas en
+  auditoría.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-h27-json-error-audit-v1/`.
+- **Próximo paso:** continuar manualmente la sesión existente con A1; no reiniciar,
+  reautorizar ni repetir Inicio. Si falla reconciliación, detener y auditar.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-H27-FOUR-WAY-EVAL-01
+
+- **Tarea:** congelar la sesión terminal FreeText, auditar ES→EN sin GT y evaluar
+  H27 A0/A1/A2/A3 solo después del freeze.
+- **Mecánica:** `PASS`. Sesión
+  `208a50877e42d69384185d90b1ca1fae935843aef536479741b69fcbf0f4950a`,
+  tres preguntas/respuestas, E0–E3, cuatro Qwen y cuatro CT2L, cero retries,
+  8/8 gates/supervisores y cuatro rankings de 253 candidatos. Terminal E3
+  `3d55e2a9223fb396e4dcb7d670ce9ceb4029c40e23d82b659b7d94e7b2d6d25d`.
+- **Semántica:** E0 fiel; E1/E2 con pérdidas/alteraciones; E3 no supera fidelidad
+  estricta porque Qwen cambia «en frente mío» por «in front of the store»,
+  introduciendo una relación monumento–comercio no expresada. Negación y
+  correcciones no ejercitadas.
+- **Geografía H27 development:** A0/A1 rank 47, A2 rank 43, A3 rank 3; A3 logra
+  Recall@5/@10, Top-1 63,896 m y mínimo Top-10 23,216 m frente a 93,040 m de
+  A0/A1. Mejora observada en n=1 Mapillary proxy, no causal ni generalizable.
+- **Freeze:** pre-GT
+  `a08b1e0cd7c2cd05def54e0165e4a95dff42de7254578d6ee30a62729c612dd5`,
+  manifest freeze `a9a01b7db0f020d1dcf4ed8a1d2de0076275c9924fbb09f28d4f85b6bd7f5f75`.
+  Evaluación final en
+  `results/generated/dialogue-vpr-freetext-h27-four-way-evaluation-v1/`, manifest
+  `2dcf4d1213499608df4bdefaa6acf3b833457daeb9a21ac155a6babfe658d679`.
+- **Decisión:** `STOP_FREETEXT_NO_EXTENSION`. La mejora geográfica del único caso
+  no compensa el fallo semántico E3; no extender automáticamente a otras consultas.
+- **Próximo paso:** retomar la matriz textual independiente de 48 condiciones,
+  previa autorización estática correcta; no ejecutar automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-SEMANTIC-DESIGN-01
+
+- **Tarea:** diseñar una alternativa v2 centrada en fidelidad semántica, sin
+  nuevas inferencias ni cambios en FreeText-v1.
+- **Resultado:** `FREETEXT_V2_SEMANTIC_DESIGN_CPU_VALIDATED_PENDING_REAL_EVALUATION`.
+  Se elige arquitectura A+C: prompt espacial estricto + verificador bilingüe
+  determinista fail-closed antes de CT2L. Se descarta por ahora una IR persistente
+  para no reintroducir parser/coreferencia/merge del adaptativo.
+- **Verificador:** invariantes con spans para entidades/nombres, sujeto/predicado,
+  marco/referente, negación, incertidumbre, cuantificadores, distancias y
+  correcciones. Resultado `pass/fail/unknown`; revisión humana siempre obligatoria,
+  `unknown` nunca autoaprueba y `pass` no afirma equivalencia completa.
+- **Evidencia CPU:** 15 tests v1/v2/servicio PASS; diez casos solicitados más
+  mutaciones de referente, incertidumbre y cuantificador. El defecto H27 E3
+  congelado se detecta como fallo sin GT/rankings. Cero modelos/sesiones.
+- **Planes:** comparación real v1/v2 futura en development excluyendo H27 de
+  selección cuantitativa; matriz de 48 estática intacta; evaluación interactiva
+  separada con respuestas humanas frescas. H38–H61 sellado.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-semantic-design-v1/`, manifest
+  `bc47696a6f14b8c9e519b09ec2e1f87a82bf25bcdc5f04a403aa1d007f58a0d1`.
+- **Próximo paso:** revisión metodológica y preparación de una autorización real
+  v1/v2 semántica sobre development. No integrar v2, ejecutar modelos ni aprobar
+  experimentos automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-SEMANTIC-PILOT-PREP-01
+
+- **Tarea:** congelar un piloto pareado Qwen3-8B v1/v2 centrado exclusivamente en
+  fidelidad semántica, sin CT2L, GT ni nuevas sesiones.
+- **Dataset:** 12 entradas fijas y ordenadas: 10 textos humanos development fuera
+  de H27 (tres descripciones oficiales y siete respuestas/transcripts) y dos
+  controles sintéticos declarados para corrección/distancia. H27 excluido;
+  H38–H61 sellado; hashes y procedencia por registro.
+- **Protocolo:** mismo transcript por brazo, prompts v1/v2 hashados, generación
+  determinista, orden contrabalanceado por hash, revisión ciega A/B y clave
+  sellada. Verificador `pass/fail/unknown` con spans; siempre revisión humana,
+  sin reparación ni retry.
+- **Presupuesto:** exactamente 24 llamadas Qwen (12+12), máximo cuatro cargas
+  secuenciales, cero CT2L/VLM/retries y `stable-swap-v2` antes de cada carga.
+- **Validación:** 16 tests CPU PASS; dataset/manifests y regeneración
+  deterministas; sesiones, FreeText-v1 y matriz de 48 byte-idénticos; cero
+  modelos/autorizaciones consumidas.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-semantic-pilot-preparation-v1/`,
+  manifest `84a178814e0461908a0a2d39251ceb7868daf360723c46ce92d8660857fcc935`,
+  autorización pending `39802bc7ca77b3da390e756dba8514bce3fd808aac98dbdb172baf82145ef3d7`.
+- **Próximo paso:** revisión del dataset/cegado/umbrales y autorización explícita.
+  No ejecutar ni implementar continuación automática.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-SEMANTIC-EXEC-FREEZE-01
+
+- **Tarea:** auditar y congelar runner/schedule/cegado/decisión antes de solicitar
+  autorización adicional, sin ejecutar Qwen.
+- **Hallazgo:** el criterio original `/12` contradecía la exclusión decisoria de
+  dos controles sintéticos. Se congela población primaria de 10 humanos,
+  manteniendo umbrales absolutos v2≥4 y v1≤1; sintéticos separados, sin evidencia
+  positiva y con veto solo ante regresión crítica exclusiva de v2. Se declara
+  dependencia por query/session y sensibilidad agrupada.
+- **Freeze técnico:** schedule exacto de 24 intentos/4 cargas, 12 por brazo,
+  orden intrapareja congelado; runner `validate-only` y verificador hashados;
+  paquete ciego sin HXX/brazos y clave A/B en subdirectorio sellado.
+- **Estado:** `SEMANTIC_PILOT_FROZEN_AWAITING_OPERATOR_APPROVAL`. Worker real de
+  grupo y revisores aún bloqueantes; autorización operativa pending, 0 llamadas,
+  cargas o reservas.
+- **Recursos:** preflight informativo PASS: RAM mínima 100,67 GB, variación
+  29,42 MB, PSI/deltas 0, GPU/Ollama vacíos; swap libre ~348 KB, repetir gate.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-semantic-pilot-v1/`, manifest
+  `7c0a032964a2bef92f826a455a596f750e826b48c4b8428a5e1686b7015d4459`,
+  autorización pending `bf9b148101468149f2292151a342cbda3a120fc6af76e26a100c623cacfc6552`.
+- **Próximo paso:** implementar/congelar worker real de grupo, asignar revisores y
+  solicitar aprobación adicional explícita. No ejecutar automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-SEMANTIC-OPERATIONAL-01
+
+- **Tarea:** cerrar bloqueos técnicos de ejecución sin consumir autorización ni
+  ejecutar inferencias.
+- **Implementación:** worker Qwen por grupo, ledger atómico de intento único,
+  supervisor de process group, consumo global no reutilizable y gate
+  `stable-swap-v2` antes de cada una de las cuatro cargas.
+- **Semántica:** 24 generaciones máximas, cero retries; reservas sin terminal
+  verificable quedan `uncertain` y nunca vuelven a `pending`.
+- **Validación CPU:** 39 tests y 2 subtests PASS; `py_compile` y
+  `git diff --check` PASS. Cero modelos, sesiones o autorizaciones consumidas.
+- **Revisión:** dos slots independientes pendientes; una revisión individual es
+  posible, sin acuerdo interevaluador y con resultado preliminar para ese criterio.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-semantic-pilot-operational-v1/`.
+- **Estado:** `FREETEXT_V2_SEMANTIC_PILOT_OPERATIONAL_READY_PENDING_APPROVAL`.
+- **Próximo paso:** revisión humana del paquete y aprobación explícita mediante
+  copia inmutable de la autorización. No ejecutar automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-SEMANTIC-EXECUTION-01
+
+- **Autorización:** confirmación explícita del operador; copia aprobada inmutable
+  SHA-256 `1bb779f65b948068088e6a4f8c9903eeaadb7b7d71473ac3974129abee0448d0`.
+  El request pending original conserva SHA-256 `90effed4ad16aec90437b5ae96ce1e0b5c439bfc17ddec5e1aad3d0db36eab20`.
+- **Ejecución:** 24/24 generaciones reales completadas, 12 por brazo, cuatro
+  cargas, cero retries, fallos o estados inciertos. Cero CT2L, VLM, sesiones,
+  GT y matriz de 48.
+- **Recursos:** cuatro gates `stable-swap-v2` PASS; RAM disponible mínima
+  100.361.912.320 bytes, deltas bloqueantes 0, GPU/Ollama vacíos. Swap libre
+  mínima 348.160 bytes; riesgo residual conservado.
+- **Cegado:** 12 pares A/B materializados mediante finalizador custodial; clave no
+  expuesta a revisores ni utilizada para interpretación. Revisores R1/R2 siguen
+  pendientes y no se declara ganador.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-semantic-pilot-execution-v1/`,
+  manifest SHA-256 `f25a6f0434bc4986abdb909543e7ebc40ccb43d0305921f95f5ba8f1f89415ce`.
+- **Estado:** `FREETEXT_V2_SEMANTIC_PILOT_EXECUTED_AWAITING_BLIND_REVIEW`.
+- **Próximo paso:** asignar uno o preferentemente dos revisores reales y congelar
+  sus evaluaciones antes de descegar. No abrir la clave ni decidir automáticamente.
+
+### 2026-11-13 — DIALOGUEVPR-FREETEXT-V2-BLIND-REVIEW-UI-01
+
+- **Tarea:** preparar interfaz local independiente para revisión humana ciega de
+  P001-P012, sin modelos, GT, verificador visible ni descegado.
+- **Interfaz:** texto español y salidas A/B simétricas; ocho dimensiones 0-2 por
+  salida, errores críticos, preferencia, observaciones, navegación y autosave
+  aislado por fuente/slot/revisor. Exportación JSON solo tras completar 12 casos.
+- **Persistencia:** validador CPU y congelación inmutable por slot R1/R2; no existe
+  todavía `reviews/` ni se han creado evaluaciones ficticias reales.
+- **Pruebas:** Node 4/4, Python 3/3 y Chromium CDP PASS en imagen local con red
+  desactivada y montaje read-only exclusivo del bundle.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-freetext-v2-blind-review-v1/`.
+- **Estado:** `FREETEXT_V2_BLIND_REVIEW_UI_READY_AWAITING_HUMAN_REVIEW`.
+- **Próximo paso:** configurar R1 y opcionalmente R2 reales, completar y congelar
+  sus exportaciones. No descegar ni calcular ganador automáticamente.
+
 ## Checklist de cierre global
 
 - [x] CT2L y galerías Madrid cerrados técnicamente.
 - [x] Qwen3-8B y `en_cartographic` implementados y probados en development.
 - [x] Piloto DialogueVPR literal completado y evaluado exploratoriamente.
 - [x] VLM implementado y evaluado en development.
-- [ ] Comparación DialogueVPR `en_cartographic` ejecutada y congelada.
+- [x] Piloto DialogueVPR adaptativo v2 auditado y congelado funcionalmente.
+- [ ] Comparación completa de longitud × transformación ejecutada y congelada.
 - [ ] Matriz de ablaciones final congelada.
 - [ ] Dataset independiente elegible.
 - [ ] Evaluación one-shot completada.
@@ -788,3 +1468,670 @@ Las entradas son append-only.
 - [ ] Memoria LaTeX completa y compilada limpiamente.
 - [ ] Normativa y expediente administrativo verificados.
 - [ ] Entrega, presentación y defensa preparadas.
+### 2026-11-13 — DIALOGUEVPR-THREE-VARIANTS-THREE-LENGTHS-DESIGN-01
+
+- **Cierre semántico:** `SEMANTIC_PILOT_COMPLETED_HUMAN_REVIEW_WAIVED`; 24/24
+  generaciones, cero fallos/retries, verificador disponible, sin puntuaciones
+  humanas, ganador ni equivalencia demostrada.
+- **Auditoría:** v1 está integrado interactivamente; v2 existe como prompt y
+  verificador batch, no como flujo CT2L interactivo; `en_cartographic` es una
+  transformación sin diálogo separada.
+- **Matriz:** baseline 8×3=24 rankings; replay FreeText sobre siete consultas,
+  3 longitudes, 2 prompts y E0…Et=114 rankings. Total 138 físicos, 66 terminales.
+- **Presupuesto:** máximo 138 Qwen y 138 CT2L; seis outputs Qwen largos son solo
+  candidatos a cache tras identidad exacta; cero rankings reutilizados asumidos.
+- **Metodología:** GT solo post-freeze; H38-H61 sellado; replay no se presenta
+  como interacción real ni baseline-vs-FreeText como efecto causal de prompt.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-design-v1/`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_DESIGN_READY_PENDING_AUTHORIZATION`.
+- **Próximo paso:** decidir cache hits, etapas intermedias, replay corta/media y
+  política ante fallos semánticos; después implementar/congelar workers batch. No
+  ejecutar automáticamente.
+### 2026-11-13 — DIALOGUEVPR-THREE-VARIANTS-THREE-LENGTHS-OPERATIONAL-01
+
+- **Tarea:** materializar infraestructura batch sin ejecutar modelos ni GT.
+- **Schedule:** 138 tareas deterministas, 24 baseline, 57 v1 y 57 v2; cuatro
+  grupos/cargas de 24, 54, 54 y 138 tareas.
+- **Caché:** seis E0 largos H29/H31/H36 pasan identidad completa y quedan
+  `VERIFIED_REUSABLE`; máximo 132 Qwen nuevas y 138 CT2L.
+- **Workers/ledger:** Qwen por brazo y CT2L residente batch; raw antes de
+  validación; ledger inmutable `PLANNED→RESERVED→terminal`; cero retry; fallos
+  semánticos etiquetados y no bloqueantes según decisión experimental.
+- **Recursos:** `stable-swap-v2` antes de cada una de cuatro cargas; gate histórico
+  no reutilizable y swap libre crítica como riesgo pendiente.
+- **Validación:** 10 tests CPU PASS, `py_compile` y `git diff --check` PASS;
+  validate-only sin modelos, reservas, ledger ni consumo.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-operational-v1/`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_OPERATIONAL_READY_PENDING_AUTHORIZATION`.
+- **Próximo paso:** revisión del schedule/hashes/riesgo y creación de autorización
+  aprobada inmutable. No ejecutar inferencias automáticamente.
+### 2026-11-13 — DIALOGUEVPR-THREE-VARIANTS-THREE-LENGTHS-AUTHORIZATION-01
+
+- **Decisión:** operador `operator-local` aprueba explícitamente la campaña exacta
+  solo para dejarla preparada; no autoriza ejecución automática en este turno.
+- **Autorización:** copia inmutable
+  `results/generated/dialogue-vpr-three-variants-three-lengths-authorization-approved-v1.json`,
+  SHA-256 `e15bf7576974670907985700e643882970ee17d00726fc4e7a1530ae0054bfa1`.
+- **Presupuesto:** 138 tareas lógicas, seis cachés Qwen, máximo 132 Qwen nuevas,
+  138 CT2L/rankings de 253 candidatos, cuatro cargas y cero retries/VLM/sesiones.
+- **Controles:** schedule y código operacional hashados; GT prohibido, H38-H61
+  sellado, `stable-swap-v2` antes de cada carga y parada fail-closed.
+- **Estado:** `consumed=false`; no existe consumo, ledger ni run; cero modelos
+  cargados o workers ejecutados.
+- **Estado global:** `THREE_VARIANTS_THREE_LENGTHS_AUTHORIZED_AWAITING_EXECUTION`.
+- **Próximo paso:** una orden posterior separada puede iniciar el comando congelado.
+  No iniciar automáticamente.
+### 2026-11-13 — DIALOGUEVPR-THREE-VARIANTS-EXECUTION-PREFLIGHT-BLOCKED-01
+
+- **Solicitud:** ejecutar una única vez la campaña autorizada de 138 tareas.
+- **Checks PASS:** autorización/schedule/código/caché 6/6, run/ledger/consumo
+  ausentes, rutas de pesos/config/checkpoint presentes, GPU sin procesos y Ollama
+  vacío. Swap libre informativa 983.040 bytes; gates reales no iniciados.
+- **Bloqueo:** el entorno fijado declara `.venv-cvgtext/bin/python`, pero ese
+  intérprete no existe. El preflight contractual termina con
+  `CT2LEnvironmentError: intérprete CT2L ausente o fuera del entorno fijado` antes
+  de importar Torch/CLIP o inicializar CUDA.
+- **Acción:** campaña detenida antes del comando autorizado. Autorización sigue
+  `consumed=false`; cero ledger, reservas, Qwen, CT2L, VLM o retries.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-execution-preflight-blocked-v1.json`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_AUTHORIZED_BLOCKED_BEFORE_EXECUTION`.
+- **Próximo paso:** restaurar exactamente el entorno CT2L fijado y repetir todo el
+  preflight. No cambiar intérprete ni crear entorno automáticamente sin orden.
+### 2026-11-13 — CT2L-ISOLATED-ENVIRONMENT-RESTORATION-01
+
+- **Autorización específica:** copia local de 4,5 GiB aprobada tras auditar disco,
+  cachés, versiones y fuente; cero descargas de red.
+- **Origen:** virtualenv contractual verificado del checkout original copiado al
+  worktree aislado; CVG-Text clonado limpiamente desde su object store local en
+  commit `6910d274...`. Las fuentes no se modificaron ni se usan directamente.
+- **Entorno:** `.venv-cvgtext/bin/python`, Python 3.12.3; Torch 2.11.0+cu130,
+  torchvision 0.26.0+cu130, NumPy 1.26.4, Pillow 12.3.0, CLIP 1.0, ftfy 6.3.1,
+  regex 2026.9.29 y tqdm 4.70.1. Procedencia CLIP PEP 610/commit PASS.
+- **Validación:** preflight contractual `CT2L_ISOLATED_ENV_CPU_PASS`; CUDA 13.0,
+  GB10 capability 12.1 e imports PASS sin cargar modelos; matriz y workers
+  validate-only PASS, sin reservas o consumo.
+- **Disco:** 4.890.210.304 bytes consumidos; 38.738.599.936 bytes disponibles,
+  filesystem al 96 %. Riesgo de capacidad pendiente.
+- **Condición operativa:** el comando futuro debe invocarse con
+  `.venv-cvgtext/bin/python`; `python` de la shell apunta a un entorno ajeno sin
+  CLIP. No se modifican runner ni hashes autorizados.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-environment-restoration-v1.json`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_ENVIRONMENT_RESTORED_READY_FOR_EXECUTION`.
+- **Próximo paso:** repetir recursos/gates e iniciar la campaña solo mediante una
+  orden separada. No consumir automáticamente.
+### 2026-11-13 — THREE-VARIANTS-EXECUTION-FAILED-NO-RETRY-01
+
+- **Disco:** 38,736 GB libres y 56,8 M inodos; estimación conservadora <4 GiB
+  para campaña/temporales más margen intocable de 16 GiB. Escritura, `fsync` y
+  publicación por hardlink PASS.
+- **Preflight:** autorización/schedule/código/cache 6/6, entorno CT2L, pesos,
+  GPU/Ollama y dependencias PASS. Swap libre 147.456 bytes; gate real 1 PASS con
+  RAM mínima 101,30 GB, PSI/deltas swap/reclaim/OOM 0.
+- **Ejecución:** autorización consumida una vez. La primera carga Qwen baseline
+  falló en `AutoTokenizer.from_pretrained` antes de pesos y antes de reservar una
+  tarea: incompatibilidad `tokenizers` al leer `tokenizer.json` (`ModelWrapper`,
+  línea 757479). No se reintentó.
+- **Ledger:** seis cachés Qwen `COMPLETED`; 132 Qwen nuevas y 138 CT2L siguen
+  `PLANNED`; cero `RESERVED`, `FAILED` o `UNCERTAIN`, cero rankings.
+- **Conteos:** 0 inferencias Qwen nuevas, 0 CT2L, 0 rankings/filas, una carga
+  intentada, un gate PASS, cero retries/VLM/sesiones/GT.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-execution-v1/`,
+  manifest parcial SHA-256
+  `8585276df76d4d595789cc4fd485837ca1eccdd6a703a59141e4160d77144f01`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_EXECUTION_FAILED_NO_RETRY`.
+- **Próximo paso:** auditar compatibilidad Qwen/tokenizers y diseñar una nueva
+  autorización; la autorización consumida no permite reanudar ni repetir.
+### 2026-11-13 — THREE-VARIANTS-DUAL-RUNTIME-RECOVERY-01
+
+- **Causa raíz:** v1 usó `.venv-cvgtext` para Qwen; Transformers 4.44.2 /
+  Tokenizers 0.19.1 no parsean el tokenizer Qwen actual. Falló antes de pesos y
+  reservas; autorización v1 consumida y no reutilizable.
+- **Qwen candidato:** `/home/dataai/Projects/vllm-docker/.venv/bin/python`, Python
+  3.12.3, Transformers 5.9.0, Tokenizers 0.22.2 y stack de
+  `requirements-f52-qwen.txt`. Compatibilidad estática + evidencia histórica;
+  ruta histórica exacta no demostrada. Entorno externo solo lectura.
+- **CT2L:** `.venv-cvgtext/bin/python` permanece contractual e intacto.
+- **Cambio:** nuevo preflight y orquestador sucesor exigen dos entrypoints
+  explícitos y distintos; workers/prompts/schedule permanecen sin cambios.
+- **Campaña v2:** run-root nuevo, autorización nueva pending, 138 tareas, seis
+  cachés, máximo 132 Qwen/138 CT2L, cuatro cargas y cero retries. Se declara nueva
+  campaña autorizable, no retry oculto.
+- **Validación:** 15 tests, `py_compile`, `git diff --check`, preflight dual y
+  validate-only sucesor PASS; tokenizer/modelos no cargados, cero ledger/consumo.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-recovery-v1/`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_RECOVERY_READY_PENDING_AUTHORIZATION`.
+- **Próximo paso:** revisión y aprobación explícita de la autorización sucesora.
+  No ejecutar ni abrir tokenizer automáticamente.
+### 2026-11-13 — THREE-VARIANTS-SUCCESSOR-AUTHORIZATION-01
+
+- **Decisión:** `operator-local` aprueba explícitamente execution-v2 solo para
+  dejarla preparada; no autoriza ejecución automática en este turno.
+- **Autorización:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-successor-authorization-approved-v1.json`,
+  SHA-256 `87fab6d319d89e22ae3696adb0ea20bbfc0aa931d98be34c821d7f914d89d771`.
+- **Runtimes:** Qwen externo read-only
+  `/home/dataai/Projects/vllm-docker/.venv/bin/python`; CT2L contractual
+  `.venv-cvgtext/bin/python`. Sustitución por PATH prohibida.
+- **Presupuesto:** 138 tareas, seis cachés, máximo 132 Qwen/138 CT2L, 138
+  rankings de 253, cuatro cargas, cero retries/VLM/sesiones.
+- **Riesgos aceptados:** tokenizer Qwen aún no abierto dinámicamente en v2, swap
+  libre crítica, filesystem 96 %, entorno Qwen externo, parada ante gate/worker,
+  y autorización v1 consumida/no reutilizable.
+- **Estado:** `approved=true`, `consumed=false`; no existe run-root v2, ledger,
+  consumo, tokenizer cargado ni inferencia.
+- **Estado global:**
+  `THREE_VARIANTS_THREE_LENGTHS_SUCCESSOR_AUTHORIZED_AWAITING_EXECUTION`.
+- **Próximo paso:** una orden posterior separada puede iniciar el comando dual.
+  No ejecutar automáticamente.
+### 2026-11-13 — THREE-VARIANTS-EXECUTION-V2-COMPLETE-01
+
+- **Campaña sucesora:** execution-v2 autorizada y consumida una vez con runtimes
+  separados: Qwen `vllm-docker/.venv`, CT2L `.venv-cvgtext`.
+- **Resultado:** 138/138 Qwen lógicos `COMPLETED` (132 nuevos + 6 cachés),
+  138/138 CT2L `COMPLETED`, 138 rankings × 253 = 34.914 filas, universo común;
+  cero pendientes, fallos, inciertos o retries.
+- **Recursos:** cuatro gates/cargas PASS. RAM disponible mínima 101,18 GB,
+  variación máxima 202,63 MB, swap libre mínima 147.456 bytes y deltas
+  swap/reclaim/OOM 0. Pico GPU no persistido (`NOT_RECORDED`).
+- **Tiempos:** pared 1.307,110 s; Qwen nuevo acumulado 966,549 s; CT2L retrieval
+  acumulado 2,002 s. Cargas: 256,778 / 508,177 / 496,988 / 12,014 s.
+- **Fidelidad:** etiquetas automáticas conservadas (91 fail, 23 pass, 24 baseline),
+  sin bloquear retrieval, reparar o regenerar. No implican ganador.
+- **Freeze:** outputs/raw/rankings congelados pre-GT en
+  `results/generated/dialogue-vpr-three-variants-three-lengths-execution-v2/`,
+  manifest SHA-256 `17d92b63f76bb361a64317c58f57382e9563583a9f1b31575b0ee06129f62e63`.
+- **Controles:** cero GT, H38-H61, VLM o sesiones; sin modelos/procesos residentes
+  al cierre. Execution-v1 permanece intacta.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_EXECUTED_AWAITING_GEOGRAPHIC_EVALUATION`.
+- **Próximo paso:** preparar y autorizar evaluación post-freeze con GT. No abrir GT
+  ni calcular métricas automáticamente.
+### 2026-11-13 — THREE-VARIANTS-GEOGRAPHIC-EVALUATION-PREPARATION-01
+
+- **Freeze auditado:** execution-v2 manifest `17d92b63...`, 1.132 artefactos,
+  138 rankings × 253 = 34.914 filas, sin pendientes/fallos/inciertos y sin GT.
+- **Referencia prevista:** cámara Mapillary proxy del observador, EPSG:4326,
+  precisión desconocida, no GT F5.4. Proyección/distancias en EPSG:25830.
+- **Métricas:** Recall@1/5/10 y MRR solo con asignación exacta válida; GeoRecall
+  K=1/5/10 a 25/50/100 m; distancia primaria punto→geometría cuadrada y centro
+  separado como diagnóstico; Jaccard, transiciones, etapas y latencias.
+- **Comparaciones:** baseline por longitud, v1/v2 pareado en 57 transcripts/etapas,
+  baseline-terminal descriptivo, 72 transiciones y estratos semánticos.
+- **Implementación:** núcleo métrico puro y evaluador post-freeze. Validate-only
+  verifica rankings pero rechaza rutas GT; loader GT exige autorización aprobada,
+  hashes y paquete H26-H37 aislado antes de leer referencias.
+- **Validación:** 15 tests sintéticos PASS, `py_compile`/`git diff --check` PASS;
+  GT real abierto 0, inferencias 0.
+- **Bloqueo:** faltan materializar y hash-ligar campaña/selección H26-H37 aisladas;
+  no se inventan rutas o hashes y no puede aprobarse aún.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-geographic-evaluation-preparation-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_GEOGRAPHIC_EVALUATION_PREPARED_PENDING_AUTHORIZATION`.
+- **Próximo paso:** localizar/materializar paquete development aislado sin parsear
+  H38-H61, fijar hashes y solicitar aprobación explícita. No abrir GT automáticamente.
+### 2026-11-13 — THREE-VARIANTS-GT-SOURCE-RESOLUTION-BLOCKED-01
+
+- **Descubrimiento metadata-only:** contratos, scripts, autorizaciones e identidades
+  históricas localizados; `results/generated/mapillary/` y campaña/selección/seal
+  materiales no existen en este worktree. No se abrió checkout original/caché.
+- **Identidades esperadas no verificadas localmente:** selección `6118ce8b...`,
+  anotaciones `da6ffbd6...`, seal `f6b51f12...`. No se presentan como hashes
+  recalculados ni se inventan rutas.
+- **Aislamiento v2:** extractor streaming nuevo requiere autorización antes de
+  abrir, parsea exactamente H26-H37, se detiene tras H37, no usa glob/read_bytes
+  del contenedor y confía el full hash al seal autorizado.
+- **Validación:** 19 tests sintéticos PASS; trampa heldout no leída hasta EOF,
+  H38 infiltrado rechazado, pending bloquea antes de ruta; validate-only geográfico
+  PASS con GT real abierto 0 y métricas reales 0.
+- **Autorización:** solicitud pending de materialización, no de evaluación; requiere
+  que operador monte/proporcione rutas reales, verifique seal y autorice lectura
+  H26-H37. H38-H61 e inferencia prohibidos.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-gt-source-resolution-v1/`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_GT_SOURCES_BLOCKED`.
+- **Próximo paso:** proporcionar/montar artefactos materiales exactos y solicitar
+  autorización explícita de lectura development. No abrir fuentes automáticamente.
+### 2026-11-13 — THREE-VARIANTS-GT-SOURCE-LOCATION-AUDIT-01
+
+- **Checkout original read-only:** se auditaron solo cuatro rutas explícitas con
+  `lstat`; sin recursión/globbing. Los tres archivos development existen, son
+  regulares/no symlink y sus hashes coinciden exactamente.
+- **Fuentes:** selección 12.030 B SHA `6118ce8b...`; anotaciones congeladas
+  131.353 B SHA `da6ffbd6...`; seal 716 B SHA `f6b51f12...`.
+- **Contenedor:** directorio original existente. Solo `os.scandir` nivel uno. El
+  seal metadata-only identifica `selection-plan.json`, 35.669 B, SHA declarado
+  `5dfb02fb...`, estado `sealed_unopened`; no se abrió ni rehashó.
+- **Plan:** no copiar contenedor. Tras autorización, copiar únicamente selección,
+  anotaciones y seal a un directorio nuevo del worktree, con hash pre/post y
+  publicación atómica; lectura development/evaluación requieren autorizaciones
+  posteriores separadas.
+- **Controles:** cero coordenadas, valores GT, H38-H61, modelos, evaluación o
+  copias; checkout original no modificado.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-gt-source-location-audit-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_GT_SOURCES_LOCATED_PENDING_MATERIALIZATION_AUTHORIZATION`.
+- **Próximo paso:** solicitar aprobación explícita para copiar los tres archivos
+  independientes verificados. No leerlos/materializarlos automáticamente.
+### 2026-11-13 — THREE-VARIANTS-GT-OPAQUE-MATERIALIZATION-01
+
+- **Aprobación:** `operator-local` autoriza copia opaca de exactamente tres
+  archivos H26-H37, sin deserialización, coordenadas o métricas.
+- **Materialización:** 144.099 bytes: selección 12.030 B SHA `6118ce8b...`,
+  anotaciones 131.353 B SHA `da6ffbd6...`, seal 716 B SHA `f6b51f12...`.
+- **Método:** hash origen pre/post, streaming binario, destino hash, stage + fsync +
+  `renameat2(RENAME_NOREPLACE)`. Inodos independientes; cero overwrite.
+- **Exclusiones:** contenedor compartido, acquisition-plan, annotation dirs,
+  imágenes/cachés no copiados ni abiertos. Original sin cambios.
+- **Controles:** `files_deserialized=0`, coordenadas/GT/H38-H61 no leídos,
+  métricas/modelos 0. Copias aún no autorizadas para acceso de referencia.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-gt-materialization-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_GT_MATERIALIZED_AWAITING_REFERENCE_ACCESS_AUTHORIZATION`.
+- **Próximo paso:** solicitar autorización separada para deserializar exclusivamente
+  H26-H37, validar freeze/contratos y preparar la autorización de evaluación. No
+  leer las copias automáticamente.
+### 2026-11-13 — THREE-VARIANTS-REFERENCE-ACCESS-PREPARATION-01
+
+- **Scope:** futura lectura única de las dos copias development + seal metadata,
+  extracción de H26/H27/H28/H29/H31/H33/H36/H37 y sidecar sin métricas.
+- **Contrato:** verifica autorización/hashes antes de deserializar; exige H26-H37
+  completo development, correspondencia/ID Mapillary únicos, freeze/revisión,
+  cámara WGS84/proxy precisión desconocida y rechaza cualquier H38-H61.
+- **Geografía:** EPSG:25830, `assign_reference` por celda, borde/huecos explícitos,
+  geometría primaria y centro diagnóstico; nearest-center nunca identidad exacta.
+- **Sidecar:** schema cerrado de ocho registros, hashes/procedencia, accuracy
+  desconocida y controles `metrics/rankings/models=false`.
+- **Validación:** 24 tests sintéticos PASS; validate-only verifica catálogo/manifest
+  sin abrir copias (`files_deserialized=0`, coordenadas/métricas false).
+- **Autorización:** request pending SHA `e079e06d...`; permite sidecar, prohíbe
+  métricas, inferencia, rankings y H38-H61. No se solicita aprobación automática.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-reference-access-preparation-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_REFERENCE_ACCESS_PREPARED_PENDING_AUTHORIZATION`.
+- **Próximo paso:** solicitar aprobación explícita para deserializar development y
+  generar sidecar. No ejecutar automáticamente.
+### 2026-11-15 — THREE-VARIANTS-REFERENCE-SIDECAR-FAILED-01
+
+- **Autorización:** `operator-local` aprobó una deserialización development y la
+  autorización SHA `307ffe94...` se consumió una vez.
+- **Ejecución:** hashes/copias PASS; selección `h26-h37-isolated-selection-v1`
+  válida. La campaña `remote-mapillary-campaign-v2` contiene 12 observaciones
+  H26-H37 development/frozen, pero no tiene `partition/query_ids` top-level.
+- **Fallo:** lector exigía esos campos top-level y abortó con
+  `ValueError: campaña no es exactamente H26-H37` antes de sidecar.
+- **Resultado:** `references.json` ausente; cero métricas, rankings, modelos o
+  H38-H61. Inspección posterior limitada a claves, IDs, particiones y lifecycle;
+  sin imprimir coordenadas. Cero retry.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-reference-sidecar-v1/`,
+  manifest parcial SHA-256
+  `cd1b8cc4e97a88f34108999446a9905bae6e1334462dd77d702f11c2d9b03f37`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_REFERENCE_SIDECAR_FAILED_NO_RETRY`.
+- **Próximo paso:** adaptar lector al contrato real, nuevas pruebas/hashes y nueva
+  autorización; no reutilizar la consumida.
+### 2026-11-15 — THREE-VARIANTS-REFERENCE-SIDECAR-SUCCESSOR-PREP-01
+
+- **Fix:** lector v2 conserva scope top-level de selección, pero para campaña
+  `remote-mapillary-campaign-v2` deriva scope de exactamente 12 observaciones
+  H26-H37 ordenadas; exige development/frozen/revisión/freeze por registro.
+- **Sin relajación:** contrato, 12 IDs/orden/unicidad, correspondencia cámara,
+  rol Mapillary, posición/accuracy y seal siguen obligatorios; H38 aborta.
+- **Publicación:** solo ocho IDs experimentales; H30/H32/H34/H35 validados pero
+  omitidos. Geometría/centro/nearest policy sin cambios.
+- **Linaje:** lector/materializador v1, autorización consumida y bundle fallido
+  intactos. Sidecar v2 usa run/output nuevo y autorización nueva pending.
+- **Validación:** 38 tests PASS; reproduce estructura real sin scope top-level y
+  rechaza ausencia/duplicado/orden/ID/partición/freeze/cámara/contrato/auth.
+  Validate-only sucesor PASS con `files_deserialized=0`.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-reference-sidecar-successor-preparation-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_REFERENCE_SIDECAR_SUCCESSOR_PREPARED_PENDING_AUTHORIZATION`.
+- **Próximo paso:** revisión y aprobación explícita de la nueva solicitud. No
+  generar sidecar automáticamente.
+### 2026-11-15 — THREE-VARIANTS-REFERENCE-SIDECAR-V2-MATERIALIZED-01
+
+- **Autorización sucesora:** `operator-local`, SHA `3bcc3329...`, consumida una
+  vez; autorización v1 no reutilizada.
+- **Resultado:** lector v2 validó selección top-level y 12 observaciones de
+  `remote-mapillary-campaign-v2`; publicó H26/H27/H28/H29/H31/H33/H36/H37.
+- **Asignación:** 7 `assigned`; H31 `outside_catalog_coverage`, identidad exacta
+  nula. Nearest-center no usado como identidad.
+- **Validación:** schema, ocho IDs, exclusión H30/H32/H34/H35 y H38-H61,
+  correspondencia/cámaras únicas, CRS 4326/25830, Mapillary/accuracy unknown PASS.
+- **Controles:** cero rankings/métricas/modelos; coordenadas no impresas;
+  H38-H61 sellado.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-reference-sidecar-v2/`,
+  sidecar SHA `50c1c7d6...`; manifest SHA-256
+  `f9924e70995ef623df0a1eed8f40c15853028ff5376cec7a15d89afa0bbade3e`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_REFERENCE_SIDECAR_MATERIALIZED_PENDING_GEOGRAPHIC_EVALUATION_AUTHORIZATION`.
+- **Próximo paso:** preparar/aprobar evaluación geográfica post-freeze con este
+  sidecar; no calcular métricas automáticamente.
+### 2026-11-15 — THREE-VARIANTS-GEOGRAPHIC-EVALUATION-PREFLIGHT-BLOCKED-01
+
+- **Preflight PASS:** execution-v2/sidecar/manifests/código hashados; 1.132
+  artefactos, 138 rankings ×253 =34.914 filas y universo común; destino ausente.
+- **Bloqueo:** evaluador congelado `f55652...` acepta `--campaign/--selection` y
+  recarga referencias; no acepta `reference-sidecar-v2/references.json`.
+- **Decisión:** no crear autorización ni pasar rutas alternativas. Se detiene antes
+  de abrir coordenadas/métricas conforme al contrato solicitado.
+- **Necesidad:** adaptador/evaluador sucesor hashado que consuma solo sidecar v2,
+  preserve núcleo métrico/H31 y tenga pruebas/autorización nuevas.
+- **Controles:** cero autorización, GT interpretado, métricas, modelos o H38-H61.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-geographic-evaluation-preflight-blocked-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_GEOGRAPHIC_EVALUATION_BLOCKED_CONTRACT_MISMATCH`.
+- **Próximo paso:** preparar evaluador sidecar-native; no ejecutar evaluación
+  automáticamente.
+### 2026-11-15 — THREE-VARIANTS-GEOGRAPHIC-SIDECAR-EVALUATOR-PREP-01
+
+- **Corrección:** nuevo loader/evaluador sidecar-native consume únicamente
+  `references.json` + manifest/schema; CLI exige `--references` y no acepta
+  `--campaign/--selection`. Evaluador/núcleo anteriores intactos.
+- **Preflight:** validate-only hashea sidecar sin deserializar, verifica 1.132
+  artefactos/138 rankings/34.914 filas y no crea output/métricas.
+- **H31:** outside coverage, exact Recall/MRR null/excluido del denominador exacto;
+  distancias/GeoRecall permanecen computables; nearest-center prohibido.
+- **Matriz:** nueve combinaciones, 57 pares v1/v2, 72 transiciones; mismas
+  definiciones métricas del núcleo congelado.
+- **Validación:** 38 tests sintéticos PASS; hash/manifest/IDs/auth/CLI/metricas,
+  `py_compile` y `git diff --check` PASS.
+- **Autorización:** request pending SHA `9d585fea...`; cero consumo, deserialización,
+  métricas, modelos, H38-H61 o output.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-geographic-evaluation-sidecar-successor-preparation-v1/`.
+- **Estado:**
+  `THREE_VARIANTS_THREE_LENGTHS_GEOGRAPHIC_EVALUATION_SIDECAR_SUCCESSOR_PREPARED_PENDING_AUTHORIZATION`.
+- **Próximo paso:** revisión/aprobación explícita de evaluación sidecar-native. No
+  ejecutar automáticamente.
+### 2026-11-15 — THREE-VARIANTS-GEOGRAPHIC-EVALUATION-COMPLETE-01
+
+- **Autorización:** `operator-local`, SHA `ffcc3a22...`, consumida una vez;
+  evaluador sidecar-native, cero inferencias/retries.
+- **Cobertura:** 138 rankings/filas métricas; nueve celdas terminales; 57 pares
+  v1-v2, 72 transiciones y 42 baseline-terminal.
+- **Exactitud:** H31 outside coverage, Recall/MRR null. Denominadores terminales:
+  baseline 7/8 y FreeText 6/7. Ninguna celda obtiene Recall@1.
+- **Terminal:** v1-medium R@5 1/6, R@10 2/6, MRR 0,114, Geo@10/100 5/7;
+  baseline-medium R@10 2/7, Geo@10/100 5/8. V2 terminal no obtiene R@10;
+  Geo@10/100 3/7 medium/long y 2/7 short.
+- **Pares v1→v2:** Top-1 12 mejoras, 14 degradaciones, 31 sin cambio;
+  delta medio -25,804 m. Geo@10/100: 8 promociones, 9 degradaciones, 40 sin
+  cambio. No hay dominancia consistente.
+- **Evolución:** 16 mejoras/11 degradaciones/45 sin cambio Top-1; 5 promociones y
+  7 degradaciones Geo@10/100. Baseline-terminal es descriptivo por información
+  adicional del diálogo.
+- **Metodología:** cámara Mapillary proxy unknown accuracy, distancia geometría
+  EPSG:25830, centro diagnóstico, no F5.4; sin tests de independencia ni ganador.
+- **Evidencia:**
+  `results/generated/dialogue-vpr-three-variants-three-lengths-geographic-evaluation-v1/`,
+  evaluation SHA `23475fe6...`, manifest SHA-256
+  `262e57ba12df3fe370d40223ac8e6482bad17cb57fe3aa30b857ca88908f15e4`.
+- **Estado:** `THREE_VARIANTS_THREE_LENGTHS_GEOGRAPHIC_EVALUATION_COMPLETED`.
+- **Próximo paso:** interpretar científicamente junto a fidelidad/limitaciones y
+  decidir sin extrapolar a H38-H61. No abrir heldout automáticamente.
+### 2026-11-15 — DIALOGUEVPR-CONFIGURATION-CANDIDATE-01
+
+- **Auditoría:** nueve celdas terminales, 57 pares v1-v2, 72 transiciones,
+  fidelidad/latencia y arquitectura MVP revisadas sin GT fuente/modelos.
+- **Candidata propuesta:** FreeText-v1 + descripción media, política actual de
+  preguntas/E0-E3, pero con identidad nueva, provisional y default off.
+- **Evidencia:** lidera development en R@10 2/6, MRR 0,114, Geo@10/100 5/7,
+  Top-1 222,028 m y Min10 74,087 m; evolución 5 mejoras/2 degradaciones Top-1.
+- **Riesgos:** 6/7 etiquetas terminales automáticas fail, n=7, H27 development,
+  replay contrafactual, no independencia, latencia Qwen 8,031 s y no heldout.
+- **V2:** no recomendada como primaria: 0/6 R@10, pérdidas exactas/geográficas
+  frente a v1 y 7/7 fail terminal; menor Top-1 medio no es consistente por consulta.
+- **Fallback:** baseline en_cartographic medio como control robusto no interactivo.
+- **Integración:** unificar apps/Settings/capabilities, policy registry FreeText,
+  binding server-side a variant medium, SSE, persistencia/recovery y MapLibre;
+  PRs separados de saneamiento, contratos, UI y habilitación.
+- **Evidencia:** `results/generated/dialogue-vpr-configuration-decision-v1/`.
+- **Estado:** `DIALOGUEVPR_CONFIGURATION_CANDIDATE_PROPOSED_PENDING_APPROVAL`.
+- **Próximo paso:** aprobación explícita antes de congelar/configurar o implementar.
+  No iniciar automáticamente.
+### 2026-11-15 — FREETEXT-MEDIUM-PROVISIONAL-MVP-PREPARATION-01
+
+- **Aprobación:** `operator-local` aprueba FreeText-v1 medium como candidata
+  provisional/default-off; sin afirmación de superioridad ni inferencia.
+- **Identidad:** policy `dialogue-vpr-freetext-v1-medium-provisional`, v1 literal,
+  ocho variantes medium hash-ligadas, E0-E3, madrid-50m/253 y zero retry.
+- **Backend:** policy registry/catálogo, start v2 fail-closed, FreeText opcional en
+  factory, capabilities/SSE coherentes. V1 sigue compatible; medium no inicia.
+- **Frontend:** catálogo/selector provisional, recovery pointer v2, SSE por variante,
+  snapshots MapLibre, responsive/ARIA y `--accent` corregido.
+- **Pruebas:** backend 43, frontend 44, build Vite, smoke Chromium medium y E2E
+  fake general PASS; py_compile/diff-check PASS. Cero modelos.
+- **Git:** rama correcta; 2 commits sobre main, 85 archivos committed en diff;
+  worktree con 25 tracked modificados y 112 untracked. PR directo no seguro.
+- **PRs:** (1) saneamiento/capabilities, (2) contratos/policy medium default-off,
+  (3) UI/MapLibre/SSE/recovery; habilitación real separada.
+- **Estado:** `FREETEXT_MEDIUM_PROVISIONAL_IMPLEMENTED_DEFAULT_OFF`.
+- **Próximo paso:** consolidar procedencia/commits y revisar cada bloque antes de
+  stage/push/PR. No habilitar ni publicar automáticamente.
+
+### 2026-11-15 — FREETEXT-V1-OPERATIONAL-FRONTEND-01
+
+- **Tarea:** implementar el frontend final para descripciones arbitrarias con la
+  política prevista `dialogue-vpr-freetext-v1-operational`, sin modelos ni cambios
+  de resultados congelados.
+- **Resultado:** `IMPLEMENTED` y `TESTED` de forma aislada. Contratos v2 de inicio
+  y respuesta con `client_operation_id`, cabecera `Idempotency-Key`, binding de
+  turno/pregunta, prioridad operacional cuando el catálogo la publique, recovery
+  por política/sesión, reconciliación por `GET`, historial de eventos opcional y
+  compatibilidad de lectura con FreeText v1 histórico. Medium sigue default-off.
+- **UI:** descripción principal usada una vez, chat accesible, estados reales sin
+  porcentajes, etapas E0–E3, deltas ordinales con cautela explícita, actualización
+  incremental del mapa y chat visible a 390 px.
+- **Pruebas:** 48 tests Node PASS; build Vite PASS; smoke Chromium fake aislado
+  `FREETEXT_OPERATIONAL_BROWSER_PASS` en la imagen local
+  `atlas-mvp-browser-check:local`. Cero modelos, sesiones reales o GT.
+- **Bloqueo:** el backend actual aún no publica la política operacional, campos de
+  idempotencia/binding ni `/sessions/{id}/events`; el frontend los detecta y no
+  simula su disponibilidad en producción.
+- **Próximo paso:** implementar y probar separadamente el contrato backend
+  operacional antes de habilitar la política en `/dialogue-freetext/pilots`; no
+  ejecutar modelos ni activar medium automáticamente.
+
+### 2026-11-15 — MVP-FREETEXT-V1-OPERATIONAL-BACKEND-01
+
+- **Tarea:** implementar el backend de producto FreeText-v1 para descripciones
+  españolas arbitrarias, separado de pilotos, cohortes e imágenes.
+- **Resultado:** `IMPLEMENTED` y `TESTED` en CPU con ejecutores falsos. La política
+  versionada `dialogue-vpr-freetext-v1-operational` queda desactivada por defecto,
+  reutiliza el runtime Qwen→CT2L E0–E3 y no habilita GT, VLM ni H38. Se preservan
+  la identidad histórica `dialogue-vpr-freetext-v1` y medium provisional.
+- **Persistencia:** sesiones, descripción original, transcript, artefactos de
+  prompt/modelo, rankings, latencias, idempotencia de create/answer y eventos
+  públicos append-only. Al arrancar, una operación `running` sin evidencia
+  terminal pasa a `unknown` sin reintento; `completed` permanece intacta.
+- **API:** catálogo, creación, consulta, respuesta, historial de eventos y replay
+  SSE con `Last-Event-ID`; `create_app` es el punto único para retrieval, diálogo
+  y FreeText opcional.
+- **Validación:** 28 tests backend dirigidos PASS, `py_compile` PASS y
+  `docker compose config --quiet` PASS. Cero modelos ejecutados y cero cambios en
+  resultados congelados.
+- **Bloqueos:** falta validación integrada autorizada con runtime real; no debe
+  interpretarse la comprobación con dobles como resultado geográfico.
+- **Próximo paso:** revisar contratos/UI de producto y autorizar por separado un
+  smoke real si se desea; no habilitar ni ejecutar modelos automáticamente.
+### 2026-11-15 — MVP-FREETEXT-OPERATIONAL-E0-REAL-01
+
+- **Producto:** política nueva `dialogue-vpr-freetext-v1-operational` para texto
+  español libre; API unificada, workers Qwen→CT2L secuenciales, E0-E3, sesiones,
+  idempotencia, eventos durables/SSE y recuperación. Medium sigue default-off.
+- **Frontend:** chat, estado real, eventos/reconciliación, historial E0-E3, cambios
+  de ranking, MapLibre incremental, recovery policy-scoped y responsive/ARIA.
+- **Tests:** backend 72 PASS (2 deselected por fixtures CT2L ausentes), frontend 50
+  PASS, build, Compose, smokes Chromium operativos/policy y E2E fake general PASS.
+- **E2E real autorizado:** una sesión E0, 1 Qwen + 1 CT2L, gates PASS, ranking 253,
+  Top-10 y pregunta persistidos, estado `waiting_user`, cero respuestas/retries.
+  Latencia E0 125,282 s. Browser inicial perdió SSE y descubrió/reparó recovery;
+  check posterior recuperó esa misma sesión, mostró E0, Top-10 y pregunta y pasó
+  sin nuevo POST ni nueva inferencia.
+- **Evidencia:** `results/generated/mvp-freetext-operational-v1/`, session SHA
+  `add10a2c...`. Runtime/session no se versiona.
+- **Estado:** `MVP_FREETEXT_OPERATIONAL_IMPLEMENTED_E0_REAL_VALIDATED`.
+- **Pendiente:** validación real E1-E3 con respuestas humanas y autorización
+  separada; no inferir esos turnos a partir del E0 validado.
+
+### 2026-11-15 — MVP-PHASE1-CLOSURE-AUDIT-01
+
+- **E0:** sesión/ranking/prompt/Qwen/pregunta/eventos internamente consistentes;
+  253 ranks/IDs únicos, estado `waiting_user`, un request/output/gate/supervisor
+  por modelo. La evidencia es compatible con cero duplicados, pero no append-only.
+- **Limitaciones:** falta `expires_at`, binding autorización-sesión, captura SSE
+  raw y verificación independiente del universo contra catálogo en el bundle.
+  La sesión E0 no se continúa.
+- **Latencia:** 125.281,777 ms; Qwen envelope 109.590 ms, CT2L 15.686 ms,
+  generación Qwen 2.897,170 ms y retrieval+close CT2L 173,791 ms. No atribuir
+  residuos no instrumentados a inferencia.
+- **PR:** #1/#2 clean sin blockers detectados; #3 bloqueada por autorización no
+  enforceable, pérdida de `/retrievals` al activar, SSE Nginx publicado incorrecto,
+  límite 1.200/2.400 divergente, browser fake no integrado y registros incompletos.
+- **E1-E3:** plan nuevo con sesión nueva, tres respuestas humanas y autorización
+  pendiente; cero ejecución en esta tarea.
+- **Evidencia:**
+  `results/generated/mvp-phase1-closure-preparation-v1/`.
+- **Estado:** `PHASE_1_CLOSURE_BLOCKED_PENDING_PR3_REMEDIATION_AND_REAL_E1_E3`.
+- **Próximo paso:** remediar PR3 y solicitar autorización E1-E3. No fusionar PR3,
+  no iniciar VLM y no ejecutar automáticamente la tarea siguiente.
+
+### 2026-11-16 — MVP-PR3-REMEDIATION-01
+
+- **Rama segura:** `review/pr3-freetext-operational`; checkout original y worktree
+  científico no limpiados ni reseteados.
+- **Autorización:** env ya no autoriza. Archivo exacto server-side, hash-bound,
+  expiry, scope E0-E3, budgets 4/4/3/0, receipt `reserved/bound`, consumo único,
+  locks cross-process y revalidación por etapa.
+- **API:** `/retrievals` preservado con Qwen/CT2L efímeros secuenciales; mismo
+  `model_gate` que FreeText; `PDEATHSIG` evita workers huérfanos.
+- **SSE/UI:** Nginx FreeText unbuffered 900 s, keepalive, replay y GET recovery;
+  límite descripción 2.400 y respuestas 1.200; sesión consumida recuperable.
+- **Pruebas:** backend 60 PASS; frontend 41 PASS +1 skip externo; Vite/Chromium,
+  Nginx+Chromium, `nginx -t/-T`, Compose, py_compile y diff-check PASS.
+- **Git:** commits `54202e2` y `8324f85`, push a PR #3; cero resultados/runtime/datos/modelos/
+  autorizaciones aprobadas/secretos incluidos. Ninguna PR fusionada.
+- **Evidencia:** `results/generated/mvp-pr3-remediation-v1/` y documentos
+  versionados `docs/PR3_REMEDIATION_*`, `docs/E1_E3_REAL_EXECUTION_PLAN.md`.
+- **Estado:** `PR3_REMEDIATED_PENDING_REAL_E1_E3_VALIDATION`.
+- **Próximo paso:** solicitar autorización separada y ejecutar sesión nueva E1-E3
+  con tres respuestas humanas. No iniciar VLM automáticamente.
+
+### 2026-11-16 — MVP-FREETEXT-E0-E3-REAL-VALIDATION-01
+
+- **Autorización:** `operator-local`, execution ID
+  `mvp-phase1-e0-e3-20261116-02`, SHA `ff828741...84d015`, descripción SHA
+  `a3cdc6ea...f5468`, consumption receipt bound y no reusable.
+- **Sesión:** `freetext-operational-cd5f78ff-4c6b-4df9-8828-196f140af776`,
+  estado `completed`, final E3, tres respuestas humanas literales y cero retries.
+- **Inferencia:** 4/4 Qwen y 4/4 CT2L; ocho gates PASS, ocho supervisores rc=0;
+  4 rankings ×253 candidatos; no pregunta 4.
+- **Hashes ranking:** E0 `d3f402fc...e3e48`; E1 `5d495035...e36c1`; E2
+  `88666553...dfa6f`; E3 `3e23d382...ea70a`.
+- **Recovery/SSE:** recarga deliberada tras E1; replay Last-Event-ID 7 devolvió
+  eventos 8–13; GET reconciliado; recovery terminal E0-E3/Top-10/transcript PASS.
+- **Latencias:** 129.555,355 + 135.178,414 + 134.660,920 + 131.639,596 =
+  531.034,285 ms.
+- **Controles:** GT/VLM/referencias/H38-H61 false; autorización previa superseded
+  sin consumo; exactamente cuatro idempotencias completed y eventos 1–25.
+- **Evidencia:** `results/generated/mvp-freetext-operational-e0-e3-real-v1/`,
+  manifest SHA `37cfa80d...a582`.
+- **Estado:** `PHASE_1_DIALOGUEVPR_REAL_E0_E3_VALIDATED`.
+- **Próximo paso:** revisión y merge secuencial PR1→PR2→PR3 con merge commits;
+  no fusionar automáticamente ni iniciar VLM sin autorización posterior.
+
+### 2026-11-26 — Verificador geométrico OSM offline
+
+- **Resultado** — Módulo independiente sobre F1/F3, contratos de refinamiento y
+  entrega visual, evidencias por claim, y agregación optativa.
+- **Validación** — 102 pruebas aprobadas, 35 subpruebas y dos omisiones por
+  artefactos v4 ausentes. Las pruebas se ejecutaron en CPU con fixtures locales.
+- **Bloqueos** — Qwen E0 sigue pausado. La integración y calibración OSM quedan
+  pendientes de un MVP incorporado a main y de validación del adaptador con
+  sesiones y catálogo del piloto.
+- **Siguiente paso OSM** — Tras incorporar el MVP, probar la proyección de
+  estados terminales y manifiestos Top-N con datos autorizados antes de conectar
+  el verificador. El [diseño y la síntesis para la memoria](#verificador-geométrico-osm-offline--2026-11-26)
+  documentan el alcance de esta entrega.
+
+### 2026-11-26 — Procedencia, geometría conjunta y puntuación OSM
+
+- **Resultado** — Se amplió el verificador independiente con predicados,
+  intersección conjunta, adaptación F5.3, valoración trazable y entrega
+  ampliada para el VLM. [Diseño, límites y síntesis](OSM_GEOMETRY_VERIFIER.md).
+- **Comprobación** — 113 pruebas y 35 subpruebas aprobadas en CPU. Dos
+  omisiones por artefactos históricos v4. Hashes y cobertura de etiquetas
+  contrastados con artefactos locales.
+- **Próximo paso OSM** — Tras incorporar el MVP, ligar el catálogo F3 y el
+  manifiesto de reserva a estados terminales y comprobar el adaptador con
+  observaciones autorizadas. La calibración, la validación geográfica y la
+  integración visual permanecen pendientes.
+
+### 2026-11-26 — Admisión de evidencias y adaptador offline OSM
+
+- **Resultado** — Auditoría reproducible de F5.3, admisión conservadora
+  vinculada al literal y a la revisión, y adaptador para E0–E3 con manifiestos,
+  Top-N, contribuciones y fallback.
+- **Validación** — Reproducción de los 30 hashes de prompt y dictámenes
+  históricos desde sus artefactos, más 28 pruebas selectivas de admisión y
+  ensamblaje en CPU.
+- **Próximo paso OSM** — Tras incorporar el MVP a main, probar un conjunto
+  pequeño de sesiones autorizadas con revisión semántica y cartográfica.
+  Comparar baseline y un β positivo predeclarado. La prueba de una extracción
+  terminal adicional, la evaluación geográfica y la conexión al MVP
+  quedan para autorizaciones separadas.
+
+### 2026-11-26 — Cierre documental offline de OSM
+
+- **Resultado** — Informe consolidado, síntesis académica, fórmulas
+  contrastadas con el código, catálogo de evidencias, cuatro figuras TikZ
+  propuestas y prompt para la futura incorporación a la memoria.
+- **Comprobación** — Revisión de código y referencias sin nuevas
+  inferencias, cargas de modelos ni ejecución de las suites históricas.
+- **Siguiente validación** — Con autorización, pilotar E0–E3 con
+  descripciones nuevas y comprobar fidelidad, cobertura y efectos de un
+  valor positivo predeclarado de β_OSM antes de la evaluación geográfica.
+
+### 2026-11-27 — Entrada offline de DialogueVPR al verificador geométrico
+
+N = 50 definitivo para OSM y Qwen3-VL-8B, también tras ampliar la región.
+Los dos cortes visibles y de preguntas son Top-10. Se verificó el
+handoff del E3 histórico contra el catálogo y cartografía locales.
+Fallback exacto con 50 candidatos, y 46 pruebas focalizadas aprobadas.
+Quedan pendientes el piloto con evidencia revisada, la calibración
+con N fijo y la integración en la ruta activa.
+[Contrato y piloto](OSM_GEOMETRY_VERIFIER.md#entrada-del-mvp-y-piloto-del-sistema-integrado).
+
+### 2026-11-27 — Piloto geométrico con literales y adaptador visual
+
+El piloto E3 ejecutó geometría sobre Top-50 con el snapshot local y una
+anotación manual trazable. Validó conservación de candidatos y cosenos
+y comparó baseline, contribución positiva y contradicciones explícitas.
+El adaptador visual reutiliza recibos de calidad y solapamiento, selección
+multivista, tareas atómicas Qwen3-VL-8B y agregación de evidencia. La
+configuración histórica de Atlas v3 permanece congelada. La combinación
+y el fallback se comprobaron con veredictos sintéticos. Quedan la
+calibración con evidencia revisada y la validación visual real.
+[Detalles del piloto](OSM_GEOMETRY_VERIFIER.md#selección-de-evidencias-y-comprobación-offline-del-piloto).
+
+### 2026-11-27 — Preparados extracción F5.3 y piloto visual integrado
+
+El adaptador de cierre prepara una única llamada de Qwen3-8B con esquema
+F5.3 y fallback conservador. El adaptador visual acepta los recibos de
+solapamiento históricos y anidados, compara hashes, evita sumar de nuevo
+un literal con contribución OSM y calcula el presupuesto del plan.
+Pruebas offline focalizadas. Extracción, calibración y ejecución real
+pendientes. [Cobertura y pilotos](OSM_GEOMETRY_VERIFIER.md#desglose-de-las-190-indeterminaciones-de-e3).

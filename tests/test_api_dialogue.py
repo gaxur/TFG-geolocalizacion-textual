@@ -1,8 +1,9 @@
 from __future__ import annotations
-import hashlib,json,tempfile,unittest
+import asyncio,hashlib,json,tempfile,unittest
 from pathlib import Path
 from fastapi.testclient import TestClient
 from backend.atlas_api.main import create_app
+from backend.atlas_api.dialogue_sessions import DialogueConflict,DialogueSessionService,DialogueUnavailable
 from backend.atlas_api.settings import Settings
 
 class Retriever:
@@ -18,6 +19,14 @@ class Executor:
   self.answers+=1;value=json.loads(json.dumps(state));value["turns"][0]["answer"]={"literal":answer,"kind":answer_kind};value["answers"].append({"literal":answer});value["status"]="completed";value["stop_reason"]="max_questions_reached";return value
 class FailingExecutor(Executor):
  def start(self,**kwargs):self.starts+=1;raise RuntimeError('test-only failure')
+class AdaptiveExecutor(Executor):
+ identity={**Executor.identity,"adaptive_executor_sha256":"a"*64,"answer_observation_parser_sha256":"o"*64,"hybrid_question_selector_sha256":"h"*64,"adaptive_policy_sha256":"z"*64}
+ def start(self,*,query_id,description,session_root):self.starts+=1;return {"contract_version":"atlas-dialogue-scientific-state-v2","policy_id":"post-final-answer-retrieval-v1","status":"awaiting_answer","turns":[{"index":1,"question":{"question_type":"open_spatial","intent_key":"open_spatial:church|square","question":"Describe la relación.","question_sha256":"q"*64,"feature":"church|square"},"answer":None}],"rounds":[],"answers":[],"observations":[]}
+class AdaptiveExecutorV3(AdaptiveExecutor):
+ identity={**AdaptiveExecutor.identity,"adaptive_executor_v3_sha256":"3"*64,"answer_observation_parser_v3_sha256":"4"*64,"adaptive_policy_v3_sha256":"5"*64}
+ def start(self,*,query_id,description,session_root):
+  self.starts+=1;ranking={'results':[{'rank':i,'candidate_id':f'c{i:03d}','cosine_similarity':1-i/1000} for i in range(1,254)]};return {"contract_version":"atlas-dialogue-scientific-state-v3","policy_id":"post-final-answer-retrieval-v3","parser_policy":"deterministic-structured-answer-v3","status":"awaiting_answer","turns":[{"index":1,"question":{"question_type":"closed_presence","intent_key":"closed_presence:monument","question":"Describe.","question_sha256":"v"*64,"feature":"monument"},"answer":None}],"rounds":[{"round":0,"ranking":ranking,"ranking_sha256":hashlib.sha256(json.dumps(ranking,sort_keys=True,separators=(',',':')).encode()).hexdigest()}],"answers":[],"observations":[],"corrections":[],"reference_materializations":[]}
+ def answer(self,*,state,answer,answer_kind,session_root):self.answers+=1;value=json.loads(json.dumps(state));value['turns'][0]['answer']={'literal':answer};value['answers'].append({'literal':answer});value['status']='completed';value['stop_reason']='functional-test';value['final_ranking_round']=0;return value
 
 class DialogueApiTests(unittest.TestCase):
  def setUp(self):
@@ -26,11 +35,82 @@ class DialogueApiTests(unittest.TestCase):
  def test_official_description_image_persistence_and_resume(self):
   catalogue=self.client.get('/api/v1/dialogue/queries').json();self.assertTrue(catalogue['available']);self.assertTrue(catalogue['queries'][0]['image_available']);self.assertEqual(self.client.get('/api/v1/dialogue/queries/H27/image').content,b'jpeg')
   payload={"schema_version":"1.0","contract_version":"atlas-dialogue-start-request-v1","mode":"official","query_id":"H27","description_es":self.description};started=self.client.post('/api/v1/dialogue/sessions',json=payload);self.assertEqual(started.status_code,200);session=started.json();self.assertEqual(session['current_question']['turn_index'],1);self.assertEqual(self.executor.starts,1);self.assertEqual(self.client.get('/api/v1/dialogue/sessions/'+session['session_id']).json()['session_sha256'],session['session_sha256']);self.assertEqual(self.executor.starts,1)
+  self.assertEqual(session['contract_version'],'atlas-dialogue-session-public-v1');self.assertEqual(session['policy_id'],'legacy-official-v1')
   answer={"schema_version":"1.0","contract_version":"atlas-dialogue-answer-request-v1","answer_literal":"No","answer_kind":"negation","human_attested":True,"external_context_used":False};finished=self.client.post('/api/v1/dialogue/sessions/'+session['session_id']+'/answers',json=answer).json();self.assertEqual(finished['status'],'completed');self.assertEqual(self.executor.answers,1);stored=list((Path(self.tmp.name)/'sessions').glob('*/session.json'));self.assertEqual(len(stored),1);doc=json.loads(stored[0].read_text());self.assertEqual(doc['answers'][0]['literal'],'No');self.assertEqual(doc['image']['sha256'],hashlib.sha256(b'jpeg').hexdigest())
-  self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=payload).status_code,503,'la autorización no puede crear una segunda sesión')
+  self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=payload).status_code,409,'una HXX no puede crear una segunda sesión oficial')
  def test_official_mismatch_completed_and_exploratory_separation(self):
   base={"schema_version":"1.0","contract_version":"atlas-dialogue-start-request-v1","mode":"official","query_id":"H27","description_es":"Cambiada"};self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=base).status_code,409);completed={**base,"query_id":"H26","description_es":"texto"};self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=completed).status_code,409);explore={**base,"mode":"exploratory","query_id":"X-prueba","description_es":"Texto libre"};response=self.client.post('/api/v1/dialogue/sessions',json=explore);self.assertEqual(response.status_code,503,'una autorización H27 no se reutiliza para una sesión exploratoria')
  def test_runtime_failure_is_persisted_and_never_retried(self):
   self.app.state.dialogue_service.executor=FailingExecutor();payload={"schema_version":"1.0","contract_version":"atlas-dialogue-start-request-v1","mode":"official","query_id":"H27","description_es":self.description}
   with self.assertRaises(RuntimeError):self.client.post('/api/v1/dialogue/sessions',json=payload)
-  stored=list((Path(self.tmp.name)/'sessions').glob('*/session.json'));self.assertEqual(len(stored),1);document=json.loads(stored[0].read_text());self.assertEqual(document['status'],'failed');self.assertEqual(document['stop_reason'],'runtime_error_no_retry');self.assertEqual(document['failure']['stage'],'start');self.assertEqual(self.client.get('/api/v1/dialogue/sessions/'+document['session_id']).json()['status'],'failed');self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=payload).status_code,503)
+  stored=list((Path(self.tmp.name)/'sessions').glob('*/session.json'));self.assertEqual(len(stored),1);document=json.loads(stored[0].read_text());self.assertEqual(document['status'],'failed');self.assertEqual(document['stop_reason'],'runtime_error_no_retry');self.assertEqual(document['failure']['stage'],'start');self.assertEqual(self.client.get('/api/v1/dialogue/sessions/'+document['session_id']).json()['status'],'failed');self.assertEqual(self.client.post('/api/v1/dialogue/sessions',json=payload).status_code,409)
+ def test_rejects_second_transition_while_dialogue_gate_is_locked(self):
+  async def exercise():
+   await self.app.state.dialogue_gate.acquire()
+   try:return self.client.post('/api/v1/dialogue/sessions',json={"schema_version":"1.0","contract_version":"atlas-dialogue-start-request-v1","mode":"official","query_id":"H27","description_es":self.description})
+   finally:self.app.state.dialogue_gate.release()
+  response=asyncio.run(exercise());self.assertEqual(response.status_code,409);self.assertEqual(response.json()['detail']['code'],'DIALOGUE_BUSY');self.assertEqual(self.executor.starts,0)
+
+class MultipleAuthorizationTests(unittest.TestCase):
+ def test_selects_authorization_per_query_and_discovers_completed_session(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);images=root/'images';images.mkdir();sessions=root/'sessions';authorizations=root/'authorizations';authorizations.mkdir();queries=[]
+   for query_id in ('H27','H28'):
+    (images/f'{query_id}.jpg').write_bytes(query_id.encode());description=f'Descripción {query_id}';queries.append({'query_id':query_id,'description_es':description,'description_sha256':hashlib.sha256(description.encode()).hexdigest(),'reference_image':{'logical_path':f'data/cache/{query_id}.jpg','sha256':hashlib.sha256(query_id.encode()).hexdigest()}})
+   cohort={'contract_version':'dialogue-development-cohort-v1','cohort_id':'cohort','queries':queries};cohort_path=root/'cohort.json';cohort_path.write_text(json.dumps(cohort));executor=Executor()
+   for query_id,status,approved in (('H27','OPERATOR_AUTHORIZED',True),('H28','PENDING_OPERATOR_AUTHORIZATION',False)):
+    query=next(row for row in queries if row['query_id']==query_id);document={'contract_version':'atlas-dialogue-session-authorization-v1','authorization_id':f'auth-{query_id}','status':status,'approved':approved,'query_id':query_id,'maximum_questions':3,'maximum_qwen_loads':3,'maximum_qwen_calls':3,'maximum_ct2l_loads':3,'maximum_ct2l_calls':3,'automatic_retries':0,'memory_policy':'stable-swap-v2','network_permitted':False,'ground_truth_permitted':False,'references_permitted':False,'vlm_permitted':False,'h38_h61_permitted':False,'cohort_sha256':hashlib.sha256(cohort_path.read_bytes()).hexdigest(),'description_sha256':query['description_sha256'],'reference_image_sha256':query['reference_image']['sha256'],**Executor.identity};(authorizations/f'dialogue_{query_id.lower()}_session_authorization.request.json').write_text(json.dumps(document))
+   service=DialogueSessionService(cohort_path=cohort_path,session_root=sessions,image_root=images,executor=executor,completed_query_ids=('H26',),authorization_path=authorizations);catalogue={row['query_id']:row for row in service.catalogue()['queries']};self.assertEqual(catalogue['H27']['authorization_status'],'authorized');self.assertEqual(catalogue['H28']['authorization_status'],'pending');self.assertEqual(catalogue['H28']['description_es'],'Descripción H28')
+   session=service.start(mode='official',query_id='H27',description='Descripción H27');session=service.answer(session_id=session['session_id'],answer='No',answer_kind='negation');self.assertEqual(session['status'],'completed');catalogue={row['query_id']:row for row in service.catalogue()['queries']};self.assertTrue(catalogue['H27']['completed']);self.assertEqual(catalogue['H27']['authorization_status'],'consumed');self.assertEqual(catalogue['H27']['stop_reason'],'max_questions_reached')
+   with self.assertRaises(DialogueConflict):service.start(mode='official',query_id='H27',description='Descripción H27')
+   with self.assertRaises(DialogueUnavailable):service.start(mode='official',query_id='H28',description='Descripción H28')
+ def test_adaptive_pending_authorization_is_fail_closed(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);auth=root/'auth';auth.mkdir();sessions=root/'sessions';images=root/'images';images.mkdir();(images/'pilot.jpg').write_bytes(b'pilot');executor=AdaptiveExecutor();policy=Path('config/interactive_dialogue_adaptive.json');plan=auth/'plan.json';plan.write_text('{}');document={'contract_version':'atlas-dialogue-adaptive-authorization-v1','authorization_id':'adaptive','status':'PENDING_OPERATOR_AUTHORIZATION','approved':False,'policy_id':'post-final-answer-retrieval-v1','experimental_query_id':'X-test','description_sha256':hashlib.sha256(b'Una calle').hexdigest(),'reference_image_filename':'pilot.jpg','reference_image_sha256':hashlib.sha256(b'pilot').hexdigest(),'reference_image_role':'human_observation_only','reference_image_for_inference':False,'plan_file':'plan.json','plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),'maximum_questions':3,'maximum_qwen_calls':4,'maximum_ct2l_calls':4,'automatic_retries':0,'memory_policy':'stable-swap-v2','ground_truth_permitted':False,'vlm_permitted':False,'h38_h61_permitted':False,**executor.identity,'policy_sha256':hashlib.sha256(policy.read_bytes()).hexdigest()};(auth/'dialogue_adaptive_experiment_authorization.request.json').write_text(json.dumps(document));service=DialogueSessionService(cohort_path=None,session_root=sessions,image_root=images,executor=None,adaptive_executor=executor,authorization_path=auth)
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id='X-test',description='Una calle',policy_id='post-final-answer-retrieval-v1')
+   self.assertEqual(executor.starts,0);self.assertEqual(list(sessions.glob('dialogue-*')),[])
+
+class AdaptiveCohortAuthorizationTests(unittest.TestCase):
+ def fixture(self,root,*,approved_query=None):
+  auth=root/'auth';auth.mkdir();images=root/'images';images.mkdir();sessions=root/'sessions';executor=AdaptiveExecutor();policy=Path('config/interactive_dialogue_adaptive.json')
+  for index,query_id in enumerate(('H27','H29'),1):
+   text=f'Descripción {query_id}';image=f'{query_id}.jpg';(images/image).write_bytes(query_id.encode());experimental=f'X-DIALOGUE-ADAPTIVE-{query_id}-V2-STUDY';plan=auth/f'dialogue_adaptive_a3_{query_id.lower()}_plan.json';plan.write_text(json.dumps({'experimental_query_id':experimental,'policy_id':'post-final-answer-retrieval-v1','description_es':text}));approved=query_id==approved_query
+   document={'contract_version':'atlas-dialogue-adaptive-authorization-v1','authorization_id':f'a3-{query_id}','status':'OPERATOR_AUTHORIZED' if approved else 'PENDING_OPERATOR_AUTHORIZATION','approved':approved,'policy_id':'post-final-answer-retrieval-v1','experimental_query_id':experimental,'source_query_id':query_id,'description_sha256':hashlib.sha256(text.encode()).hexdigest(),'reference_image_filename':image,'reference_image_sha256':hashlib.sha256(query_id.encode()).hexdigest(),'reference_image_role':'human_observation_only','reference_image_for_inference':False,'plan_file':plan.name,'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),'maximum_questions':3,'maximum_qwen_calls':4,'maximum_ct2l_calls':4,'automatic_retries':0,'memory_policy':'stable-swap-v2','ground_truth_permitted':False,'vlm_permitted':False,'h38_h61_permitted':False,**executor.identity,'policy_sha256':hashlib.sha256(policy.read_bytes()).hexdigest()};(auth/f'dialogue_adaptive_a3_{query_id.lower()}_authorization.request.json').write_text(json.dumps(document))
+  service=DialogueSessionService(cohort_path=None,session_root=sessions,image_root=images,executor=None,adaptive_executor=executor,authorization_path=auth,adaptive_authorization_pattern='dialogue_adaptive_a3_*_authorization.request.json');return service,executor,sessions
+ def test_discovers_pending_ids_and_blocks_without_session(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   service,executor,sessions=self.fixture(Path(tmp));rows=service.catalogue()['adaptive_sessions'];self.assertEqual([x['experimental_query_id'] for x in rows],['X-DIALOGUE-ADAPTIVE-H27-V2-STUDY','X-DIALOGUE-ADAPTIVE-H29-V2-STUDY']);self.assertEqual([x['authorization_status'] for x in rows],['pending','pending']);self.assertTrue(all(x['image_available'] for x in rows))
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id=rows[0]['experimental_query_id'],description='Descripción H27',policy_id='post-final-answer-retrieval-v1')
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id='X-DIALOGUE-ADAPTIVE-H31-V2-STUDY',description='Descripción H31',policy_id='post-final-answer-retrieval-v1')
+   self.assertEqual(executor.starts,0);self.assertEqual(list(sessions.glob('dialogue-*')),[])
+ def test_binding_consumption_and_persistence(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);service,executor,sessions=self.fixture(root,approved_query='H27');query='X-DIALOGUE-ADAPTIVE-H27-V2-STUDY'
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id=query,description='Descripción H29',policy_id='post-final-answer-retrieval-v1')
+   document=service.start(mode='exploratory',query_id=query,description='Descripción H27',policy_id='post-final-answer-retrieval-v1');self.assertEqual(document['image']['source_query_id'],'H27');self.assertEqual(document['authorization']['authorization_id'],'a3-H27');self.assertEqual(executor.starts,1)
+   recreated=DialogueSessionService(cohort_path=None,session_root=sessions,image_root=root/'images',executor=None,adaptive_executor=executor,authorization_path=root/'auth',adaptive_authorization_pattern='dialogue_adaptive_a3_*_authorization.request.json');self.assertEqual({x['experimental_query_id']:x['authorization_status'] for x in recreated.catalogue()['adaptive_sessions']}[query],'consumed')
+   with self.assertRaises(DialogueUnavailable):recreated.start(mode='exploratory',query_id=query,description='Descripción H27',policy_id='post-final-answer-retrieval-v1')
+
+class AdaptiveV3IntegrationTests(unittest.TestCase):
+ def fixture(self,root,approved=False,contract='atlas-dialogue-adaptive-authorization-v2'):
+  auth=root/'auth';auth.mkdir();images=root/'images';images.mkdir();sessions=root/'sessions';(images/'H27.jpg').write_bytes(b'H27');v2=AdaptiveExecutor();v3=AdaptiveExecutorV3();policy=Path('config/interactive_dialogue_adaptive_v3.json');text='Descripción H27';plan=auth/'dialogue_v3_functional_h27_plan.json';plan.write_text(json.dumps({'experimental_query_id':'X-DIALOGUE-V3-FUNCTIONAL-H27-01','policy_id':'post-final-answer-retrieval-v3','description_es':text}));document={'contract_version':contract,'authorization_id':'v3-h27','status':'OPERATOR_AUTHORIZED' if approved else 'PENDING_OPERATOR_AUTHORIZATION','approved':approved,'policy_id':'post-final-answer-retrieval-v3','experimental_query_id':'X-DIALOGUE-V3-FUNCTIONAL-H27-01','source_query_id':'H27','description_sha256':hashlib.sha256(text.encode()).hexdigest(),'reference_image_filename':'H27.jpg','reference_image_sha256':hashlib.sha256(b'H27').hexdigest(),'reference_image_role':'human_observation_only','reference_image_for_inference':False,'plan_file':plan.name,'plan_sha256':hashlib.sha256(plan.read_bytes()).hexdigest(),'maximum_questions':3,'maximum_qwen_calls':4,'maximum_ct2l_calls':4,'automatic_retries':0,'memory_policy':'stable-swap-v2','ground_truth_permitted':False,'vlm_permitted':False,'h38_h61_permitted':False,**v3.identity,'policy_sha256':hashlib.sha256(policy.read_bytes()).hexdigest()};(auth/'dialogue_adaptive_v3_functional_h27_authorization.request.json').write_text(json.dumps(document));service=DialogueSessionService(cohort_path=None,session_root=sessions,image_root=images,executor=Executor(),adaptive_executor=v2,adaptive_executor_v3=v3,authorization_path=auth,adaptive_authorization_file='dialogue_adaptive_v3_functional_h27_authorization.request.json');return service,v2,v3,sessions
+ def test_pending_v3_is_listed_and_blocks_all_executors(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   service,v2,v3,sessions=self.fixture(Path(tmp));row=service.catalogue()['adaptive_sessions'][0];self.assertEqual((row['policy_id'],row['authorization_status']),('post-final-answer-retrieval-v3','pending'))
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id=row['experimental_query_id'],description='Descripción H27',policy_id=row['policy_id'])
+   self.assertEqual((v2.starts,v3.starts),(0,0));self.assertEqual(list(sessions.glob('dialogue-*')),[])
+ def test_v3_selects_v3_for_start_answer_public_and_consumption(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);service,v2,v3,sessions=self.fixture(root,approved=True);query='X-DIALOGUE-V3-FUNCTIONAL-H27-01';doc=service.start(mode='exploratory',query_id=query,description='Descripción H27',policy_id='post-final-answer-retrieval-v3');self.assertEqual((v2.starts,v3.starts),(0,1));self.assertEqual(doc['contract_version'],'atlas-dialogue-session-v3');self.assertEqual(service.public(doc)['contract_version'],'atlas-dialogue-session-public-v3');done=service.answer(session_id=doc['session_id'],answer='No',answer_kind='free_text');self.assertEqual((v2.answers,v3.answers),(0,1));self.assertEqual(done['policy_id'],'post-final-answer-retrieval-v3')
+   recreated=DialogueSessionService(cohort_path=None,session_root=sessions,image_root=root/'images',executor=Executor(),adaptive_executor=v2,adaptive_executor_v3=v3,authorization_path=root/'auth',adaptive_authorization_file='dialogue_adaptive_v3_functional_h27_authorization.request.json');self.assertEqual(recreated.catalogue()['adaptive_sessions'][0]['authorization_status'],'consumed')
+   with self.assertRaises(DialogueUnavailable):recreated.start(mode='exploratory',query_id=query,description='Descripción H27',policy_id='post-final-answer-retrieval-v3')
+ def test_v2_contract_cannot_authorize_v3(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   service,v2,v3,sessions=self.fixture(Path(tmp),approved=True,contract='atlas-dialogue-adaptive-authorization-v1')
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id='X-DIALOGUE-V3-FUNCTIONAL-H27-01',description='Descripción H27',policy_id='post-final-answer-retrieval-v3')
+   self.assertEqual(v3.starts,0);self.assertEqual(list(sessions.glob('dialogue-*')),[])
+ def test_methodological_closure_blocks_valid_adaptive_authorization(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);service,v2,v3,sessions=self.fixture(root,approved=True);service.adaptive_enabled=False;self.assertEqual(service.catalogue()['adaptive_sessions'],[])
+   with self.assertRaises(DialogueUnavailable):service.start(mode='exploratory',query_id='X-DIALOGUE-V3-FUNCTIONAL-H27-01',description='Descripción H27',policy_id='post-final-answer-retrieval-v3')
+   self.assertEqual((v2.starts,v3.starts),(0,0));self.assertEqual(list(sessions.glob('dialogue-*')),[])

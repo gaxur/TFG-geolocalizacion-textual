@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
+import re
 import time
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
@@ -16,6 +17,11 @@ from .mapillary_visual_pilot import angular_difference, bearing_degrees, reject_
 DECISIONS = {"ACCEPT", "REVIEW", "REJECT"}
 REASONS = {"USABLE_SCENE", "BLUR", "UNDEREXPOSED", "OVEREXPOSED", "LOW_CONTRAST", "OCCLUDED", "OBSTRUCTED_LENS", "SEVERE_ARTIFACTS", "SCENE_NOT_OBSERVABLE", "PARTIAL_SCENE", "AMBIGUOUS_QUALITY"}
 REJECT_REASONS = REASONS - {"USABLE_SCENE", "PARTIAL_SCENE", "AMBIGUOUS_QUALITY"}
+PRIMARY_QUALITY_REASONS = {
+    "ACCEPT": {"USABLE_SCENE"},
+    "REVIEW": {"PARTIAL_SCENE", "AMBIGUOUS_QUALITY"},
+    "REJECT": REJECT_REASONS,
+}
 
 
 class VisualQualityError(ValueError):
@@ -27,19 +33,43 @@ def canonical_bytes(value: Any) -> bytes:
 
 
 def quality_schema() -> dict[str, Any]:
-    return {"type":"object","additionalProperties":False,"required":["decision","reason_codes"],"properties":{"decision":{"enum":["ACCEPT","REVIEW","REJECT"]},"reason_codes":{"type":"array","maxItems":4,"uniqueItems":True,"items":{"enum":sorted(REASONS)}}}}
+    return {"type":"object","additionalProperties":False,"required":["decision","reason_codes"],"properties":{"decision":{"enum":["ACCEPT","REVIEW","REJECT"]},"reason_codes":{"type":"array","minItems":1,"maxItems":4,"uniqueItems":True,"items":{"enum":sorted(REASONS)}}}}
 
 
 def quality_prompt() -> str:
     return (
-        "Evalúa únicamente la calidad técnica general de esta fotografía para una inspección visual posterior. "
-        "No recibes descripción, claim, candidato, ranking, coordenadas ni ground truth. "
-        "ACCEPT: escena suficientemente nítida, expuesta y observable. "
-        "REVIEW: caso limítrofe o parcialmente útil. REJECT: desenfoque severo, oscuridad/sobreexposición severa, "
-        "lente obstruida, artefactos severos u escena esencialmente no observable. "
-        "No rechaces por ser una escena genérica ni por no mostrar un objeto concreto. "
-        "Devuelve solo JSON estricto con decision y reason_codes."
+        "Evalúa si la fotografía permite inspeccionar la escena. La presencia de un objeto concreto "
+        "y el interés de la escena son irrelevantes. Decide primero si la escena es observable.\n"
+        "ACCEPT: la escena es suficientemente nítida, expuesta y observable. Motivo único USABLE_SCENE.\n"
+        "REVIEW: solo se puede inspeccionar parte de la escena (PARTIAL_SCENE) o su utilidad técnica "
+        "es dudosa (AMBIGUOUS_QUALITY).\n"
+        "REJECT: un defecto grave impide inspeccionar la escena. Usa el motivo principal: BLUR desenfoque, "
+        "UNDEREXPOSED oscuridad, OVEREXPOSED luces quemadas, LOW_CONTRAST falta de contraste, "
+        "OCCLUDED escena tapada, OBSTRUCTED_LENS lente obstruida, SEVERE_ARTIFACTS distorsión o "
+        "artefactos graves, SCENE_NOT_OBSERVABLE escena esencialmente imposible de observar.\n"
+        "Devuelve un solo objeto JSON compacto con decision y reason_codes; incluye exactamente un "
+        "motivo de esa decisión. Termina al cerrar el objeto. Ejemplos independientes:\n"
+        '{"decision":"ACCEPT","reason_codes":["USABLE_SCENE"]}\n'
+        '{"decision":"REVIEW","reason_codes":["PARTIAL_SCENE"]}\n'
+        '{"decision":"REJECT","reason_codes":["SCENE_NOT_OBSERVABLE"]}'
     )
+
+
+def quality_generation_pattern() -> str:
+    """Constrain native generation while retaining the existing quality JSON contract."""
+    prefix = re.escape('{"decision":"')
+    separator = re.escape('","reason_codes":["')
+    suffix = re.escape('"]}')
+    branches = [
+        f"{decision}{separator}({'|'.join(sorted(reasons))})"
+        for decision, reasons in PRIMARY_QUALITY_REASONS.items()
+    ]
+    return f"{prefix}({'|'.join(branches)}){suffix}"
+
+
+def validate_generated_quality(raw: str, *, eos_reached: bool) -> None:
+    if not eos_reached or re.fullmatch(quality_generation_pattern(), raw) is None:
+        raise VisualQualityError("salida nativa de calidad incompleta o incompatible")
 
 
 def parse_quality_decision(raw: str) -> dict[str, Any]:
