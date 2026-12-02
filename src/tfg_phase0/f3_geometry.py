@@ -14,6 +14,7 @@ from shapely.errors import GEOSException
 from shapely.geometry.base import BaseGeometry
 
 from .crs import wgs84_to_epsg25830
+from .f3_contracts import F3_CONTEXT_NODE_REASONS
 from .f3_contracts import F3_GEOS_VERSION, F3_NUMPY_VERSION, F3_SHAPELY_VERSION
 from .f3_inputs import (
     D049RulesInput,
@@ -110,7 +111,7 @@ def _project_node(node: OSMNodeInput) -> tuple[float, float]:
 
 
 def _normalize_node(node: OSMNodeInput) -> NormalizedOSMObject:
-    if node.source_role not in {"node_bbox", "added_way_node"}:
+    if node.source_role not in {"node_bbox", *F3_CONTEXT_NODE_REASONS}:
         raise F3GeometryError(f"node/{node.osm_id} tiene un source_role inválido")
     geometry = Point(_project_node(node))
     associable = node.source_role == "node_bbox"
@@ -123,7 +124,7 @@ def _normalize_node(node: OSMNodeInput) -> NormalizedOSMObject:
         geometry_role="point",
         geometry_status="valid" if associable else "not_associable",
         geometry_reason=(
-            None if associable else "added_way_node_direct_association_forbidden"
+            None if associable else F3_CONTEXT_NODE_REASONS[node.source_role]
         ),
         classification_diagnostic=None,
         is_closed=None,

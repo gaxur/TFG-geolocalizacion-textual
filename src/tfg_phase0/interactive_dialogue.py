@@ -454,7 +454,7 @@ def _association_relation(row: Mapping[str, Any]) -> str | None:
     return None
 
 
-def cluster_ranked_candidates(ranking: Mapping[str, Any], evidence: F3EvidenceIndex, *, reserve_size: int, radius_m: float) -> tuple[SpatialHypothesis, ...]:
+def cluster_ranked_candidates(ranking: Mapping[str, Any], evidence: F3EvidenceIndex | None, *, reserve_size: int, radius_m: float) -> tuple[SpatialHypothesis, ...]:
     rows = ranking["results"][:reserve_size]
     projected = []
     for row in rows:
@@ -482,9 +482,10 @@ def cluster_ranked_candidates(ranking: Mapping[str, Any], evidence: F3EvidenceIn
     for position, group in enumerate(ordered_groups, start=1):
         candidates = tuple(item[0]["candidate_id"] for item in sorted(group, key=lambda item: item[0]["rank"]))
         feature_rows: dict[str, list[CandidateFeature]] = defaultdict(list)
-        for candidate_id in candidates:
-            for feature in evidence.features(candidate_id):
-                feature_rows[feature.feature].append(feature)
+        if evidence is not None:
+            for candidate_id in candidates:
+                for feature in evidence.features(candidate_id):
+                    feature_rows[feature.feature].append(feature)
         merged = tuple(
             CandidateFeature(
                 feature=feature,

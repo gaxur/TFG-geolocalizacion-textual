@@ -10,6 +10,7 @@ import re
 import time
 from typing import Any, Mapping, Protocol, Sequence
 
+from .f53_closure_evidence import polarity_scopes
 from .f5_text_transform import GenerationConfig, QwenTransformersAdapter, TransformerMetadata
 from .f5_textual_variants import F5ValidationError
 
@@ -217,7 +218,10 @@ def _split_nullable_enums(value: Any) -> None:
             _split_nullable_enums(child)
 
 
-def parse_resolve_and_validate_extraction(text: str, language: str, protected_toponyms: Sequence[str], raw_output: str) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+def parse_resolve_and_validate_extraction(
+    text: str, language: str, protected_toponyms: Sequence[str], raw_output: str, *,
+    allow_literal_metric: bool = False,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     try:
         parsed = json.loads(raw_output)
     except json.JSONDecodeError as error:
@@ -230,7 +234,8 @@ def parse_resolve_and_validate_extraction(text: str, language: str, protected_to
     structural = validate_extraction_structure(parsed)
     if any(row["severity"] == "error" for row in structural):
         return parsed, validation_result(False, False, structural)
-    semantic = validate_extraction_semantics(text, language, protected_toponyms, parsed)
+    semantic = validate_extraction_semantics(text, language, protected_toponyms, parsed,
+                                             allow_literal_metric=allow_literal_metric)
     return parsed, validation_result(True, not any(row["severity"] == "error" for row in semantic), semantic)
 
 
@@ -343,7 +348,10 @@ def validate_evidence_shape(evidence: Any, owner: str) -> list[dict[str, str]]:
     return []
 
 
-def validate_extraction_semantics(text: str, language: str, protected_toponyms: Sequence[str], extraction: Mapping[str, Any]) -> list[dict[str, str]]:
+def validate_extraction_semantics(
+    text: str, language: str, protected_toponyms: Sequence[str], extraction: Mapping[str, Any], *,
+    allow_literal_metric: bool = False,
+) -> list[dict[str, str]]:
     issues = []
     evidences = []
     for entity in extraction["entities"]:
@@ -373,7 +381,9 @@ def validate_extraction_semantics(text: str, language: str, protected_toponyms: 
     for negation in extraction["negations"]:
         if negation["target_id"] not in valid_targets[negation["target_kind"]]:
             issues.append(issue("negation_target_kind_mismatch", "error", "target_kind no corresponde al tipo del target negado."))
-    if NEGATION_RE.search(text) and not extraction["negations"]:
+    factual_negation = (any(span.kind == "negated" for span in polarity_scopes(text))
+                        if language == "es" else bool(NEGATION_RE.search(text)))
+    if factual_negation and not extraction["negations"]:
         issues.append(issue("negation_lost", "error", "El texto contiene negación, pero la extracción no la representa."))
     orientation = extraction["observer_orientation"]
     if orientation["status"] == "verified": issues.append(issue("orientation_cannot_be_verified_from_text", "error", "El modelo textual no puede declarar orientación verificada."))
@@ -385,7 +395,10 @@ def validate_extraction_semantics(text: str, language: str, protected_toponyms: 
         expected_frame = "egocentric" if relation["predicate"] in EGOCENTRIC_PREDICATES else ("cardinal" if relation["predicate"] in CARDINAL_PREDICATES else relation["reference_frame"])
         if relation["predicate"] in EGOCENTRIC_PREDICATES and relation["reference_frame"] != expected_frame: issues.append(issue("egocentric_frame_mismatch", "error", "Relación egocéntrica sin frame egocentric."))
         if relation["predicate"] in CARDINAL_PREDICATES and relation["reference_frame"] != expected_frame: issues.append(issue("cardinal_frame_mismatch", "error", "Relación cardinal sin frame cardinal."))
-    if any(key in json.dumps(extraction, ensure_ascii=False).casefold() for key in ("latitude", "longitude", "distance_m", "meters", "metros")):
+    forbidden = ("latitude", "longitude", "distance_m")
+    if not allow_literal_metric:
+        forbidden += ("meters", "metros")
+    if any(key in json.dumps(extraction, ensure_ascii=False).casefold() for key in forbidden):
         issues.append(issue("forbidden_numeric_geography", "error", "La extracción contiene coordenadas o distancia numérica no permitida."))
     if not extraction["entities"] and not extraction["ambiguities"]:
         issues.append(issue("no_geographic_content", "warning", "No se extrajeron entidades ni ambigüedades."))

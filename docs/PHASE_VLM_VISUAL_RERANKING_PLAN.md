@@ -1,4 +1,32 @@
-# Plan de verificación visual y reranking Top-10 mediante VLM
+# Plan del verificador visual final y antecedentes
+
+## Integración definitiva sobre Top-50
+
+Qwen3-VL-8B recibe el orden de OSM y los mismos 50 IDs de la última
+recuperación exhaustiva tras DialogueVPR. Persiste el ranking visual
+Top-50, del que se proyecta Top-10. El modelo verifica observaciones
+visuales trazables a la descripción original o a respuestas admitidas.
+Las preguntas del sistema quedan como contexto. Agrupar afirmaciones
+equivalentes y conservar fuente, imagen y puntuación por candidato.
+
+Seleccionar entre dos y cuatro vistas útiles por candidato como rango
+de diseño. Reutilizar vistas de DialogueVPR si pasan asociación espacial,
+orientación, calidad, licencia y deduplicación. Registrar como
+indeterminada la evidencia sin vistas válidas. Procesar por candidato o
+por grupos pequeños de vistas, con límites de tokens y memoria y
+checkpoint ligado a la identidad de las entradas. Mantener los 50 IDs.
+
+Conservar coseno CT2L, puntuación OSM y visual por separado. Atlas v3
+aporta la referencia histórica de min-max sobre Top-50, agregación
+positiva, β visual = 0,1, λ = 0 y gate conservador. El sistema integrado
+calibrará sus pesos y el agrupamiento de evidencias correlacionadas
+usando datos de desarrollo y una reserva fija. Si la evidencia visual
+es insuficiente, se recupera exactamente el orden de entrada de la
+variante. El contrato de handoff admite evidencia fotográfica parcial.
+[Decisión D099](DECISIONS.md#d099--reserva-interna-definitiva-de-50-candidatos) ·
+[Optimización](DIALOGUEVPR_OPTIMIZATION_PLAN.md#optimización-del-sistema-integrado-con-n-fijo).
+
+## Plan histórico del piloto visual Top-10
 
 ## Estado y recomendación
 
@@ -531,7 +559,7 @@ Antes de implementar deben aprobarse explícitamente:
 3. Qwen3-VL-4B o alternativa 2B y revisión exacta;
 4. output estructurado y política de evidencia desconocida;
 5. verificación sin orden frente a reranking visual;
-6. presupuesto Top-N y número de vistas;
+6. número de vistas y presupuesto de procesamiento dentro del piloto;
 7. ciclo de vida GPU y convivencia con Qwen textual;
 8. retención, atribución y publicación;
 9. conjunto development/test independiente;
@@ -544,3 +572,71 @@ autorizada**, no descargar un VLM ni activar un proveedor. Una vez trazadas 3–
 localizaciones candidatas con pose/orientación y licencia, se ejecutaría un smoke
 aislado de Qwen3-VL-4B-Instruct. Solo tras demostrar calidad contractual, memoria
 y latencia se diseñaría el reranking Top-10.
+
+## Primer piloto visual del flujo integrado
+
+Usar un cierre de desarrollo con ranking exhaustivo y un handoff OSM
+Top-50 verificable. El E3 funcional sirve para comprobar el recorrido
+si se dispone de recibos fotográficos del mismo ámbito. Aplicar selección
+espacial y usar solo recibos de calidad y solapamiento de la misma
+consulta y los mismos bytes. El adaptador acepta el informe plano
+histórico y el plan filtrado. Cuando hay varios pares, todos deben
+aprobar. Candidatos sin cobertura permanecen en el ranking.
+
+Congelar hasta tres afirmaciones visuales distintas, trazadas a los
+literales. Si OSM aplicó una contribución por el mismo literal, se excluye
+la tarea visual duplicada. La revisión multimodal marca equivalencias
+semánticas adicionales. Proyectar dos a cuatro vistas por candidato
+cuando las haya. Ejecutar tareas atómicas sobre una foto por llamada y
+agruparlas en colas pequeñas. El plan calcula vistas, fotos únicas,
+bytes conocidos, trabajos lógicos, tareas y máximo de llamadas nuevas.
+
+Con cobertura completa, 100–200 asociaciones y hasta 300–600 tareas
+lógicas para tres afirmaciones. Para el primer recorrido, usar el límite
+de tres vistas, 150 asociaciones y 450 llamadas como tope previo a
+deduplicación y abstenciones. Las 105 fotos históricas promediaron
+133 kB con máximo de 341 kB. Estimación de fotos de 13–26 MiB con la
+media o hasta 65 MiB al máximo histórico. La revisión 8B local ocupa
+16,33 GiB en pesos. La campaña histórica registró 17,25 GiB de pico RSS
+y unos 1,45 s de pared por inferencia real al repartir el tiempo de la
+campaña. El escenario inicial de 450 llamadas aproxima 11 min.
+Medir carga, transferencia, memoria compartida, cgroup, RAM, swap y
+PSI con las guardas de la ejecución. La tasa histórica se usa solo
+para dimensionar la ventana de trabajo.
+[Campaña Atlas v3](EXPERIMENTS.md#fase-d-h26h37-qwen3-vl-8b-y-calibración-final).
+
+Validar conservación de los cuatro rankings, los cosenos y los 50 IDs.
+Medir cobertura, descartes de vistas, llamadas, latencia y cambios en
+Top-10. Acreditar fallback exacto si no hay contribución visual.
+Recibos fotográficos, preflight y autorización real siguen pendientes
+para la consulta seleccionada.
+
+### Selección acotada del runtime CPU BF16
+
+El runtime operativo candidato mantiene un worker de gate independiente
+y un worker de claims con carga única para los claims compatibles de
+una fotografía. Ambos quedan bajo StageLease hasta el postflight.
+Los jobs deduplican por fotografía y claim, y generan con los prompts
+y límites originales. La caché visual dura un worker. Comprueba la
+igualdad de los píxeles preprocesados y la rejilla y acredita su identidad
+junto con los embeddings. El estado KV se calcula en cada prompt.
+
+| Opción | Decisión y evidencia |
+|---|---|
+| Carga única y encoder compartido por fotografía | Candidato activo. Dos claims nativos idénticos, una codificación y una reutilización. Inferencia de 326,21 a 267,98 s. |
+| Un modelo residente para varios candidatos o para gate y claims | Pendiente de medir con un lote fijo. En el par archivado, el loader duró 0,43 s y la verificación de pesos fue distinta de esa carga. Hacen falta el retorno de memoria por vista y la equivalencia del gate y OCR. |
+| Un prompt con varios claims, generación en batch o menor límite de tokens | Pendiente de equivalencia y presupuesto de memoria. Los prompts individuales y los límites actuales conservan su contrato. |
+| Reutilización de preprocesamiento y reducción de copias | El encoder comprueba el resultado exacto del procesador y conserva un único par de tensores para la comparación. El efecto de cambiar el preprocesamiento queda fuera del perfil candidato. |
+
+La traza del par real registra 17,71 GB de RSS pico, 17,68 GB de PSS
+máxima muestreada y 1,17 GB de `memory.current` máxima muestreada.
+El PSI global observado tuvo `avg10=0` y los contadores globales de
+reclaim directo conservaron su valor en esa ventana. Al liberar las
+referencias, `memory.current` bajó a 1,02 GB. El postflight verificó
+cierre del proceso, cgroup retirado y StageLease liberado. Las
+observaciones se refieren al par de claims con una foto. Gate `ACCEPT`
+y OCR conservan sus expedientes de desarrollo separados. La medición de
+equivalencia conjunta y latencia de un lote multivista queda en el
+[protocolo acotado](PHASE5_GEOGRAPHIC_EVALUATION.md#comparación-acotada-por-tramos).
+Los 48 veredictos CUDA mantienen su identidad independiente.
+[Recibo y comparación](../.runtime/mvp-general-development/fase-05-presupuesto-vlm-20261129/real-feature-reuse-verified-mount/comparison.json).

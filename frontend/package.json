@@ -10,15 +10,10 @@
     "test": "node --test tests/*.test.js",
     "test:browser": "node scripts/browser-check.mjs",
     "test:browser:real": "node scripts/browser-real-check.mjs",
-    "test:browser:freetext-policy": "node scripts/browser-freetext-policy-check.mjs",
-    "test:browser:freetext-operational": "node scripts/browser-freetext-operational-check.mjs",
-    "test:integration:freetext-nginx": "node scripts/browser-freetext-nginx-integration.mjs",
-    "test:browser:freetext-real": "node scripts/browser-freetext-real-smoke.mjs"
-    ,"test:browser:app-disabled": "node scripts/browser-app-disabled-check.mjs",
-    "test:browser:app-flow": "node scripts/browser-app-flow-check.mjs"
+    "test:browser:dialogue": "node scripts/browser-dialogue-check.mjs"
   },
   "devDependencies": {
-    "vite": "7.3.7"
+    "vite": "^7.0.0"
   },
   "dependencies": {
     "leaflet": "1.9.4",

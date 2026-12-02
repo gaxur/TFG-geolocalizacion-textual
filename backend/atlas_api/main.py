@@ -2,123 +2,173 @@
 
 from __future__ import annotations
 
+import asyncio
+from functools import partial
 import json
 import os
-from pathlib import Path
 import uuid
 from typing import Callable
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .errors import install_error_handlers
 from .lifespan import build_lifespan, default_retriever_factory, default_transformer_factory
-from .routes.health import router as health_router
+from contextlib import asynccontextmanager
+
+from src.tfg_phase0.dialogue_text_blocks import audit_clip
+
+from .dialogue_sessions import DialogueSessions
+from .dialogue_workers import FixtureWorkers
 from .routes.dialogue import router as dialogue_router
-from .routes.progress import router as progress_router
+from .routes.health import router as health_router
 from .routes.retrieval import router as retrieval_router
-from .routes.freetext import router as freetext_router, supervisor_router
-from .progress import ProgressHub
-from .dialogue_sessions import DialogueSessionService
-from .settings import Settings
-from .dialogue_freetext_executor import FreeTextRuntimeExecutor
-from .dialogue_executor import SequentialDialogueExecutor
-from .freetext_operational import OperationalFreeTextSessionService
-from .freetext_application import ApplicationFreeTextSessionService
-from .dialogue_sessions import sha256_file
-from .model_gate import ModelGate
-from .dq_iterative_sessions import IterativeDialogueSessionService
+from .settings import ROOT, Settings
 
 
-def create_app(*, settings: Settings | None = None, retriever_factory: Callable | None = None, transformer_factory: Callable | None = None, visual_factory: Callable | None = None, dialogue_executor=None, freetext_service=None, freetext_operational_service=None, freetext_application_service=None, dq_iterative_service=None, operational_retriever_factory: Callable | None = None, operational_transformer_factory: Callable | None = None, freetext_question_policy_factory: Callable | None = None, freetext_final_ranking_postprocessor_factory: Callable | None = None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, retriever_factory: Callable | None = None, transformer_factory: Callable | None = None, visual_factory: Callable | None = None, dialogue_workers=None, interactive_store_factory=None,
+               poll_dialogue_approvals: bool = True, expanded_store_factory=None) -> FastAPI:
     settings = settings or Settings.from_env()
-    inbox = os.environ.get('ATLAS_DQ_SUPERVISED_INBOX')
-    if inbox and (not settings.dq_iterative_enabled or settings.dialogue_enabled
-                  or settings.freetext_operational_enabled or settings.freetext_application_enabled):
-        raise ValueError('el buzón supervisado requiere el modo iterativo sin ejecutores GPU antiguos')
-    if settings.freetext_operational_enabled and settings.freetext_application_enabled:
-        raise ValueError("FreeText application y operacional científico son mutuamente exclusivos")
-    if freetext_operational_service is not None and freetext_application_service is not None:
-        raise ValueError("los servicios FreeText application y operacional científico son mutuamente exclusivos")
+    expansion_path = os.getenv("ATLAS_EXPANSION_PROFILE") if settings.dialogue_real else None
     factory = retriever_factory or default_retriever_factory
     qwen_factory = transformer_factory or default_transformer_factory
     from .lifespan import default_visual_factory
-    lifespan_kwargs = {}
-    if operational_retriever_factory is not None: lifespan_kwargs["operational_retriever_factory"] = operational_retriever_factory
-    if operational_transformer_factory is not None: lifespan_kwargs["operational_transformer_factory"] = operational_transformer_factory
-    app = FastAPI(title="Geolocalización textual", version="3.0-experimental", lifespan=build_lifespan(settings, factory, qwen_factory, visual_factory or default_visual_factory, **lifespan_kwargs))
-    model_gate = ModelGate()
-    app.state.model_gate = model_gate
-    app.state.inference_gate = model_gate
-    app.state.dialogue_gate = model_gate
-    app.state.progress_hub = ProgressHub()
+    area = {"region_id": "madrid_pilot", "crs": "EPSG:4326", "bbox": settings.region_bbox()}
+
+    @asynccontextmanager
+    async def dialogue_lifespan(app):
+        from anyio import to_thread
+
+        root = settings.dialogue_root or ROOT / ".runtime/mvp-dialogue"
+        workers = dialogue_workers
+        if workers is None and settings.dialogue_real:
+            import src.tfg_phase0 as phase0
+
+            native_root = Path(os.environ["ATLAS_DIALOGUE_NATIVE_ROOT"]).resolve(strict=True)
+            native_modules = str(native_root / "src/tfg_phase0")
+            if native_modules not in phase0.__path__:
+                phase0.__path__.append(native_modules)
+            from .dialogue_native import NativeWorkers
+
+            workers = NativeWorkers(root)
+        if workers is None:
+            workers = FixtureWorkers(
+                area["bbox"], ROOT / "data/processed/map-assets/cells-50m.geojson",
+                audit=audit_clip if os.getenv("ATLAS_DIALOGUE_CLIP") == "true" else None,
+            )
+        store_factory = interactive_store_factory or DialogueSessions
+        options = dict(
+            visual_profile=settings.dialogue_visual_profile, visual_minimum=settings.dialogue_visual_minimum,
+            admission_policy=settings.dialogue_admission_policy,
+        )
+        history = store_factory(
+            root,
+            workers, area, settings.dialogue_reserve_size,
+            **options,
+        )
+        app.state.dialogue = history
+        if expansion_path:
+            from shapely import geometry
+            from src.tfg_phase0.expansion_profile import ExpansionProfile, GALLERY
+            from src.tfg_phase0.spatial_top10 import DEFAULT_MAXIMUM_GAP_M, DEFAULT_MINIMUM_CANDIDATES
+            from .dialogue_catalogs import DialogueCatalogs, ExpansionSessions
+            from .dialogue_expansion_native import ExpansionWorkers
+            from .dialogue_handoff import project_expanded_refinement
+            from .dialogue_native import independent_runtime
+
+            try:
+                profile = ExpansionProfile(ROOT, Path(expansion_path), os.environ["ATLAS_EXPANSION_PROFILE_SHA256"])
+                expanded_root = Path(os.environ["ATLAS_EXPANSION_RUNTIME"]).resolve()
+                if (expanded_root == root.parent.resolve()
+                        or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 9)
+                        or settings.dialogue_reserve_size != 50
+                        or geometry.shape(next(iter(profile.cells.values()))).is_empty):
+                    raise ValueError("Configuración interactiva ampliada incompatible")
+                expanded_workers = ExpansionWorkers(expanded_root / "sessions", profile)
+                refinement_handoff = None
+                source_root = Path(os.getenv("ATLAS_INTERACTIVE_REFINEMENT_SOURCE",
+                    str(ROOT.with_name(f"{ROOT.name}-maplibre-pgx")))).resolve()
+                if source_root.is_dir():
+                    import src.tfg_phase0 as phase0
+
+                    modules = str(source_root / "src/tfg_phase0")
+                    if modules not in phase0.__path__:
+                        phase0.__path__.append(modules)
+                    from .dialogue_refinement import ExpansionRefinement
+                    from .dialogue_refinement_native import NativeRefinement
+
+                    checkpoint_runtime = Path(os.getenv("ATLAS_INTERACTIVE_VLM_CHECKPOINT_RUNTIME",
+                        str(native_root.with_name("native-ct2l-text-dq-8x1")))).resolve(strict=True)
+                    decoder_path = os.getenv("ATLAS_INTERACTIVE_F53_DECODER")
+                    f53_runtime_path = os.getenv("ATLAS_INTERACTIVE_F53_RUNTIME")
+                    f53_runtime = json.loads(Path(f53_runtime_path).read_text()) if f53_runtime_path else None
+                    if f53_runtime and os.getenv("ATLAS_INTERACTIVE_F53_PROFILE") == "gb10_ats_static":
+                        from src.tfg_phase0.f3_geometry import validate_geometry_runtime
+
+                        validate_geometry_runtime()
+                    vlm_runtime = independent_runtime("ATLAS_INTERACTIVE_VLM_RUNTIME")
+                    inference = NativeRefinement(
+                        expanded_workers, source_root, checkpoint_runtime,
+                        decoder_root=Path(decoder_path).expanduser().resolve() if decoder_path else None,
+                        reuse_vision_features=os.getenv("ATLAS_INTERACTIVE_VLM_REUSE_VISION_FEATURES", "true") == "true",
+                        strict_worker_status=os.getenv("ATLAS_FACTORIAL_STRICT_WORKER_STATUS") == "true",
+                        visual_profile=os.getenv("ATLAS_INTERACTIVE_VLM_PROFILE", "cpu"),
+                        f53_profile=os.getenv("ATLAS_INTERACTIVE_F53_PROFILE", "cpu"),
+                        f53_independent_runtime=f53_runtime,
+                        visual_independent_runtime=vlm_runtime,
+                    )
+                    joint_visual = os.getenv("ATLAS_INTERACTIVE_VLM_GATE_AND_CLAIMS", "false") == "true"
+                    if joint_visual and inference.vision_cache_source is None:
+                        raise ValueError("El worker visual conjunto requiere reutilización del encoder")
+                    refinement = ExpansionRefinement(
+                        profile, expanded_workers.root, inference, expanded_workers.acquisition,
+                        joint_visual_worker=joint_visual,
+                        max_visual_views=int(os.getenv("ATLAS_INTERACTIVE_VLM_MAX_VIEWS", "1")),
+                    )
+                    expanded_workers.ports.update(osm=refinement.run, vlm=refinement.run)
+                    refinement_handoff = partial(project_expanded_refinement, profile=profile)
+                expanded_factory = expanded_store_factory or ExpansionSessions
+                expanded = expanded_factory(
+                    expanded_root / "sessions", expanded_workers,
+                    profile.area, experimental_root=root, consensus_geometry={GALLERY: profile.cells},
+                    consensus_radius_m=0,
+                    consensus_minimum_candidates=int(os.getenv(
+                        "ATLAS_SPATIAL_MIN_CANDIDATES", str(DEFAULT_MINIMUM_CANDIDATES),
+                    )),
+                    consensus_maximum_gap_m=float(os.getenv(
+                        "ATLAS_SPATIAL_MAX_GAP_M", str(DEFAULT_MAXIMUM_GAP_M),
+                    )),
+                    reserve_size=50, refinement_handoff=refinement_handoff, **options,
+                )
+                app.state.dialogue = DialogueCatalogs(history, expanded, expanded_root / "active-gallery")
+            except BaseException:
+                history.close()
+                raise
+        async def poll_approvals():
+            while True:
+                await to_thread.run_sync(app.state.dialogue.resume_pending)
+                await asyncio.sleep(1)
+
+        poller = asyncio.create_task(poll_approvals()) if settings.dialogue_real and poll_dialogue_approvals else None
+        try:
+            yield
+        finally:
+            if poller:
+                poller.cancel()
+                await asyncio.gather(poller, return_exceptions=True)
+            await to_thread.run_sync(app.state.dialogue.close)
+
+    lifespan = dialogue_lifespan if settings.offline_only or settings.dialogue_real or dialogue_workers is not None or interactive_store_factory is not None else build_lifespan(
+        settings, factory, qwen_factory, visual_factory or default_visual_factory
+    )
+    app = FastAPI(title="Geolocalización textual", version="3.0-experimental", lifespan=lifespan)
+    app.state.inference_gate = asyncio.Lock()
     app.state.reject_when_busy = settings.reject_when_busy
-    app.state.search_area = {"region_id": "madrid_pilot", "crs": "EPSG:4326", "bbox": settings.region_bbox()}
-    if dialogue_executor is None and settings.dialogue_enabled:
-        required = ("ATLAS_QWEN_MODEL_PATH", "ATLAS_DIALOGUE_F3_BUNDLE", "ATLAS_OLLAMA_PS_URL")
-        missing = [name for name in required if not os.environ.get(name)]
-        if missing:
-            raise ValueError(f"DialogueVPR requiere: {', '.join(missing)}")
-        dialogue_executor = SequentialDialogueExecutor(qwen_model=Path(os.environ["ATLAS_QWEN_MODEL_PATH"]), runtime_config=settings.runtime_config, region_config=settings.region_config, f3_bundle=Path(os.environ["ATLAS_DIALOGUE_F3_BUNDLE"]), clip_weights=Path(settings.clip_weights_path), cvg_utils_sha256=settings.cvg_utils_sha256, ollama_ps_url=os.environ["ATLAS_OLLAMA_PS_URL"])
-    app.state.dialogue_service = DialogueSessionService(cohort_path=settings.dialogue_cohort_path,session_root=settings.dialogue_session_root,image_root=settings.dialogue_image_root,executor=dialogue_executor if settings.dialogue_enabled else None,completed_query_ids=settings.dialogue_completed_query_ids,authorization_path=settings.dialogue_authorization_path)
-    app.state.freetext_service = freetext_service
-    if freetext_operational_service is None and settings.freetext_operational_enabled:
-        required = ("ATLAS_QWEN_MODEL_PATH", "ATLAS_DIALOGUE_F3_BUNDLE", "ATLAS_OLLAMA_PS_URL")
-        missing = [name for name in required if not os.environ.get(name)]
-        if missing:
-            raise ValueError(f"FreeText operacional requiere: {', '.join(missing)}")
-        executor = FreeTextRuntimeExecutor(qwen_model=Path(os.environ["ATLAS_QWEN_MODEL_PATH"]), runtime_config=settings.runtime_config, region_config=settings.region_config, f3_bundle=Path(os.environ["ATLAS_DIALOGUE_F3_BUNDLE"]), clip_weights=Path(settings.clip_weights_path), cvg_utils_sha256=settings.cvg_utils_sha256, ollama_ps_url=os.environ["ATLAS_OLLAMA_PS_URL"], question_policy_factory=freetext_question_policy_factory, final_ranking_postprocessor_factory=freetext_final_ranking_postprocessor_factory)
-        root = Path(__file__).resolve().parents[2]
-        operational_policy = root / "config/dialogue_freetext_operational_v1.json"
-        core_policy = root / "config/interactive_dialogue_freetext_v1.json"
-        freetext_operational_service = OperationalFreeTextSessionService(session_root=settings.freetext_operational_session_root, executor=executor, enabled=True, authorization_root=settings.freetext_operational_authorization_root, execution_id=settings.freetext_operational_execution_id, policy_identity={"operational_policy_id":"dialogue-vpr-freetext-v1-operational","operational_policy_version":"1.0.0","operational_policy_sha256":sha256_file(operational_policy),"core_policy_id":"dialogue-vpr-freetext-v1","core_policy_version":"1.0.0","core_policy_sha256":sha256_file(core_policy)})
-    app.state.freetext_operational_service = freetext_operational_service
-    if freetext_application_service is None and settings.freetext_application_enabled:
-        required = ("ATLAS_QWEN_MODEL_PATH", "ATLAS_DIALOGUE_F3_BUNDLE", "ATLAS_OLLAMA_PS_URL")
-        missing = [name for name in required if not os.environ.get(name)]
-        if missing:
-            raise ValueError(f"FreeText application requiere: {', '.join(missing)}")
-        application_core_policy = Path(__file__).resolve().parents[2] / "config/interactive_dialogue_freetext_application_v1.json"
-        approval = Path(__file__).resolve().parents[2] / "config/freetext_application_approval_d098.json"
-        executor = FreeTextRuntimeExecutor(qwen_model=Path(os.environ["ATLAS_QWEN_MODEL_PATH"]), runtime_config=settings.runtime_config, region_config=settings.region_config, f3_bundle=Path(os.environ["ATLAS_DIALOGUE_F3_BUNDLE"]), clip_weights=Path(settings.clip_weights_path), cvg_utils_sha256=settings.cvg_utils_sha256, ollama_ps_url=os.environ["ATLAS_OLLAMA_PS_URL"], policy_config=application_core_policy, ollama_status_config=Path(os.environ["ATLAS_OLLAMA_STATUS_CONFIG"]), resident_models=True, question_policy_factory=freetext_question_policy_factory, final_ranking_postprocessor_factory=freetext_final_ranking_postprocessor_factory)
-        root = Path(__file__).resolve().parents[2]
-        application_policy = root / "config/dialogue_freetext_application_v1.json"
-        core_policy = application_core_policy
-        freetext_application_service = ApplicationFreeTextSessionService(
-            session_root=settings.freetext_application_session_root,
-            state_root=settings.freetext_application_state_root,
-            profile_path=settings.freetext_application_profile,
-            executor=executor,
-            enabled=True,
-            policy_identity={
-                "application_policy_id": "dialogue-vpr-freetext-v1-application",
-                "application_policy_version": "1.0.0",
-                "application_policy_sha256": sha256_file(application_policy),
-                "core_policy_id": "dialogue-vpr-freetext-v1-application-core",
-                "core_policy_version": "1.0.0",
-                "core_policy_sha256": sha256_file(core_policy),
-                "approval_reference": f"D098:{sha256_file(approval)}",
-            },
-        )
-    app.state.freetext_application_service = freetext_application_service
-    if dq_iterative_service is None and settings.dq_iterative_enabled:
-        dq_iterative_service = IterativeDialogueSessionService(
-            session_root=settings.dq_iterative_session_root,
-            enabled=True,
-            controller_factory=None,
-            real_inference_available=False,
-            translation_available=False,
-            quality_gate_available=False,
-            supervised_inbox=Path(inbox) if inbox else None,
-            host_lease_receipts=Path(lease) if (lease := os.environ.get('ATLAS_DQ_HOST_LEASE_RECEIPTS')) else None,
-            final_visual_depth=int(os.environ.get('ATLAS_DQ_FINAL_VISUAL_DEPTH', '50')),
-            cells_geojson=Path(cells) if (cells := os.environ.get('ATLAS_DQ_CELLS_GEOJSON')) else None,
-            historical_root=Path(replay) if (replay := os.environ.get("ATLAS_DQ_HISTORICAL_ROOT")) else None,
-        )
-    app.state.dq_iterative_service = dq_iterative_service
-    app.state.dialogue_variants = json.loads(settings.dialogue_variants_path.read_text()) if settings.dialogue_variants_path and settings.dialogue_variants_path.is_file() else {"schema_version":"1.0","contract_version":"description-length-experiments-v1","status":"not_configured","variant_count":0,"condition_count":0,"variants":[],"conditions":[]}
+    app.state.search_area = area
+    app.state.interactive_available = interactive_store_factory is not None
     if settings.allowed_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins), allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-Request-ID", "Idempotency-Key", "Last-Event-ID"], expose_headers=["X-Request-ID"])
+        app.add_middleware(CORSMiddleware, allow_origins=list(settings.allowed_origins), allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-Request-ID"], expose_headers=["X-Request-ID"])
 
     @app.middleware("http")
     async def request_id(request: Request, call_next):
@@ -128,16 +178,11 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
         return response
 
     install_error_handlers(app)
-
     app.include_router(health_router)
-    if not settings.freetext_application_enabled and freetext_application_service is None:
-        @app.get("/api/v1/dialogue/variants")
-        async def dialogue_variants():
-            return app.state.dialogue_variants
-        app.include_router(progress_router)
-        app.include_router(dialogue_router)
-        app.include_router(retrieval_router)
-    if freetext_service is not None or freetext_operational_service is not None or freetext_application_service is not None or dq_iterative_service is not None: app.include_router(freetext_router)
-    if dq_iterative_service is not None and dq_iterative_service.supervisor is not None:
-        app.include_router(supervisor_router)
+    app.include_router(retrieval_router)
+    app.include_router(dialogue_router)
+    if interactive_store_factory is not None or expansion_path:
+        from .dialogue_interactive_routes import interactive_recovery_router
+
+        app.include_router(interactive_recovery_router())
     return app

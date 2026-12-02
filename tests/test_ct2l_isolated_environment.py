@@ -22,6 +22,51 @@ class CT2LIsolatedEnvironmentTests(unittest.TestCase):
         report=validate_ct2l_environment(ROOT/'config/ct2l_isolated_runtime_cvgtext.json',ROOT,session_config=ROOT/'config/dialogue_v3_real_session_madrid_prueba_visual_01.json');startup=report['child_startup'];self.assertEqual(startup['status'],'CHILD_STARTUP_CPU_PASS');self.assertFalse(startup['torch_imported']);self.assertFalse(startup['clip_imported']);self.assertFalse(startup['cuda_initialized']);self.assertFalse(startup['models_loaded'])
     def test_real_second_turn_child_startup_cpu(self):
         report=validate_ct2l_environment(ROOT/'config/ct2l_isolated_runtime_cvgtext.json',ROOT,session_config=ROOT/'results/generated/dialogue-v3-madrid-prueba-visual-01-phased-v3/configuration.json');startup=report['second_turn_child_startup'];self.assertEqual(startup['status'],'SECOND_TURN_CHILD_STARTUP_CPU_PASS');self.assertEqual(startup['answer_literal'],'Sí');self.assertEqual(startup['interpretation']['kind'],'affirmation');self.assertEqual(startup['claim']['feature'],'monument');self.assertEqual(startup['claim']['polarity'],'positive');self.assertEqual(startup['retrieval_request']['text'],'[ACLARACIONES VALIDADAS]\nLa persona indica que puede ver un monumento o elemento histórico.\n[DESCRIPCIÓN ORIGINAL]\nEstoy en una plaza y estoy rodeado de edificios con balcones.');self.assertFalse(startup['torch_imported']);self.assertFalse(startup['clip_imported'])
+    def test_real_third_retrieval_startup_accumulates_two_clarifications(self):
+        from src.tfg_phase0.interactive_dialogue_multiturn import build_canonical_query
+        class Counter:
+            def count_tokens(self,text):return None
+        claims=[{'claim_id':'claim-001','active':True,'clarification':'La persona indica que puede ver un monumento o elemento histórico.'},{'claim_id':'claim-002','active':True,'clarification':'La persona indica que no puede ver una iglesia o lugar de culto desde su posición.'}];query=build_canonical_query('Estoy en una plaza y estoy rodeado de edificios con balcones.',claims,Counter(),budget=300);self.assertEqual(query['text'],'[ACLARACIONES VALIDADAS]\nLa persona indica que no puede ver una iglesia o lugar de culto desde su posición.\nLa persona indica que puede ver un monumento o elemento histórico.\n[DESCRIPCIÓN ORIGINAL]\nEstoy en una plaza y estoy rodeado de edificios con balcones.');self.assertTrue(query['is_complete_transcript']);self.assertEqual(query['omitted_fragments'],[])
+    def test_real_final_retrieval_startup_accumulates_three_clarifications(self):
+        archive = ROOT / 'results/generated/dialogue-v3-madrid-prueba-visual-01-phased-v4'
+        before_answer = archive / 'snapshots/014-6a98761518ac2bbdf13cc59e1814ea16d758708e75d46819e527119773cc8ca2.json'
+        # Reproduce la preparación previa a la respuesta desde el snapshot inmutable.
+        # El estado vigente del expediente puede haber completado ya la sesión.
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory)
+            config = fixture / 'configuration.json'
+            config.write_bytes((archive / config.name).read_bytes())
+            (fixture / 'state.json').write_text(json.dumps({
+                'pending_answer': {'literal': 'No'},
+                'session_snapshot': str(before_answer),
+            }))
+            report = validate_ct2l_environment(
+                ROOT / 'config/ct2l_isolated_runtime_cvgtext.json', ROOT, session_config=config,
+            )
+        startup = report['second_turn_child_startup']
+        expected = '\n'.join((
+            '[ACLARACIONES VALIDADAS]',
+            'La persona indica que no puede ver un parque o jardín desde su posición.',
+            'La persona indica que no puede ver una iglesia o lugar de culto desde su posición.',
+            'La persona indica que puede ver un monumento o elemento histórico.',
+            '[DESCRIPCIÓN ORIGINAL]',
+            'Estoy en una plaza y estoy rodeado de edificios con balcones.',
+        ))
+        self.assertEqual(startup['status'], 'SECOND_TURN_CHILD_STARTUP_CPU_PASS')
+        self.assertEqual(startup['answer_literal'], 'No')
+        self.assertEqual(startup['claim']['claim_id'], 'claim-003')
+        self.assertEqual(startup['claim']['feature'], 'park')
+        self.assertEqual(startup['claim']['polarity'], 'negative')
+        self.assertEqual(
+            startup['retrieval_request']['query_id'],
+            'dialogue-session-v2-sha256-eb52dc47db05b82a40c368fd570f8b2f87729c4a15fa9d01e4cb93fd702862a1-turn-003-literal',
+        )
+        self.assertEqual(startup['retrieval_request']['text'], expected)
+        self.assertFalse(startup['torch_imported'])
+        self.assertFalse(startup['clip_imported'])
+        self.assertFalse(startup['cuda_initialized'])
+        self.assertFalse(startup['models_loaded'])
+
     def test_valid_environment_metadata_only(self):
         report=self.validate();self.assertEqual(report['status'],'CT2L_ISOLATED_ENV_CPU_PASS');self.assertFalse(report['cuda_initialized']);self.assertFalse(report['models_loaded']);self.assertEqual(report['openai_clip_commit'],self.manifest()['openai_clip']['commit'])
     def test_clip_distribution_absent(self):

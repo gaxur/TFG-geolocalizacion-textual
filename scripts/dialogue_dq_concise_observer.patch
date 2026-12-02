@@ -1,0 +1,45 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -127,6 +127,30 @@
+     refs = ["I1", "I2", "I3", "I4"] if profile else [row["image_ref"] for row in images]
+     native = build_concise_messages(image_refs=refs, dialogue_history=request["history"]["native_text"],
+                                     spanish=is_spanish_request(request))
++    if request.get("observer_context_version") == "dq-flexible-physical-observer-v3":
++        from src.tfg_phase0 import dq_iterative_context
++
++        accumulated = request.get("accumulated_description")
++        if (profile != "DEV" or request.get("visual_profile") != ADAPTIVE
++                or is_batch(request) or request.get("automatic_abstention")
++                or ("iterative_context" in request) != (request["round_index"] > 0)
++                or not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated):
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt Flexible conciso incompatible")
++        try:
++            history = (dq_iterative_context.render(request, compact=True) if request["round_index"]
++                       else request["history"]["native_text"])
++        except (KeyError, TypeError, ValueError) as error:
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
++        prompt = dq_iterative_context.CONCISE_OBSERVER_PROMPT
++        native["messages"][0]["content"] = prompt
++        native["messages"][1]["content"][-1]["text"] = (
++            "\nDialogue History:\n" + history + "\nDescripción acumulada:\n" + accumulated
++        )
++        native["observer_context_version"] = dq_iterative_context.CONCISE_OBSERVER_VERSION
++        native["system_prompt_sha256"] = sha256_bytes(prompt.encode())
++        if request["round_index"]:
++            native["iterative_context_version"] = dq_iterative_context.VERSION
++        return adaptive_messages(native, request)
+     if "observer_context_version" in request:
+         from src.tfg_phase0 import dq_iterative_context
+ 
+--- a/research/dq_pilot_flexible_v1.py
++++ b/research/dq_pilot_flexible_v1.py
+@@ -152,6 +152,9 @@
+     if len(block) > 500:
+         raise DQPilotHostError(["question:too_long"])
+     questions = split_interrogatives(block, maximum=maximum)
++    if (request.get("observer_context_version") == "dq-flexible-physical-observer-v3"
++            and any(not question.startswith("¿") for question in questions)):
++        raise DQPilotHostError(["question:incomplete"])
+ 
+     # Heurística de forma. La revisión de la escena resuelve correferencia y plausibilidad.
+     previous = {_question_key(part) for row in history for part in re.findall(r"[^?]*\?", row)}

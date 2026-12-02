@@ -330,7 +330,9 @@ def load_verified_snapshot(snapshot_dir: str | Path) -> SnapshotInput:
     )
 
 
-def parse_osm_inventory(source: str | Path | bytes, bbox: Mapping[str, float]) -> OSMInventory:
+def parse_osm_inventory(
+    source: str | Path | bytes, bbox: Mapping[str, float], *, allow_context_nodes: bool = False,
+) -> OSMInventory:
     """Parsea identidad, tags y referencias OSM sin construir geometrías."""
     raw = source if isinstance(source, bytes) else _read_bytes(Path(source), "source.osm")
     try:
@@ -377,14 +379,15 @@ def parse_osm_inventory(source: str | Path | bytes, bbox: Mapping[str, float]) -
         if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
             raise F3InputError(f"node/{osm_id} tiene coordenadas fuera de rango")
         inside = bbox["south"] <= latitude <= bbox["north"] and bbox["west"] <= longitude <= bbox["east"]
-        if not inside and osm_id not in way_node_refs:
+        if not inside and osm_id not in way_node_refs and not allow_context_nodes:
             raise F3InputError(f"node/{osm_id} exterior no justificado por un way")
+        role = "node_bbox" if inside else ("added_way_node" if osm_id in way_node_refs else "context_node")
         nodes.append(OSMNodeInput(
             osm_id=osm_id,
             latitude=latitude,
             longitude=longitude,
             tags=_tags(element, f"node/{osm_id}"),
-            source_role="node_bbox" if inside else "added_way_node",
+            source_role=role,
         ))
 
     present_ids = {

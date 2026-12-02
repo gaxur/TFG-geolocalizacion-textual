@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-multiquery-protocol-freeze-v1",
+  "protocol_id": "dialogue-multiquery-protocol-sha256-6c3d618610e49a70fef4e9ae07d5e5c0de5bbacdda6c8203bd7bca58242238fd",
+  "status": "draft_blocked",
+  "dataset": {
+    "dataset_id": "dialogue-multiquery-dataset-sha256-16131b09c71b7327f2ccb6b2a4d6a305621d1ce3609b98fe87ff5150e10d7f2a",
+    "sha256": "bce414dd9035fe225af092e0ceb6b85737e073960b53ca725c8af9df6e636b82"
+  },
+  "arms": ["A0_original", "A1_en_cartographic", "A2_dialogue_literal", "A3_dialogue_en_cartographic"],
+  "question_policy": {
+    "version": "deterministic-positive-f3-adaptive-v2",
+    "max_questions": 3,
+    "same_questions_and_answers_between_A2_A3": true,
+    "absence_semantics": "unknown_not_contradicted"
+  },
+  "text_transform": {
+    "model_id": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "prompt_version": "dialogue-en-cartographic-visibility-v1",
+    "prompt_sha256": "91c620bf3f255912e7dfdd1a524a728f9ce48f31180f9c4ca15bb3f3967de64c",
+    "generation": {"max_new_tokens": 256, "seed": 0, "do_sample": false, "temperature": 0.0, "enable_thinking": false},
+    "human_review_required": true
+  },
+  "retrieval": {
+    "checkpoint_sha256": "d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d",
+    "clip_weights_sha256": "3035c92b350959924f9f00213499208652fc7ea050643e8b385c2dac08641f02",
+    "gallery_id": "madrid-50m",
+    "candidate_count": 253,
+    "ranking_method": "exhaustive_cosine",
+    "tie_break": "candidate_id_ascending",
+    "ground_truth_used": false
+  },
+  "metrics": {
+    "ks": [1, 5, 10],
+    "distance_thresholds_m": [25, 50, 100, 500],
+    "paired_deltas": true,
+    "mean_median_deltas": true,
+    "improved_worsened_tied_counts": true,
+    "confidence_intervals": "only_if_independence_and_sample_size_are_justified",
+    "turns_are_repeated_measures": true
+  },
+  "execution_budget": {
+    "minimum_eligible_queries": 12,
+    "automatic_retries": 0,
+    "authorizations_per_stage_required": true,
+    "inference_authorized": false
+  },
+  "reference_opening_policy": {
+    "sidecar_separate_from_operational_dataset": true,
+    "open_only_after_all_rankings_frozen": true,
+    "camera_reference_must_be_labeled_exploratory": true,
+    "human_observer_gt_required_for_official_f54": true,
+    "h38_h61_opening_authorized": false
+  }
+}

@@ -1,0 +1,114 @@
+--- a/scripts/pgx_supervisor_service.py
++++ b/scripts/pgx_supervisor_service.py
+@@ -139,8 +139,9 @@
+         from scripts.pgx_native_dq import Adapter as DQPilot
+         from scripts.pgx_native_qwen import Adapter as Qwen
+ 
+-        args = (settings["packets"], settings["native_state"], settings["lease_root"], settings["outbox"])
+-        adapters.update({"qwen-text": Qwen(*args), "ct2l-text": CT2L(*args), "dq-question": DQPilot(*args)})
++        adapter_args = (settings["packets"], settings["native_state"], settings["lease_root"], settings["outbox"])
++        adapters.update({"qwen-text": Qwen(*adapter_args), "ct2l-text": CT2L(*adapter_args),
++                         "dq-question": DQPilot(*adapter_args)})
+     dispatcher = Dispatcher(registry, settings["state"], adapters, custody_only=args.custody_only,
+                             custody_sha256=custody_sha)
+     print(json.dumps({**audit, "profiles": sorted(adapters), "registry_sha256": settings["registry_sha256"]}),
+--- a/scripts/pgx_mount_worker.py
++++ b/scripts/pgx_mount_worker.py
+@@ -80,9 +80,9 @@
+         require(not under(root, source) and not under(output, source)
+                 and not under(target, output) and not under(output, target),
+                 "Entrada solapada con la raíz o la salida")
+-        require(not any(under(target, old) or under(old, target) for old in targets),
+-                "Destinos de entrada solapados")
+         targets.add(target)
++    require(not any(parent in targets for target in targets for parent in target.parents),
++            "Destinos de entrada solapados")
+     require(isinstance(plan["negative_paths"], list), "Inventario de negativos inválido")
+     negative = [path(item) for item in plan["negative_paths"]]
+     require(negative and all(not under(item, target) for item in negative for target in targets)
+@@ -281,6 +281,33 @@
+         seccomp.seccomp_release(rule)
+ 
+ 
++def wait_for_armed_gate(plan):
++    """Espera la publicación durable antes de montar el archivo de solo lectura."""
++    target = path(plan["gate"])
++    matches = [item for item in plan["bindings"] if item["target"] == str(target) and item["type"] == "file"]
++    require(len(matches) == 1, "El gate requiere un montaje de archivo propio")
++    source = path(matches[0]["source"])
++    require(source.parent.resolve(strict=True) == source.parent, "Origen del gate fuera de la operación")
++    deadline = time.monotonic() + 12
++    while True:
++        try:
++            fd = os.open(source, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC)
++        except FileNotFoundError:
++            require(time.monotonic() < deadline, "Gate de la operación no armado")
++            time.sleep(0.05)
++            continue
++        with os.fdopen(fd, "rb") as file:
++            info = os.fstat(file.fileno())
++            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
++                    and not info.st_mode & 0o077 and 0 < info.st_size <= 4096, "Gate no verificable")
++            payload = file.read(4097)
++        require(len(payload) <= 4096, "Gate no verificable")
++        identity = json.loads(payload)
++        require(identity["pid"] == os.getpid() and identity["operation_sha256"] == plan["operation_sha256"],
++                "Identidad del gate fuera de la operación")
++        return payload
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("plan", type=Path)
+@@ -298,9 +325,11 @@
+             and mapping[0][0] == 0 and mapping[0][1] > 0 and mapping[0][2] == 1,
+             "Namespace de usuario obligatorio")
+     isolation = load_isolation(plan)
++    probe = args.probe or args.dq56_probe or args.dq56_device_probe
++    armed = None if probe else wait_for_armed_gate(plan)
+     enter(plan, args.host_mount)
+     verify_view(plan)
+-    if args.probe or args.dq56_probe or args.dq56_device_probe:
++    if probe:
+         devices = set(plan["devices"])
+         require(devices == (DEVICES if args.dq56_device_probe else set()),
+                 "Inventario de dispositivos fuera de la sonda")
+@@ -321,14 +350,8 @@
+         print(json.dumps(receipt), flush=True)
+         return
+     isolation.enter(args.host_namespaces)
+-    gate = Path(plan["gate"])
+-    deadline = time.monotonic() + 12
+-    while not gate.is_file():
+-        require(time.monotonic() < deadline, "Gate de la operación no armado")
+-        time.sleep(0.05)
+-    identity = json.loads(gate.read_bytes())
+-    require(identity["pid"] == os.getpid() and identity["operation_sha256"] == plan["operation_sha256"],
+-            "Identidad del gate fuera de la operación")
++    with Path(plan["gate"]).open("rb") as gate:
++        require(gate.read(4097) == armed, "Gate divergente dentro del montaje")
+     runtime = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
+                "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+                "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+--- a/scripts/pgx_native_qwen.py
++++ b/scripts/pgx_native_qwen.py
+@@ -185,7 +185,8 @@
+     def project(terminal, port):
+         result = terminal["result"]
+         return {"text": result["text"], "text_sha256": result["text_sha256"],
+-                "prompt_version": result["prompt_version"]}
++                "prompt_version": result["prompt_version"], "raw_output": result["raw_output"],
++                "producer": result["model"]["model_id"]}
+ 
+     def _release(self, expected, terminal, cancelled):
+         operation = digest(expected)
+--- a/scripts/pgx_native_dq.py
++++ b/scripts/pgx_native_dq.py
+@@ -144,6 +144,7 @@
+         expected, plan = package["expected"], package["plan"]
+         require(scope["plan_sha256"] == digest(plan) and digest(expected) == scope["native_operation_sha256"]
+                 and expected["session_id"] == "dq-dev-b-flexible-" + expected["operation_id"]
++                and expected["input"]["pgx_session_id"] == scope["session_id"]
+                 and expected["mode"] == "real" and scope["timeout_seconds"] == plan["timeout_seconds"] == TIMEOUT_SECONDS
+                 and plan == expected_plan(expected, files=plan["files"], image_id=None), "Plan DQ fuera del alcance")
+         auth_bytes = (folder / "authorization.operator.json").read_bytes()

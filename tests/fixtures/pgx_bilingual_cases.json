@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "case_id": "new-paraphrase",
+      "source": "Me encuentro al lado de un quiosco.",
+      "translation": [
+        "I am beside a kiosk."
+      ]
+    },
+    {
+      "case_id": "unknown-entity",
+      "source": "Estoy junto a un monolito.",
+      "translation": [
+        "I am next to a monolith."
+      ]
+    },
+    {
+      "case_id": "new-event",
+      "source": "De la chimenea emerge una columna baja de humo.",
+      "translation": [
+        "A short plume of smoke rises from the chimney."
+      ]
+    },
+    {
+      "case_id": "new-relation-explicit",
+      "source": "De la chimenea emerge una columna de humo, con arbustos delante de la columna de humo.",
+      "translation": [
+        "A plume of smoke emerges from the chimney.",
+        "There are shrubs in front of the plume of smoke."
+      ]
+    },
+    {
+      "case_id": "ambiguous-referent",
+      "source": "De la chimenea emerge una columna de humo, con arbustos delante.",
+      "translation": [
+        "A plume of smoke emerges from the chimney with shrubs in front of it."
+      ]
+    },
+    {
+      "case_id": "new-relation-reversed",
+      "source": "De la arena emerge una columna de vapor, con bancos delante.",
+      "translation": [
+        "A column of steam rises from the sand with benches behind it."
+      ]
+    },
+    {
+      "case_id": "new-quantity",
+      "source": "De la tierra surge una columna de vapor, con tres edificios detrás.",
+      "translation": [
+        "A column of steam rises from the soil with two buildings behind it."
+      ]
+    },
+    {
+      "case_id": "new-negation",
+      "source": "No estoy junto a una estatua.",
+      "translation": [
+        "I am beside a statue."
+      ]
+    },
+    {
+      "case_id": "new-uncertainty",
+      "source": "Quizás esté junto a un quiosco.",
+      "translation": [
+        "I am next to a kiosk."
+      ]
+    },
+    {
+      "case_id": "new-event-omission",
+      "source": "De la arena surge una columna baja de vapor, con arbustos delante.",
+      "translation": [
+        "A short plume of steam rises from the sand."
+      ]
+    },
+    {
+      "case_id": "new-contradiction",
+      "source": "Estoy junto a una estatua. No estoy junto a una estatua.",
+      "translation": [
+        "I am beside a statue.",
+        "I am not beside a statue."
+      ]
+    }
+  ],
+  "contract": "atlas-pgx-bilingual-controls/v1",
+  "explicit_correction": [
+    {
+      "answer": "Corrijo: dije que hay dos árboles, pero hay tres árboles.",
+      "case_id": "correct-count-preserve-location",
+      "initial": "Hay dos árboles. La fuente está detrás del jardín.",
+      "next_translation": [
+        "There are three trees."
+      ],
+      "question": "¿Cuántos árboles puedes contar?",
+      "translation": [
+        "There are two trees.",
+        "The fountain is behind the garden."
+      ]
+    }
+  ],
+  "partition": "technical_development"
+}

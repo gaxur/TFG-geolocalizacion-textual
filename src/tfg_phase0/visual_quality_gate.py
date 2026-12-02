@@ -27,7 +27,7 @@ def canonical_bytes(value: Any) -> bytes:
 
 
 def quality_schema() -> dict[str, Any]:
-    return {"type":"object","additionalProperties":False,"required":["decision","reason_codes"],"properties":{"decision":{"enum":["ACCEPT","REVIEW","REJECT"]},"reason_codes":{"type":"array","maxItems":4,"uniqueItems":True,"items":{"enum":sorted(REASONS)}}}}
+    return {"type":"object","additionalProperties":False,"required":["decision","reason_codes"],"properties":{"decision":{"enum":["ACCEPT","REVIEW","REJECT"]},"reason_codes":{"type":"array","minItems":1,"maxItems":4,"uniqueItems":True,"items":{"enum":sorted(REASONS)}}}}
 
 
 def quality_prompt() -> str:

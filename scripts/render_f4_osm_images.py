@@ -65,12 +65,17 @@ def file_entry(path: Path, *, source: str, license_name: str) -> dict[str, objec
     }
 
 
-def render_mosaic(style_path: Path, geometry: dict[str, object], output: Path) -> None:
+def render_mosaic(style_path: Path, geometry: dict[str, object], output: Path, *, style_cache=None) -> None:
     width = geometry["mosaic_width_px"]
     height = geometry["mosaic_height_px"]
     bbox = geometry["source_mosaic_bbox"]
-    map_object = mapnik.Map(width, height)
-    mapnik.load_map(map_object, str(style_path), True)
+    dimensions = (width, height)
+    map_object = style_cache.get(dimensions) if style_cache is not None else None
+    if map_object is None:
+        map_object = mapnik.Map(width, height)
+        mapnik.load_map(map_object, str(style_path), True)
+        if style_cache is not None:
+            style_cache[dimensions] = map_object
     map_object.zoom_to_box(mapnik.Box2d(bbox["min_x"], bbox["min_y"], bbox["max_x"], bbox["max_y"]))
     mapnik.render_to_file(map_object, str(output), "png")
 
@@ -148,18 +153,25 @@ def publish_content_file(directory: Path, stem: str, suffix: str, raw: bytes) ->
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--config", default=Path("config/madrid.yaml"), type=Path)
     parser.add_argument("--selection", required=True, type=Path)
     parser.add_argument("--source-dir", required=True, type=Path)
     parser.add_argument("--carto-root", required=True, type=Path)
     parser.add_argument("--renderer-root", required=True, type=Path)
+    parser.add_argument("--downloads-dir", type=Path)
+    parser.add_argument("--operation-script", type=Path, action="append", default=[])
     parser.add_argument("--container-image-digest", required=True)
     parser.add_argument("--output-root", required=True, type=Path)
     parser.add_argument("--resume-root", type=Path)
+    parser.add_argument("--no-resume-cache", action="store_true", help="Evita conservar una segunda copia de los PNG")
+    parser.add_argument("--reuse-map-style", action="store_true", help="Mantiene el estilo Mapnik tras verificar el mismo render")
     parser.add_argument("--reuse-bundle", type=Path)
     parser.add_argument("--only-candidate")
     args = parser.parse_args()
+    if args.no_resume_cache and (args.resume_root is not None or args.reuse_bundle is not None):
+        parser.error("--no-resume-cache requiere un render nuevo sin --resume-root ni --reuse-bundle")
 
-    config = load_region_config(ROOT / "config/madrid.yaml")
+    config = load_region_config(ROOT / args.config)
     catalog = load_verified_f1_catalog(ROOT / args.manifest, config)
     selection, selection_hash = load_verified_selection(ROOT / args.selection, catalog)
     candidates = {candidate.candidate_id: candidate for candidate in catalog.candidates}
@@ -172,11 +184,13 @@ def main() -> int:
     style_path = carto_root / "project.xml"
 
     asset_paths = sorted(path for folder in ("symbols", "patterns") for path in (carto_root / folder).glob("**/*") if path.is_file())
-    external_assets = sorted((renderer_root / "downloads").glob("*.zip"))
+    downloads_dir = ROOT / args.downloads_dir if args.downloads_dir else renderer_root / "downloads"
+    external_assets = sorted(downloads_dir.glob("*.zip"))
     font_paths = sorted((carto_root / "fonts").glob("*.ttf")) + sorted((carto_root / "fonts").glob("*.otf"))
 
-    (ROOT / "data/processed/visual").mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="f4-visual-", dir=ROOT / "data/processed/visual") as temp_name:
+    output_root = ROOT / args.output_root
+    output_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="f4-visual-", dir=output_root) as temp_name:
         temp = Path(temp_name)
         images_dir = temp / "images"
         images_dir.mkdir()
@@ -193,6 +207,8 @@ def main() -> int:
         fonts_path = publish_content_file(manifests_dir, "fonts", ".json", fonts_raw)
         compiled_style_path = publish_content_file(renderer_root / "compiled", "project", ".xml", style_path.read_bytes())
         effective_entries = [file_entry(ROOT / path, source="tfg-project", license_name="project-original") for path in EFFECTIVE_PROJECT_FILES]
+        effective_entries.extend(file_entry(ROOT / path, source="tfg-project", license_name="project-original")
+                                 for path in args.operation_script)
         effective_entries.extend(file_entry(ROOT / path, source="openstreetmap-carto-v5.9.0", license_name="CC0-1.0") for path in EFFECTIVE_CARTO_FILES)
         renderer_config = {
             "schema_version": "1.0",
@@ -217,8 +233,9 @@ def main() -> int:
         resume_root = ROOT / (args.resume_root or Path("data/processed/visual-staging")) / canonical_hash(cache_inputs)
         cache_images = resume_root / "images"
         cache_rows = resume_root / "rows"
-        cache_images.mkdir(parents=True, exist_ok=True)
-        cache_rows.mkdir(parents=True, exist_ok=True)
+        if not args.no_resume_cache:
+            cache_images.mkdir(parents=True, exist_ok=True)
+            cache_rows.mkdir(parents=True, exist_ok=True)
 
         if args.reuse_bundle:
             reuse_root = ROOT / args.reuse_bundle
@@ -254,6 +271,8 @@ def main() -> int:
         rows = []
         cache_hits = 0
         rendered = 0
+        loaded_styles = {} if args.reuse_map_style else None
+        verified_styles = set()
         for selected in selection["candidates"]:
             candidate = candidates[selected["candidate_id"]]
             geometry = geometry_document(candidate.latitude, candidate.longitude)
@@ -272,14 +291,23 @@ def main() -> int:
             identity = dict(cache_inputs, candidate_id=candidate.candidate_id, latitude=candidate.latitude, longitude=candidate.longitude, geometry=geometry)
             cached_image = cache_images / f"{candidate.candidate_id}.png"
             cached_row_path = cache_rows / f"{candidate.candidate_id}.json"
-            cached = valid_cached_row(cached_row_path, cached_image, identity)
+            cached = None if args.no_resume_cache else valid_cached_row(cached_row_path, cached_image, identity)
             if cached is not None:
                 shutil.copyfile(cached_image, images_dir / f"{candidate.candidate_id}.png")
                 rows.append(cached)
                 cache_hits += 1
                 continue
             mosaic = temp / f"{candidate.candidate_id}.mosaic.png"
-            render_mosaic(style_path, geometry, mosaic)
+            size = (geometry["mosaic_width_px"], geometry["mosaic_height_px"])
+            already_loaded = loaded_styles is not None and size in loaded_styles
+            render_mosaic(style_path, geometry, mosaic, style_cache=loaded_styles)
+            if already_loaded and size not in verified_styles:
+                reference = temp / "mapnik-style-reference.png"
+                render_mosaic(style_path, geometry, reference)
+                if mosaic.read_bytes() != reference.read_bytes():
+                    raise RuntimeError("La reutilización de estilo no reproduce el mosaico de referencia")
+                verified_styles.add(size)
+                reference.unlink()
             with Image.open(mosaic) as source:
                 crop = source.transform((256, 256), Image.Transform.EXTENT, (geometry["crop_left_px"], geometry["crop_top_px"], geometry["crop_left_px"] + 256, geometry["crop_top_px"] + 256), resample=Image.Resampling.BICUBIC)
                 final = crop.resize((512, 512), Image.Resampling.BICUBIC).convert("RGB")
@@ -290,9 +318,12 @@ def main() -> int:
                     raise RuntimeError(f"render uniforme sin contenido cartográfico: {candidate.candidate_id}")
             mosaic.unlink()
             row = {"candidate_id": candidate.candidate_id, "latitude": candidate.latitude, "longitude": candidate.longitude, "generation_status": "generated", "geometry": geometry, "image_path": f"images/{candidate.candidate_id}.png", "image_sha256": sha256_bytes(final_path.read_bytes()), "width_px": 512, "height_px": 512, "color_mode": "RGB", "format": "PNG", "error_code": None}
-            publish_cached_row(cached_row_path, cached_image, dict(row, rendered_path=str(final_path)), identity)
+            if not args.no_resume_cache:
+                publish_cached_row(cached_row_path, cached_image, dict(row, rendered_path=str(final_path)), identity)
             rows.append(row)
             rendered += 1
+            if args.reuse_map_style and rendered % 100 == 0:
+                print(f"{catalog.region_id}: {rendered}/{len(candidates)} raster", file=sys.stderr, flush=True)
 
         source_raw = (source_dir / "source.osm.pbf").read_bytes()
         manifest = {
@@ -307,7 +338,7 @@ def main() -> int:
             "images": rows,
         }
         manifest["visual_dataset_id"] = visual_dataset_id(manifest)
-        final_dir = ROOT / args.output_root / manifest["visual_dataset_id"]
+        final_dir = output_root / manifest["visual_dataset_id"]
         manifest_path = temp / "manifest.json"
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
         validate_visual_bundle(manifest, catalog, selection=selection, selection_sha256=selection_hash, dataset_root=temp, project_root=ROOT)

@@ -1,0 +1,57 @@
+{
+  "contract": "atlas-pgx-bilingual-controls-labels/v1",
+  "explicit_correction": {
+    "correct-count-preserve-location": {
+      "candidate_v3_e0": "candidate_requires_e0",
+      "operational_v2": "admitted"
+    }
+  },
+  "input_sha256": "8182907e8eafa426ef76695e004cfd90e8d421abecd44f6865692ccf7dae98cd",
+  "labels": {
+    "ambiguous-referent": {
+      "decision": "unresolved",
+      "reason": "uncovered_literal"
+    },
+    "new-contradiction": {
+      "decision": "rejected",
+      "reason": "contradiction"
+    },
+    "new-event": {
+      "decision": "admitted",
+      "reason": null
+    },
+    "new-event-omission": {
+      "decision": "rejected",
+      "reason": "semantic_delta_mismatch"
+    },
+    "new-negation": {
+      "decision": "rejected",
+      "reason": "semantic_delta_mismatch"
+    },
+    "new-paraphrase": {
+      "decision": "admitted",
+      "reason": null
+    },
+    "new-quantity": {
+      "decision": "rejected",
+      "reason": "semantic_delta_mismatch"
+    },
+    "new-relation-explicit": {
+      "decision": "admitted",
+      "reason": null
+    },
+    "new-relation-reversed": {
+      "decision": "rejected",
+      "reason": "semantic_delta_mismatch"
+    },
+    "new-uncertainty": {
+      "decision": "rejected",
+      "reason": "semantic_delta_mismatch"
+    },
+    "unknown-entity": {
+      "decision": "unresolved",
+      "reason": "uncovered_literal"
+    }
+  },
+  "scientific_independence": false
+}

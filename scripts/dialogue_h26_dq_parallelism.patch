@@ -1,0 +1,172 @@
+--- a/scripts/run_dq_cpu_worker.py
++++ b/scripts/run_dq_cpu_worker.py
+@@ -6,7 +6,9 @@
+ import mmap
+ import os
+ from pathlib import Path
++import resource
+ import sys
++from threading import Event, Thread
+ import time
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -19,6 +21,7 @@
+ from scripts.check_dq_pilot53_processor import check_checkpoint_files
+ from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes, publish, read, require
+ from scripts.prepare_dq_pilot53_worker import pending_native_documents
++from scripts.qwen_cpu_parallelism import PARALLELISM, apply_parallelism, sample_worker_cpu
+ 
+ 
+ BLOCK_BYTES = 1024**2
+@@ -128,7 +131,8 @@
+         elif stage == 'PROCESSING':
+             stage = 'VISUAL_PREPROCESSING'
+         if stage not in ('CHECKPOINT_VERIFICATION', 'MODEL_LOADING', 'MODEL_READY',
+-                         'VISUAL_PREPROCESSING', 'GENERATION', 'RELEASING'):
++                         'VISUAL_PREPROCESSING', 'VISUAL_ENCODER', 'TEXT_PREFILL',
++                         'FIRST_TOKEN', 'GENERATION', 'RELEASING'):
+             return
+         path = self.control/'progress.json'
+         scratch = path.with_suffix('.tmp')
+@@ -138,6 +142,31 @@
+         scratch.replace(path)
+         with (self.control/'phases.jsonl').open('ab') as log:
+             log.write(row)
++
++
++def instrument_generation(model, status):
++    def once(module, register, stage, event):
++        def emit(*_args):
++            handle.remove()
++            status.emit(stage, dict(event=event, peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024))
++        handle = getattr(module, register)(emit)
++
++    once(model.model.visual, 'register_forward_pre_hook', 'VISUAL_ENCODER', 'started')
++    once(model.model.visual, 'register_forward_hook', 'VISUAL_ENCODER', 'finished')
++    once(model.model.language_model, 'register_forward_pre_hook', 'TEXT_PREFILL', 'started')
++
++
++def trace_cpu(control, stop):
++    previous = None
++    with (control/'cpu-activity.jsonl').open('ab', buffering=0) as log:
++        while not stop.is_set():
++            point = sample_worker_cpu(os.getpid(), previous, lightweight=True)
++            log.write(native_bytes({key: point[key] for key in (
++                'sampled_from_monotonic_ns', 'threads_with_cpu_time', 'threads_seen',
++                'minor_faults', 'major_faults', 'delta_thread_ticks', 'clock_ticks_per_second',
++            )}))
++            previous = point
++            stop.wait(2)
+ 
+ 
+ def verify_shards(checkpoint, *, status=None, supplementary=None):
+@@ -235,12 +264,14 @@
+     h26 = request['query_id'] == f"{H26_QUERY_PREFIX}{request['round_index']}"
+     if h26:
+         disable_process_thp()
++        require(not {'torch', 'numpy', 'transformers'} & sys.modules.keys(), 'perfil CPU aplicado demasiado tarde')
++        os.environ.update(PARALLELISM['env'])
+     if args.validate_only:
+         check_checkpoint_files(args.checkpoint)
+         require(not {'torch', 'transformers'} & sys.modules.keys(), 'preflight CPU importó el modelo')
+         print(native_bytes(dict(status='PASS_NO_INFERENCE', operation_sha256=plan['operation_sha256'],
+                 plan_sha256=manifest['plan_sha256'], execution_variant=VARIANT, generate_calls=0,
+-                thp_disabled=h26)).decode(), end='')
++                thp_disabled=h26, thread_profile=PARALLELISM if h26 else None)).decode(), end='')
+         return
+ 
+     wait_for_arm(args.control, plan['operation_sha256'])
+@@ -253,16 +284,40 @@
+ 
+     status = Status(args.control, plan['operation_sha256'])
+     if h26:
+-        status.emit('CHECKPOINT_VERIFICATION', {'event': 'process_memory_profile', 'thp_disabled': True})
++        status.emit('CHECKPOINT_VERIFICATION', {'event': 'process_memory_profile', 'thp_disabled': True,
++                                                'thread_profile': PARALLELISM})
+     print(verify_shards(args.checkpoint, status=status), flush=True)
++    if h26:
++        import torch
++        effective = apply_parallelism(torch, PARALLELISM)
++        status.emit('CHECKPOINT_VERIFICATION', {'event': 'effective_parallelism', **effective})
+     backend = TransformersCPUResident(model_root=args.checkpoint, runtime_manifest=load_runtime_manifest(args.packet/'runtime.json'))
+     runtime = cpu_runtime(backend=backend, probe=CPUAdmission(args.output.parent), stage_sink=status,
+                           outcome_schema=read(ROOT/'schemas/dq_pilot_host_outcome_v1.schema.json'), keep_resident=False)
+-    backend.on_model_generate = lambda: runtime._stage('GENERATION')
++    stop_sampler = Event()
++    sampler = None
++    if h26:
++        def on_generate():
++            instrument_generation(backend.model, status)
++            runtime._stage('GENERATION')
++
++        def on_first_token():
++            status.emit('FIRST_TOKEN', dict(peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024))
++            status.emit('GENERATION', {'event': 'decoding'})
++
++        backend.on_model_generate = on_generate
++        backend.on_first_token = on_first_token
++        sampler = Thread(target=trace_cpu, args=(args.control, stop_sampler), daemon=True)
++        sampler.start()
++    else:
++        backend.on_model_generate = lambda: runtime._stage('GENERATION')
+     try:
+         runtime.execute(request_path=args.packet/'request.json', authorization=auth,
+                         operation_root=args.output, identities=auth)
+     finally:
++        stop_sampler.set()
++        if sampler is not None:
++            sampler.join(timeout=.2)
+         runtime.close()
+ 
+ 
+--- a/scripts/qwen_cpu_parallelism.py
++++ b/scripts/qwen_cpu_parallelism.py
+@@ -57,7 +57,7 @@
+     return _read(path).rpartition(") ")[2].split()
+ 
+ 
+-def sample_worker_cpu(pid, previous=None):
++def sample_worker_cpu(pid, previous=None, *, lightweight=False):
+     """Datos opcionales, tomados en paralelo a la sonda de seguridad."""
+     started = time.monotonic_ns()
+     root = Path(f"/proc/{pid}")
+@@ -79,8 +79,8 @@
+                for tid, (birth, count) in ticks.items()
+                if tid in old_ticks and old_ticks[tid][0] == birth and count >= old_ticks[tid][1]}
+     status = _fields(root / "status", {"VmRSS", "Threads", "Cpus_allowed_list"})
+-    pss = _fields(root / "smaps_rollup", {"Pss", "Pss_Anon", "Pss_File"}) if time.monotonic_ns() < deadline else {}
+-    io = _fields(root / "io", {"read_bytes", "rchar"})
++    pss = _fields(root / "smaps_rollup", {"Pss", "Pss_Anon", "Pss_File"}) if not lightweight and time.monotonic_ns() < deadline else {}
++    io = {} if lightweight else _fields(root / "io", {"read_bytes", "rchar"})
+     return {
+         "pid": pid, "sampled_from_monotonic_ns": started, "sampled_until_monotonic_ns": time.monotonic_ns(),
+         "process_start_ticks": int(fields[19]) if len(fields) > 19 else None,
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -838,7 +838,7 @@
+                 raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "entrada fuera de CPU")
+         else:
+             inputs = inputs.to(self.execution_device)
+-        timer = _FirstTokenTimer(time.perf_counter)
++        timer = _FirstTokenTimer(time.perf_counter, getattr(self, "on_first_token", None))
+         stop = None
+         stop_options = {}
+         if uses_question_stop(request):
+@@ -916,11 +916,15 @@
+ 
+ 
+ class _FirstTokenTimer:
+-    def __init__(self, clock: Callable[[], float]):
++    def __init__(self, clock: Callable[[], float], on_first_token=None):
+         self.clock = clock; self.calls = 0; self.first_token_at = None
++        self.on_first_token = on_first_token
+     def put(self, value) -> None:
+         self.calls += 1
+-        if self.calls == 2 and self.first_token_at is None: self.first_token_at = self.clock()
++        if self.calls == 2:
++            self.first_token_at = self.clock()
++            if self.on_first_token is not None:
++                self.on_first_token()
+     def end(self) -> None: pass
+ 
+ 

@@ -1,0 +1,238 @@
+--- a/research/dq_pilot_e1_multivisual.py
++++ b/research/dq_pilot_e1_multivisual.py
+@@ -22,6 +22,38 @@
+     return list(zip((f'I{i}' for i in range(1,len(candidates)+1)), candidates, strict=True))
+ 
+ 
++ADAPTIVE = 'B_adaptive'
++ADAPTIVE_PROCESSOR = 'dq-development-profile-b-adaptive'
++
++
++def request_image_layout(request):
++    profile = multi_profile(request.get('session_id'))
++    layout = image_layout(profile)
++    if 'visual_profile' not in request and 'missing_candidate_refs' not in request:
++        return layout
++    missing = request.get('missing_candidate_refs')
++    if (request.get('visual_profile') != ADAPTIVE or development_arm(request.get('session_id')) != 'flexible'
++            or not isinstance(missing, list) or len(missing) > 1
++            or any(ref not in [candidate for _, candidate in layout] for ref in missing)):
++        raise ValueError('cobertura adaptativa fuera de contrato')
++    return [(image, candidate) for image, candidate in layout if candidate not in missing]
++
++
++def adaptive_messages(native, request):
++    layout = dict((candidate, image) for image, candidate in request_image_layout(request))
++    user = native['messages'][1]
++    instruction, history = user['content'][0], user['content'][-1]
++    content = [instruction]
++    for _, candidate in image_layout('DEV'):
++        content.append({'type':'text','text':f'Candidate Place {candidate.removeprefix("C")}:\n'})
++        if candidate in layout:
++            content.append({'type':'image','image_ref':layout[candidate]})
++        else:
++            content.append({'type':'text','text':'Sin evidencia visual disponible.'})
++    user['content'] = content + [history]
++    return native
++
++
+ def grouped_messages(native, images):
+     """Añade una sola cabecera por celda. Las vistas quedan contiguas tras ella."""
+     user = native['messages'][1]
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -19,7 +19,7 @@
+     build_concise_messages, is_concise_request, is_spanish_request, project_flexible_round, uses_question_stop,
+ )
+ from research.dq_pilot_development_batch import BATCH_PROMPT, BATCH_REASON, is_batch, project_batch
+-from research.dq_pilot_e1_multivisual import PROFILES, image_layout, multi_profile
++from research.dq_pilot_e1_multivisual import ADAPTIVE, ADAPTIVE_PROCESSOR, PROFILES, multi_profile, request_image_layout
+ from research.dq_pilot_iterative_controller_v1 import canonical
+ from research.dq_pilot_generation_transaction_v1 import GenerationTransaction, GenerationTransactionError
+ from research.dq_pilot_runtime_manifest_v2 import RuntimeManifestSpec
+@@ -120,7 +120,7 @@
+ 
+ 
+ def concise_request_messages(request):
+-    from research.dq_pilot_e1_multivisual import grouped_messages
++    from research.dq_pilot_e1_multivisual import adaptive_messages, grouped_messages
+ 
+     images = request["images"]
+     profile = multi_profile(request.get("session_id"))
+@@ -142,6 +142,22 @@
+     if is_batch(request):
+         native["messages"][0]["content"] = BATCH_PROMPT
+         native["system_prompt_sha256"] = hashlib.sha256(BATCH_PROMPT.encode()).hexdigest()
++    if request.get('visual_profile') == ADAPTIVE:
++        request_image_layout(request)
++        accumulated = request.get('accumulated_description')
++        if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
++            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
++        if not request.get("automatic_abstention"):
++            native["messages"][1]["content"][-1]["text"] += "\nDescripción acumulada:\n" + accumulated
++        message = native["messages"][0]
++        message["content"] += (
++            " Una celda sin evidencia visual sigue siendo candidata. No infieras ni inventes rasgos "
++            "de esa celda, ni interpretes la falta de foto como ausencia física. No descartes ningún "
++            "lugar por cobertura. Considera solo diferencias visibles y la descripción acumulada; "
++            "en la pregunta al testigo omite posiciones, identificadores y referencias al panel."
++        )
++        native["system_prompt_sha256"] = sha256_bytes(message["content"].encode())
++        return adaptive_messages(native, request)
+     return grouped_messages(native, images) if profile else native
+ 
+ 
+@@ -169,9 +185,13 @@
+     if profile and (request["round_index"] not in (range(3) if profile=="DEV" and not is_batch(request) else
+                       (0,) if profile=="DEV" else (1,))
+                     or request.get("processor_expectation", {}).get("profile") !=
+-                       ("dq-development-profile-b" if profile=="DEV" else f"dq-e1-multivisual-{profile}")):
++                       (ADAPTIVE_PROCESSOR if request.get("visual_profile") == ADAPTIVE else
++                        "dq-development-profile-b" if profile=="DEV" else f"dq-e1-multivisual-{profile}")):
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil multivisual ajeno a E1")
+-    layout = image_layout(profile)
++    try:
++        layout = request_image_layout(request)
++    except ValueError as error:
++        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
+     if [(row.get("image_ref"), row.get("candidate_ref")) for row in images] != layout:
+         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "grupo u orden visual divergente")
+     if len({row.get("sha256") for row in images}) != len(layout):
+@@ -233,8 +253,11 @@
+     require_approved: bool = True,
+     cpu_only: bool = False,
+     image_count: int = 4,
++    adaptive_visual: bool = False,
+ ) -> None:
+-    if image_count != 4 and (image_count not in (10, 39) or not cpu_only or mode != "one_shot"):
++    allowed_images = (9, 10) if adaptive_visual else (10, 39)
++    if ((adaptive_visual or image_count != 4)
++            and (image_count not in allowed_images or not cpu_only or mode != "one_shot")):
+         raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "authorization", "images")
+     expected = {
+         "schema_version": "1.0",
+@@ -447,7 +470,8 @@
+                 raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "admission", "máximo de requests de la sesión")
+             if self.request_sequence == 0:
+                 self._stage("PRELOAD", request_id=request["request_id"], request_sequence=1)
+-            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode, cpu_only=self.cpu_only, image_count=len(request["images"]))
++            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode, cpu_only=self.cpu_only, image_count=len(request["images"]),
++                                   adaptive_visual=request.get("visual_profile") == ADAPTIVE)
+             snapshot = dict(self.probe.snapshot())
+             resource_snapshot = getattr(self.backend, "resource_snapshot", None)
+             if callable(resource_snapshot):
+--- a/research/dq_pilot53_supervisor.py
++++ b/research/dq_pilot53_supervisor.py
+@@ -13,7 +13,7 @@
+ 
+ from pydantic import TypeAdapter
+ 
+-from research.dq_pilot_e1_multivisual import image_layout, multi_profile
++from research.dq_pilot_e1_multivisual import ADAPTIVE, multi_profile, request_image_layout
+ from research.dq_pilot_gb10_runtime_v1 import RuntimePolicy, evaluate_resource_guard
+ from research.dq_pilot_stage_lease_v1 import StageLease
+ from research.dq_pilot_supervised_v1 import OperationId, Process
+@@ -63,7 +63,7 @@
+             and inp['request']['source_panel_sha256'] == inp['panel_sha256']
+             and inp['request']['source_ranking_sha256'] == inp['ranking_sha256'], 'operación oficial DQ divergente')
+     profile = multi_profile(expected['session_id'])
+-    layout = image_layout(profile)
++    layout = request_image_layout(inp["request"])
+     require((not profile or (image_id is None and expected['stage'] in (('E0','E1','E2') if profile=='DEV' else ('E1',)) and expected['mode'] == 'real'
+                              and 'grouped_contract' in files))
+             and len(inp['request']['images']) == len(layout) and files['runtime'] == expected['configuration_sha256']
+@@ -81,6 +81,7 @@
+                 dialogue_history_sha256=inp['request']['history']['sha256'], files=files, image_id=image_id,
+                 container_name=f'atlas-dq53-{operation_id}', timeout_seconds=TIMEOUT, maximum_launches=1, retries=0,
+                 **({'experimental_visual_inputs':len(layout)} if profile else {}),
++                **({'visual_profile':ADAPTIVE} if inp['request'].get('visual_profile') == ADAPTIVE else {}),
+                 **({'valid_until':inp['valid_until'], 'source_case':inp['source_case']} if historical else {}))
+ 
+ 
+--- a/scripts/prepare_dq_pilot52_visual.py
++++ b/scripts/prepare_dq_pilot52_visual.py
+@@ -69,8 +69,12 @@
+     payload = native_bytes(request)
+     require(expected['input_sha256'] == digest(inp) and file_digest(payload) == inp['request_sha256']
+             and request['session_id'] == expected['session_id'] and request['round_index'] == int(expected['stage'][1:]), 'entrada nativa divergente')
+-    for index, row in enumerate(request['images'], 1):
+-        require(row['logical_path'] == f'media/I{index}.jpg' and len(row['sha256']) == 64
++    from research.dq_pilot_e1_multivisual import request_image_layout
++
++    layout = request_image_layout(request)
++    for (ref, candidate), row in zip(layout, request['images'], strict=True):
++        require((row['image_ref'], row['candidate_ref']) == (ref, candidate)
++                and row['logical_path'] == f'media/{ref}.jpg' and len(row['sha256']) == 64
+                 and all(c in '0123456789abcdef' for c in row['sha256']), 'ruta de medio divergente')
+         source = media/f"{row['sha256']}.jpg"
+         require(source.is_file() and not source.is_symlink() and source.stat().st_size == row['size_bytes'], 'medio no disponible')
+--- a/scripts/prepare_dq_pilot53_worker.py
++++ b/scripts/prepare_dq_pilot53_worker.py
+@@ -12,6 +12,7 @@
+ from scripts.check_dq_pilot53_processor import processor_check
+ from scripts.prepare_dq_pilot52_visual import materialize_native, publish, read
+ from scripts.run_dq_pilot17_generic_worker import DIRECT_H27
++from research.dq_pilot_e1_multivisual import ADAPTIVE, image_layout, request_image_layout
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ RUNTIME = ROOT/'config/dq_pilot14_gb10_runtime.json'
+@@ -36,7 +37,8 @@
+                 maximum_model_loads=1, maximum_generate_calls=1, queries=1, images=image_count, generation=GENERATION,
+                 network_permitted=False, downloads_permitted=False, training_permitted=False, ground_truth_permitted=False,
+                 retain_private_output=True, automatic_retries=0, fallbacks=0, one_shot=True, reusable=False)
+-    validate_authorization(auth, **identities, require_approved=False, image_count=image_count, cpu_only=image_count != 4)
++    validate_authorization(auth, **identities, require_approved=False, image_count=image_count, cpu_only=image_count != 4,
++                           adaptive_visual=plan.get('visual_profile') == ADAPTIVE)
+     envelope = dict(schema_version='1.0', contract_version='dq-pilot17-launch-envelope-v1',
+         authorization_sha256=file_digest(native_bytes(auth)), request_sha256=plan['request_sha256'],
+         worker_sha256=files['worker'], supervisor_sha256=files['supervisor'], output_root=output_path, one_shot=True)
+@@ -56,8 +58,24 @@
+             and all(digest(doc) == inp[key] for key, doc in (
+                 ('ranking_sha256', ranking), ('reserve_sha256', reserve))), 'ranking/reserva completos divergentes')
+     candidates = {candidate['candidate_ref']:candidate for candidate in panel['candidates']}
+-    require(len(candidates) == len(panel['candidates']) and set(candidates) ==
+-            {image['candidate_ref'] for image in panel['images']}, 'candidatos del panel divergentes')
++    image_candidates = {image['candidate_ref'] for image in panel['images']}
++    require(len(candidates) == len(panel['candidates']), 'candidatos duplicados')
++    request = inp['request']
++    if request.get('visual_profile') == ADAPTIVE:
++        layout = request_image_layout(request)
++        require(panel.get('visual_profile') == ADAPTIVE and list(candidates) == [ref for _, ref in image_layout('DEV')]
++                and image_candidates == {ref for _, ref in layout}
++                and [(image['image_ref'], image['candidate_ref']) for image in panel['images']] == layout,
++                'cobertura adaptativa divergente del panel')
++        for rank, (ref, candidate) in enumerate(candidates.items(), 1):
++            covered = ref in image_candidates
++            require(candidate['source_rank'] == rank and candidate['candidate_id'] == reserve['results'][rank-1]['candidate_id']
++                    and candidate['visual_status'] == ('available' if covered else 'unavailable')
++                    and candidate['image_ref'] == (f'I{rank}' if covered else None)
++                    and candidate['missing_reason'] == (None if covered else 'NO_ELIGIBLE_LOCAL_IMAGE'),
++                    'candidato adaptativo divergente del ranking')
++    else:
++        require(set(candidates) == image_candidates, 'candidatos del panel divergentes')
+     for image, row in zip(panel['images'], inp['request']['images'], strict=True):
+         candidate = candidates[image['candidate_ref']]
+         rank = candidate['source_rank']
+--- a/scripts/check_dq_pilot53_processor.py
++++ b/scripts/check_dq_pilot53_processor.py
+@@ -7,6 +7,7 @@
+ import os
+ from pathlib import Path
+ 
++from research.dq_pilot_e1_multivisual import ADAPTIVE, ADAPTIVE_PROCESSOR, request_image_layout
+ from research.dq_pilot_flexible_v1 import build_concise_messages, is_concise_request, is_spanish_request
+ from research.dq_pilot_gb10_runtime_v1 import concise_request_messages, load_and_validate_request
+ from research.dq_pilot_supervised_visual_v1 import file_digest, require
+@@ -84,8 +85,10 @@
+                     input_tokens=int(inputs.input_ids.shape[1]), pixel_values_shape=list(inputs.pixel_values.shape),
+                     image_grid_thw=inputs.image_grid_thw.tolist())
+     if measure_layout:
+-        require(expected['profile']=='dq-development-profile-b' and
+-                expected['image_order']==observed['image_order'] and len(observed['image_grid_thw'])==10,
++        adaptive = request.get('visual_profile') == ADAPTIVE
++        require(expected['profile'] == (ADAPTIVE_PROCESSOR if adaptive else 'dq-development-profile-b') and
++                expected['image_order'] == observed['image_order']
++                and len(observed['image_grid_thw']) == len(request_image_layout(request)),
+                 'perfil de medición development divergente')
+         expected = observed
+     if measure_input_tokens:

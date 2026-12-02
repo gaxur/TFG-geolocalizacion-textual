@@ -29,6 +29,20 @@ F4_FULL_SELECTIONS = {
         "candidate_count": 1115,
         "selection_sha256": "e5f28809d3fb85277a4211c6871ce165aacc0a15a69e7393bbd6299672acb5f0",
     },
+    "expansion-staging-centro-50m": {
+        "spacing_m": 50,
+        "cell_size_m": 50,
+        "region_id": "madrid_expansion_centro",
+        "candidate_count": 1120,
+        "selection_sha256": "0f111cb7517303f80111a2e5bdce9716ca78a124b2e8a46c34a5901664dc6a1b",
+    },
+    "expansion-staging-retiro-50m": {
+        "spacing_m": 50,
+        "cell_size_m": 50,
+        "region_id": "madrid_expansion_retiro",
+        "candidate_count": 551,
+        "selection_sha256": "68b6737c18210dd7e4375eace6514d9a342137af7934c5ee512d9a4733b77dcb",
+    },
 }
 F4_EMBEDDING_CONTRACT_VERSION = "f4-image-embeddings-v2"
 F4_EMBEDDING_GENERATOR_VERSION = "phase4-crosstext2loc-embeddings-v1"

@@ -1,0 +1,23 @@
+[Unit]
+Description=Atlas TFG veredicto local de contenedores
+
+[Service]
+Type=exec
+User=root
+Group=dataai
+WorkingDirectory=/
+UMask=0077
+RuntimeDirectory=atlas-tfg-container-inventory
+RuntimeDirectoryMode=2750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=/srv/atlas-tfg /run/user /run/systemd/private /run/dbus
+Restart=no
+ExecStart=/usr/bin/python3 -IB /opt/atlas-tfg/releases/operational-v2/scripts/pgx_container_inventory_service.py --supervisor-uid 1000

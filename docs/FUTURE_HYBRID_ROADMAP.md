@@ -2,9 +2,10 @@
 
 ## Estado
 
-Este documento registra planificación, no funcionalidad implementada ni
-autorización de ejecución. El baseline CrossText2Loc permanece congelado. La
-validación atómica actual de Qwen3-VL-2B no permite reranking o descarte.
+Esta página conserva el diseño histórico y el ensayo inicial 2B. La
+[hoja de ruta vigente](TFG_COMPLETION_ROADMAP.md#configuración-definitiva-de-la-reserva-y-orden-de-cierre)
+sitúa DialogueVPR antes de OSM y del VLM final con una reserva Top-50
+íntegra en ambos verificadores.
 
 ## Arquitectura objetivo
 
@@ -44,10 +45,9 @@ o relaciones egocéntricas sin orientación. Exige contradicción atómica valid
 trazabilidad por fotografía y evaluación de falsos descartes. Los candidatos
 retirados permanecen en los artefactos.
 
-La ampliación estudiará una reserva Top-20/Top-50 o recuperación dinámica. Un
-candidato nuevo no se considera mejor por ocupar una plaza liberada: debe pasar
-el mismo protocolo visual y evaluación posterior. El GT no participa en
-selección, descarte o sustitución.
+El diseño vigente aplica una reserva dinámica Top-50. La recuperación
+exhaustiva puede incorporar candidatos de cualquier posición anterior y
+el GT se reserva para evaluar resultados.
 
 Criterio de entrada: un verificador que demuestre validez contractual y
 contradicciones suficientemente fiables en development. El 2B actual no lo

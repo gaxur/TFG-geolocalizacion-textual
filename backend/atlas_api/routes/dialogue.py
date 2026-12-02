@@ -1,51 +1,188 @@
-"""API de sesiones DialogueVPR persistentes y cegadas."""
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
-import anyio
-from ..dialogue_sessions import DialogueConflict, DialogueUnavailable
-from ..models import DialogueAnswerRequest, DialogueStartRequest
+"""API pública de DialogueVPR y reproducción duradera de transiciones SSE."""
+import asyncio
+import json
+from hashlib import sha256
+from pathlib import Path
+from uuid import UUID
 
-router=APIRouter(prefix="/api/v1/dialogue")
+from fastapi import APIRouter, Header, Request, Response
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, field_validator
+from typing import Literal
 
-def service(request: Request): return request.app.state.dialogue_service
-def fail(error: Exception):
-    status=503 if isinstance(error,DialogueUnavailable) else 409
-    raise HTTPException(status_code=status,detail={"code":"DIALOGUE_NOT_READY" if status==503 else "DIALOGUE_CONFLICT","message":str(error)})
+from ..dialogue_sessions import Conflict, TERMINAL
+from ..dialogue_workers import MAX_ROUNDS, PANEL_SIZE, PROFILE
+from ..errors import ApiError, ApiServiceUnavailable
 
-@router.get("/queries")
-async def queries(request:Request): return service(request).catalogue()
+router = APIRouter(prefix="/api/v1/dialogue")
 
-@router.get("/queries/{query_id}/image")
-async def image(query_id:str,request:Request):
-    try:path=service(request).image_path(query_id)
-    except (DialogueConflict,DialogueUnavailable) as error:fail(error)
-    return FileResponse(path,media_type="image/jpeg",headers={"Cache-Control":"private, no-store"})
 
-@router.post("/sessions")
-async def start(payload:DialogueStartRequest,request:Request):
-    gate=getattr(request.app.state,'dialogue_gate',None)
-    if gate is not None and not gate.try_acquire():raise HTTPException(status_code=409,detail={"code":"DIALOGUE_BUSY","message":"Otra transición DialogueVPR está en curso."})
+class LiteralBody(BaseModel):
+    @field_validator("description", "answer", check_fields=False)
+    @classmethod
+    def nonempty(cls, value: str) -> str:
+        if not value.strip() or "\x00" in value:
+            raise ValueError("Introduce una descripción o respuesta.")
+        return value
+
+
+class Start(LiteralBody):
+    id: UUID
+    description: str = Field(min_length=1, max_length=2400)
+    mode: Literal["normal", "witness"] = "normal"
+
+
+class Answer(LiteralBody):
+    round: int = Field(ge=1, le=3, strict=True)
+    answer: str = Field(min_length=1, max_length=2400)
+
+
+class PrepareQwenE0(BaseModel):
+    previous_operation_id: UUID
+
+
+def service(request: Request):
+    value = getattr(request.app.state, "dialogue", None)
+    if value is None:
+        raise ApiServiceUnavailable("DIALOGUE_UNAVAILABLE", "El diálogo no está habilitado en este perfil.")
+    return value
+
+
+def invoke(action, *args):
     try:
-        if gate is None:document=await anyio.to_thread.run_sync(lambda:service(request).start(mode=payload.mode,query_id=payload.query_id,description=payload.description_es))
-        else:
-            try:document=await anyio.to_thread.run_sync(lambda:service(request).start(mode=payload.mode,query_id=payload.query_id,description=payload.description_es))
-            finally:gate.release()
-    except (DialogueConflict,DialogueUnavailable) as error:fail(error)
-    return service(request).public(document)
+        return action(*args)
+    except FileNotFoundError as error:
+        raise ApiError(404, "SESSION_NOT_FOUND", "No se encontró la sesión.") from error
+    except Conflict as error:
+        raise ApiError(409, "SESSION_CONFLICT", str(error)) from error
+
+
+@router.get("/settings")
+def settings(request: Request):
+    workers = getattr(request.app.state, "dialogue", None)
+    active = getattr(workers, "active", None)
+    if active is not None:
+        is_expanded = active is workers.expanded
+        profile = ({**PROFILE, "retrieval": "CrossText2Loc/CUDA/FP32/direct_mmap_text",
+                    "panel": active.visual_profile, "panel_minimum": active.visual_minimum}
+                   if is_expanded else PROFILE)
+        if is_expanded:
+            profile["dq_pilot_profile"] = getattr(active.workers, "question_profile", "cpu")
+            if profile["dq_pilot_profile"] == "gb10_ats_sequential":
+                profile["visual"] = "DQ-Pilot/Qwen2.5-VL-7B/CUDA/ATS/BF16/SDPA/sequential_vision"
+            profile["qwen_text_profile"] = getattr(active.workers, "text_profile", "cpu")
+            if profile["qwen_text_profile"] == "gb10_ats":
+                profile["text"] = "Qwen3-8B/CUDA/ATS/BF16/SDPA/en_cartographic"
+            port = getattr(active.workers, "ports", {}).get("vlm")
+            refinement = getattr(port, "__self__", None)
+            visual_profile = getattr(getattr(refinement, "inference", None), "visual_profile", None)
+            if visual_profile is not None:
+                profile["vlm_profile"] = visual_profile
+                profile["vlm_max_views"] = refinement.max_visual_views
+        return {"available": True, "source": active.workers.source, "profile": profile,
+                "search_area": active.area,
+                "interactive_available": is_expanded,
+                "refinement_available": is_expanded and active.refinement_handoff is not None}
+    return {
+        "available": workers is not None, "source": workers.workers.source if workers else None,
+        "profile": PROFILE, "search_area": request.app.state.search_area,
+        **({"interactive_available": True, "refinement_available": getattr(workers, "refinement_handoff", None) is not None}
+           if getattr(request.app.state, "interactive_available", False) else {}),
+    }
+
+
+@router.post("/sessions", status_code=202)
+def start(request: Request, body: Start):
+    return invoke(service(request).start, str(body.id), body.description, body.mode)
+
 
 @router.get("/sessions/{session_id}")
-async def get_session(session_id:str,request:Request):
-    try:return service(request).public(service(request).load(session_id))
-    except (DialogueConflict,DialogueUnavailable) as error:fail(error)
+def get(request: Request, session_id: UUID):
+    return invoke(service(request).view, str(session_id))
 
-@router.post("/sessions/{session_id}/answers")
-async def answer(session_id:str,payload:DialogueAnswerRequest,request:Request):
-    gate=getattr(request.app.state,'dialogue_gate',None)
-    if gate is not None and not gate.try_acquire():raise HTTPException(status_code=409,detail={"code":"DIALOGUE_BUSY","message":"Otra transición DialogueVPR está en curso."})
+
+@router.post("/sessions/{session_id}/qwen-e0/prepare", status_code=202)
+def prepare_qwen_e0(request: Request, session_id: UUID, body: PrepareQwenE0):
+    return invoke(service(request).prepare_qwen_e0, str(session_id), str(body.previous_operation_id))
+
+
+@router.post("/sessions/{session_id}/qwen-e0/reconcile", status_code=202)
+def reconcile_qwen_e0(request: Request, session_id: UUID, body: PrepareQwenE0):
+    return invoke(service(request).reconcile_qwen_e0, str(session_id), str(body.previous_operation_id))
+
+
+@router.post("/sessions/{session_id}/answers", status_code=202)
+def answer(request: Request, session_id: UUID, body: Answer):
+    return invoke(service(request).answer, str(session_id), body.round, body.answer)
+
+
+@router.post("/sessions/{session_id}/cancel")
+def cancel(request: Request, session_id: UUID):
+    return invoke(service(request).stop, str(session_id), False)
+
+
+@router.post("/sessions/{session_id}/finish")
+def finish(request: Request, session_id: UUID):
+    return invoke(service(request).stop, str(session_id), True)
+
+
+@router.get("/sessions/{session_id}/evidence/{round_index}/{rank}")
+def evidence(request: Request, session_id: UUID, round_index: int, rank: int):
+    store = service(request)
+    session = invoke(store.load, str(session_id))
+    unavailable = ApiError(404, "EVIDENCE_NOT_FOUND", "La fotografía no está disponible.")
+    if (session["mode"] != "normal" or session["source"] != "supervised"
+            or not 0 <= round_index < MAX_ROUNDS or not 1 <= rank <= PANEL_SIZE):
+        raise unavailable
+    panel = next((row for row in session["panels"] if row["round"] == round_index), None)
+    if not panel:
+        raise unavailable
+    image = next((row for row in panel["images"]
+                  if row["rank"] == rank and row["source"] == "mapillary"), None)
+    if not image or image["logical_path"] != f"I{rank}.jpg":
+        raise unavailable
     try:
-        if gate is None:document=await anyio.to_thread.run_sync(lambda:service(request).answer(session_id=session_id,answer=payload.answer_literal,answer_kind=payload.answer_kind))
-        else:
-            try:document=await anyio.to_thread.run_sync(lambda:service(request).answer(session_id=session_id,answer=payload.answer_literal,answer_kind=payload.answer_kind))
-            finally:gate.release()
-    except (DialogueConflict,DialogueUnavailable) as error:fail(error)
-    return service(request).public(document)
+        path = Path(panel["media_directory"]) / f"I{rank}.jpg"
+        if path.is_symlink():
+            raise unavailable
+        content = path.read_bytes()
+    except OSError as error:
+        raise unavailable from error
+    if sha256(content).hexdigest() != image["sha256"]:
+        raise unavailable
+    return Response(content, media_type="image/jpeg", headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.get("/sessions/{session_id}/events")
+async def events(request: Request, session_id: UUID, after: int = 0,
+                 last_event_id: str | None = Header(default=None)):
+    store = service(request)
+    initial = invoke(store.load, str(session_id))
+    try:
+        cursor = max(0, int(last_event_id) if last_event_id else after)
+    except ValueError:
+        cursor = 0
+    cursor = min(cursor, len(initial["events"]))
+
+    async def stream():
+        nonlocal cursor
+        idle = 0
+        while not await request.is_disconnected():
+            session = await asyncio.to_thread(store.load, str(session_id))
+            for event in session["events"][cursor:]:
+                cursor = event["id"]
+                yield f"id: {cursor}\nevent: transition\ndata: {json.dumps(event)}\n\n"
+                idle = 0
+            if session["status"] in TERMINAL:
+                return
+            if idle % 40 == 0:
+                yield ": keepalive\n\n"
+            idle += 1
+            await asyncio.sleep(0.25)
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-store", "X-Accel-Buffering": "no",
+    })
+

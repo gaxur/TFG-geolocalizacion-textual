@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-multiquery-dataset-v1",
+  "dataset_id": "dialogue-multiquery-dataset-sha256-16131b09c71b7327f2ccb6b2a4d6a305621d1ce3609b98fe87ff5150e10d7f2a",
+  "dataset_version": "i01-i20-dialogue-template-v1",
+  "status": "template_not_collected",
+  "partition": "evaluation",
+  "query_order": [],
+  "policy": {
+    "question_policy_version": "deterministic-positive-f3-adaptive-v2",
+    "max_questions": 3,
+    "arms": ["literal_concatenation", "en_cartographic"],
+    "gallery_id": "madrid-50m",
+    "candidate_count": 253
+  },
+  "blinding": {
+    "rankings_present": false,
+    "predictions_present": false,
+    "candidate_information_present": false,
+    "ground_truth_present": false,
+    "coordinates_present": false
+  },
+  "queries": []
+}

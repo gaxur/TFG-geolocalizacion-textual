@@ -82,6 +82,19 @@ class WorkerTests(unittest.TestCase):
         cases.append(evaluate_memory_gate(policy="stable-swap",host_compute_process_count=0,host_ollama_status="model_resident",samples=[sample() for _ in range(STABLE_SWAP_SAMPLES)]))
         for gate in cases:self.assertFalse(gate["passed"])
 
+    def test_stable_swap_identifies_exact_active_counters(self):
+        samples=[sample() for _ in range(STABLE_SWAP_SAMPLES)];samples[-1]["vmstat"]["pgscan_direct"]+=7;samples[-1]["vmstat"]["pgsteal_direct"]+=5
+        gate=stable_gate(samples);self.assertFalse(gate["passed"]);self.assertEqual(gate["active_counters"],["pgscan_direct","pgsteal_direct"]);self.assertEqual(gate["deltas"]["pgscan_direct"],7)
+
+    def test_stable_swap_v2_keeps_major_faults_diagnostic_only(self):
+        samples=[sample() for _ in range(STABLE_SWAP_SAMPLES)];samples[-1]["vmstat"]["pgmajfault"]+=14
+        gate=evaluate_memory_gate(policy="stable-swap-v2",host_compute_process_count=0,host_ollama_status="no_model_resident",samples=samples);self.assertTrue(gate["passed"]);self.assertEqual(gate["diagnostic_major_fault_delta"],14);self.assertIn("pgmajfault",gate["active_counters"])
+
+    def test_stable_swap_v2_preserves_all_pressure_blocks(self):
+        for counter in ("pswpin","pswpout","pgscan_direct","pgsteal_direct","oom_kill"):
+            with self.subTest(counter=counter):
+                samples=[sample() for _ in range(STABLE_SWAP_SAMPLES)];samples[-1]["vmstat"][counter]+=1;gate=evaluate_memory_gate(policy="stable-swap-v2",host_compute_process_count=0,host_ollama_status="no_model_resident",samples=samples);self.assertFalse(gate["passed"]);self.assertIn("active_swap_reclaim_or_oom",gate["blocking_reasons"])
+
     def test_stable_swap_rejects_missing_or_unverifiable_metrics(self):
         missing=[sample() for _ in range(STABLE_SWAP_SAMPLES)];missing[-1]["vmstat"].pop("oom_kill");self.assertFalse(stable_gate(missing)["passed"])
         unverified=[sample() for _ in range(STABLE_SWAP_SAMPLES)];unverified[-1]["memory_pressure"]={"status":"NOT_VERIFIED"};self.assertFalse(stable_gate(unverified)["passed"])

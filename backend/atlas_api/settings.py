@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+DIALOGUE_RESERVE_SIZE = 50
 
 
 @dataclass(frozen=True)
@@ -28,23 +29,14 @@ class Settings:
     visual_precomputed_bundle_path: Path | None = None
     visual_promotion_fallback: str = "baseline"
     visual_promotion_required: bool = False
-    dialogue_cohort_path: Path | None = None
-    dialogue_session_root: Path | None = None
-    dialogue_image_root: Path | None = None
-    dialogue_enabled: bool = False
-    dialogue_completed_query_ids: tuple[str, ...] = ("H26",)
-    dialogue_authorization_path: Path | None = None
-    freetext_operational_enabled: bool = False
-    freetext_operational_session_root: Path | None = None
-    freetext_operational_authorization_root: Path | None = None
-    freetext_operational_execution_id: str | None = None
-    dialogue_variants_path: Path | None = None
-    freetext_application_enabled: bool = False
-    freetext_application_profile: Path | None = None
-    freetext_application_state_root: Path | None = None
-    freetext_application_session_root: Path | None = None
-    dq_iterative_enabled: bool = False
-    dq_iterative_session_root: Path | None = None
+
+    dialogue_root: Path | None = None
+    dialogue_reserve_size: int = DIALOGUE_RESERVE_SIZE
+    offline_only: bool = False
+    dialogue_real: bool = False
+    dialogue_visual_profile: str = "B"
+    dialogue_visual_minimum: int = 10
+    dialogue_admission_policy: str = "bounded"
 
     def region_bbox(self) -> dict[str, float]:
         try:
@@ -61,6 +53,27 @@ class Settings:
     def from_env(cls) -> "Settings":
         runtime_config = Path(os.environ.get("ATLAS_RUNTIME_CONFIG", ROOT / "config/madrid_f46_retriever.json"))
         region_config = Path(os.environ.get("ATLAS_REGION_CONFIG", ROOT / "config/madrid.yaml"))
+        mode = os.environ.get("ATLAS_MVP_MODE", "retrieval")
+        visual_profile = os.environ.get("ATLAS_DIALOGUE_VISUAL_PROFILE", "B")
+        default_visual_minimum = "9" if visual_profile == "B_adaptive" else "10"
+        if mode in ("real", "offline") and int(os.environ.get(
+            "ATLAS_DIALOGUE_RESERVE_SIZE", str(DIALOGUE_RESERVE_SIZE),
+        )) != DIALOGUE_RESERVE_SIZE:
+            raise ValueError("La reserva interna de DialogueVPR es Top-50")
+        dialogue_settings = {
+            "dialogue_admission_policy": os.environ.get(
+                "ATLAS_DIALOGUE_ADMISSION_POLICY", "general" if mode == "real" else "bounded",
+            ),
+            "dialogue_visual_profile": visual_profile,
+            "dialogue_visual_minimum": int(os.environ.get("ATLAS_DIALOGUE_VISUAL_MINIMUM", default_visual_minimum)),
+            "dialogue_root": Path(os.environ.get("ATLAS_DIALOGUE_ROOT", ROOT / ".runtime/mvp-dialogue")),
+        }
+        if mode == "offline":
+            return cls(runtime_config, region_config, "", "", (), offline_only=True, **dialogue_settings)
+        if mode == "real":
+            return cls(runtime_config, region_config, "", "", (), dialogue_real=True, **dialogue_settings)
+        if mode != "retrieval":
+            raise ValueError("ATLAS_MVP_MODE debe ser offline, real o retrieval")
         try:
             cvg_utils_sha256 = os.environ["ATLAS_CVG_UTILS_SHA256"]
             clip_weights_path = os.environ["CLIP_WEIGHTS_PATH"]
@@ -80,31 +93,4 @@ class Settings:
             raise ValueError("ATLAS_VISUAL_PROMOTION_FALLBACK inválido")
         if visual_enabled and not visual_bundle:
             raise ValueError("ATLAS_VISUAL_PRECOMPUTED_BUNDLE es obligatorio al habilitar promoción")
-        dialogue_cohort = os.environ.get("ATLAS_DIALOGUE_COHORT_PATH")
-        dialogue_root = os.environ.get("ATLAS_DIALOGUE_SESSION_ROOT")
-        dialogue_images = os.environ.get("ATLAS_DIALOGUE_IMAGE_ROOT")
-        dialogue_enabled = os.environ.get("ATLAS_DIALOGUE_ENABLED", "false").casefold() in {"1", "true", "yes"}
-        completed = tuple(value.strip() for value in os.environ.get("ATLAS_DIALOGUE_COMPLETED_QUERY_IDS", "H26").split(",") if value.strip())
-        dialogue_authorization = os.environ.get("ATLAS_DIALOGUE_AUTHORIZATION_PATH")
-        if dialogue_enabled and (not dialogue_cohort or not dialogue_root or not dialogue_images):
-            raise ValueError("DialogueVPR requiere cohort, session root e image root")
-        operational_enabled = os.environ.get("ATLAS_FREETEXT_OPERATIONAL_ENABLED", "false").casefold() in {"1", "true", "yes"}
-        operational_root = os.environ.get("ATLAS_FREETEXT_OPERATIONAL_SESSION_ROOT")
-        operational_authorizations = os.environ.get("ATLAS_FREETEXT_OPERATIONAL_AUTHORIZATION_ROOT")
-        operational_execution_id = os.environ.get("ATLAS_FREETEXT_OPERATIONAL_EXECUTION_ID")
-        if operational_enabled and not all((operational_root, operational_authorizations, operational_execution_id)):
-            raise ValueError("FreeText operacional requiere session root, authorization root y execution id")
-        application_enabled = os.environ.get("ATLAS_FREETEXT_APPLICATION_ENABLED", "false").casefold() in {"1", "true", "yes"}
-        application_profile = os.environ.get("ATLAS_FREETEXT_APPLICATION_PROFILE")
-        application_state = os.environ.get("ATLAS_FREETEXT_APPLICATION_STATE_ROOT")
-        application_sessions = os.environ.get("ATLAS_FREETEXT_APPLICATION_SESSION_ROOT")
-        if application_enabled and operational_enabled:
-            raise ValueError("FreeText application y operacional científico son mutuamente exclusivos")
-        if application_enabled and not all((application_profile, application_state, application_sessions)):
-            raise ValueError("FreeText application requiere profile, state root y session root")
-        variants_path = os.environ.get("ATLAS_DIALOGUE_VARIANTS_PATH")
-        dq_enabled = os.environ.get("ATLAS_DQ_ITERATIVE_ENABLED", "false").casefold() in {"1", "true", "yes"}
-        dq_sessions = os.environ.get("ATLAS_DQ_ITERATIVE_SESSION_ROOT")
-        if dq_enabled and not dq_sessions:
-            raise ValueError("DQ iterativo requiere session root")
-        return cls(runtime_config, region_config, cvg_utils_sha256, clip_weights_path, origins, True, Path(qwen_path) if qwen_path else None, os.environ.get("ATLAS_QWEN_MODEL_ID", "Qwen/Qwen3-8B"), os.environ.get("ATLAS_QWEN_MODEL_REVISION", "b968826d9c46dd6066d109eabc6255188de91218"), qwen_required, visual_enabled, Path(visual_policy) if visual_policy else None, Path(visual_bundle) if visual_bundle else None, visual_fallback, visual_required, Path(dialogue_cohort) if dialogue_cohort else None, Path(dialogue_root) if dialogue_root else None, Path(dialogue_images) if dialogue_images else None, dialogue_enabled, completed, Path(dialogue_authorization) if dialogue_authorization else None, operational_enabled, Path(operational_root) if operational_root else None, Path(operational_authorizations) if operational_authorizations else None, operational_execution_id, Path(variants_path) if variants_path else None, application_enabled, Path(application_profile) if application_profile else None, Path(application_state) if application_state else None, Path(application_sessions) if application_sessions else None, dq_enabled, Path(dq_sessions) if dq_sessions else None)
+        return cls(runtime_config, region_config, cvg_utils_sha256, clip_weights_path, origins, True, Path(qwen_path) if qwen_path else None, os.environ.get("ATLAS_QWEN_MODEL_ID", "Qwen/Qwen3-8B"), os.environ.get("ATLAS_QWEN_MODEL_REVISION", "b968826d9c46dd6066d109eabc6255188de91218"), qwen_required, visual_enabled, Path(visual_policy) if visual_policy else None, Path(visual_bundle) if visual_bundle else None, visual_fallback, visual_required, **dialogue_settings)

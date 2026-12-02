@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-development-cohort-selection-v1",
+  "status": "predeclared_before_dialogue_inference",
+  "cohort_id": "dialogue-development-h26-h37-v1",
+  "partition": "development",
+  "source_annotations": "results/generated/mapillary/h26-h37-calibration-v1/remote-campaign-annotations.frozen.json",
+  "source_asset_manifest": "results/generated/mapillary/h26-h37-calibration-v1/assets-hashed.json",
+  "selected_query_ids": ["H26", "H27", "H28", "H29", "H31", "H33", "H36", "H37"],
+  "selection_policy": {
+    "declared_without_dialogue_rankings_or_metrics": true,
+    "ground_truth_used": false,
+    "ct2l_rankings_used": false,
+    "vlm_outputs_used": false,
+    "criteria": [
+      "descripción humana española congelada",
+      "imagen de referencia local disponible con SHA-256",
+      "escena exterior",
+      "diversidad de estructura urbana y pistas observables",
+      "evitar escenas visualmente redundantes dentro de la cohorte",
+      "evitar depender principalmente de elementos temporales"
+    ],
+    "excluded_by_design": {
+      "H30": "calle residencial redundante con otras escenas lineales",
+      "H32": "calle comercial amplia redundante con H27 y H36",
+      "H34": "la pista dominante es una zona de obras temporal",
+      "H35": "fachada urbana genérica redundante con H26 y H31"
+    }
+  },
+  "scene_strata": {
+    "H26": "intersección residencial y comercio identificable",
+    "H27": "vía de varios carriles y edificio monumental",
+    "H28": "calle curva, paso de peatones y farmacia",
+    "H29": "arco, soportales y plaza",
+    "H31": "pasaje cubierto y comercio identificable",
+    "H33": "plaza monumental y torre con reloj",
+    "H36": "calle comercial estrecha",
+    "H37": "calle peatonal, museo y mural"
+  },
+  "maximum_questions": 3,
+  "gallery_id": "madrid-50m",
+  "reference_policy": "mapillary_camera_proxy_unknown_accuracy_development_only",
+  "h38_h61_opened": false
+}

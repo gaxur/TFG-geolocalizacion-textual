@@ -1,0 +1,25 @@
+[Unit]
+Description=TFG PGX observador de desarrollo en custodia
+
+[Service]
+Type=exec
+User=atlas-observer
+Group=atlas-observer
+WorkingDirectory=/opt/atlas-tfg/lib
+Environment=HOME=/srv/atlas-tfg/atlas-observer
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectProc=invisible
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=/srv/atlas-tfg/atlas-custody /srv/atlas-tfg/atlas-runner /srv/atlas-tfg/operator /srv/atlas-tfg/project-view /srv/atlas-tfg/supervisor-ipc /srv/atlas-tfg/operational-outbox /run/docker.sock
+ReadWritePaths=/srv/atlas-tfg/atlas-observer/development/cache /srv/atlas-tfg/observer-ipc
+Restart=no
+ExecStartPre=/usr/bin/python3 -IB /opt/atlas-tfg/lib/scripts/pgx_accept_custody.py observer /opt/atlas-tfg/etc/observer-accept.json
+ExecStart=/usr/bin/python3 -IB /opt/atlas-tfg/lib/scripts/run_pgx_session_observer.py --custody-only --archive /srv/atlas-tfg/atlas-observer/development --grants /srv/atlas-tfg/observer-grants --publisher-uid 1000 --probe /opt/atlas-tfg/etc/observer-probe.json --socket /srv/atlas-tfg/observer-ipc/observer.sock

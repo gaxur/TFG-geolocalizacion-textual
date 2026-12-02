@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dialogue-multiquery-scene-blocks-v1",
+  "status": "metadata_only_no_coordinates",
+  "blocks": [
+    {"block_ref": "block-01", "observation_ids": ["I03", "I15"]},
+    {"block_ref": "block-02", "observation_ids": ["I06", "I18"]},
+    {"block_ref": "block-03", "observation_ids": ["I04", "I16"]},
+    {"block_ref": "block-04", "observation_ids": ["I12"]},
+    {"block_ref": "block-05", "observation_ids": ["I11", "I20"]},
+    {"block_ref": "block-06", "observation_ids": ["I08"]},
+    {"block_ref": "block-07", "observation_ids": ["I09"]},
+    {"block_ref": "block-08", "observation_ids": ["I07", "I19"]},
+    {"block_ref": "block-09", "observation_ids": ["I05", "I17"]},
+    {"block_ref": "block-10", "observation_ids": ["I02", "I14"]},
+    {"block_ref": "block-11", "observation_ids": ["I01", "I13"]},
+    {"block_ref": "block-12", "observation_ids": ["I10"]}
+  ],
+  "privacy": {
+    "coordinates_present": false,
+    "distances_present": false,
+    "provider_ids_present": false,
+    "rankings_present": false,
+    "ground_truth_present": false
+  }
+}

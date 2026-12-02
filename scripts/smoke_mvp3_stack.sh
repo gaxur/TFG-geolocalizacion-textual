@@ -12,6 +12,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+export ATLAS_MVP_MODE=retrieval
 export MVP_HTTP_PORT=$PORT
 export MVP_COMPOSE_PROJECT=$PROJECT
 export MVP_BIND_HOST=${MVP_BIND_HOST:-127.0.0.1}

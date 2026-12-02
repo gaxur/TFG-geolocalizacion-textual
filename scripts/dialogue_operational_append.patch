@@ -1,0 +1,195 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -8,6 +8,7 @@
+ from typing import Any
+ 
+ from .append_jsonl_checkpoint import canonical_bytes
++from . import dialogue_append_admission as ordinary
+ from .crosstext2loc_runtime import CONTEXT_LENGTH
+ from .f5_text_transform import CARTOGRAPHIC_INSTRUCTIONS, PROMPT_VERSION as F5_PROMPT_VERSION, protect_toponyms, restore_toponyms
+ 
+@@ -113,18 +114,57 @@
+     return {unit_id: list(record["targets"]) for unit_id, record in replacements.items()}
+ 
+ 
++def _operational_admission(payload, active, original, history):
++    origin = payload["origin"]
++    if origin.get("kind") != "qwen_native" or origin.get("variant") != CARTOGRAPHIC:
++        return None
++    [row] = payload["output"]
++    version = origin.get("prompt_version")
++    if row["turn"] == 0 and version == CARTOGRAPHIC_PROMPT_VERSION and not payload["turns"]:
++        answer, prior = original, []
++    elif row["turn"] > 0 and version == CARTOGRAPHIC_UNITS_PROMPT_VERSION and len(payload["turns"]) == 1:
++        answer = payload["turns"][0]["answer"]
++        prior = [original, *(turn["answer"] for turn in history)]
++    else:
++        return None
++    if not row["units"] or any(unit["replaces"] or unit["text"] != unit["text"].strip()
++                               for unit in row["units"]):
++        return None
++    questions = [turn["question"] for turn in (*history, *payload["turns"])]
++    observations = ordinary.assess(answer, [unit["text"] for unit in row["units"]], prior, active.values(), questions)
++    if observations is None:
++        return None
++    return {
++        "admission": ordinary.POLICY, "decision": "admitted", "update_kind": "append",
++        "proposal_sha256": digest(payload), "literal_sha256": text_digest(answer),
++        "observations": observations, "human_semantic_review": False,
++    }
++
++
++def operational_admission(state, payload):
++    """Construye evidencia reproducible o devuelve None si hace falta revisión."""
++    if payload["context_sha256"] != digest(state) or len(payload["output"]) != 1:
++        return None
++    history, active = _replay(state)
++    return _operational_admission(payload, active, state["original"]["literal"], history)
++
++
+ def _apply(active: dict[str, str], payload: Mapping[str, Any], review: Mapping[str, Any], *,
+-           indices: list[int], guard_replacements: bool) -> None:
++           indices: list[int], guard_replacements: bool, original: str, history: list) -> None:
+     output = payload["output"]
+     _check_origin(payload["origin"])
+-    _require(review.get("decision") == "accepted" and review.get("proposal_sha256") == digest(payload)
+-             and _literal(review.get("reviewer")) and _literal(review.get("evidence"))
+-             and all(review.get("checks", {}).get(key) is True for key in REVIEW_CHECKS),
+-             "falta revisión semántica conforme y vinculada a la propuesta")
+     _require(isinstance(output, list) and all(
+         isinstance(row, dict) and set(row) == {"turn", "units"} and type(row["turn"]) is int
+         and isinstance(row["units"], list) for row in output)
+         and [row["turn"] for row in output] == indices, "salida estructurada incompleta o desordenada")
++    if "admission" in review:
++        _require(len(output) == 1 and review == _operational_admission(payload, active, original, history),
++                 "admisión operativa divergente")
++    else:
++        _require(review.get("decision") == "accepted" and review.get("proposal_sha256") == digest(payload)
++                 and _literal(review.get("reviewer")) and _literal(review.get("evidence"))
++                 and all(review.get("checks", {}).get(key) is True for key in REVIEW_CHECKS),
++                 "falta revisión semántica conforme y vinculada a la propuesta")
+     text_only = payload["origin"].get("prompt_version") == CARTOGRAPHIC_UNITS_PROMPT_VERSION
+     reviewed = _reviewed_replacements(payload, review) if text_only else {}
+     for row in output:
+@@ -185,10 +225,12 @@
+                      and (origin.get("prompt_version") == CARTOGRAPHIC_PROMPT_VERSION
+                           or bool(event_index) and event["arm"] == "flexible"
+                           and origin.get("prompt_version") in UNITS_PROMPT_VERSIONS)
+-                     and review.get("checks", {}).get("cartographic_fidelity") is True,
++                     and ("admission" in review
++                          or review.get("checks", {}).get("cartographic_fidelity") is True),
+                      "faltan procedencia nativa y revisión en_cartographic")
+         _apply(active, payload, review, indices=indices,
+-               guard_replacements=("replacements" in review or guard_last and event_index == len(state["events"]) - 1))
++               guard_replacements=("replacements" in review or guard_last and event_index == len(state["events"]) - 1),
++               original=original["literal"], history=history)
+         history.extend(turns)
+         prefix["events"].append(event)
+     return history, active
+--- /dev/null
++++ b/src/tfg_phase0/dialogue_append_admission.py
+@@ -0,0 +1,93 @@
++"""Admisión acotada de observaciones literales bilingües para el MVP."""
++from dataclasses import asdict, dataclass
++import re
++
++
++POLICY = "dialogue-plaza-observations-v1"
++
++# Cada forma representa un referente, no una coincidencia de palabras de aprobación.
++_ENTITIES = (
++    ("trees", "árboles", "trees", r"árbol\w*|arbolado|vegetaci[oó]n|tree\w*|vegetation|foliage"),
++    ("benches", "bancos", "benches", r"banco\w*|asiento\w*|bench\w*|seat\w*"),
++    ("fountains", "fuentes", "fountains", r"fuente\w*|surtidor\w*|fountain\w*|water feature\w*"),
++    ("lamps", "farolas", "street lamps", r"farol\w*|alumbrado|street\s*lamps?|lamp\w*|light\w*"),
++)
++_NUMBERS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5,
++            "two": 2, "three": 3, "four": 4, "five": 5}
++_SIZES = {"pequeños": "small", "pequeñas": "small", "medianos": "medium", "medianas": "medium",
++          "grandes": "large", "small": "small", "medium-sized": "medium", "large": "large"}
++_PREFIXES = {
++    "es": {"hay": "present", "veo": "present", "no veo": "not_visible", "parece que hay": "uncertain"},
++    "en": {"there are": "present", "i see": "present", "i cannot see": "not_visible",
++           "there seem to be": "uncertain", "there appear to be": "uncertain"},
++}
++
++
++@dataclass(frozen=True)
++class Observation:
++    entity: str
++    polarity: str
++    count: int | None
++    size: str | None
++    scope: str = "plaza"
++
++
++def _clauses(text):
++    return [" ".join(part.casefold().split()) for part in re.split(r"[.\n]+", text) if part.strip()]
++
++
++def _parse(clause, language):
++    prefixes = _PREFIXES[language]
++    prefix = "|".join(prefixes)
++    number_es = r"(?:(dos|tres|cuatro|cinco) )?"
++    number_en = r"(?:(two|three|four|five) )?"
++    for entity, es, en, _ in _ENTITIES:
++        if language == "es":
++            pattern = rf"({prefix}) {number_es}{es}(?: (pequeñ[oa]s|median[oa]s|grandes))? en la plaza"
++            match = re.fullmatch(pattern, clause)
++        else:
++            pattern = rf"({prefix}) {number_en}(?:(small|medium-sized|large) )?{en} in the plaza"
++            match = re.fullmatch(pattern, clause)
++        if match:
++            verb, count, size = match.groups()
++            return Observation(entity, prefixes[verb], _NUMBERS.get(count), _SIZES.get(size))
++    return None
++
++
++def _compatible(new, prior):
++    return new.polarity == prior.polarity and all(
++        a is None or b is None or a == b for a, b in ((new.count, prior.count), (new.size, prior.size))
++    )
++
++
++def assess(answer, units, prior_sources, active_units, questions):
++    """Exige equivalencia en el fragmento completo y comprueba el contexto conocido."""
++    source = [_parse(clause, "es") for clause in _clauses(answer)]
++    target = [_parse(clause, "en") for text in units for clause in _clauses(text)]
++    if not source or None in source or source != target or len({item.entity for item in source}) != len(source):
++        return None
++    scope_context = [*prior_sources, *active_units, *questions]
++    if any(re.search(r"\b(?:otra plaza|otras plazas|dos plazas|varias plazas|other plaza|another plaza|"
++                     r"two plazas|several plazas|other square|another square|two squares|several squares)\b",
++                     text.casefold()) for text in scope_context):
++        return None
++    history = [
++        (clause, _parse(clause, language))
++        for texts, language in ((prior_sources, "es"), (active_units, "en"))
++        for text in texts for clause in _clauses(text)
++    ]
++    if any(re.search(r"\b(?:nada|nothing|ning[uú]n[oa]s?|no hay|none|there (?:is|are) no|without|vac[ií][oa]s?|empty|despejad[oa]s?|clear)\b", clause)
++           for clause, parsed in history if parsed is None):
++        return None
++    for new in source:
++        alias = next(row[3] for row in _ENTITIES if row[0] == new.entity)
++        relevant = [parsed for clause, parsed in history if re.search(rf"\b(?:{alias})\b", clause)]
++        if any(prior is None or not _compatible(new, prior) for prior in relevant):
++            return None
++        if relevant:
++            counts = {item.count for item in relevant if item.count is not None}
++            sizes = {item.size for item in relevant if item.size is not None}
++            if not ((new.count is not None and new.count not in counts)
++                    or (new.size is not None and new.size not in sizes)):
++                return None
++    return [asdict(item) for item in source]
+--- a/research/dq_supervised_qwen_cpu.py
++++ b/research/dq_supervised_qwen_cpu.py
+@@ -83,7 +83,7 @@
+              'scripts/run_dq_pilot32_qwen_e0.py', 'scripts/run_dq_pilot35_qwen_e0.py',
+               'scripts/dq_pilot37_memory_policy.py', 'src/tfg_phase0/dialogue_freetext_v1.py',
+              'src/tfg_phase0/dialogue_text_blocks.py', 'src/tfg_phase0/qwen_cartographic_blocks.py',
+-             'src/tfg_phase0/f5_text_transform.py', 'src/tfg_phase0/f5_textual_variants.py',
++             'src/tfg_phase0/dialogue_append_admission.py', 'src/tfg_phase0/f5_text_transform.py', 'src/tfg_phase0/f5_textual_variants.py',
+              'src/tfg_phase0/append_jsonl_checkpoint.py', 'src/tfg_phase0/crosstext2loc_runtime.py')
+     code = {p: base.digest((host.ROOT/p).read_bytes()) for p in paths}
+     require(code['scripts/dq_pilot37_memory_policy.py'] == POLICY_B_SHA256, 'código de política B divergente')

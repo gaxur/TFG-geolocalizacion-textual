@@ -186,7 +186,8 @@ def build_f3_counts(
         "objects_by_type": complete(Counter(row.osm_type for row in objects), ("node", "way")),
         "objects_by_source_role": complete(
             Counter(row.source_role for row in objects),
-            ("node_bbox", "added_way_node", "way_bbox_intersection"),
+            ("node_bbox", "added_way_node", "way_bbox_intersection")
+            + (("context_node",) if inputs.snapshot.provenance.get("provider") == "geofabrik" else ()),
         ),
         "objects_by_geometry_role": complete(
             Counter(row.geometry_role for row in objects), ("point", "line", "area", "none")

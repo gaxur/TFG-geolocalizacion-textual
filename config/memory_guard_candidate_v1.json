@@ -1,0 +1,6 @@
+{
+  "version": "atlas-dq56-recovered-micro-psi-v1",
+  "enabled": false,
+  "recovery_seconds": 10,
+  "reference_dq56_host_sha256": "4b463b8525e5cab17793e2dfdcb1c21f18ee3e2cf946cd0dee1dede413e11cda"
+}

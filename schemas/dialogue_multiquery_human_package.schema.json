@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialogue_multiquery_human_package.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_version", "package_id", "status", "collection_mode", "instructions_sha256", "blinding", "submissions"],
+  "properties": {
+    "schema_version": {"const": "1.0"}, "contract_version": {"const": "dialogue-multiquery-human-package-v1"},
+    "package_id": {"type": "string", "pattern": "^dialogue-multiquery-human-package-sha256-[0-9a-f]{64}$"},
+    "status": {"enum": ["template_not_collected", "collection_open", "submitted", "reviewed", "frozen"]},
+    "collection_mode": {"enum": ["prospective_live_dialogue", "precollected_answer_form"]},
+    "instructions_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "blinding": {"type": "object", "additionalProperties": false, "required": ["rankings_present", "predictions_present", "candidate_information_present", "ground_truth_present"], "properties": {"rankings_present": {"const": false}, "predictions_present": {"const": false}, "candidate_information_present": {"const": false}, "ground_truth_present": {"const": false}}},
+    "submissions": {"type": "array", "items": {"$ref": "#/$defs/submission"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "turn": {
+      "type": "object", "additionalProperties": false,
+      "required": ["turn_index", "question", "question_sha256", "intent_family", "answer_literal", "answer_sha256", "answer_kind", "notes"],
+      "properties": {
+        "turn_index": {"type": "integer", "minimum": 1, "maximum": 3},
+        "question": {"type": "string", "minLength": 1}, "question_sha256": {"$ref": "#/$defs/sha256"},
+        "intent_family": {"enum": ["square", "church", "monument", "intersection", "park", "commercial"]},
+        "answer_literal": {"type": "string", "minLength": 1}, "answer_sha256": {"$ref": "#/$defs/sha256"},
+        "answer_kind": {"enum": ["affirmation", "negation", "unknown", "unobservable", "ambiguous", "stop"]},
+        "notes": {"type": "string"}
+      }
+    },
+    "submission": {
+      "type": "object", "additionalProperties": false,
+      "required": ["query_id", "question_package_id", "question_package_sha256", "respondent_pseudonym", "submitted_at_utc", "human_attested", "review_status", "rankings_visible", "ground_truth_visible", "future_questions_visible", "external_context_used", "turns"],
+      "properties": {
+        "query_id": {"type": "string", "pattern": "^I(?:0[1-9]|1[0-9]|20)$"},
+        "question_package_id": {"type": "string", "pattern": "^dialogue-multiquery-question-package-sha256-[0-9a-f]{64}$"}, "question_package_sha256": {"$ref": "#/$defs/sha256"},
+        "respondent_pseudonym": {"type": "string", "minLength": 1}, "submitted_at_utc": {"type": "string", "format": "date-time"},
+        "human_attested": {"const": true}, "review_status": {"enum": ["pending", "reviewed", "rejected"]},
+        "rankings_visible": {"const": false}, "ground_truth_visible": {"const": false}, "future_questions_visible": {"const": false}, "external_context_used": {"const": false},
+        "turns": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"$ref": "#/$defs/turn"}}
+      }
+    }
+  }
+}

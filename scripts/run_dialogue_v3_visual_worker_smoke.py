@@ -56,8 +56,14 @@ def evaluate_memory_gate(*,policy,host_compute_process_count,host_ollama_status,
         if len(samples)!=STABLE_SWAP_SAMPLES:reasons.append("memory_sample_count_invalid")
         if any(key not in row["vmstat"] for row in samples for key in required):reasons.append("memory_metrics_missing")
         elif any(deltas[key]!=0 for key in required):reasons.append("active_swap_fault_reclaim_or_oom")
+    elif policy=="stable-swap-v2":
+        required=("pswpin","pswpout","pgmajfault","pgscan_direct","pgsteal_direct","oom_kill");blocking=("pswpin","pswpout","pgscan_direct","pgsteal_direct","oom_kill")
+        if len(samples)!=STABLE_SWAP_SAMPLES:reasons.append("memory_sample_count_invalid")
+        if any(key not in row["vmstat"] for row in samples for key in required):reasons.append("memory_metrics_missing")
+        elif any(deltas[key]!=0 for key in blocking):reasons.append("active_swap_reclaim_or_oom")
     else:reasons.append("unknown_memory_policy")
-    return {"passed":not reasons,"blocking_reasons":reasons,"policy":policy,"sample_count":len(samples),"interval_seconds":STABLE_SWAP_INTERVAL_SECONDS,"deltas":deltas,"ram_available_min_bytes":min(ram_values),"ram_available_max_bytes":max(ram_values),"ram_drop_span_bytes":max(ram_values)-min(ram_values),"residual_risk":"accepted residual risk: swap nearly full leaves little backing capacity; unified-memory pressure may change abruptly"}
+    active_counters=sorted(key for key,value in deltas.items() if value!=0)
+    return {"passed":not reasons,"blocking_reasons":reasons,"policy":policy,"sample_count":len(samples),"interval_seconds":STABLE_SWAP_INTERVAL_SECONDS,"deltas":deltas,"active_counters":active_counters,"diagnostic_major_fault_delta":deltas.get("pgmajfault"),"ram_available_min_bytes":min(ram_values),"ram_available_max_bytes":max(ram_values),"ram_drop_span_bytes":max(ram_values)-min(ram_values),"residual_risk":"accepted residual risk: swap nearly full leaves little backing capacity; unified-memory pressure may change abruptly"}
 
 def request_id(document):return "visual-worker-request-sha256-"+hashlib.sha256(json.dumps({key:value for key,value in document.items() if key!="request_id"},ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 

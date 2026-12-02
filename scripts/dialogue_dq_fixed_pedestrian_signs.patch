@@ -1,0 +1,30 @@
+--- a/research/dq_pilot_flexible_v1.py
++++ b/research/dq_pilot_flexible_v1.py
+@@ -84,6 +84,18 @@
+ 
+ LEADING_SPANISH_CLAUSE = re.compile(r"\A[^¿?<>.!¡,]+,\s*(?P<body>¿[^¿?]+\?)\Z")
+ 
++FIXED_PEDESTRIAN_FEATURE = re.compile(r"\b(?:pasos?|señal(?:es)?)\s+(?:de|para)\s+peatones\b", re.I)
++TRAFFIC_SIGN = re.compile(r"\bseñal(?:es)?\s+(?:de tráfico|vial(?:es)?)\b", re.I)
++PEDESTRIAN_SIGN_TYPE = re.compile(r"\A¿(?:es|son)\s+de\s+peatones\b(?=\s*(?:[?,]|[oy]\b))", re.I)
++
++
++def _depends_on_temporary_objects(question: str, main_question: str | None) -> bool:
++    # Evaluate the existing veto outside terms naming fixed infrastructure.
++    text = FIXED_PEDESTRIAN_FEATURE.sub(" ", question)
++    if main_question and TRAFFIC_SIGN.search(main_question):
++        text = PEDESTRIAN_SIGN_TYPE.sub(" ", text, count=1)
++    return TEMPORARY.search(text) is not None
++
+ 
+ def _question_key(question: str) -> tuple[str, ...]:
+     leading = LEADING_SPANISH_CLAUSE.fullmatch(question.strip())
+@@ -114,7 +126,7 @@
+             raise DQPilotHostError(["question:incomplete"])
+         if INTERNAL.search(question) or UNRESOLVED.search(question):
+             raise DQPilotHostError(["question:internal_or_ambiguous_reference"])
+-        if TEMPORARY.search(question):
++        if _depends_on_temporary_objects(question, questions[0] if questions else None):
+             raise DQPilotHostError(["question:temporary"])
+         questions.append(question)
+     return questions

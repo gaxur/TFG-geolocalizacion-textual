@@ -1,0 +1,27 @@
+[Unit]
+Description=TFG PGX supervisor en custodia
+
+[Service]
+Type=exec
+User=dataai
+Group=dataai
+SupplementaryGroups=docker
+WorkingDirectory=/opt/atlas-tfg/lib
+Environment=HOME=/srv/atlas-tfg/operator
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=tmpfs
+ProtectProc=invisible
+PrivateTmp=yes
+InaccessiblePaths=/srv/atlas-tfg/atlas-custody /srv/atlas-tfg/atlas-observer /srv/atlas-tfg/atlas-runner
+BindReadOnlyPaths=/run/user/1000/bus /run/user/1000/systemd/private
+BindPaths=@STAGELEASE@:/srv/atlas-tfg/lease-view
+ReadWritePaths=/srv/atlas-tfg/operator /srv/atlas-tfg/supervisor-ipc /srv/atlas-tfg/lease-view
+Restart=no
+ExecStartPre=/usr/bin/python3 -IB /opt/atlas-tfg/lib/scripts/pgx_accept_custody.py supervisor /opt/atlas-tfg/etc/supervisor-accept.json
+ExecStart=/usr/bin/python3 -IB /opt/atlas-tfg/lib/scripts/pgx_supervisor_service.py --config /opt/atlas-tfg/etc/supervisor.json --custody-only

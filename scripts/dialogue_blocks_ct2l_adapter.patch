@@ -1,0 +1,19 @@
+--- a/research/dq_supervised_ct2l.py
++++ b/research/dq_supervised_ct2l.py
+@@ -157,8 +157,14 @@
+             and inp['gallery_ids'] == ['madrid-50m'] and type(inp['k']) is int and inp['k'] == 253
+             and isinstance(inp['text'], str) and 0 < len(inp['text'].strip()) <= 2400
+             and inp['text_sha256'] == digest_text(inp['text']) and expected['input_sha256'] == digest(inp)
+-            and all(HEX_RE.fullmatch(inp[k]) for k in ('qwen_terminal_sha256', 'interpretation_sha256',
+-                'accumulated_description_sha256', 'description_sha256', 'candidate_set_sha256')),
++            and all(HEX_RE.fullmatch(inp[k]) for k in ('interpretation_sha256',
++                'accumulated_description_sha256', 'description_sha256', 'candidate_set_sha256'))
++            and (all(HEX_RE.fullmatch(inp.get(k, '')) for k in
++                     ('validated_blocks_sha256', 'recovery_file_sha256', 'clip_budget_file_sha256',
++                      'launcher_sha256', 'blocks_component_sha256', 'common_e0_sha256'))
++                 if 'validated_blocks_sha256' in inp and 'qwen_terminal_sha256' not in inp
++                 else 'validated_blocks_sha256' not in inp
++                      and HEX_RE.fullmatch(inp.get('qwen_terminal_sha256', ''))),
+             'operación CT2L no compatible con la ronda Qwen supervisada')
+     return op
+ 

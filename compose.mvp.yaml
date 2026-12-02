@@ -3,43 +3,52 @@ name: atlas-mvp
 services:
   api:
     container_name: ${MVP_API_CONTAINER_NAME:-atlas-mvp-api}
-    image: ${MVP_API_IMAGE:-atlas-mvp-api:local}
-    build:
-      context: .
-      dockerfile: docker/app-api.Dockerfile
-    pull_policy: never
+    image: ${MVP_API_IMAGE:-crosstext2loc-gb10:f511}
+    scale: ${MVP_API_REPLICAS:-1}
+    gpus: all
     init: true
     read_only: true
     restart: "no"
     environment:
+      ATLAS_MVP_MODE: ${ATLAS_MVP_MODE:-offline}
+      ATLAS_DIALOGUE_ROOT: /dialogue-sessions
+      ATLAS_DIALOGUE_RESERVE_SIZE: ${ATLAS_DIALOGUE_RESERVE_SIZE:-50}
+      ATLAS_DIALOGUE_CLIP: "true"
+      CUDA_VISIBLE_DEVICES: "0"
       HOME: /root
       HF_HOME: /tmp/huggingface
-      ATLAS_CVG_UTILS_SHA256: "0000000000000000000000000000000000000000000000000000000000000000"
-      CLIP_WEIGHTS_PATH: /models-not-loaded/ViT-L-14-336px.pt
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /workspace/project/external/CVG-Text
+      CLIP_WEIGHTS_PATH: /root/.cache/clip/ViT-L-14-336px.pt
       ATLAS_API_HOST: 0.0.0.0
       ATLAS_API_PORT: "8000"
-      ATLAS_QWEN_REQUIRED: "false"
-      ATLAS_VISUAL_PROMOTION_ENABLED: "false"
+      ATLAS_QWEN_MODEL_PATH: /models/Qwen3-8B
+      ATLAS_QWEN_MODEL_ID: Qwen/Qwen3-8B
+      ATLAS_QWEN_MODEL_REVISION: b968826d9c46dd6066d109eabc6255188de91218
+      ATLAS_QWEN_REQUIRED: "true"
+      ATLAS_VISUAL_PROMOTION_ENABLED: ${ATLAS_VISUAL_PROMOTION_ENABLED:-false}
+      ATLAS_VISUAL_PRECOMPUTED_BUNDLE: ${ATLAS_VISUAL_PRECOMPUTED_BUNDLE_CONTAINER:-}
+      ATLAS_VISUAL_PROMOTION_FALLBACK: baseline
       ATLAS_VISUAL_PROMOTION_REQUIRED: "false"
-      ATLAS_DIALOGUE_ENABLED: "false"
-      ATLAS_FREETEXT_OPERATIONAL_ENABLED: "false"
-      ATLAS_FREETEXT_APPLICATION_ENABLED: "false"
-      ATLAS_DQ_ITERATIVE_ENABLED: "true"
-      ATLAS_DQ_ITERATIVE_SESSION_ROOT: /dq-state/sessions
-      HF_DATASETS_OFFLINE: "1"
-      HF_HUB_DISABLE_TELEMETRY: "1"
-      HF_HUB_OFFLINE: "1"
-      TRANSFORMERS_OFFLINE: "1"
-      WANDB_DISABLED: "true"
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=256m
+      - /tmp:rw,noexec,nosuid,size=1g
     volumes:
-      - dq-state:/dq-state
+      - .:/workspace/project:ro
+      - dialogue-sessions:/dialogue-sessions
+      - ${MVP_CLIP_CACHE_DIR:-${HOME}/.cache/clip}:/root/.cache/clip:ro
+      - ${MVP_QWEN_MODEL_DIR:-${HOME}/models/hf/Qwen3-8B-b968826d9c46}:/models/Qwen3-8B:ro
+      - ${MVP_VISUAL_BUNDLE_DIR:-./config}:/visual-bundles:ro
     working_dir: /workspace/project
     command:
       - /bin/bash
       - -lc
-      - exec /workspace/project/scripts/run_mvp1_api.sh
+      - >-
+        if [ "$$ATLAS_MVP_MODE" = retrieval ]; then
+        export ATLAS_CVG_UTILS_SHA256=$$(sha256sum
+        /workspace/project/external/CVG-Text/utils.py | cut -d' ' -f1);
+        fi;
+        exec /workspace/project/scripts/run_mvp1_api.sh
     expose:
       - "8000"
     healthcheck:
@@ -47,7 +56,7 @@ services:
       interval: 5s
       timeout: 4s
       retries: 36
-      start_period: 10s
+      start_period: 120s
     networks:
       - internal
 
@@ -57,23 +66,32 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_TILE_URL: ${VITE_TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
+        VITE_TILE_ATTRIBUTION: ${VITE_TILE_ATTRIBUTION:-&copy; OpenStreetMap contributors}
     init: true
     read_only: true
     restart: "no"
-    depends_on:
-      api:
-        condition: service_healthy
+    environment:
+      ATLAS_MVP_MODE: ${ATLAS_MVP_MODE:-offline}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - >-
+        if [ "$$ATLAS_MVP_MODE" != real ]; then exec nginx -g 'daemon off;'; fi;
+        sed 's|http://api:8000|http://unix:/dialogue-operator/api.sock:|' /etc/nginx/conf.d/default.conf >/tmp/atlas-server.conf;
+        sed 's|include /etc/nginx/conf.d/\*.conf;|include /tmp/atlas-server.conf;|' /etc/nginx/nginx.conf >/tmp/atlas-nginx.conf;
+        exec nginx -c /tmp/atlas-nginx.conf -g 'daemon off;'
+    volumes:
+      - ${MVP_DIALOGUE_SOCKET_DIR:-./.runtime/mvp-real/socket}:/dialogue-operator:ro
+      - ${MVP_MAP_ASSETS_DIR:-./data/processed/map-assets}:/usr/share/nginx/map-assets:ro
     ports:
-      - "${MVP_BIND_HOST:-0.0.0.0}:${MVP_HTTP_PORT:-18080}:8080"
+      - "${MVP_BIND_HOST:-0.0.0.0}:${MVP_HTTP_PORT:-8080}:8080"
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=32m
       - /var/cache/nginx:rw,noexec,nosuid,size=32m
       - /var/run:rw,noexec,nosuid,size=1m
-    volumes:
-      - ${MVP_MAP_ASSETS_DIR:-${APP_MAP_ASSETS_DIR:-./data/processed/map-assets}}:/usr/share/nginx/map-assets:ro
-      - ${MVP_MAP_CONTEXT_DIR:-${APP_MAP_CONTEXT_DIR:-./results/generated/map-assets-context-2000m}}:/usr/share/nginx/map-context:ro
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/api/v1/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -95,13 +113,11 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
-    command: ["node", "scripts/browser-mvp-blocked-check.mjs"]
     networks:
       - internal
 
+volumes:
+  dialogue-sessions: {}
+
 networks:
   internal: {}
-
-volumes:
-  dq-state:
-    name: ${MVP_DQ_STATE_VOLUME:-atlas-mvp-dq-state}
