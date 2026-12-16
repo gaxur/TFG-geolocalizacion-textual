@@ -19,6 +19,8 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 
 **Extensión local de las 20:28 CET, pendiente de validación.** En ausencia de afirmaciones visuales admisibles, [reproducir la selección y la puntuación](EXPERIMENTS.md#cierre-sin-afirmaciones-visuales-y-esquema-de-extracción) sin adquirir fotografías. Conservar el orden anterior, registrar el motivo y cero llamadas visuales. Un error de adquisición, una vista rechazada por calidad o una salida técnica vetada requieren su propia prueba. Las tres situaciones quedan fuera de este cierre.
 
+**Extensión de las 20:42 CET, pendiente de validación.** La [segunda entrada de una sesión visual](PGX_ACTIVACION_OPERATIVA.md#preparación-del-lote-visual-y-reapertura) conserva la solicitud de la primera y coteja una autoridad distinta del permiso textual. La recuperación no puede pedir respuestas adicionales. El resultado solo se acreditará tras verificar la liberación y la identidad del lote realmente ejecutado.
+
 ## 2026-12-16 · Costes de cierre y límites de la extrapolación
 
 **Estado PENDIENTE DE VALIDACIÓN.** [Separar los tiempos de generación, estabilidad y cierre](LATENCIA_Y_RESIDENCIA_1312.md#desglose-protegido-de-e0-del-16-de-diciembre). Registrar cada intento físico aun cuando la admisión posterior falle. Reservar la estimación de campaña para sesiones completas que acrediten también los traspasos, la cuota, la persistencia y el coste de los fallos. Tratar memoria y espacio de los paquetes parciales como observaciones acotadas al intervalo y al conjunto de archivos examinados.

@@ -271,6 +271,14 @@ def pending_refinement(state, modules, index, *, osm=None):
     must(modules[stage] and state["status"] == "awaiting_authorization"
          and state["pending"]["stage"] == stage and not state.get("final_ranking"), END)
     worker = state["workers"][-1]
+    must(worker["status"] == "awaiting_authorization" and "terminal" not in worker, END)
+    scope = bound_refinement(state, stage, index, osm=osm)
+    return dict(pending_refinement=stage, request_sha256=digest(scope))
+
+
+def bound_refinement(state, stage, index, *, osm=None):
+    """Coteja la operación original incluso si se interrumpió después de publicar el permiso."""
+    worker = state["workers"][-1]
     scope = worker["approval_scope"]
     request = scope["operation"]
     original = worker["operation"]
@@ -283,13 +291,37 @@ def pending_refinement(state, modules, index, *, osm=None):
          and scope["native_binding"].keys() == {"operation_sha256", "plan_sha256"}
          and all(valid_sha(value) for value in scope["native_binding"].values())
          and scope["handoff_sha256"] == digest(payload["handoff"])
-         and worker["status"] == "awaiting_authorization" and "terminal" not in worker
          and valid_session(request["operation_id"]) and valid_session(original["operation_id"])
          and (original["operation_id"] == request["operation_id"]) is (stage == "osm")
          and digest(original) == digest(dict(request, operation_id=original["operation_id"]))
          and digest(request) == digest(dict(operation_id=request["operation_id"], session_id=state["id"],
              stage=stage, round=index, source="supervised", input_sha256=digest(payload))), END)
-    return dict(pending_refinement=stage, request_sha256=digest(scope))
+    return scope
+
+
+def checked_submission(worker, requests, uid, authority):
+    """El plan y las entradas capturadas por el ejecutor deben coincidir con la solicitud de la sesión."""
+    from src.tfg_phase0.pgx_native_session import bound_native_session
+
+    scope = worker["approval_scope"]
+    request = scope["operation"]
+    must(valid_session(request["operation_id"]), END)
+    path = Path(requests) / (request["operation_id"]+".json")
+    captured = decode(private_file(path, uid, limit=4*1024**2))
+    must(captured.keys() == {"operation","authority_sha256","payload"} and captured["authority_sha256"] == authority
+         and digest(captured["operation"]) == digest(request), END)
+    pending = captured["payload"]
+    expected, plan = pending["expected"], pending["plan"]
+    must(pending.keys() == {"expected","plan"} and expected["input"]["handoff_sha256"] == scope["handoff_sha256"]
+         and expected["operation_id"] == request["operation_id"] and expected["stage"] == f"E{request['round']}"
+         and expected["mode"] == "real" and expected["input_sha256"] == digest(expected["input"])
+         and digest(expected) == plan["operation_sha256"] == scope["native_binding"]["operation_sha256"]
+         and digest(plan) == scope["native_binding"]["plan_sha256"] and plan["image_id"] is None, END)
+    if request["stage"] == "vlm":
+        bound_native_session("vlm-batch",expected,request["session_id"])
+        must(expected["input"]["parent_operation_id"] == worker["operation"]["operation_id"]
+             and expected["input"]["operation_input_sha256"] == request["input_sha256"], END)
+    return pending
 
 
 def completed_handoff(state, history, variant="V05"):
@@ -478,18 +510,8 @@ def next_refinement(ledger, runner):
                  and output["vlm_fallback"] == "no_admitted_visual_claim", END)
         return None
     worker = state["workers"][-1]
-    scope = worker["approval_scope"]
-    request = scope["operation"]
-    path = Path(runner["requests"]) / (request["operation_id"]+".json")
-    captured = decode(private_file(path, runner["runner_uid"], limit=4*1024**2))
-    must(captured.keys() == {"operation", "authority_sha256", "payload"}
-         and captured["authority_sha256"] == digest(ledger.approval)
-         and digest(captured["operation"]) == digest(request), END)
-    pending = captured["payload"]
-    proposal = refinement_scope(scope, pending, custody_receipt_sha256=ledger.custody_sha256)
-    if output["pending_refinement"] == "vlm":
-        must(pending["expected"]["input"]["parent_operation_id"] == worker["operation"]["operation_id"], END)
-    return proposal
+    pending = checked_submission(worker,runner["requests"],runner["runner_uid"],digest(ledger.approval))
+    return refinement_scope(worker["approval_scope"], pending, custody_receipt_sha256=ledger.custody_sha256)
 
 
 def stage_proposal(stage, history, ledger, runner, inbox, mounts, work_root):

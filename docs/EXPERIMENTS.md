@@ -1,5 +1,20 @@
 # Registro de experimentos
 
+## Catálogo visual y reapertura de una solicitud
+
+**16 de diciembre, 20:30–20:42 CET.** Al contrastar la [vista de desarrollo](PGX_ACTIVACION_OPERATIVA.md#preparación-del-lote-visual-y-reapertura) con el montaje visual del 6 de diciembre, solo coincidieron 82 de 174 rutas estáticas del plan tras normalizar el directorio de trabajo. Se descartó la reutilización directa de ese montaje. El traslado de la revisión inicial a otro directorio también invalidó la huella conjunta del entorno independiente porque sus rutas forman parte del contrato. Se recalculó para el destino tras verificar individualmente el intérprete, el auxiliar y los tres archivos de entorno.
+
+Con dos composiciones idénticas del perfil `f7c5514f6e6e948fb278c4186698fe1749e97ae1416834106c16a6ca712ba442` se contrastaron el catálogo de los ocho casos (evidencia local) y la vista de cuatro entradas sintéticas (evidencia local). Se verificaron los 194 archivos del plan. Las cuatro supuestas fotografías contenían cadenas de prueba sin imagen. La composición independiente y el código integrado coinciden para 3.189 entradas estáticas. Tras añadir 20 archivos de prueba, el plan, la ruta reservada a la autorización y el control se obtuvieron 3.212 entradas. El montaje se validó en memoria, sin depositar el documento, autorizar, cargar pesos o ejecutar el modelo.
+
+| Variantes | Borrador | Emisor | Operador | Ejecutor |
+|---|---:|---:|---:|---:|
+| V01 y V05 | 35 | 38 | 14 | 36 |
+| V02 y V06 | 46 | 49 | 14 | 47 |
+| V03 y V07 | 49 | 38 | 14 | 50 |
+| V04 y V08 | 60 | 49 | 14 | 61 |
+
+Cada cifra cuenta rutas de lectura solicitadas, sin acreditar su instalación. Los catálogos proyectados ocupan 2.704.495 bytes sin VLM y 4.055.854 con él. Se rechazaron diez alteraciones de entorno, revisión, configuración y destinos. Pasaron nueve casos de roles y recuperación de montajes (evidencia local) y 23 casos de traspaso y reapertura (evidencia local). La publicación del permiso, la cola de ejecución y el supervisor se sustituyeron por dobles de prueba. Se comprobaron la espera sin permiso, el bloqueo ante un permiso textual, la divergencia del plan y la reanudación condicionada. Sin llamadas al observador ni a modelos.
+
 ## Cierre sin afirmaciones visuales y esquema de extracción
 
 **16 de diciembre, 20:18–20:28 CET.** Para el cálculo literal del [ejecutor](../scripts/pgx_development_session.py) se construyó una vista aislada con las 29 piezas de la galería y las once de cartografía regional. Nueve solo permiten lectura al propietario y tres superan los 4 MiB del procedimiento anterior. La nueva [preparación](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) verifica el origen, los 40.453.651 bytes del suplemento por huella y un máximo individual de 24 MiB. Se comprobó la lista de argumentos solicitados a systemd. En este ensayo se sustituyeron el propietario y el montaje por una copia bajo el usuario de desarrollo en un directorio temporal privado.

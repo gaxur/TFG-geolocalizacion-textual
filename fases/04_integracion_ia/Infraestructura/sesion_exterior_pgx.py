@@ -1,8 +1,8 @@
-"""Intervención de desarrollo para V05 o el E0 de un control en la entrega Atlas existente.
+"""Preparación de desarrollo de E0 y E3 en la entrega Atlas existente.
 
-El administrador verifica el paquete antes de importar este módulo. Solo V05
-vincula su permiso al presupuesto vigente de UID 995. Ninguna clave de cuenta
-pasa por este proceso. Los tres procesos terminan con su ventana.
+El administrador verifica el paquete antes de importar este módulo. Las ramas
+de diálogo requieren el presupuesto de UID 995. Las ventanas de relevo siguen
+limitadas a V05. Este proceso no recibe claves ni autoriza el lote visual.
 """
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -35,6 +35,138 @@ def safe(path):
 LITERAL_MADRID = "ed844985752996e0718fca6081511e4e8754ca570a2902d2b0228773d5652d77"
 OSM_VARIANTS = {"V02", "V04", "V06", "V08"}
 DIALOGUE_VARIANTS = {"V05", "V06", "V07", "V08"}
+
+
+VISUAL_VARIANTS = {"V03", "V04", "V07", "V08"}
+VISUAL_INDEX = "520b2e05079402e9468a8701d03d1154d14b2599593afb6effa7fb60c1bff070"
+VISUAL_METADATA = "bee6d97d903b8f86d40c3025b885cbf7ac5afa19c1ae67b1ae2c19e3103a48c4"
+VISUAL_CONFIG = (
+    "chat_template.json", "config.json", "generation_config.json", "merges.txt",
+    "model.safetensors.index.json", "preprocessor_config.json", "tokenizer.json",
+    "tokenizer_config.json", "video_preprocessor_config.json", "vocab.json",
+)
+# Identidades medidas del intérprete independiente, del entorno y de las reglas del decodificador.
+VISUAL_ENV = {
+    "python": "fe64b1ed12bf1c6b3fee2aa6ad1d77e57515b9771cdbc98cd97bf59272870dff",
+    "pyvenv.cfg": "4ecf4894a49c3dbe63a970d59f8ea74e2d5393f11fd7dab1ffc4f98081079fd3",
+    "artifact_lock": "4e6d849674c34e84612ba29bd104f54ee9dce40890cbc136bbc685ca62d1442c",
+    "decoder_seal": "fdb483c2d6a0fb58c78ef74428ca27160b9c9b57cf157fac82a1d0f289a6288c",
+}
+
+
+def visual_readers(qwen, binding):
+    """El planificador solo necesita los metadatos del modelo y cuatro archivos del entorno."""
+    rt = binding["runtime"]
+    if (rt.keys() != {"python", "artifact_lock", "decoder_seal", "decoder_seal_sha256"}
+            or rt["python"] != qwen["python"] or rt["decoder_seal_sha256"] != VISUAL_ENV["decoder_seal"]):
+        raise ValueError("Entorno visual ajeno al intérprete verificado")
+    rows = {r["target"]:r for r in qwen["bindings"] if r["type"] == "file"}
+    cfg = str(Path(rt["python"]).parents[1]/"pyvenv.cfg")
+    result = []
+    for key, pin in VISUAL_ENV.items():
+        name = cfg if key == "pyvenv.cfg" else rt[key]
+        if name not in rows:
+            raise ValueError("Falta una dependencia del intérprete visual")
+        src = rows[name]["source"]
+        result.append((src, name, pin if key in ("pyvenv.cfg", "decoder_seal") else None))
+    model = Path(binding["checkpoint"])
+    for filename in VISUAL_CONFIG:
+        name = safe(model/filename)
+        result.append((name, name, None))
+    return result
+
+
+def visual_profile(i, base, tree, files, qwen, text_model, binding):
+    """Ampliación determinista de la vista del worker. No concede permisos ni carga pesos."""
+    model = Path(binding["checkpoint"])
+    text = Path(text_model)
+    rt = binding["runtime"]
+    i.require(binding.keys() == {"checkpoint","runtime","index_sha256","max_views","assets_sha256"}
+              and type(binding["max_views"]) is int and 1 <= binding["max_views"] <= 4
+              and model.name == "Qwen3-VL-8B-Instruct-0c351dd01ed8" and model != text
+              and text.parent == model.parent and model.resolve(strict=True) == model
+              and qwen["native_runtime"] == str(base), "Origen visual fuera de perfil")
+    readers = visual_readers(qwen, binding)
+    runtime_assets = {}
+    for (source,target,_), pin in zip(readers[:4], VISUAL_ENV.values(), strict=True):
+        src = Path(source)
+        i.require(src.resolve(strict=True) == src and src.is_file() and i.file_hash(src) == pin,
+                  "Archivo del entorno visual divergente")
+        runtime_assets[safe(Path(target))] = pin
+    helper = "scripts/f53_independent_runtime.py"
+    runtime_assets[str(base/helper)] = sha256(files[helper]).hexdigest()
+    i.require(i.digest(runtime_assets) == binding["assets_sha256"] and rt["python"] in runtime_assets,
+              "El ejecutor y el supervisor no comparten entorno visual")
+    metadata = {}
+    for name in VISUAL_CONFIG:
+        path = model/name
+        i.require(path.resolve(strict=True) == path and path.is_file(), "Metadato visual no canónico")
+        metadata[name] = i.file_hash(path)
+    index = "model.safetensors.index.json"
+    i.require(metadata[index] == binding["index_sha256"] == VISUAL_INDEX and i.digest(metadata) == VISUAL_METADATA,
+              "Revisión visual distinta de la verificada")
+    shards = set(json.loads(input_bytes(dict(source=str(model/index),sha256=VISUAL_INDEX)))["weight_map"].values())
+    i.require(shards == {f"model-{k:05d}-of-00004.safetensors" for k in range(1,5)},
+              "Conjunto de pesos VLM divergente")
+    rows = {}
+    def append(row):
+        target = safe(Path(row["target"]))
+        safe(Path(row["source"]))
+        i.require(row["type"] in ("file","tree") and target not in rows and row.keys() == {"source","target","type"},
+                  "Destino duplicado en el lote visual")
+        rows[target] = dict(row)
+    replaced = 0
+    for row in qwen["bindings"]:
+        src, dst = Path(row["source"]), Path(row["target"])
+        if dst.is_relative_to(text):
+            i.require(dst == src and dst.parent == text and row["type"] == "file", "Pesos textuales fuera de perfil")
+            replaced += 1
+            continue
+        i.require(not src.is_relative_to(text) and not text.is_relative_to(src) and not text.is_relative_to(dst)
+                  and not src.is_relative_to(model) and not dst.is_relative_to(model)
+                  and not model.is_relative_to(dst) and not model.is_relative_to(src), "Solapamiento entre modelos")
+        if dst.is_relative_to(base):
+            rel = dst.relative_to(base).as_posix()
+            i.require(rel in files and src == tree/rel and row["type"] == "file",
+                      "Código visual ajeno a la entrega")
+        append(row)
+    i.require(replaced == 14, "No se pudo aislar el modelo textual")
+    for name in sorted(set(VISUAL_CONFIG) | shards):
+        asset = model/name
+        i.require(asset.resolve(strict=True) == asset and asset.is_file(), "Activo visual fuera de perfil")
+        append(dict(type="file",source=str(asset),target=str(asset)))
+    entry = "scripts/qwen_vl_gb10_supervised.py"
+    extras = {entry, "scripts/qwen_vl_gb10_ats_gate.py", "scripts/qwen_vl_gb10_ats_joint.py",
+              "scripts/run_visual_fixture_v4.py", "scripts/pgx_cuda_context_close.py", helper,
+              "src/tfg_phase0/qwen_visual_feature_cache.py", "src/tfg_phase0/visual_quality_gate.py"}
+    # El plan nativo comprueba todos los módulos hermanos de la caché visual.
+    extras.update(k for k in files if re.fullmatch(r"src/tfg_phase0/[A-Za-z0-9_]+\.py", k))
+    for rel in sorted(extras):
+        i.require(rel in files, "Falta una dependencia del lote visual")
+        if str(base/rel) not in rows:
+            append(dict(type="file",source=str(tree/rel),target=str(base/rel)))
+    i.require(len(rows) + 3 + 5 * 50 <= 4096, "Demasiados montajes para la reserva completa")
+    return dict(python=qwen["python"], entry=str(base/entry), entry_sha256=sha256(files[entry]).hexdigest(),
+                native_runtime=str(base), bindings=list(rows.values()))
+
+
+def matches_modules(i, doc, variant):
+    """Impide presentar la propuesta de otro brazo bajo el mismo cupo de diálogo."""
+    if doc.get("variant", "V05") != variant:
+        return False
+    fixed = doc["fixed_inputs"]
+    if variant in DIALOGUE_VARIANTS and variant != "V05":
+        return fixed.get("refinement_modules") == i.digest(dict(
+            dialogue=True, osm=variant in OSM_VARIANTS, vlm=variant in VISUAL_VARIANTS))
+    return "refinement_modules" not in fixed
+
+
+def visual_channels(data):
+    """La solicitud visual se detiene antes del permiso del lote."""
+    if data.get("variant", "V05") not in VISUAL_VARIANTS:
+        return {}
+    return dict(refinement_profiles=["vlm-batch"], refinement_packets=data["mounts"]["packets"],
+                vlm_assets=data["vlm_assets"])
 
 
 def literal_sources(base, data):
@@ -120,14 +252,21 @@ def preview(install, update, delta, data):
     files = update.contents(base, delta)
     seal = sha256(files[PROFILE]).hexdigest()
     tree = base.parent / ("exterior-"+seal)
-    install.require(sha256(encoded(data["mounts"])).hexdigest() == data["mounts_sha256"]
+    visual = data.get("variant") in VISUAL_VARIANTS
+    profiles = {"ct2l-text", "qwen-text", "dq-question"} | ({"vlm-batch"} if visual else set())
+    install.require(("vlm_assets" in data) == visual and sha256(encoded(data["mounts"])).hexdigest() == data["mounts_sha256"]
                     and data["mounts"]["packets"] == str(ROOT/"operator/packets")
-                    and set(data["mounts"]["profiles"]) == {"ct2l-text", "qwen-text", "dq-question"}
+                    and set(data["mounts"]["profiles"]) == profiles
                     and data["mounts"]["profiles"]["ct2l-text"]["cpu"] is True
                     and data["assets"]["ct2l"]["profile"]["path"] == str(base/"fases/03_catalogo/perfil-madrid-20261014.json")
                     and data["template"]["contract"] == "atlas-development-trajectory-scope-candidate/v2",
                     "Catálogo ajeno a esta entrega")
     verify_code_sources(install,base,tree,files,data["mounts"]["profiles"])
+    if visual:
+        catalog = data["mounts"]["profiles"]
+        planned = visual_profile(install,base,tree,files,catalog["qwen-text"],data["assets"]["qwen"]["checkpoint"],
+                                 data["vlm_assets"])
+        install.require(catalog["vlm-batch"] == planned, "Catálogo visual distinto de la entrega")
     gallery = [row for row in data["mounts"]["profiles"]["ct2l-text"]["bindings"]
                if Path(row["target"]).is_relative_to(base / "data/processed")]
     install.require(len(gallery) == 29 and gallery == data["gallery"] and all(
@@ -196,6 +335,10 @@ def role(base, tree, data, home, actor, args, *, writable=(), environment=()):
         for name, row in literal_sources(base, data).items():
             staged = home/"runner"/"osm"/row["sha256"]
             settings.append("BindReadOnlyPaths="+safe(staged)+":"+safe(base/name))
+    if actor in {"draft","runner"} and data.get("variant") in VISUAL_VARIANTS:
+        for src, dst, private in visual_readers(data["mounts"]["profiles"]["qwen-text"], data["vlm_assets"]):
+            source = home/"runner"/private if private else Path(src)
+            settings.append("BindReadOnlyPaths="+safe(source)+":"+safe(Path(dst)))
     settings.extend(("BindPaths=" if path.is_relative_to("/home") else "ReadWritePaths=")+safe(path)
                     for path in writable)
     return list(map(str, ["/usr/bin/systemd-run","--pipe","--quiet","--collect","--wait","--uid="+str(uid),
@@ -391,7 +534,7 @@ def service_window(i, base, tree, data, home, *, enable, retired=None, projectio
 
 def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     variant = data.get("variant", "V05")
-    i.require(variant in ("V01","V02","V03","V04","V05","V06"), "Rama fuera del perfil")
+    i.require(variant in ({"V01","V02","V03","V04"} | DIALOGUE_VARIANTS), "Rama fuera del perfil")
     dialogue = variant in DIALOGUE_VARIANTS
     assets = data["assets"] if dialogue else {k:data["assets"][k] for k in ("qwen","ct2l")}
     pgx = base/"pgx"
@@ -436,10 +579,15 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
         if not (runner/seal).exists():
             i.save(runner/seal, raw, 0o640, gid=979)
     stage_literal(i,base,data,runner)
+    if variant in VISUAL_VARIANTS:
+        for src, _, pin in visual_readers(data["mounts"]["profiles"]["qwen-text"], data["vlm_assets"]):
+            if pin:
+                i.save(runner/pin, input_bytes(dict(source=src,sha256=pin)), 0o640, gid=979)
     channels = dict(contract="atlas-factorial-pgx-runtime/v1", supervisor_uid=1000, question_publisher_uid=0,
                     dispatch_publisher_uid=0, supervisor_socket=supervisor["socket"], supervisor_outbox=supervisor["outbox"],
                     dispatch_bindings=str(tickets), question_envelopes=str(envelopes), timeout_seconds=540,
                     retrieval_profile=dict(device="CPU", dtype="float32", threads=4))
+    channels.update(visual_channels(data))
     write(runner/"channels.json", channels, 979)
     write(home/"template.json", data["template"])
     write(home/"mounts.json", data["mounts"], 1000)
@@ -451,6 +599,8 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
                     custody=custody, assets=i.digest(assets), inputs=i.digest(data["inputs"]))
     if variant in OSM_VARIANTS:
         identity["literal_osm_sha256"] = i.digest(data["literal_osm"])
+    if variant in VISUAL_VARIANTS:
+        identity["vlm_assets_sha256"] = i.digest(data["vlm_assets"])
     authority = i.digest(identity)
     write(home/"issuer.json", identity)
     params = dict(issuer=authority, custody=custody, mounts=data["mounts_sha256"], work=str(work),
@@ -462,9 +612,7 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     i.require(doc["status"] == "DRAFT" and doc["campaign_authorized"] is False and doc["development_only"] is True
               and fixed["dialogue_profile"] == tree.name[9:] and fixed["custody_receipt"] == custody
               and doc["limits"]["retries"] == 0 and doc["limits"]["observer_calls"] == (3 if dialogue else 0)
-              and doc.get("variant", "V05") == variant
-              and (fixed.get("refinement_modules") == i.digest(dict(dialogue=True,osm=True,vlm=False))
-                   if variant == "V06" else "refinement_modules" not in fixed)
+              and matches_modules(i,doc,variant)
               and (len(doc["stage_order"]) == 33 and fixed["observer_budget"] == budget["sha256"] if dialogue else
                    doc["contract"] == "atlas-development-text-control/v1" and doc["variant"] == variant
                    and [x["id"] for x in doc["stage_order"]] == ["qwen-e0","ct2l-e0","handoff"]
@@ -684,7 +832,12 @@ def execute(i, update, delta, data, *, previous=None):
     i.require(result["closed"][-1:] == ["handoff"] and not any(result["actors"].values()),
               "Sesión sin cierre íntegro. Consultar el expediente de PGX")
     if variant in ("V02","V03","V04"):
-        print("Atlas · E0 cerrado. Falta el refinamiento de",variant,flush=True)
+        pending = home/"state/refinement.proposal.json"
+        final = home/"state/top10.json"
+        i.require(final.is_file() != pending.is_file() and (variant != "V02" or final.is_file()),
+                  "La entrega E0 no distingue ranking y solicitud visual")
+        print("Atlas · E0 cerrado.", variant, "Solo solicitud visual." if pending.is_file()
+              else "Top-10 local verificado.", flush=True)
 
 
 def revocation_state(i, pgx, home, permission):

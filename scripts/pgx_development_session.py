@@ -265,6 +265,57 @@ def check_observer(client):
             sleep(3)
 
 
+def resume_visual(adapter, port, job, description, sid, marker):
+    """Una reapertura tras E0 o E3 solo puede consumir el permiso del mismo lote."""
+    from backend.atlas_api.dialogue_workers import StagePending
+    from scripts.pgx_session_supply import bound_refinement, checked_submission, local_result, verify_transfer
+
+    variant = runtime.VARIANT_LABELS[job["variant"]]
+    modules = {**CONTROL_MODULES, **DIALOGUE_MODULES}[variant]
+    pause = dict(session_id=sid, status="awaiting_authorization", stage="vlm")
+    must(modules["vlm"] and job["modules"] == dict(qwen=True,ct2l=True,**modules)
+         and decode(bounded_file(marker, os.geteuid())) == pause
+         and adapter.stop_before_refinement and adapter.window.admits_stage()
+         and "vlm-batch" in port.refinement_profiles, INVALID)
+    store = adapter.store
+    with store.lock:
+        state = store.load(sid)
+        adapter._check_session(state, sid, description, modules)
+        index = 3 if modules["dialogue"] else 0
+        must(state["round"] == len(state["turns"]) == index
+             and len(state["rankings"]) == len(state["queries"]) == index + 1
+             and len(state["panels"]) == index and not {"prefix_reuse","dialogue_continuation"} & state.keys()
+             and state["workers"][-1]["operation"]["stage"] == "vlm"
+             and state["status"] in {"awaiting_authorization","stopped","completed"}, INVALID)
+        verify_transfer(state, dialogue=modules["dialogue"])
+        if state["status"] != "completed":
+            waiting = state["status"] == "awaiting_authorization"
+            worker = state["workers"][-1]
+            must(not state.get("final_ranking") and (
+                (worker["status"] == "awaiting_authorization" and "terminal" not in worker) if waiting
+                else (state["stop_code"] == "WORKER_INTERRUPTED"
+                      and store.protected_dispatch_to_resume(state) is worker)), INVALID)
+            osm = None
+            if modules["osm"]:
+                _, osm = local_result(state, index, "osm", dict(handoff=state["refinement_handoff"]))
+            scope = bound_refinement(state, "vlm", index, osm=osm)
+            request = scope["operation"]
+            name = request["operation_id"]+".json"
+            if waiting:
+                must(state["pending"] == dict(stage="vlm",ready_file=str(port.bindings / name)), INVALID)
+            checked_submission(worker, port.submissions / "requests", os.geteuid(), port.authority_sha256)
+            try:
+                ticket = port._ticket(request, native_binding=scope["native_binding"], handoff_sha256=scope["handoff_sha256"])
+            except StagePending as pending:
+                must(pending.status == "awaiting_authorization" and pending.approval_scope == scope, INVALID)
+                raise CampaignPaused(pause) from None
+            # La publicación del refinador es independiente del permiso textual.
+            must(ticket["authority_sha256"] != port.authority_sha256 and adapter.window.admits_stage(), INVALID)
+            if waiting and not store.resume_waiting(state):
+                raise CampaignPaused(pause)
+    return adapter.resume(job, description)
+
+
 def run(directory, work, *, check_only):
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
     from backend.atlas_api.dialogue_expansion_native import ExpansionWorkers
@@ -324,17 +375,26 @@ def run(directory, work, *, check_only):
                     session_namespace=runtime.session_namespace(manifest), wait_for_permissions=True, **options)
         if check_only:
             return dict(checked=True, session_id=sid, model_calls=0)
-        if observer is not None:
-            check_observer(client)
         from scripts.pgx_session_supply import put
-        put(work / "plan.json", manifest, limit=2**20)
+        marker = work / "pending-refinement.json"
+        reopening = os.path.lexists(marker)
+        if reopening:
+            must(job["modules"]["vlm"] and digest(decode(bounded_file(
+                 work / "plan.json", os.geteuid(), limit=2**20))) == digest(manifest), INVALID)
+        else:
+            if observer is not None:
+                check_observer(client)
+            put(work / "plan.json", manifest, limit=2**20)
         try:
-            result = adapter.execute(job, case["description"])
+            if reopening:
+                result = resume_visual(adapter, port, job, case["description"], sid, marker)
+            else:
+                result = adapter.execute(job, case["description"])
         except CampaignPaused as pause:
             if (variant in ("V01", "V05") or pause.detail.get("session_id") != sid or pause.detail["status"] != "awaiting_authorization"
                     or not job["modules"]["vlm"] or pause.detail["stage"] != "vlm"):
                 raise
-            put(work / "pending-refinement.json", pause.detail)
+            put(marker, pause.detail)
             return dict(session_id=sid, pending_refinement=pause.detail["stage"], variant=variant)
         put(work / "result.json", result, limit=2**24)
         return dict(session_id=sid, result_sha256=digest(result), variant=variant)

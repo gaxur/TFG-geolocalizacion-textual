@@ -23,6 +23,16 @@ En las cuatro variantes visuales el [cierre local probado](EXPERIMENTS.md#cierre
 
 El suplemento de once archivos de OSM requiere también el esquema de extracción geográfica, incluido en el perfil a partir de la revisión `f03b7d72…`. El código de preparación de sesiones contempla V06 y comprueba su combinación de refinadores. Los accesos administrativos vigentes siguen limitados a la revisión anterior de V05. Ninguna prueba de esta sección sustituye el montaje real ni concede cuota al observador.
 
+## Preparación del lote visual y reapertura
+
+En V03, V04, V07 y V08, `visual_profile` recibe el perfil textual del mismo catálogo, las fuentes verificadas y la identificación del modelo visual. Comparte las dependencias del intérprete. Sustituye la selección de pesos y metadatos de Qwen textual. Incluye la caché visual y todos los módulos hermanos que comprueba el plan nativo. Verifica los diez metadatos por su huella conjunta y la relación de cuatro partes por el índice del modelo. La comprobación de los tensores y el cierre de CUDA pertenecen al proceso de inferencia supervisado.
+
+El borrador y el ejecutor reciben los diez metadatos y cuatro archivos de entorno en modo de lectura. El intérprete y el listado de dependencias mantienen sus orígenes. El descriptor del entorno y el sello del decodificador se copian al directorio privado de la sesión, con comprobación previa. El emisor y el operador conservan las rutas propias de sus funciones. No se monta el directorio completo del modelo.
+
+Al encontrar `pending-refinement.json`, el [ejecutor de desarrollo](../scripts/pgx_development_session.py) exige la misma sesión, el mismo plan de campaña de desarrollo y el último traspaso de E0 o E3. El [cotejo](../scripts/pgx_session_supply.py) vincula el identificador original del paso visual con el del lote, la entrada OSM cuando corresponda y los archivos de la solicitud. La ausencia de publicación conserva la pausa. El permiso de la operación textual no sirve para el lote. La reanudación llama a la sesión existente sin repetir el alta ni la comprobación de cuota del observador. Una interrupción sigue sujeta al límite de recuperación de la operación protegida.
+
+El [ensayo](EXPERIMENTS.md#catálogo-visual-y-reapertura-de-una-solicitud) cubre el catálogo local y las decisiones de reanudación. Aún hay que acreditar la transferencia del paquete desde el área del ejecutor, la publicación independiente del permiso, la conciliación de la salida y el Top-10 final de un lote con vistas reales. Las órdenes administrativas entregadas para V05 no habilitan esta rama.
+
 ## Comprobación de la trayectoria y vigencia
 
 Para declarar V05 completa, el [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) coteja la autorización de desarrollo, las reservas y terminales del emisor con los pasos efectivamente elegidos. Hay 33 posiciones potenciales. Con tres aciertos al primer intento se cierran 21. Una pregunta rechazada por DQ no pasa a revisión. Si la rechaza el revisor se conservan ambos recibos. Cada ronda debe alcanzar una revisión favorable antes de la observación. Comprobar las cuatro recuperaciones, tres paneles, tres respuestas nuevas con sus liberaciones, el traspaso final y la ausencia de reservas. Un veto de E0 deja su expediente intacto.

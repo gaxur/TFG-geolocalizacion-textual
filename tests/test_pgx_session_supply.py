@@ -876,6 +876,96 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
             flow.next_refinement(issuer.ledger,runner)
 
 
+@pytest.mark.parametrize("variant", ["V03","V04","V07","V08"])
+def test_resume_visual_waits_for_matching_distinct_permission(tmp_path,monkeypatch,variant):
+    from threading import RLock
+    from backend.atlas_api import dialogue_pgx as pgx
+    from backend.atlas_api.dialogue_workers import StageStopped
+
+    dialogue = variant in entry.DIALOGUE_MODULES
+    modules = (entry.DIALOGUE_MODULES if dialogue else entry.CONTROL_MODULES)[variant]
+    state,_ = example_dialogue() if dialogue else example_control(variant,None)
+    state["interactive_modules"] = modules
+    pending = literal_example(state,monkeypatch) if modules["osm"] else await_refinement(state,"vlm")
+    worker = state["workers"][-1]
+    scope = worker["approval_scope"]
+    request = scope["operation"]
+    label = next(k for k,v in entry.runtime.VARIANT_LABELS.items() if v==variant)
+    job = dict(variant=label,modules=dict(qwen=True,ct2l=True,**modules))
+    marker = tmp_path/"pending-refinement.json"
+    detail = dict(session_id=state["id"], status="awaiting_authorization", stage="vlm")
+    flow.put(marker,detail)
+    client = Mock()
+    store = Mock(lock=RLock())
+    store.load.return_value = state
+    store.resume_waiting.return_value = True
+    adapter = Mock(store=store, stop_before_refinement=True)
+    adapter.window.admits_stage.return_value = True
+    port = pgx.PGXWorkerPort(client,tmp_path/"tickets",tmp_path/"submissions",publisher_uid=os.geteuid()+1,
+                            authority_sha256=digest("textual"),project=None,
+                            refinement_profiles=["vlm-batch"],refinement_packets=tmp_path/"protected")
+    port._capture(request,pending)
+    filename = request["operation_id"]+".json"
+    captured = port.submissions/"requests"/filename
+    raw = captured.read_bytes()
+    state["pending"]["ready_file"] = str(port.bindings/filename)
+    def reopen():
+        return entry.resume_visual(adapter,port,job,state["description"],state["id"],marker)
+    def no_ticket(folder,name,owner):
+        raise FileNotFoundError(2,"sin ticket",folder/name)
+    monkeypatch.setattr(pgx,"published_document",no_ticket)
+    for _ in range(2):
+        with pytest.raises(entry.CampaignPaused) as waiting:
+            reopen()
+        assert waiting.value.detail == detail
+    ticket = dict(operation=request,operation_sha256=digest("dispatch"),
+                  authority_sha256=digest("visual"),native_binding=scope["native_binding"])
+    def publish(**changes):
+        monkeypatch.setattr(pgx,"published_document",lambda *args:flow.signed(dict(ticket,**changes)))
+    publish(authority_sha256=port.authority_sha256)
+    with pytest.raises(Denied):
+        reopen()
+    publish(native_binding=dict(ticket["native_binding"],plan_sha256=digest("otro")))
+    with pytest.raises(StageStopped):
+        reopen()
+    publish()
+    for cause in ("parent","plan","request","authority"):
+        altered = json.loads(raw)
+        if cause=="parent":
+            altered["payload"]["expected"]["input"]["parent_operation_id"]=str(uuid4())
+        elif cause=="plan":
+            altered["payload"]["plan"]["image_id"]="other"
+        elif cause=="request":
+            altered["operation"]["session_id"]=str(uuid4())
+        else:
+            altered["authority_sha256"]=ticket["authority_sha256"]
+        captured.write_text(json.dumps(altered))
+        with pytest.raises(Denied):
+            reopen()
+    captured.write_bytes(raw)
+    adapter.window.admits_stage.return_value=False
+    with pytest.raises(Denied):
+        reopen()
+    adapter.window.admits_stage.return_value=True
+    store.resume_waiting.assert_not_called()
+    adapter.resume.assert_not_called()
+    assert reopen() is adapter.resume.return_value
+    store.resume_waiting.assert_called_once_with(state)
+    state.update(status="stopped",stop_code="WORKER_INTERRUPTED")
+    state.pop("pending")
+    worker["status"]="interrupted"
+    store.protected_dispatch_to_resume.return_value = None
+    with pytest.raises(Denied):
+        reopen()
+    store.protected_dispatch_to_resume.return_value = worker
+    assert reopen() is adapter.resume.return_value
+    assert store.resume_waiting.call_count == 1
+    assert adapter.resume.call_args_list == [call(job,state["description"])]*2
+    assert not adapter.observer.mock_calls and not client.mock_calls
+    adapter.execute.assert_not_called()
+    store.start.assert_not_called()
+
+
 def test_integrated_review_plan_matches_operator_and_public_question(tmp_path,monkeypatch):
     """El clasificador se detiene antes del arranque. Ni pesos, ni Docker, ni observador."""
     from scripts import personal_review_runtime as cpu
@@ -1041,12 +1131,48 @@ def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
     else:
         with pytest.raises(ValueError):
             session.literal_sources(base,dict(data,literal_osm=pins))
+    issuer = SimpleNamespace(digest=digest)
+    doc = dict(variant=variant,fixed_inputs={})
+    if variant in entry.DIALOGUE_MODULES and variant != "V05":
+        doc["fixed_inputs"]["refinement_modules"] = digest(entry.DIALOGUE_MODULES[variant])
+    assert session.matches_modules(issuer,doc,variant)
+    assert not session.matches_modules(issuer,dict(doc,fixed_inputs={"refinement_modules":digest("otra")}),variant)
+    assert not session.matches_modules(issuer,dict(doc,variant="V03" if variant!="V03" else "V01"),variant)
+    visual = variant in ("V03","V04","V07","V08")
+    if visual:
+        model = tmp_path/"modelo"
+        rt = dict(python=str(tmp_path/"venv/bin/python"),artifact_lock=str(tmp_path/"python.lock"),
+                  decoder_seal=str(tmp_path/"decoder.json"),decoder_seal_sha256=session.VISUAL_ENV["decoder_seal"])
+        qwen = dict(python=rt["python"],bindings=[
+            dict(type="file",source=str(p),target=str(p)) for p in (rt["python"],rt["artifact_lock"],
+                    rt["decoder_seal"],tmp_path/"venv/pyvenv.cfg")])
+        data.update(mounts={"profiles":{"qwen-text":qwen},"packets":str(tmp_path/"protected")},
+                    vlm_assets=dict(checkpoint=str(model),runtime=rt))
+        assert session.visual_channels(data) == dict(refinement_profiles=["vlm-batch"],
+            refinement_packets=str(tmp_path/"protected"),vlm_assets=data["vlm_assets"])
+        with pytest.raises(ValueError):
+            session.visual_readers(dict(qwen,bindings=qwen["bindings"][:-1]),data["vlm_assets"])
+        with pytest.raises(ValueError):
+            session.visual_readers(dict(qwen,python="/usr/bin/python3"),data["vlm_assets"])
+    else:
+        assert session.visual_channels(data) == {}
     for role in session.ACTORS:
         argv = session.role(base,tree,data,home,role,["script.py"])
         mounted = [a for a in argv if "/runner/osm/" in a]
         expected = [f"--property=BindReadOnlyPaths={home}/runner/osm/{pin}:{base}/{name}"
                     for name,pin in sorted(pins.items())]
         assert mounted == (expected if osm and role in {"draft","issuer","runner"} else [])
+        files = [a for a in argv if a.startswith("--property=BindReadOnlyPaths=")]
+        extra = 1 if role == "runner" else 0
+        if role in {"draft","issuer","runner"}:
+            extra += 29 + (11 if osm else 0)
+        if visual and role in {"draft","runner"}:
+            extra += 14
+            assert len([a for a in files if str(model) in a]) == 10
+            assert all(not a.endswith(".safetensors") for a in files)
+            for k in ("pyvenv.cfg","decoder_seal"):
+                assert sum(f"/runner/{session.VISUAL_ENV[k]}:" in a for a in files) == 1
+        assert len(files) == 6 + extra
         assert any("InaccessiblePaths=/srv/atlas-tfg/atlas-observer" in a for a in argv) == (
             role != "issuer" or variant in entry.CONTROL_MODULES)
     assert not any("/runner/osm/" in item for item in session.bindings(base,tree,data,"supervisor"))
