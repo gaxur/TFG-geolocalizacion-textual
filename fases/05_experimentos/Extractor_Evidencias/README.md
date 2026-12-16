@@ -2782,6 +2782,8 @@ La mejora sobre tres traspasos es local. La calificación en Atlas requiere mant
 
 Tomar la huella del traspaso de la serie, reconstruir sus bloques sin añadir observaciones, aplicar el mismo menú y contrastar cada cita antes de evaluar el refinador.
 
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`create_f53_technical_fixture.py`](scripts/create_f53_technical_fixture.py) ejecutar `python -B -m fases.05_experimentos.Extractor_Evidencias.scripts.create_f53_technical_fixture --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+
 ## 21. Evidencias
 
 ### Procedencia de los ensayos históricos

@@ -7,10 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.f4_evaluation import RANKING_SET_PREFIX, query_inputs_sha256, ranking_set_id
 from src.tfg_phase0.validation import validate_document

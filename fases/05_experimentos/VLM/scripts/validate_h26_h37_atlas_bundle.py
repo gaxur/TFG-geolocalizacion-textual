@@ -3,8 +3,6 @@
 from __future__ import annotations
 import argparse,hashlib,json
 from pathlib import Path
-import sys
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.visual_postprocessor import PrecomputedVisualPostprocessor
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():

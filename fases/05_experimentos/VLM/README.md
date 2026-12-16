@@ -437,6 +437,8 @@ Los acuerdos con un criterio auxiliar no acreditan precisión geográfica. Las c
 
 Recuperar el ranking de entrada y las decisiones por vista de la misma serie. Reconstruir el orden final, comprobar que no aparecen identificadores nuevos y comparar con la salida sellada.
 
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`extract_h26_h37_selection.py`](scripts/extract_h26_h37_selection.py) ejecutar `python -B -m fases.05_experimentos.VLM.scripts.extract_h26_h37_selection --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+
 ## 21. Evidencias
 
 ### Procedencia de los ensayos históricos

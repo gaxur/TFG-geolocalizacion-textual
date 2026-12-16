@@ -7,12 +7,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.mapillary_coverage import canonical_bytes
 

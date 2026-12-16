@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Congela rerankings Top-100 antes de abrir GT development."""
 from __future__ import annotations
-import argparse,hashlib,json,math,sys
+import argparse,hashlib,json,math
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
 from src.tfg_phase0.discriminative_visual_reranking import aggregate_discriminative_evidence
 from src.tfg_phase0.selector_e2e import project_results

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse,hashlib,json,sys
+import argparse,hashlib,json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.crosstext2loc_runtime import CrossText2LocRetriever,load_runtime_config
 from src.tfg_phase0.topn_reserve import canonical_bytes,freeze_topn,validate_top10_prefix
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()

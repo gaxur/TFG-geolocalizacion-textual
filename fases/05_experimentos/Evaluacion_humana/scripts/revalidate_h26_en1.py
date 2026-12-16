@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Revalida el raw EN1 persistido sin repetir Qwen y publica el artefacto compilado."""
 from __future__ import annotations
-import argparse,json,sys
+import argparse,json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
 from src.tfg_phase0.dialogue_development_runtime import build_compiled_artifact,sha256_file
 from src.tfg_phase0.dialogue_en_cartographic_integration import CompiledRetrievalQuery,SpanishRoundSource

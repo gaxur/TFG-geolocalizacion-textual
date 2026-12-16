@@ -338,6 +338,8 @@ f59-h01-h10-evaluation-sha256-3628ec43f32de33d20bb96529e5218194641ae5344fc497680
 
 Reproducir primero H01 y H02. Comparar por clave de caso, galería y control. Solo después agregar la ampliación que utilice el mismo conjunto de variantes.
 
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`freeze_h11_h25_topn.py`](scripts/freeze_h11_h25_topn.py) ejecutar `python -B -m fases.05_experimentos.Evaluacion_humana.scripts.freeze_h11_h25_topn --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+
 ## 21. Evidencias
 
 ### Artefactos

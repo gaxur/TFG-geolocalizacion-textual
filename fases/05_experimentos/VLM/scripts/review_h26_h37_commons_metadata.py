@@ -3,8 +3,6 @@
 from __future__ import annotations
 import argparse,collections,hashlib,json
 from pathlib import Path
-import sys
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.commons_provider import validate_commons_use
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():

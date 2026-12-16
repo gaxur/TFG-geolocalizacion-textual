@@ -1,5 +1,13 @@
 # Registro de experimentos
 
+## Verificación de las herramientas históricas de la fase 5
+
+**16 de diciembre de 2026, 20:03–20:08 CET.** A partir de las 279 entradas de `scripts` pendientes de recalificación, se estudiaron 31 utilidades. Se dejaron en su ruta dos ligadas a la ejecución de modelos. Para las demás se cotejaron las referencias actuales, los manifiestos de las entregas accesibles, las unidades de Atlas y los montajes del 8080. También se revisaron las entradas de automatización históricas accesibles de desarrollo. Las referencias de cinco programas en la auditoría de PR se conservaron como identificadores históricos. No se abrió la entrega restringida V04 ni se cambiaron sus archivos.
+
+El [lote de 29 programas](../fases/06_analisis_documentacion/Reproducibilidad/README.md#programas-de-experimentos-de-la-fase-5) se probó inicialmente sobre una restauración. Se verificaron los cuerpos de las funciones, las clases y las condiciones de entrada mediante el árbol sintáctico. Once archivos conservaron también todos sus bytes. Los otros 18 prescinden de la inserción manual de la raíz en los imports. Las 29 ayudas de la rama anterior y las nuevas coinciden byte a byte. Se comprobó la igualdad de las fuentes aplicadas con la copia ensayada. Pasaron 14 pruebas (evidencia local) de aislamiento H26–H37, acceso a referencias y selección sintética. No se ejecutaron los procesos de anotación o congelación sobre datos científicos.
+
+El registro de 1.797 filas comprueba 406 movimientos acumulados. Permanecen 1.356 rutas generales y hay 628 entradas bajo `fases`. Sigue pendiente revisar el resto de dependencias, en particular las interfaces dinámicas y los perfiles instalados.
+
 ## Geometría literal y preparación del lote visual
 
 **16 de diciembre de 2026, 19:45–20:01 CET.** Al recorrer el código efectivo se comprobó que la sesión literal usa [reglas de extracción](../backend/atlas_api/dialogue_literal_refinement.py) sin invocar F5.3. También faltaba conectar los puertos de refinamiento del [ejecutor de sesiones](../scripts/pgx_development_session.py). La primera preparación de un lote señaló que faltaba `qwen_vl_gb10_ats_gate.py` en la entrega. Se incluyó en el perfil. Se preservó el paquete anterior de V05.

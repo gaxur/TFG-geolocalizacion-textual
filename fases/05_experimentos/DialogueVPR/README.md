@@ -780,7 +780,7 @@ El inventario físico de Commons incluye
 `scripts/acquire_h26_h37_commons_metadata.py`,
 `scripts/acquire_h26_h37_commons_pilot.py`,
 `scripts/plan_h26_h37_commons_pilot.py`,
-`scripts/review_h26_h37_commons_metadata.py`,
+[`review_h26_h37_commons_metadata.py`](../VLM/scripts/review_h26_h37_commons_metadata.py),
 `scripts/run_h26_h37_commons_semantic_8b.py` y
 `schemas/commons_image_metadata.schema.json`. Conservar el schema
 mientras se use para leer manifiestos archivados. Los dos
@@ -848,6 +848,8 @@ La aplicación ordinaria contiene repeticiones y sesiones interrumpidas. El pilo
 [Análisis](Analisis/) reúne los contrastes de recuperación, fundamentación y respuestas. [Configuración](config/) conserva los protocolos de la cohorte correspondiente. La [implementación](../../04_integracion_ia/DialogueVPR/README.md) define cómo se formula cada pregunta y se valida su respuesta.
 
 Las [pruebas del componente](tests/) se distinguen de los [antecedentes de DQ-DEV y DQ-Pilot](Archivo/tests/). Estos últimos conservan el `conftest.py`, referencias a expedientes de la instalación original y condiciones sobre contenedores ya retirados. La lista de CPU selecciona solo casos reproducibles o con ausencia documentada de insumos. Para consultar la interfaz de validación desde la raíz se usa `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los preparadores archivados conservan su cohorte y sus límites de uso.
+
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`build_dialogue_development_cohort.py`](scripts/build_dialogue_development_cohort.py) ejecutar `python -B -m fases.05_experimentos.DialogueVPR.scripts.build_dialogue_development_cohort --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
 
 ## 21. Evidencias
 

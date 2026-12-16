@@ -618,7 +618,7 @@ Para obtener Top-10 se usa el subcomando `rank` con el mismo catálogo,
 selección y bundle de 25 m, `--k 10` y un fichero bajo
 `/run-results/f44/25m/`. La rama de 50 m usa exactamente los mismos textos y
 checkpoint, pero sus propios catálogo, selección y embeddings. Los dos conjuntos
-se congelan mediante `scripts/freeze_f4_rankings.py` y se comparan con
+se congelan mediante [`freeze_f4_rankings.py`](../../05_experimentos/CT2L/scripts/freeze_f4_rankings.py) y se comparan con
 `fases/05_experimentos/CT2L/Analisis/compare_f4_galleries.py`.
 
 La comparación content-addressed es:

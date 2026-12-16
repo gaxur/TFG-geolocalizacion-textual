@@ -595,6 +595,8 @@ Una pareja que conserva los tokens verifica ese recorrido concreto. Para compara
 
 Reabrir la serie por su identificador, comprobar la entrada y el resultado nativo, alinear los fragmentos y contrastar el texto que efectivamente entró en CT2L.
 
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`create_f52_technical_fixture.py`](scripts/create_f52_technical_fixture.py) ejecutar `python -B -m fases.05_experimentos.Qwen.scripts.create_f52_technical_fixture --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+
 ## 21. Evidencias
 
 ### Procedencia de los ensayos históricos

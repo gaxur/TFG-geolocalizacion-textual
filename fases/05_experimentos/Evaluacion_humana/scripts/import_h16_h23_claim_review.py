@@ -5,10 +5,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.h16_h23_claim_review import canonical_bytes, import_complete_review, sha256_file
 

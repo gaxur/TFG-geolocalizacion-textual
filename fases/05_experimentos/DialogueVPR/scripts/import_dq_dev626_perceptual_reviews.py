@@ -6,14 +6,11 @@ import argparse
 import hashlib
 import json
 import os
-import sys
 import zipfile
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 
 ZIP_SHA256 = "5492d4788e7ee4a0e8a74f1fd197956abed165d441cca4ff82b926db172b0d5c"

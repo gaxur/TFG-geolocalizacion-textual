@@ -98,15 +98,30 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 216 | Se trasladan 266 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 714 | 60 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 685 | 89 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 117 | Quince plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.385** | **383 entradas menos, un 21,7 %**. |
-| `fases` | 238 | 599 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.305** | 377 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.356** | **412 entradas menos, un 23,3 %**. |
+| `fases` | 238 | 628 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.305** | 406 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+
+#### Programas de experimentos de la fase 5
+
+El último lote traslada 29 programas con el mismo nombre de archivo. El [índice](rutas.csv) relaciona cada ruta histórica con su componente. Los programas que importan el paquete común se ejecutan como módulos desde la raíz. Para consultar las opciones de la revisión de metadatos sin recoger datos ni abrir imágenes, usar `python -B -m fases.05_experimentos.VLM.scripts.review_h26_h37_commons_metadata --help`.
+
+| Componente | Traslados | Alcance |
+|---|---:|---|
+| [VLM](../../05_experimentos/VLM/scripts) | 16 | Anotaciones técnicas, comparativas de clasificación y metadatos históricos |
+| [Evaluación humana](../../05_experimentos/Evaluacion_humana/scripts) | 7 | Importación, revisión y validación de valoraciones anteriores |
+| [DialogueVPR](../../05_experimentos/DialogueVPR/scripts) | 2 | Cohorte de desarrollo e importación de revisión perceptual |
+| [CT2L](../../05_experimentos/CT2L/scripts) | 2 | Conservación de clasificaciones históricas de F4 |
+| [Qwen](../../05_experimentos/Qwen/scripts) | 1 | Preparación técnica de F5.2 |
+| [Extractor de evidencias](../../05_experimentos/Extractor_Evidencias/scripts) | 1 | Preparación técnica de F5.3 |
+
+La ejecución por módulo conserva argumentos y evita añadir la raíz manualmente a `sys.path`. Para comparar con rutas antiguas se conserva la verificación de las interfaces (evidencia local) en local. Las menciones de rutas de la auditoría histórica identifican la revisión original. Utilizar el índice de movimientos para ejecutarlas en el árbol actual.
 
 #### Consolidaciones y archivo
 
@@ -189,7 +204,7 @@ El procedimiento se probó en un directorio vacío. Comprueba contenido y recupe
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las tres rutas retiradas. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 32 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu

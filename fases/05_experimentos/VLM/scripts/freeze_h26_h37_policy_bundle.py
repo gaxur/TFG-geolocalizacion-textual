@@ -4,8 +4,6 @@ from __future__ import annotations
 import argparse,hashlib,json
 from datetime import datetime,timezone
 from pathlib import Path
-import sys
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.visual_postprocessor import query_identity
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def canonical(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()

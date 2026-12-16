@@ -1132,6 +1132,8 @@ No mezclar la precisión sobre vecinos elegidos con la posición real con la bú
 
 [Un único lanzador](rank_f59.py) acepta `--series exploratory` o `--series h03_h10`. Consultar `python3 -B fases/05_experimentos/CT2L/rank_f59.py --help`. La segunda serie exige el producto completo por caso, control y galería. Cada serie conserva su esquema, identificador y política de validación.
 
+Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`freeze_f4_linguistic_rankings.py`](scripts/freeze_f4_linguistic_rankings.py) ejecutar `python -B -m fases.05_experimentos.CT2L.scripts.freeze_f4_linguistic_rankings --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+
 ## 21. Evidencias
 
 ### Procedencia de los ensayos históricos

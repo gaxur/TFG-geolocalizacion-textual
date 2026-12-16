@@ -7,11 +7,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
 
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[4]
 
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_evaluation import validate_query_dataset
