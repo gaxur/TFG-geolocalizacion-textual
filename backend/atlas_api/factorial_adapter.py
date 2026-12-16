@@ -123,11 +123,16 @@ class ExecutionWindow:
 class FactorialSessionAdapter:
     def __init__(self, store, profile, *, campaign_sha, responses=None, observer=None, answer_receipts=None,
                  observer_binding=None, window=None, interval=1.0, wait=sleep, reuse_prefixes=False,
-                 wait_for_permissions=False, continuity_policy=None, session_namespace=None, text_control=False):
+                 wait_for_permissions=False, continuity_policy=None, session_namespace=None, text_control=False,
+                 stop_before_refinement=False):
         self.store = store
         self.profile = profile
         self.campaign_sha = campaign_sha
         self.session_namespace = campaign_sha if session_namespace is None else session_namespace
+        if stop_before_refinement and (stop_before_refinement is not True or text_control or reuse_prefixes
+                                       or observer_binding is None or not wait_for_permissions):
+            raise ValueError("El traspaso E3 necesita una sesión PGX revisada independiente")
+        self.stop_before_refinement = text_control or stop_before_refinement
         self.text_control = text_control
         if text_control:
             if (text_control is not True or reuse_prefixes or any(value is not None for value in
@@ -226,7 +231,7 @@ class FactorialSessionAdapter:
                         self.wait(self.interval)
                 continue
             if status in WAITING:
-                if self.text_control and status == "awaiting_authorization" and state["pending"]["stage"] in ("osm", "vlm"):
+                if self.stop_before_refinement and status == "awaiting_authorization" and state["pending"]["stage"] in ("osm", "vlm"):
                     raise CampaignPaused({"session_id": sid, "status": status, "stage": state["pending"]["stage"]})
                 if self.window is not None and not self.window.admits_stage():
                     self._window_pause(sid, state["pending"]["stage"])

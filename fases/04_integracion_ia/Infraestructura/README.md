@@ -91,6 +91,8 @@ Ambos intervalos ordinarios muestran estabilidad. El pico sigue sin acreditar y 
 
 En el [primer despacho protegido de Qwen](../../../docs/EXPERIMENTS.md#qwen-e0-con-generación-y-veto-de-cierre) se acreditaron lanzamiento y liberación. El resultado quedó vetado. La [ventana administrativa](sesion_exterior_pgx.py) distingue una reserva sin ejecutar de un terminal negativo, comprueba los montajes efectivos y conserva los recibos de cuota por sesión.
 
+En la sesión siguiente se [admitió Qwen y se vetó CT2L](../../../docs/EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen). La corrección de cierre y el [candidato de traspaso](../../../docs/PGX_ACTIVACION_OPERATIVA.md#traspaso-al-primer-refinador) tienen autorizaciones separadas. Este último solo se ha compuesto y ensayado fuera de los servicios.
+
 ## 19. Limitaciones
 
 El permiso ordinario no habilita composición ni residencia. Se necesitan supervisión calificada y autorización específica para el ensayo.

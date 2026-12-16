@@ -21,6 +21,27 @@ El [contraste de E0](../fases/06_analisis_documentacion/latencia_factorial.py) c
 
 El [contraste sintético](EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) reproduce la diferencia en V01 y V05 y deja explícito que no acredita tokens nativos. Se rechazó alterar el estado de consulta, el sello de revisión, la liberación y la marca de uso de GT. Un resultado repetido no permite presentar el recibo de una operación para otra identidad. Se conservan dos pares iniciales distintos y tres posteriores en el escenario de cinco pares por caso.
 
+## Desglose protegido de E0 del 16 de diciembre
+
+Se enlazaron la operación, el plan, el registro de estabilidad, el monitor, el veredicto nativo, la liberación y el terminal. El intervalo exterior aproxima la ocupación desde el registro del lanzador hasta la escritura del terminal según las marcas de modificación locales. Los temporizadores internos de estabilidad y de modelo usan el reloj del proceso. Están incluidos en ese intervalo.
+
+| Operación física | Intervalo exterior (s) | Espera de estabilidad (s) | Comprobación nativa del registro de estabilidad (s) | Trabajo del modelo (s) | Resultado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Qwen inicial | 84,026 | 31,668 | 10,727 | 10,185 de generación | Veto al liberar |
+| Qwen posterior | 87,224 | 34,043 | 10,834 | 9,954 de generación | E0 admitido |
+| CT2L posterior | 24,446 | Sin registro equivalente | Sin registro equivalente | 5,737 del proceso | Veto al cerrar la telemetría |
+
+Qwen produjo 52 tokens a partir de 493 en cada ocasión. Cada registro de estabilidad tiene 33 muestras y pasó sin reutilización. En el segundo, la comprobación y la espera ocuparon conjuntamente 44,877 s. Transcurrieron 7,700 s entre operaciones y 119,370 s hasta el segundo terminal de esa sesión. CT2L dedicó 5,483 s a la preparación. Para evaluar una optimización interesa separar la preparación local de la espera de seguridad. Mantener el requisito de estabilidad, el control de presión y el cierre firmado.
+
+| Segundo intento | Muestras de memoria válidas / total | Máximo observado del grupo (bytes) | Archivos de paquete y estado nativo | Tamaño lógico (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen | 26 / 27 | 1.776.545.792 | 34 | 1.540.033 |
+| CT2L | 7 / 8 | 354.119.680 | 17 | 445.638 |
+
+Los máximos muestreados no permiten inferir el pico real. El espacio asignado en esos 51 archivos suma 2.109.440 bytes. Faltan, entre otros, el estado central, el material de entrada y todos los pasos posteriores del diálogo. Las dos sesiones llegaron al cierre sin llamadas al observador. Ninguna completó un E0 admisible de extremo a extremo. Se conservan las hipótesis de 128,25 h y 39,70 h para los extremos de reutilización. Faltan recorridos completos comparables para revisar esas cifras.
+
+Primera sesión (evidencia local) · Segunda sesión (evidencia local) · Controles de estabilidad (evidencia local)
+
 ## Sensibilidad a la latencia de Terra
 
 El 16 de diciembre se cronometró [una generación visual sintética](EXPERIMENTS.md#activación-de-terra-en-pgx) bajo UID 995. Fueron 9,392 s de llamada y 12,030 s entre las lecturas de cuota que la rodearon. La pregunta incluía un antecedente fijo. Faltan latencias de diálogo con fotografía real, revisión, coordinación entre servicios y recuperación.

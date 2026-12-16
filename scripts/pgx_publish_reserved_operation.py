@@ -743,6 +743,10 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
                 "reservation_sha256": reserved["sha256"], "issued_sha256": issued["sha256"]}))
 
     result = issuer.supply(send)
+    if continuous and result["status"] == "SETTLED" and ledger.document.get("variant", "V05") not in ("V01","V05"):
+        # La propuesta necesita un permiso de una sola etapa emitido por separado.
+        proposal = flow.next_refinement(ledger, runner)
+        flow.put(ledger.state / "refinement.proposal.json", proposal)
     if result["status"] == "TERMINAL_VETO" and (reviewed or control):
         # supply ha cotejado operación, reserva, terminal y liberación. El
         # productor solo necesita saber que no habrá un siguiente despacho.

@@ -2,6 +2,7 @@
 
 import csv
 import os
+import re
 from collections import Counter
 from pathlib import Path
 import subprocess
@@ -33,9 +34,40 @@ def sources():
             if name and os.path.lexists(ROOT / os.fsdecode(name))}
 
 
+def component_guides(phases):
+    """Comprueba el índice común y que cada apartado tiene contenido fuera de su título."""
+    headings = (
+        "Objetivo", "Funcionalidad", "Modelo, versión y procedencia", "Características técnicas",
+        "Arquitectura", "Fundamentos", "Algoritmos y fórmulas", "Implementación del TFG",
+        "Entradas y salidas", "Integración", "Configuración", "Dependencias", "Dispositivo y justificación",
+        "Optimizaciones", "Problemas encontrados", "Soluciones", "Experimentos",
+        "Resultados positivos y negativos", "Limitaciones", "Ejecución y reproducción", "Evidencias",
+    )
+    expected = [f"{number}. {label}" for number, label in enumerate(headings, 1)]
+    count = 0
+    for phase in phases.values():
+        require((phase / "README.md").is_file(), f"Falta el índice de {phase.name}")
+        folders = [p for p in phase.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))]
+        groups = [p for p in folders if p.name == "Refinamiento"]
+        for group in groups:
+            folders.remove(group)
+            folders.extend(p for p in group.iterdir() if p.is_dir() and not p.name.startswith((".", "_")))
+        for folder in folders:
+            guide = folder / "README.md"
+            require(guide.is_file() and not guide.is_symlink(), f"Falta la guía principal de {folder.name}")
+            text = guide.read_text(encoding="utf-8")
+            parts = re.split(r"(?m)^## (\d+\. [^\n]+)$", text)
+            require(parts[1::2] == expected, f"Índice divergente en {guide}")
+            for label, body in zip(expected, parts[2::2], strict=True):
+                require(body.strip(), f"Apartado vacío en {guide}, {label}")
+            count += 1
+    return count
+
+
 def verify():
     phases = {int(p.name[:2]): p for p in (ROOT / "fases").glob("[0-9][0-9]_*") if p.is_dir()}
     require(set(phases) == set(range(1, 7)), "Falta una fase oficial")
+    count = component_guides(phases)
     with (HERE / "rutas.csv").open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     previous, expected, targets = set(), set(), set()
@@ -70,6 +102,7 @@ def verify():
     require(not diff, f"{len(diff)} rutas generales requieren revisar el inventario")
     for line in (HERE / "regresion_cpu.txt").read_text(encoding="utf-8").splitlines():
         require(local(line.split("::")[0]).is_file(), f"Falta la prueba {line}")
+    print(f"{count} componentes con 21 apartados")
     print(f"{len(rows)} registros, {len(targets)} traslados, {len(expected)} rutas generales")
     print(dict(sorted(Counter(Path(k).parts[0] for k in expected).items())))
 

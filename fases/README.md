@@ -15,6 +15,12 @@ La fase 6 interpreta los resultados y enlaza las evidencias.
 
 El [inventario de rutas](06_analisis_documentacion/Reproducibilidad/rutas.csv) identifica la fase, el componente y la ubicación física anterior y actual de cada entrada de `src`, `tests`, `scripts`, `research`, `docs` y `config`. La [guía de reproducción](06_analisis_documentacion/Reproducibilidad/README.md) explica el alcance comprobado, el archivo de simulaciones y los movimientos todavía condicionados a la acreditación física. Los manifiestos históricos se interpretan con la versión que los produjo.
 
+## Lectura y comprobación de las guías
+
+Los 29 componentes tienen un README principal de 21 apartados. Los apartados 1–7 exponen objetivo, procedencia, arquitectura y método. Del 8 al 16 se localizan implementación, entradas, dependencias, recursos y decisiones técnicas. Del 17 al 21 se distinguen los ensayos, resultados, limitaciones, reproducción y evidencias. Los títulos históricos F1–F5.10 se conservan dentro del bloque correspondiente.
+
+El [verificador](06_analisis_documentacion/Reproducibilidad/verificar_estructura.py) comprueba el orden y la presencia de contenido, las rutas físicas y los destinos directos del inventario. Ejecutarlo desde la raíz con `python3 -IB fases/06_analisis_documentacion/Reproducibilidad/verificar_estructura.py`.
+
 ## Correspondencia con las rutas físicas
 
 | Fase | Documentación canónica | Ejecución y activos |

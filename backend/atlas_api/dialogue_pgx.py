@@ -172,32 +172,34 @@ class PGXWorkerPort:
         finally:
             finished.set()
 
+    def _capture(self, operation, payload):
+        """Mantiene la vista privada del ejecutor y de custodia separada del observador."""
+        if not valid_session(operation["operation_id"]) or not valid_session(operation["session_id"]):
+            raise StageStopped("PGX_OPERATION_DIVERGENT")
+        directory = self.submissions / "requests"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = directory.lstat()
+        if (directory.resolve(strict=True) != directory or not stat.S_ISDIR(info.st_mode)
+                or info.st_uid != os.geteuid() or info.st_mode & 0o077):
+            raise StageStopped("PGX_UNTRUSTED_BINDINGS")
+        path = directory / (operation["operation_id"] + ".json")
+        body = dict(operation=operation, authority_sha256=self.authority_sha256, payload=payload)
+        raw = canonical_bytes(body) + b"\n"
+        if len(raw) > 4 * 1024**2:
+            raise StageStopped("PGX_OPERATION_DIVERGENT")
+        with checkpoint_writer_lock(path):
+            if os.path.lexists(path):
+                if (path.lstat().st_mode & 0o077 or
+                        bounded_file(path, os.geteuid(), limit=4 * 1024**2) != raw):
+                    raise StageStopped("PGX_OPERATION_DIVERGENT")
+            else:
+                finalize_json_atomic(output_path=path, document=body)
+
     def __call__(self, operation, payload, cancelled):
         if operation["stage"] not in {"text", "retrieval", "question"} or operation["input_sha256"] != digest(payload):
             raise StageStopped("PGX_OPERATION_DIVERGENT")
         if self.capture_requests:
-            # Esta vista contiene el panel y el ranking. Solo el ejecutor y custodia
-            # pueden leerla. Nunca se adjunta al mensaje del observador.
-            if not valid_session(operation["operation_id"]) or not valid_session(operation["session_id"]):
-                raise StageStopped("PGX_OPERATION_DIVERGENT")
-            directory = self.submissions / "requests"
-            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-            info = directory.lstat()
-            if (directory.resolve(strict=True) != directory or not stat.S_ISDIR(info.st_mode)
-                    or info.st_uid != os.geteuid() or info.st_mode & 0o077):
-                raise StageStopped("PGX_UNTRUSTED_BINDINGS")
-            path = directory / (operation["operation_id"] + ".json")
-            body = dict(operation=operation, authority_sha256=self.authority_sha256, payload=payload)
-            raw = canonical_bytes(body) + b"\n"
-            if len(raw) > 4 * 1024**2:
-                raise StageStopped("PGX_OPERATION_DIVERGENT")
-            with checkpoint_writer_lock(path):
-                if os.path.lexists(path):
-                    if (path.lstat().st_mode & 0o077 or
-                            bounded_file(path, os.geteuid(), limit=4 * 1024**2) != raw):
-                        raise StageStopped("PGX_OPERATION_DIVERGENT")
-                else:
-                    finalize_json_atomic(output_path=path, document=body)
+            self._capture(operation, payload)
         return self._call(operation, payload, cancelled, self._ticket(operation), self.project)
 
     def refinement(self, operation, expected, plan, cancelled):
@@ -215,6 +217,8 @@ class PGXWorkerPort:
                 or (profile == "vlm-batch" and expected["input"]["operation_input_sha256"] != operation["input_sha256"])):
             raise StageStopped("PGX_OPERATION_DIVERGENT")
         native_binding = {"operation_sha256": key, "plan_sha256": digest(plan)}
+        if self.capture_requests:
+            self._capture(operation, dict(expected=expected, plan=plan))
         ticket = self._ticket(operation, native_binding=native_binding, handoff_sha256=handoff_sha256)
         return self._call(operation, expected, cancelled, ticket, project_refinement)
 

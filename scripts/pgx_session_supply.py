@@ -16,7 +16,8 @@ from src.tfg_phase0.pgx_observer_dispatch import fixed_file
 from src.tfg_phase0.pgx_operational_registry import MOUNT_LIMIT, PendingEvidence
 from src.tfg_phase0.pgx_reviewed_trajectory import ADMIT, REVIEW
 from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_session, valid_sha
-from src.tfg_phase0.pgx_trajectory_scope import CONTROL_CONTRACT, CONTROL_MODULES, child
+from src.tfg_phase0.pgx_trajectory_scope import (CONTROL_CONTRACT, CONTROL_MODULES, DIALOGUE_MODULES,
+                                                  child, reviewed_variant)
 
 PANEL = "PGX_PANEL_DIVERGENT"
 END = "PGX_HANDOFF_DIVERGENT"
@@ -51,7 +52,7 @@ def checkpoint(runner, ledger):
     verify_session(state, seal=fixed["dialogue_profile"])
     control = ledger.document["contract"] == CONTROL_CONTRACT
     modules = (CONTROL_MODULES[ledger.document["variant"]] if control else
-               dict(dialogue=True, osm=False, vlm=False))
+               DIALOGUE_MODULES[reviewed_variant(ledger.document)])
     must(state["id"] == sid and state["source"] == "supervised" and state["mode"] == "witness"
          and digest(runner["assets"]) == fixed["native_assets"]
          and digest(state["interactive_modules"]) == digest(modules),
@@ -131,13 +132,45 @@ def verify_transfer(state, *, dialogue):
         must(native["ground_truth_used"] is False and digest(result[name]) == digest(native), END)
 
 
-def completed_handoff(state, history):
-    """Rechaza un cierre anticipado incluso si hay un Top-10 de diagnóstico."""
-    if state["status"] != "completed":
-        must(state["status"] not in {"stopped", "cancelled"}, END)
+def pending_refinement(state, modules, index):
+    """Entrega solo la solicitud de la primera etapa. Su ejecución requiere otra autoridad."""
+    stage = "osm" if modules["osm"] else "vlm"
+    must(modules[stage] and state["status"] == "awaiting_authorization"
+         and state["pending"]["stage"] == stage and not state.get("final_ranking"), END)
+    worker = state["workers"][-1]
+    scope = worker["approval_scope"]
+    request = scope["operation"]
+    original = worker["operation"]
+    payload = {"handoff": state["refinement_handoff"]}
+    if stage == "vlm":
+        payload["osm"] = None
+    # El VLM crea una operación por lote con UUID propio, ligada a la operación de la sesión.
+    must(scope.keys() == {"contract", "operation", "native_binding", "handoff_sha256"}
+         and scope["contract"] == "atlas-pgx-protected-dispatch-request/v1"
+         and scope["native_binding"].keys() == {"operation_sha256", "plan_sha256"}
+         and all(valid_sha(value) for value in scope["native_binding"].values())
+         and scope["handoff_sha256"] == digest(payload["handoff"])
+         and worker["status"] == "awaiting_authorization" and "terminal" not in worker
+         and valid_session(request["operation_id"]) and valid_session(original["operation_id"])
+         and (original["operation_id"] == request["operation_id"]) is (stage == "osm")
+         and digest(original) == digest(dict(request, operation_id=original["operation_id"]))
+         and digest(request) == digest(dict(operation_id=request["operation_id"], session_id=state["id"],
+             stage=stage, round=index, source="supervised", input_sha256=digest(payload))), END)
+    return dict(pending_refinement=stage, request_sha256=digest(scope))
+
+
+def completed_handoff(state, history, variant="V05"):
+    """V05 termina en E3. V06–V08 solo traspasan la reserva a una etapa posterior."""
+    must(variant in DIALOGUE_MODULES, END)
+    modules = DIALOGUE_MODULES[variant]
+    refining = variant != "V05"
+    target = "awaiting_authorization" if refining else "completed"
+    if state["status"] != target or "refinement_handoff" not in state:
+        must(state["status"] not in {"completed", "stopped", "cancelled"}, END)
         raise PendingEvidence
+    must(digest(state["interactive_modules"]) == digest(modules), END)
     outcomes = {r["operation"]["slot_id"]: r["terminal"] for r in history}
-    must(state["stop_code"] == "MAX_ROUNDS" and state["round"] == len(state["turns"]) == 3
+    must((refining or state["stop_code"] == "MAX_ROUNDS") and state["round"] == len(state["turns"]) == 3
          and len(state["queries"]) == len(state["rankings"]) == 4 and len(state["panels"]) == 3
          and state["reserve_size"] == 50 and "dialogue_continuation" not in state
          and "prefix_reuse" not in state, END)
@@ -157,14 +190,18 @@ def completed_handoff(state, history):
     last = state["rankings"][-1]
     reserve = last["reserve"]
     ids = [row["candidate_id"] for row in reserve]
-    final = state["final_ranking"]
     must(len(set(ids)) == len(ids) == 50 and last["ranking"]["candidate_count"] == 1671
-         and reserve == last["ranking"]["results"][:50] and final["round"] == 3 and final["final"] is True
+         and reserve == last["ranking"]["results"][:50], END)
+    output = dict(session_id=state["id"], top50=reserve, refinement_sha256=digest(state["refinement_handoff"]),
+                  turns_sha256=digest(state["turns"]))
+    if refining:
+        return dict(output, variant=variant, **pending_refinement(state, modules, 3))
+    final = state["final_ranking"]
+    must(final["round"] == 3 and final["final"] is True
          and state["refinement"]["visible_top10"] == ids[:10]
          and digest(final["results"]) == digest([dict(row, ct2l_rank=row["rank"]) for row in reserve[:10]])
          and final["text"] == last["query"]["text"] and final["gallery_id"] == last["ranking"]["gallery_id"], END)
-    return dict(session_id=state["id"], top50=reserve, top10=final["results"],
-                refinement_sha256=digest(state["refinement_handoff"]), turns_sha256=digest(state["turns"]))
+    return dict(output, top10=final["results"])
 
 
 def control_handoff(state, history, variant):
@@ -204,12 +241,7 @@ def control_handoff(state, history, variant):
         if state["status"] != "awaiting_authorization":
             must(state["status"] != "completed", END)
             raise PendingEvidence
-        scope = state["workers"][-1]["approval_scope"]
-        op = scope["operation"]
-        must(op["session_id"] == state["id"] and op["round"] == 0
-             and op["stage"] == ("osm" if modules["osm"] else "vlm")
-             and scope["handoff_sha256"] == output["refinement_sha256"], END)
-        output["pending_refinement"] = op["stage"]
+        output.update(pending_refinement(state, modules, 0))
     return output
 
 
@@ -228,8 +260,9 @@ def cpu_entry(stage, history, ledger, runner, inbox):
             output = control_handoff(state, history, ledger.document["variant"])
             source = digest(output)
         else:
-            output = completed_handoff(state, history)
-            source = digest({"stop": state["stop_code"], "final": state["final_ranking"], "refinement": state["refinement"]})
+            output = completed_handoff(state, history, reviewed_variant(ledger.document))
+            source = digest(output) if "pending_refinement" in output else digest({
+                "stop": state["stop_code"], "final": state["final_ranking"], "refinement": state["refinement"]})
         payload = state["refinement_handoff"]
     plan = dict(slot=slot, worker_uid=runner["runner_uid"], profile=ledger.document["fixed_inputs"]["dialogue_profile"],
                 input_sha256=digest(payload), budget=ledger.document["operation_types"][stage["kind"]])
@@ -250,7 +283,9 @@ def finish_cpu(issued, reserved, delivery, stage, history, ledger, runner, inbox
          and ready == dict(reservation_sha256=reserved["sha256"], issued_sha256=issued["sha256"])
          and reserved["issued_sha256"] == issued["sha256"], "PGX_DERIVATION_RELEASE_UNVERIFIED")
     if slot == "handoff":
-        target = "e0.json" if "pending_refinement" in output else "top10.json"
+        target = "top10.json"
+        if "pending_refinement" in output:
+            target = "e0.json" if ledger.document["contract"] == CONTROL_CONTRACT else "e3.json"
         put(ledger.state / target, output, limit=MOUNT_LIMIT)
     # Estas dos huellas son del paso CPU. Nunca se presentan como una liberación CUDA.
     release = dict(contract="atlas-cpu-publication/v1", slot=slot, source_sha256=current["source_sha256"],
@@ -258,6 +293,47 @@ def finish_cpu(issued, reserved, delivery, stage, history, ledger, runner, inbox
     put(ledger.state / f"{slot}.cpu.json", release)
     return dict(status=ADMIT, output_sha256=digest(output), native_terminal_sha256=current["source_sha256"],
                 release_sha256=digest(release), validated_decision_sha256=digest([current, ready, release])), None
+
+
+def next_refinement(ledger, runner):
+    """Reconstruye una propuesta de una etapa tras conciliar E0 o E3. Sin expedir permisos."""
+    from src.tfg_phase0.pgx_trajectory_scope import refinement_scope
+
+    doc = ledger.document
+    control = doc["contract"] == CONTROL_CONTRACT
+    variant = doc["variant"] if control else reviewed_variant(doc)
+    must(variant not in ("V01", "V05"), END)
+    issued, reserved, closed = map(ledger._read, ledger._files("handoff"))
+    must(issued is not None and reserved is not None and closed is not None
+         and issued["sha256"] == reserved["issued_sha256"] and reserved["sha256"] == closed["reservation_sha256"], END)
+    state = checkpoint(runner, ledger)
+    history = ledger._history("handoff")
+    must(issued["operation"] == ledger._child("handoff", history, issued["material"], expiry(reserved["reserved_at"])), END)
+    check = control_handoff if control else completed_handoff
+    output = check(state, history, variant)
+    evidence = closed["terminal"]
+    release = decode(bounded_file(ledger.state / "handoff.cpu.json", os.geteuid()))
+    saved = decode(bounded_file(ledger.state / ("e0.json" if control else "e3.json"), os.geteuid(), limit=MOUNT_LIMIT))
+    must(digest(saved) == digest(output) == evidence["output_sha256"] == evidence["native_terminal_sha256"]
+         and evidence["status"] == ADMIT and evidence["child_sha256"] == digest(issued["operation"])
+         and evidence["sha256"] == digest({k:v for k,v in evidence.items() if k != "sha256"})
+         and release == dict(contract="atlas-cpu-publication/v1", slot="handoff", source_sha256=digest(output),
+                             output_sha256=digest(output), reservation_sha256=reserved["sha256"])
+         and digest(release) == evidence["release_sha256"]
+         and issued["material"]["input_sha256"] == output["refinement_sha256"], END)
+    worker = state["workers"][-1]
+    scope = worker["approval_scope"]
+    request = scope["operation"]
+    path = Path(runner["requests"]) / (request["operation_id"]+".json")
+    captured = decode(private_file(path, runner["runner_uid"], limit=4*1024**2))
+    must(captured.keys() == {"operation", "authority_sha256", "payload"}
+         and captured["authority_sha256"] == digest(ledger.approval)
+         and digest(captured["operation"]) == digest(request), END)
+    pending = captured["payload"]
+    proposal = refinement_scope(scope, pending, custody_receipt_sha256=ledger.custody_sha256)
+    if output["pending_refinement"] == "vlm":
+        must(pending["expected"]["input"]["parent_operation_id"] == worker["operation"]["operation_id"], END)
+    return proposal
 
 
 def stage_proposal(stage, history, ledger, runner, inbox, mounts, work_root):

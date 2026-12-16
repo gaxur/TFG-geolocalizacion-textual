@@ -112,7 +112,7 @@ def test_outdoor_pixel_binding_is_idempotent_and_rejects_substitution(tmp_path):
     assert len(list(inbox.iterdir())) == 1
 
 
-def test_closure_requires_three_turns_and_four_whole_rankings():
+def example_dialogue():
     def closed(slot, pin):
         return dict(operation=dict(slot_id=slot),terminal=dict(status=flow.ADMIT,output_sha256=pin))
     results = [dict(candidate_id=str(n),rank=n+1,score=0.1) for n in range(1671)]
@@ -146,6 +146,17 @@ def test_closure_requires_three_turns_and_four_whole_rankings():
                  rankings=states,reserve_size=50,turns=turns,panels=panels,final_ranking=final,
                  refinement=dict(visible_top10=[str(n) for n in range(10)]), refinement_handoff=handoff,
                  description="calle",text_state=3)
+    state["interactive_modules"] = entry.DIALOGUE_MODULES["V05"]
+    return state, history
+
+
+def test_closure_requires_three_turns_and_four_whole_rankings():
+    state, history = example_dialogue()
+    turns, panels, final = state["turns"], state["panels"], state["final_ranking"]
+    rows = final["results"]
+    handoff = state["refinement_handoff"]
+    transfer = handoff["refinement_result"]
+    results = transfer["last_valid_ranking"]["results"]
     output = flow.completed_handoff(state,history)
     assert output["top10"] == rows and output["top50"] == results[:50]
     for change in (dict(dialogue_continuation={}),dict(round=2),dict(turns=turns[:2]),
@@ -162,6 +173,93 @@ def test_closure_requires_three_turns_and_four_whole_rankings():
     turns[1]["answer"] = "Una respuesta distinta."
     with pytest.raises(Denied,match=flow.END):
         flow.completed_handoff(state,history)
+
+
+def await_refinement(state, stage):
+    from backend.atlas_api.dialogue_workers import operation_for
+
+    payload = {"handoff": state["refinement_handoff"]}
+    if stage == "vlm":
+        payload["osm"] = None
+    op = operation_for(state["id"], stage, state["round"], "supervised", payload)
+    from src.tfg_phase0.pgx_native_session import visual_operation_id
+    inputs = dict(handoff_sha256=digest(payload["handoff"]))
+    if stage == "vlm":
+        inputs.update(batch_sha256=digest(["batch",op["operation_id"]]),parent_operation_id=op["operation_id"],
+                      operation_input_sha256=op["input_sha256"])
+    key = op["operation_id"] if stage == "osm" else visual_operation_id(inputs["batch_sha256"])
+    native = dict(input=inputs, input_sha256=digest(inputs), operation_id=key, mode="real",stage=f'E{state["round"]}',
+                  session_id="dq-iterative-"+state["id"],component="qwen" if stage=="osm" else "qwen3_vl_final")
+    if stage == "osm":
+        native.update(f53_independent_runtime={},f53_static_cache={})
+    plan = dict(operation_sha256=digest(native),image_id=None)
+    scope = dict(contract="atlas-pgx-protected-dispatch-request/v1",
+                 operation=dict(op, operation_id=key),
+                 handoff_sha256=digest(payload["handoff"]),
+                 native_binding=dict(operation_sha256=digest(native),plan_sha256=digest(plan)))
+    state.update(status="awaiting_authorization",pending=dict(stage=stage),
+                 workers=[dict(status="awaiting_authorization",operation=op,approval_scope=scope)])
+    for key in ("final_ranking","refinement","stop_code"):
+        state.pop(key,None)
+    return dict(expected=native,plan=plan)
+
+
+@pytest.mark.parametrize("variant,stage", [("V06","osm"), ("V07","vlm"), ("V08","osm")])
+def test_reviewed_e3_handoff_is_bound_to_the_next_request(tmp_path,variant,stage):
+    from scripts.prepare_pgx_text_scope import check_development_trajectory
+    from scripts.pgx_publish_reserved_operation import native_scope
+    from src.tfg_phase0.pgx_trajectory_scope import validate_budget
+
+    state,history = example_dialogue()
+    state["interactive_modules"] = entry.DIALOGUE_MODULES[variant]
+    template = json.loads((Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json").read_bytes())
+    fixed = {name:digest(name) for name in ("observer_manifest", "observer_budget", "closed_photo_pool",
+             "photo_exclusion", "custody_receipt", "scene_seal", "namespace", "catalogue")}
+    doc = entry.draft(template,state["id"],variant=variant,issuer=digest("issuer"),mounts=digest("mounts"),
+                      release=digest("code"),assets=dict(dq_runtime={}), work=tmp_path,fixed=fixed)
+    assert doc["status"] == "DRAFT" and doc["campaign_authorized"] is False
+    assert validate_budget(doc)["observer"] == 3 and doc["limits"]["retries"] == 0
+    assert native_scope(doc,digest("issuer"),digest("mounts"))["stages"] == ["qwen-text","ct2l-text","dq-question"]
+    for index in range(4):
+        check_development_trajectory(state, doc, index, "wrong branch")
+    for other in ("V05","V06","V07","V08"):
+        if other != variant:
+            with pytest.raises(Denied):
+                validate_budget(dict(doc,variant=other))
+            with pytest.raises(Denied):
+                check_development_trajectory(dict(state,interactive_modules=entry.DIALOGUE_MODULES[other]),doc,0,"swap")
+    with pytest.raises(Denied,match=flow.END):
+        flow.completed_handoff(state,history,variant)
+    await_refinement(state,stage)
+    result = flow.completed_handoff(state,history,variant)
+    scope = state["workers"][-1]["approval_scope"]
+    assert result["variant"] == variant and result["pending_refinement"] == stage
+    assert result["request_sha256"] == digest(scope) and "top10" not in result
+    assert result["top50"] == state["rankings"][-1]["reserve"] and result["turns_sha256"] == digest(state["turns"])
+    for change in (dict(prefix_reuse={}),dict(final_ranking={"final":True}),dict(turns=state["turns"][:-1]),
+                   dict(pending=dict(stage="text")),dict(interactive_modules=entry.DIALOGUE_MODULES["V05"])):
+        with pytest.raises(Denied,match=flow.END):
+            flow.completed_handoff(dict(state,**change),history,variant)
+    for change in (dict(round=0),dict(session_id=str(uuid4())),dict(input_sha256=digest("swap")),
+                   dict(stage="vlm" if stage=="osm" else "osm")):
+        with pytest.raises(Denied,match=flow.END):
+            changed = dict(scope,operation=dict(scope["operation"],**change))
+            flow.completed_handoff(dict(state,workers=[dict(state["workers"][0],approval_scope=changed)]),history,variant)
+
+
+@pytest.mark.parametrize("number", range(1,9))
+def test_development_channels_check_every_needed_profile_before_admission(number):
+    variant = f"V{number:02d}"
+    osm,vlm = (number-1) & 1, (number-1) & 2
+    profiles = (["f53-extraction"] if osm else []) + (["vlm-batch"] if vlm else [])
+    channels = dict(refinement_profiles=profiles,refinement_packets="/packets")
+    entry.require_refiners(channels,variant)
+    for profile in profiles:
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.require_refiners(dict(channels,refinement_profiles=list(set(profiles)-{profile})),variant)
+    if vlm:
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.require_refiners(dict(channels,refinement_packets="relative"),variant)
 
 
 def text_scope(variant):
@@ -224,6 +322,34 @@ def test_e0_control_stops_before_loading_or_reading_responses():
     assert not store.mock_calls
 
 
+@pytest.mark.parametrize("variant,stage", [("V06","osm"),("V07","vlm"),("V08","osm")])
+def test_reviewed_adapter_reopens_without_starting_refinement(variant,stage):
+    from backend.atlas_api.factorial_adapter import FactorialSessionAdapter, session_id_for
+
+    modules = entry.DIALOGUE_MODULES[variant]
+    row = dict(location_id="fixture",variant=next(k for k,v in entry.runtime.VARIANT_LABELS.items() if v==variant),
+               description_sha256=sha256("Estoy junto a una plaza.".encode()).hexdigest(),
+               modules=dict(qwen=True,ct2l=True,**modules))
+    campaign = digest("development")
+    sid = session_id_for(campaign,row)
+    observer = Mock()
+    store = Mock()
+    store.load.return_value = dict(id=sid,status="awaiting_authorization",pending=dict(stage=stage))
+    options = dict(campaign_sha=campaign,observer=observer,answer_receipts=Path("answers"),window=Mock(),
+                   wait_for_permissions=True,stop_before_refinement=True)
+    with pytest.raises(ValueError,match="traspaso E3"):
+        FactorialSessionAdapter(store,Mock(),**options)
+    adapter = FactorialSessionAdapter(store,Mock(),observer_binding=Mock(),**options)
+    adapter._check_session = Mock()
+    for _ in range(2):
+        with pytest.raises(entry.CampaignPaused) as waiting:
+            adapter.resume(row,"Estoy junto a una plaza.")
+        assert waiting.value.detail == dict(session_id=sid,status="awaiting_authorization",stage=stage)
+    store.start.assert_not_called()
+    store.resume_waiting.assert_not_called()
+    assert not observer.mock_calls
+
+
 def example_control(variant, stage):
     sid = str(uuid4())
     items = [dict(candidate_id=str(i),rank=i+1) for i in range(1671)]
@@ -248,8 +374,7 @@ def example_control(variant, stage):
                      results=[dict(row,ct2l_rank=row["rank"]) for row in items[:10]])
         state.update(status="completed",stop_code="DIALOGUE_DISABLED",final_ranking=final,refinement=dict(visible_top10=ids[:10]))
     else:
-        scope = dict(operation=dict(stage=stage,round=0,session_id=sid),handoff_sha256=digest(handoff))
-        state.update(status="awaiting_authorization",workers=[dict(approval_scope=scope)])
+        await_refinement(state, stage)
     return state, history
 
 
@@ -308,12 +433,25 @@ def synthetic_release(issued, output):
     return decision,flow.signed(receipt)
 
 
-@pytest.mark.parametrize("variant,stage",[("V01",None),("V02","osm"),("V03","vlm"),("V04","osm")])
-def test_local_control_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage):
+@pytest.mark.parametrize("variant,stage",[("V01",None),("V02","osm"),("V03","vlm"),("V04","osm"),
+                                          ("V05",None),("V06","osm"),("V07","vlm"),("V08","osm")])
+def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage):
     """Solo se sustituyen los resultados físicos y la lectura del directorio del ejecutor."""
-    data,parents = example_control(variant,stage)
-    doc = text_scope(variant)
-    doc["session_id"] = data["id"]
+    dialogue = variant in entry.DIALOGUE_MODULES
+    if dialogue:
+        data,parents = example_dialogue()
+        data["interactive_modules"] = entry.DIALOGUE_MODULES[variant]
+        template = json.loads((Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json").read_bytes())
+        fixed = {name:digest(name) for name in ("observer_manifest", "observer_budget", "closed_photo_pool",
+                 "photo_exclusion", "custody_receipt", "scene_seal", "namespace", "catalogue")}
+        doc = entry.draft(template,data["id"],variant=variant,issuer=digest("issuer"),mounts=digest("mounts"),
+                          release=digest("code"),assets=dict(dq_runtime={}), work=tmp_path,fixed=fixed)
+    else:
+        data,parents = example_control(variant,stage)
+        doc = text_scope(variant)
+        doc["session_id"] = data["id"]
+    if stage:
+        pending = await_refinement(data,stage)
     from scripts.pgx_publish_reserved_operation import native_scope
     doc["fixed_inputs"]["native_scope"] = digest(native_scope(doc,digest("issuer"),digest("mounts")))
     monkeypatch.setattr(flow,"checkpoint",lambda runner,ledger:data)
@@ -324,7 +462,10 @@ def test_local_control_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
 
     def materialize(row,history,fixed):
         if row["kind"] != "handoff":
-            return synthetic_material(row["kind"])
+            if row["kind"] == "review":
+                return dict(profile="independent-review",input_sha256=digest(row), plan_sha256=digest(row))
+            # Cada etapa de la sesión tiene una identidad nativa distinta.
+            return dict(synthetic_material(row["kind"]),plan_sha256=digest(row))
         item,_ = flow.cpu_entry(row,history,issuer.ledger,dict(runner_uid=os.geteuid()),inbox)
         flow.put(inbox/"handoff.input.json",item)
         return item["material"]
@@ -332,6 +473,8 @@ def test_local_control_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
     def verify(issued, reserved):
         slot = issued["operation"]["slot_id"]
         if slot != "handoff":
+            if slot.startswith(("review-", "dq-")):
+                return synthetic_release(issued,digest(["synthetic",slot]))
             parent, = [p for p in parents if p["operation"]["slot_id"] == slot]
             return synthetic_release(issued,parent["terminal"]["output_sha256"])
         item = json.loads((inbox/"handoff.input.json").read_bytes())
@@ -349,17 +492,59 @@ def test_local_control_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
     issuer = local_issuer(tmp_path,doc,materialize,verify)
     with pytest.raises(InterruptedError):
         issuer.supply(publish)
-    assert calls == ["qwen-e0","ct2l-e0","handoff"]
+    expected_calls = 21 if dialogue else 3
+    assert len(calls) == len(set(calls)) == expected_calls
+    assert calls[:2] == ["qwen-e0","ct2l-e0"] and calls[-1] == "handoff"
     assert not (tmp_path/"state/handoff.cpu.json").exists()
+    if stage:
+        with pytest.raises(Denied,match=flow.END):
+            flow.next_refinement(issuer.ledger,{})
     for _ in range(2):
         issuer = local_issuer(tmp_path,doc,materialize,verify,auth=issuer.ledger.approval)
-        assert issuer.supply(lambda *args:pytest.fail("segunda publicación")) == dict(status="SETTLED",slots=3)
-    output = "top10.json" if stage is None else "e0.json"
-    assert (tmp_path/"state/top10.json").exists() != (tmp_path/"state/e0.json").exists()
+        assert issuer.supply(lambda *args:pytest.fail("segunda publicación")) == dict(status="SETTLED",slots=expected_calls)
+    output = "top10.json" if stage is None else ("e3.json" if dialogue else "e0.json")
+    assert [name for name in ("e0.json","e3.json","top10.json") if (tmp_path/"state"/name).exists()] == [output]
     result = json.loads((tmp_path/"state"/output).read_bytes())
     proof = json.loads((tmp_path/"state/handoff.cpu.json").read_bytes())
-    assert result == flow.control_handoff(data,parents,variant) and proof["output_sha256"] == digest(result)
-    assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
+    check = flow.completed_handoff if dialogue else flow.control_handoff
+    assert result == check(data,parents,variant) and proof["output_sha256"] == digest(result)
+    if not dialogue:
+        assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
+    if stage:
+        from backend.atlas_api import dialogue_pgx as pgx
+        from threading import Event
+
+        root = tmp_path/"submissions"
+        client = Mock()
+        port = pgx.PGXWorkerPort(client,tmp_path/"tickets",root,publisher_uid=os.geteuid()+1,
+                                authority_sha256=digest(issuer.ledger.approval),project=None,
+                                refinement_profiles=["f53-extraction","vlm-batch"],refinement_packets=tmp_path/"protected")
+        port.capture_requests = True
+        def no_ticket(folder, name, owner):
+            raise FileNotFoundError(2,"sin ticket",folder/name)
+        monkeypatch.setattr(pgx,"published_document",no_ticket)
+        request = data["workers"][-1]["approval_scope"]
+        for _ in range(2):
+            with pytest.raises(pgx.StagePending) as wait:
+                port.refinement(request["operation"],pending["expected"],pending["plan"],Event())
+            assert wait.value.approval_scope == request
+        assert not client.mock_calls
+        runner = dict(requests=str(root/"requests"),runner_uid=os.geteuid())
+        proposal = flow.next_refinement(issuer.ledger,runner)
+        assert proposal["status"] == "SEALED_FOR_APPROVAL" and "approved" not in proposal
+        assert proposal["limits"]["operations"] == 1
+        assert proposal["stage_order"][0]["id"] == ("f53" if stage == "osm" else "vlm")+("-e3" if dialogue else "-e0")
+        assert flow.next_refinement(issuer.ledger,runner) == proposal
+        saved = root/"requests"/(request["operation"]["operation_id"]+".json")
+        raw = saved.read_bytes()
+        for change in (dict(authority_sha256=digest("wrong")),dict(payload=dict(pending,plan=dict(pending["plan"],image_id="other")))):
+            saved.write_text(json.dumps(dict(json.loads(raw),**change)))
+            with pytest.raises(Denied):
+                flow.next_refinement(issuer.ledger,runner)
+        saved.write_bytes(raw)
+        (tmp_path/"state"/output).write_text("{}")
+        with pytest.raises(Denied,match=flow.END):
+            flow.next_refinement(issuer.ledger,runner)
 
 
 def test_integrated_review_plan_matches_operator_and_public_question(tmp_path,monkeypatch):

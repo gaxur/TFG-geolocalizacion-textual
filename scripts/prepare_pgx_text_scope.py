@@ -67,15 +67,15 @@ def prepare(request, pending, budget_template, *, custody_sha256, normalizer):
 
 
 def check_development_trajectory(checkpoint, document, index, code):
-    from src.tfg_phase0.pgx_trajectory_scope import CONTROL_CONTRACT, CONTROL_MODULES, REVIEWED_CONTRACT
+    from src.tfg_phase0.pgx_trajectory_scope import CONTROL_CONTRACT, CONTROL_MODULES, DIALOGUE_MODULES, reviewed_variant
 
     if document["contract"] == CONTROL_CONTRACT:
         must(index == 0 and not checkpoint["turns"] and not checkpoint["panels"]
              and "prefix_reuse" not in checkpoint and document["variant"] in CONTROL_MODULES, code)
         modules = CONTROL_MODULES[document["variant"]]
     else:
-        must(document["contract"] == REVIEWED_CONTRACT, code)
-        modules = dict(dialogue=True, osm=False, vlm=False)
+        must("prefix_reuse" not in checkpoint and "dialogue_continuation" not in checkpoint, code)
+        modules = DIALOGUE_MODULES[reviewed_variant(document)]
     must(type(index) is int and index in range(4)
          and digest(checkpoint.get("interactive_modules")) == digest(modules), code)
 

@@ -2,7 +2,9 @@
 
 [Generación](../generate_madrid_catalog.py) · [Pruebas de candidatos](tests/) · [Galería y activos de Madrid](../README.md).
 
-## Alcance
+## 1. Objetivo
+
+### Alcance
 
 La Fase 1 implementa exclusivamente la construcción determinista del catálogo
 geométrico para la bbox piloto D004. No descarga OSM, no genera imágenes, no
@@ -18,24 +20,25 @@ bbox WGS84
   -> manifest versionado
 ```
 
-## Configuración
+## 2. Funcionalidad
 
-La fuente es [`config/madrid.yaml`](../../../config/madrid.yaml):
+Producir una secuencia determinista de celdas completas, centros y vértices que pueda compartirse entre asociación geométrica, renderizado y evaluación.
 
-- región `madrid_pilot`;
-- norte `40.4200`, sur `40.4120`, este `-3.6990`, oeste `-3.7090`;
-- entrada y salida geográfica `EPSG:4326`;
-- construcción métrica `EPSG:25830`;
-- versión `madrid-pilot-grid-v1`;
-- prefijo de candidatos `MADP`;
-- política de borde `full_cell_within_bbox`.
+## 3. Modelo, versión y procedencia
 
-`candidate_spacing_m` y `cell_size_m` permanecen `null` en la configuración
-base. El usuario debe indicar `--spacing-m`; si omite `--cell-size-m`, el lado
-de cada celda toma el mismo valor que el spacing. Esto permite generar 25 m y
-50 m sin cambiar código ni convertir D003 en una decisión definitiva.
+El piloto de Madrid usa la versión `madrid-pilot-grid-v1`. Las cifras de D004 pertenecen a esa delimitación. El catálogo conjunto posterior se identifica en la [fase 3](../README.md).
 
-## Cuadrícula y bordes
+## 4. Características técnicas
+
+La separación regula la distancia entre centros consecutivos de un eje. El lado determina la superficie representada. Ambos parámetros forman parte de la identidad.
+
+## 5. Arquitectura
+
+La construcción parte de los límites geográficos, pasa por un sistema métrico y devuelve la geometría en coordenadas geográficas.
+
+## 6. Fundamentos
+
+### Cuadrícula y bordes
 
 Las cuatro esquinas de la bbox WGS84 se proyectan a EPSG:25830 y definen el
 sobre métrico inicial. Los centros se recorren de sur a norte y, dentro de cada
@@ -46,7 +49,13 @@ WGS84, están dentro de los límites D004. No se recortan celdas en el borde ni 
 crean candidatos con centro fuera del piloto. Esta regla puede dejar una franja
 inferior al tamaño de celda sin cubrir junto a los límites.
 
-## Identidad
+## 7. Algoritmos y fórmulas
+
+Para una celda cuadrada de lado L, el área proyectada es L². Alrededor del centro se aplican desplazamientos de ±L/2 en cada eje. Comprobar los cuatro vértices después de la transformación inversa.
+
+## 8. Implementación del TFG
+
+### Identidad
 
 El formato físico de Fase 1 es:
 
@@ -66,7 +75,9 @@ columna. El hash corto identifica esos parámetros de grid y evita reutilizar un
 ID si cambia su geometría. No depende de imágenes, embeddings, `scene_id`,
 timestamps, memoria o datos de evaluación.
 
-## Manifest
+## 9. Entradas y salidas
+
+### Manifest
 
 El manifest cumple [`schemas/manifest.schema.json`](../../../schemas/manifest.schema.json)
 y contiene:
@@ -83,7 +94,77 @@ y contiene:
 No contiene OSM, imágenes, embeddings, consultas, ground truth ni etiquetas
 humanas.
 
-## Generación
+## 10. Integración
+
+Cada imagen y asociación debe remitir a la versión exacta del manifiesto mediante `candidate_id`. Un cambio de paso obliga a revisar los artefactos derivados.
+
+## 11. Configuración
+
+### Configuración
+
+La fuente es [`config/madrid.yaml`](../../../config/madrid.yaml):
+
+- región `madrid_pilot`;
+- norte `40.4200`, sur `40.4120`, este `-3.6990`, oeste `-3.7090`;
+- entrada y salida geográfica `EPSG:4326`;
+- construcción métrica `EPSG:25830`;
+- versión `madrid-pilot-grid-v1`;
+- prefijo de candidatos `MADP`;
+- política de borde `full_cell_within_bbox`.
+
+`candidate_spacing_m` y `cell_size_m` permanecen `null` en la configuración
+base. El usuario debe indicar `--spacing-m`; si omite `--cell-size-m`, el lado
+de cada celda toma el mismo valor que el spacing. Esto permite generar 25 m y
+50 m sin cambiar código ni convertir D003 en una decisión definitiva.
+
+## 12. Dependencias
+
+### Dependencias y precisión
+
+La implementación usa únicamente la biblioteca estándar de Python. Las
+transformaciones UTM siguen las ecuaciones WGS84 para la zona 30N; en el área
+piloto ETRS89 y WGS84 se consideran equivalentes a la precisión requerida por
+una cuadrícula de decenas de metros. Los tests contrastan un punto de referencia
+y el round-trip numérico. `jsonschema==4.26.0` es una dependencia exclusiva de
+desarrollo para contrastar el manifest con el schema publicado; no participa en
+la generación.
+
+## 13. Dispositivo y justificación
+
+La enumeración y proyección son operaciones de CPU. Se puede validar una cuadrícula sin cargar pesos ni imágenes.
+
+## 14. Optimizaciones
+
+Reutilizar el manifiesto por huella entre consumidores evita reconstruirlo con una versión distinta de las bibliotecas de transformación.
+
+## 15. Problemas encontrados
+
+Un cambio de configuración ajeno a la geometría puede alterar una huella global aunque se conserven coordenadas e identificadores.
+
+## 16. Soluciones
+
+Contrastar los parámetros efectivos de F1 y los puntos producidos antes de atribuir una diferencia de huella a una nueva rejilla.
+
+## 17. Experimentos
+
+La comparación piloto mantiene la misma delimitación y cambia el paso y lado de 25 a 50 m.
+
+## 18. Resultados positivos y negativos
+
+En D004 se obtuvieron 1.115 candidatos a 25 m y 253 a 50 m. El criterio de celda completa deja una franja sin centros junto al borde.
+
+## 19. Limitaciones
+
+El tamaño de la celda condiciona la discretización. Por sí solo no mide la precisión de recuperación.
+
+### Próximo paso
+
+La siguiente fase es Fase 2, adquisición y caché de un snapshot OSM con
+procedencia. No se inicia como parte de esta implementación.
+
+## 20. Ejecución y reproducción
+
+### Generación
 
 Manifest de 25 m:
 
@@ -128,17 +209,9 @@ configuración de F1 y excluye bloques de otras fases. En consecuencia,
 tienen hashes de fichero nuevos, pero conservan la misma identidad y geometría
 del catálogo.
 
-## Dependencias y precisión
+## 21. Evidencias
 
-La implementación usa únicamente la biblioteca estándar de Python. Las
-transformaciones UTM siguen las ecuaciones WGS84 para la zona 30N; en el área
-piloto ETRS89 y WGS84 se consideran equivalentes a la precisión requerida por
-una cuadrícula de decenas de metros. Los tests contrastan un punto de referencia
-y el round-trip numérico. `jsonschema==4.26.0` es una dependencia exclusiva de
-desarrollo para contrastar el manifest con el schema publicado; no participa en
-la generación.
-
-## Validación
+### Validación
 
 ```bash
 python3 -m pip install -r requirements-dev.txt
@@ -149,8 +222,3 @@ Los tests cubren bbox, ambas transformaciones, round-trip, grid no vacío,
 unicidad y determinismo de IDs, determinismo de catálogo y serialización,
 spacing 25/50, límites, contrato del manifest, campos futuros nulos y ausencia
 de dependencia de ground truth.
-
-## Próximo paso
-
-La siguiente fase es Fase 2, adquisición y caché de un snapshot OSM con
-procedencia. No se inicia como parte de esta implementación.

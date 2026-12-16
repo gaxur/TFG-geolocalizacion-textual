@@ -1,5 +1,27 @@
 # Preparación de la activación operativa Atlas
 
+## Traspaso al primer refinador
+
+El [candidato de desarrollo](EXPERIMENTS.md#apertura-y-traspaso-de-las-ocho-variantes) requiere que los canales declaren todas las etapas de la variante antes de admitir E0. Para VLM comprueba también el directorio de paquetes. La calificación efectiva de los puertos y el permiso independiente de una sola etapa siguen siendo necesarios. El [orquestador administrativo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) activo para el relevo solo contempla V05. No usarlo para conceder refinamientos.
+
+| Variantes | Registro al cerrar el prefijo | Primer paso pendiente |
+|---|---|---|
+| V01 y V05 | `top10.json`, E0 o E3 | Ningún refinador |
+| V02 y V04 | `e0.json` | OSM |
+| V03 | `e0.json` | VLM |
+| V06 y V08 | `e3.json` con los turnos enlazados | OSM |
+| V07 | `e3.json` con los turnos enlazados | VLM |
+
+Al cerrar el [suministro](../scripts/pgx_session_supply.py), el emisor contrasta aprobación, sesión, reserva, terminal y publicación de CPU. Recalcula la entrega desde los registros de la trayectoria. El puerto del ejecutor conserva de forma privada la misma operación y el plan nativo. Una diferencia de plan, posición de turno o huella interrumpe el traspaso. El lote visual enlaza el identificador de la operación padre. La salida `refinement.proposal.json` se conserva en el libro privado con estado `SEALED_FOR_APPROVAL`. El observador no recibe estos documentos.
+
+V04 y V08 necesitan el resultado validado de OSM antes de poder ligar una nueva solicitud al lote VLM. Las pruebas actuales terminan en la primera propuesta. No equivalen a completar las ramas ni habilitan una campaña.
+
+## Comprobación de la trayectoria y vigencia
+
+Para declarar V05 completa, el [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) coteja la autorización de desarrollo, las reservas y terminales del emisor con los pasos efectivamente elegidos. Hay 33 posiciones potenciales. Con tres aciertos al primer intento se cierran 21. Una pregunta rechazada por DQ no pasa a revisión. Si la rechaza el revisor se conservan ambos recibos. Cada ronda debe alcanzar una revisión favorable antes de la observación. Comprobar las cuatro recuperaciones, tres paneles, tres respuestas nuevas con sus liberaciones, el traspaso final y la ausencia de reservas. Un veto de E0 deja su expediente intacto.
+
+La única orden vigente de relevo es la entregada con el índice privado `atlas-v05-revisada-1612`. La comprobación previa sin despacho coteja 307 archivos del perfil, 762 de la proyección de bibliotecas y los cierres de los dos despachos. Su ejecución requiere autenticación personal. Si el alta de las 18:14:22 CET sigue vigente, conserva su vencimiento a las 20:14:22 CET. Tras vencer, exige otra alta expresa con el mismo observador verificado, cero intentos, consulta del plan y saldo incluidos y archivo del permiso anterior. Se conserva el límite de tres generaciones y dos horas, con tope a las 13:30 CET del 17 y más de 15 minutos de margen para iniciar. No se autoriza una repetición automática. Un fallo obliga a comprobar el estado de cada reserva antes de decidir el paso siguiente.
+
 ## Cierre de la recuperación de E0
 
 La [segunda sesión](EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen) acredita la admisión de Qwen y el veto posterior de CT2L. El [adaptador de recuperación](../scripts/pgx_native_ct2l.py) consultaba el uso de intercambio después de la lectura de cierre de DQ56. La desaparición del archivo de cgroup interrumpió la serie. El candidato `5cad3df0…` lee antes el contador y contrasta dispositivo e inodo con la muestra local. Si el grupo ya se ha retirado exige la confirmación de salida limpia y la ausencia del grupo. Una lectura positiva, la pérdida de telemetría en vivo, un aviso sin resolver o un cambio de identidad mantienen el veto. Se conservan los umbrales, el aislamiento, la política de coexistencia y la comprobación de liberación.

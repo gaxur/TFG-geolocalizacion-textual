@@ -843,6 +843,14 @@ def account(i, update, base, owner, home, manifest, *, before):
     return reading
 
 
+def verify_observer_identity(i, manifest):
+    i.require(manifest["sha256"] == i.digest({k:v for k,v in manifest.items() if k != "sha256"})
+              and manifest["model"] == "gpt-6.1-terra" and manifest["model_reasoning_effort"] == "low"
+              and manifest["forced_login_method"] == "chatgpt" and manifest["custody_only"] is False
+              and manifest["documents"] == 1 and manifest["grant_publisher_uid"] == 0,
+              "Identidad de observador no autorizada")
+
+
 def previous_budget(i, update, pgx, manifest):
     old = i.read_root_json(pgx/"inputs/observer.budget.json")
     parent = manifest["parent_sha256"]
@@ -992,11 +1000,7 @@ def development_window(i, update, delta, data):
                       for unit in (i.LAUNCHER,i.UNIT.name)), "Hay otra sesión")
     archived = {**previous["registry"], **{p.name:i.file_hash(p) for p in (pgx/"operations").glob("*.revoked")}}
     manifest = i.read_root_json(pgx/"inputs/observer.manifest.json")
-    i.require(manifest["sha256"] == i.digest({k:v for k,v in manifest.items() if k != "sha256"})
-              and manifest["model"] == "gpt-6.1-terra" and manifest["model_reasoning_effort"] == "low"
-              and manifest["forced_login_method"] == "chatgpt" and manifest["custody_only"] is False
-              and manifest["documents"] == 1 and manifest["grant_publisher_uid"] == 0,
-              "Identidad de observador no autorizada")
+    verify_observer_identity(i,manifest)
     old = previous_budget(i,update,pgx,manifest)
     with i.idle_lease(Path(settings["lease_root"])):
         checks()
@@ -1022,6 +1026,79 @@ def development_window(i, update, delta, data):
     finish_window(i,update,base,tree,data,home,owner,manifest,commands,cutoff,archived,lib)
 
 
+def completed_route(i, statuses):
+    """Reconstruye las posiciones efectivas del libro sin importar módulos del proyecto como root."""
+    admit, reject, memory = "ADMITTED_AND_RELEASED", "REJECTED_AND_RELEASED", "MEMORY_STOP_AND_RELEASED"
+    route = []
+    def visit(slot, allowed=(admit,)):
+        i.require(statuses.get(slot) in allowed, "Falta un cierre válido en " + slot)
+        route.append(slot)
+        return statuses[slot]
+
+    visit("qwen-e0")
+    visit("ct2l-e0")
+    for n in (1,2,3):
+        visit(f"panel-q{n}")
+        stops = 0
+        for a in (1,2,3):
+            suffix = f"a{a}-q{n}"
+            result = visit("dq-"+suffix, (admit,reject,memory))
+            if result == memory:
+                stops += 1
+                i.require(stops == 1, "Se agotó la recuperación de memoria")
+            elif result == admit and visit("review-"+suffix, (admit,reject)) == admit:
+                break
+        else:
+            raise ValueError("Se agotaron los intentos sin revisión favorable")
+        visit(f"observer-q{n}")
+        visit(f"qwen-e{n}")
+        visit(f"ct2l-e{n}")
+    visit("handoff")
+    i.require(set(statuses) == set(route), "Hay actuaciones fuera de la rama elegida")
+    return route
+
+
+def check_dialogue_close(i, home, result, after):
+    """Los 33 lugares del presupuesto incluyen intentos condicionales que no siempre se consumen."""
+    slots = result["closed"]
+    m = result["runner_metrics"]
+    i.require(not result["reservations"] and result["actors"] == {"issuer":0,"runner":0,"operator":0}
+              and m["rankings"] == 4 and m["turns"] == m["panels"] == 3 and m["stop_code"] == "MAX_ROUNDS"
+              and len(m["receipts"]) == len({r["sha256"] for r in m["receipts"]}) == 3
+              and [r["round"] for r in m["receipts"] if r["generated"] is True and r["cached"] is False] == [1,2,3]
+              and after["attempt"] == after["quota"] == after["released"] == 3,
+              "Sesión sin cierre íntegro. Comprobar el expediente")
+    doc = i.read_root_json(home/"scope.json")
+    approval = i.read_root_json(home/"permission.json")
+    issuer = i.read_root_json(home/"issuer.log")
+    state = home/"state"
+    i.protected(state,directory=True)
+    i.require(issuer == {"status":"SETTLED","slots":len(slots)} and doc["development_only"] is True
+              and doc["campaign_authorized"] is False and approval["approved"] is True
+              and approval["session_id"] == doc["session_id"] and approval["manifest_sha256"] == i.digest(doc)
+              and 21 <= len(slots) <= len(doc["stage_order"]) == 33
+              and slots == [step["id"] for step in doc["stage_order"] if step["id"] in slots]
+              and all(re.fullmatch(r"[a-z0-9-]{1,32}", slot) for slot in slots), "Informe del emisor divergente")
+    for suffix in ("issued","reserved","terminal"):
+        i.require({f.name for f in state.glob("*."+suffix+".json")} == {s+"."+suffix+".json" for s in slots},
+                  "Existen asientos incompletos o imprevistos")
+    statuses = {}
+    for slot in slots:
+        issued,reserved,closed = (i.read_root_json(state/(slot+"."+suffix+".json"))
+                                  for suffix in ("issued","reserved","terminal"))
+        op, terminal = issued["operation"], closed["terminal"]
+        i.require(all(obj["sha256"] == i.digest({k:v for k,v in obj.items() if k != "sha256"})
+                      for obj in (issued,reserved,closed,terminal))
+                  and issued["sha256"] == reserved["issued_sha256"] and reserved["sha256"] == closed["reservation_sha256"]
+                  and terminal["child_sha256"] == i.digest(op)
+                  and op["trajectory_sha256"] == approval["manifest_sha256"]
+                  and op["authorization_sha256"] == i.digest(approval) and op["session_id"] == doc["session_id"]
+                  and op["slot_id"] == slot, "Asiento sin conciliar")
+        statuses[slot] = terminal["status"]
+    i.require(completed_route(i,statuses) == slots, "Rama del emisor divergente")
+
+
+
 def finish_window(i,update,base,tree,data,home,owner,manifest,commands,cutoff,archived,lib):
     print("Atlas · Montajes verificados. Autorización V05 hasta",cutoff.isoformat(),flush=True)
     result = follow(i,home,commands)
@@ -1033,12 +1110,7 @@ def finish_window(i,update,base,tree,data,home,owner,manifest,commands,cutoff,ar
         raise ValueError("Reserva pendiente. Conservar expediente y conciliar antes de otro despacho")
     print("Atlas · Canales restituidos",flush=True)
     after = account(i,update,base,owner,home,manifest,before=False)
-    m = result["runner_metrics"]
-    i.require(len(result["closed"]) == 33 and result["closed"][-1] == "handoff"
-              and not any(result["actors"].values()) and m["rankings"] == 4 and m["turns"] == 3
-              and [r["round"] for r in m["receipts"] if r["generated"] and not r["cached"]] == [1,2,3]
-              and after["attempt"] == after["quota"] == after["released"] == 3,
-              "Sesión sin cierre íntegro. Comprobar el expediente")
+    check_dialogue_close(i,home,result,after)
     print("Atlas · V05 cerrada. Revisar la evidencia de B-11.",flush=True)
 
 
@@ -1106,7 +1178,7 @@ def settled_prefix(i, last):
     return slots
 
 
-def verify_settled(i, base, last):
+def verify_settled(i, base, last, *, rotation=None):
     i.require(re.fullmatch("v05-[a-f0-9]{32}",last["name"]), "Expediente no admisible")
     home, pgx = ROOT/last["name"], base/"pgx"
     i.protected(home,directory=True)
@@ -1138,7 +1210,20 @@ def verify_settled(i, base, last):
     marks = {name for name in last["registry"] if name.endswith(".revoked")}
     budget = i.read_root_json(pgx/"inputs/observer.budget.json")
     grant = budget["observer_sha256"]+".budget.json"
-    i.require(budget["sha256"] == last["budget"] and budget["expires_at"] == approval["expires_at"]
+    original = budget
+    if rotation is not None:
+        staged, original, fresh = rotation
+        i.require(i.read_root_json(staged/"prior-inputs.json") == original
+                  and i.read_root_json(staged/"prior-grants.json") == original
+                  and budget == fresh == i.read_root_json(staged/"inputs/observer.budget.json")
+                  and budget == i.read_root_json(staged/"grants"/grant)
+                  and datetime.fromisoformat(original["expires_at"]) <= datetime.fromisoformat(fresh["confirmed_at"])
+                  and original["proof_sha256"] == fresh["proof_sha256"], "Relevo de presupuesto divergente")
+    i.require(original["sha256"] == last["budget"] and original["expires_at"] == approval["expires_at"]
+              and original["sha256"] == i.digest({k:v for k,v in original.items() if k != "sha256"})
+              and budget["sha256"] == i.digest({k:v for k,v in budget.items() if k != "sha256"})
+              and budget["additional_spend_allowed"] is False
+              and type(budget["maximum_calls"]) is int and budget["maximum_calls"] == 3
               and budget == i.read_root_json(pgx/"grants"/grant)
               and {p.name for p in (pgx/"grants").iterdir()} == marks | {grant}
               and all(i.read_root_json(ops/name) == i.read_root_json(pgx/"grants"/name) for name in marks),
@@ -1171,23 +1256,41 @@ def verify_settled(i, base, last):
     return config
 
 
-def successor_window(i, update, delta, data):
-    """Nuevo expediente con un perfil corregido y la cuota aún vigente, sin aumentar el límite."""
+def successor_deadline(i, current, *, new_until=None, now=None):
+    """La vigencia existente no se prorroga. Solo admite alta expresa tras vencer sin intentos."""
+    now = now or datetime.now(timezone.utc)
+    expired = now >= current
+    if expired:
+        i.require(new_until is not None, "Permiso agotado. Se necesita otra intervención explícita")
+        end = min(new_until,now+timedelta(hours=2))
+    else:
+        end = current
+        i.require(new_until is None or end <= new_until, "Ventana fuera de la intervención")
+    i.require(now+timedelta(minutes=15) < end, "Sin margen para la nueva sesión")
+    return end,expired
+
+
+def successor_window(i, update, delta, data, *, new_until=None):
+    """Nuevo expediente con perfil corregido y verificación de cuota antes de emitir."""
     i.require(os.getuid() == os.geteuid() == 0 and data["variant"] == "V05","Intervención administrativa V05")
     os.umask(0o077)
     base, tree = preview(i,update,delta,data)
     previous, last = data["previous"], data["last"]
-    cutoff = datetime.fromisoformat(data["deadline"])
-    i.require(i.HEX.fullmatch(last["profile"]) and tree.name != "exterior-"+last["profile"]
-              and datetime.now(timezone.utc)+timedelta(minutes=15) < cutoff, "Sin margen para la nueva sesión")
+    current = datetime.fromisoformat(data["deadline"])
+    cutoff, expired = successor_deadline(i,current,new_until=new_until)
+    i.require(i.HEX.fullmatch(last["profile"]) and tree.name != "exterior-"+last["profile"],
+              "Se necesita un perfil distinto")
     for item in data["inputs"].values():
         input_bytes(item)
     i.protected(ROOT,directory=True)
     lib = verified_projection(i,previous,data["launcher_libraries"])
     pgx = base/"pgx"
-    checks = lambda: verify_settled(i,base,last)
+    rotation = None
+    def checks():
+        return verify_settled(i,base,last,rotation=rotation)
     config = checks()
     manifest = i.read_root_json(pgx/"inputs/observer.manifest.json")
+    verify_observer_identity(i,manifest)
     before = base.parent/("exterior-"+last["profile"])
     owner = active_release(i,update,base,before,data["original_delta"])
     with i.idle_lease(Path(config["lease_root"])):
@@ -1201,18 +1304,33 @@ def successor_window(i, update, delta, data):
     i.require(re.fullmatch("v05-[a-f0-9]{32}",last["budget_home"]), "Origen de cuota inválido")
     staged = ROOT/last["budget_home"]/"budget"
     i.protected(staged,directory=True)
+    old = i.read_root_json(pgx/"inputs/observer.budget.json")
     i.require(i.read_root_json(staged/"inputs/observer.manifest.json") == manifest
-              and i.read_root_json(staged/"inputs/observer.budget.json") == i.read_root_json(pgx/"inputs/observer.budget.json")
-              and i.read_root_json(pgx/"inputs/observer.budget.json")["expires_at"] == cutoff.isoformat(),
+              and i.read_root_json(staged/"inputs/observer.budget.json") == old
+              and old["contract"] == "atlas-observer-included-only/v1" and old["sha256"] == last["budget"]
+              and old["observer_sha256"] == manifest["parent_sha256"] and old["expires_at"] == current.isoformat()
+              and datetime.fromisoformat(old["confirmed_at"]) < current and i.HEX.fullmatch(old["proof_sha256"]),
               "Se necesita el presupuesto original de este expediente")
-    update.activate(i,delta,parent=last["profile"],observer_parent=PARENT,retired=checks,budget_pin=last["budget"])
+    live = old
+    if expired:
+        staged = folder(home/"budget")
+        folder(staged/"grants")
+        live = i.publish_budget(base,manifest,old["proof_sha256"],staging=staged,deadline=cutoff)
+        with i.idle_lease(Path(config["lease_root"])):
+            checks()
+            i.require(all(not os.path.lexists(i.override_path(u).with_name("zz-atlas-sesion.conf"))
+                          for u in (i.LAUNCHER,i.UNIT.name)), "Ya hay una sesión activa")
+            activate_budget(i,pgx,staged,old,live)
+            rotation = staged,old,live
+            checks()
+    update.activate(i,delta,parent=last["profile"],observer_parent=PARENT,retired=checks,budget_pin=live["sha256"])
     active_release(i,update,base,tree,delta)
     commands = prepare(i,update,base,tree,data,home,cutoff,staging=staged)
     def verify():
         live_mounts(i,base,home,lib)
         checks()
         i.require(datetime.now(timezone.utc)+timedelta(minutes=9) < cutoff
-                  and i.read_root_json(home/"scope.json")["fixed_inputs"]["observer_budget"] == last["budget"],
+                  and i.read_root_json(home/"scope.json")["fixed_inputs"]["observer_budget"] == live["sha256"],
                   "Presupuesto o vencimiento incompatible")
     service_window(i,base,tree,data,home,enable=True,retired=checks,projection=lib,verify=verify)
     finish_window(i,update,base,tree,data,home,owner,manifest,commands,cutoff,last["registry"],lib)

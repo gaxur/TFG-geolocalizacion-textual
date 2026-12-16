@@ -13,6 +13,20 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Costes de cierre y límites de la extrapolación
+
+**Estado PENDIENTE DE VALIDACIÓN.** [Separar los tiempos de generación, estabilidad y cierre](LATENCIA_Y_RESIDENCIA_1312.md#desglose-protegido-de-e0-del-16-de-diciembre). Registrar cada intento físico aun cuando la admisión posterior falle. Reservar la estimación de campaña para sesiones completas que acrediten también los traspasos, la cuota, la persistencia y el coste de los fallos. Tratar memoria y espacio de los paquetes parciales como observaciones acotadas al intervalo y al conjunto de archivos examinados.
+
+## 2026-12-16 · Alcance del traspaso a refinamiento
+
+**Estado PENDIENTE DE VALIDACIÓN.** Vincular en el borrador revisado la variante y la huella de los módulos de V06–V08. Las trayectorias históricas sin esa selección conservan el significado de V05. Verificar los perfiles declarados antes de E0 para evitar consumir cuota cuando falta una dependencia. Tras conciliar la reserva, conservar [la propuesta del primer refinador](PGX_ACTIVACION_OPERATIVA.md#traspaso-al-primer-refinador) sin emitir su autorización. La prueba de apertura y los terminales simulados no sustituyen los permisos ni las mediciones de una sesión real.
+
+## 2026-12-16 · Cierre de sesiones revisadas y caducidad
+
+**Estado PENDIENTE DE VALIDACIÓN.** Exigir el conjunto exacto de cierres de la [rama observada](PGX_ACTIVACION_OPERATIVA.md#comprobación-de-la-trayectoria-y-vigencia). Exigir siempre el límite máximo de 33 operaciones descartaría sesiones correctas con menos intentos. Un contador dentro del intervalo tampoco demuestra que se haya revisado una pregunta. El relevo tras vencimiento necesita autorización explícita, nueva verificación de cuenta y pruebas de cero intentos. La disponibilidad administrativa y el presupuesto de observación son independientes.
+
+**Estado PROPUESTA.** Conservar por separado la [estimación descriptiva de autoría ordinaria](../fases/05_experimentos/DialogueVPR/README.md#autoría-en-la-aplicación-ordinaria). Repeticiones de las mismas escenas y revisiones técnicas de publicación no satisfacen por sí solas el protocolo de legitimidad e independencia.
+
 ## 2026-12-16 · Lectura de cierre de CrossText2Loc y contabilidad factorial
 
 **Estado PENDIENTE DE VALIDACIÓN.** [Un E0 textual conforme](EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen) aporta evidencia favorable al intervalo de sincronización de Qwen. No demuestra estabilidad general. En CT2L, reducir la ventana de carrera entre el contador de intercambio y el cierre de DQ56. La identidad debe coincidir y la retirada requiere evidencia de salida limpia. Conservar cada veto y exigir un nuevo expediente.

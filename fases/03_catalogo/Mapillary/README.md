@@ -2,7 +2,11 @@
 
 [Herramientas de selección](scripts/) · [Pruebas de cobertura](tests/) · [Galería de Madrid](../README.md).
 
-## Estado y límite de esta fase
+## 1. Objetivo
+
+Medir qué parte de la galería dispone de imágenes próximas y separar esa medida de la utilidad visual. La cronología distingue la propuesta inicial y los ensayos posteriores.
+
+### Estado y límite de esta fase
 
 La implementación mide cobertura **espacial** de metadatos Mapillary sobre las
 galerías de Madrid y los Top-10 H11-H25. No descarga fotografías, no ejecuta un
@@ -24,7 +28,9 @@ Fuentes oficiales consultadas:
 - [SDK oficial de Mapillary API v4](https://github.com/mapillary/mapillary-python-sdk);
 - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-## Componentes
+## 2. Funcionalidad
+
+### Componentes
 
 | Componente | Función |
 |---|---|
@@ -37,7 +43,21 @@ El cliente usa `https://graph.mapillary.com/images`, autenticación en cabecera,
 paginación de la respuesta, reintentos acotados para HTTP 429/5xx y un intervalo
 configurable entre páginas. El token no forma parte de URL, logs ni artefactos.
 
-## Cobertura contractual
+## 3. Modelo, versión y procedencia
+
+El inventario distingue las consultas iniciales y la ampliación con margen exterior. Conservar su fecha, parámetro de consulta, paginación y huella evita mezclar capturas.
+
+## 4. Características técnicas
+
+La geometría corresponde a la posición registrada de la imagen. Un objeto que se ve en la fotografía puede estar lejos del punto de captura.
+
+## 5. Arquitectura
+
+La adquisición crea un inventario local. El evaluador cruza los puntos con centros y subconjuntos de candidatos. La selección de vistas pertenece al consumidor posterior.
+
+## 6. Fundamentos
+
+### Cobertura contractual
 
 La evaluación exige exactamente:
 
@@ -51,7 +71,58 @@ Los rankings se leen de
 `evaluation.json` ni el dataset con referencias. La adquisición recibe solo la
 bbox D004, nunca candidatos, consultas o GT.
 
-## Configuración manual pendiente de autorización
+## 7. Algoritmos y fórmulas
+
+Para un radio r, calcular la proporción de centros con al menos una imagen a distancia ≤ r. Cada centro aporta como máximo un acierto. Repetir con los mismos centros al cambiar de inventario.
+
+## 8. Implementación del TFG
+
+### Evaluación local
+
+Una vez congelado el inventario:
+
+```bash
+python fases/05_experimentos/VLM/Analisis/evaluate_mapillary_d004_coverage.py \
+  --inventory results/generated/mapillary/d004/inventory.json \
+  --output-root results/generated/mapillary/d004/coverage
+```
+
+Las rutas por defecto verificadas son:
+
+```text
+data/processed/catalog/manifest-25m.json
+data/processed/catalog/manifest-50m.json
+results/generated/f5/h11-h25-independent/rankings.json
+```
+
+## 9. Entradas y salidas
+
+### Artefactos
+
+La adquisición produce `inventory.json`, con consulta, fecha UTC, licencia,
+metadatos normalizados e identidad SHA-256 derivada del contenido.
+
+La evaluación produce:
+
+| Archivo | Contenido |
+|---|---|
+| `coverage.json` | Filas por candidato y resúmenes a 10, 25, 50 y 100 m |
+| `report.md` | Tabla legible por galería y consulta H11-H25 |
+| `manifest.json` | Rutas, tamaños y SHA-256 de todos los inputs y outputs |
+
+Por candidato se registra distancia a la cámara más próxima, número de imágenes,
+posiciones de cámara deduplicadas a seis decimales, secuencias, bins angulares de
+45 grados y antigüedad disponible. Estos datos miden cobertura espacial. La
+utilidad visual permanece `not_measured_metadata_only` hasta revisar imágenes en
+otra fase autorizada.
+
+## 10. Integración
+
+Los paneles y el verificador visual deben respetar las exclusiones de cada escena. La selección de una vista requiere además una imagen accesible, admisible y adecuada para la pregunta.
+
+## 11. Configuración
+
+### Configuración manual pendiente de autorización
 
 Cuando se autorice continuar:
 
@@ -78,88 +149,27 @@ Cuando se autorice continuar:
 La raíz `.gitignore` ya excluye `.env` y `.env.*`. No incluir el token en
 capturas, comandos compartidos, informes, manifests o incidencias.
 
-## Adquisición controlada
+## 12. Dependencias
 
-Tras la autorización explícita y con la variable ya presente en el entorno:
+El contraste local requiere inventario congelado y galerías con coordenadas. Cualquier adquisición adicional depende de las condiciones de uso y del acceso autorizado.
 
-```bash
-python scripts/acquire_mapillary_d004_inventory.py \
-  --output results/generated/mapillary/d004/inventory.json
-```
+## 13. Dispositivo y justificación
 
-El comando solicita únicamente estos campos:
+El cruce de distancias se realiza en CPU. Separarlo de la lectura de píxeles permite auditar cobertura sin desplegar el VLM.
 
-```text
-id, geometry, computed_geometry, captured_at,
-compass_angle, computed_compass_angle, sequence,
-camera_type, width, height, quality_score
-```
+## 14. Optimizaciones
 
-No solicita URLs de thumbnail y no descarga imágenes. Sin token termina antes de
-abrir una conexión. Los límites conservadores iniciales son 2.000 registros por
-página, 100 páginas máximas, 0,25 s entre páginas y tres reintentos.
+Congelar y deduplicar por identificador permite evaluar varios radios sin repetir consultas al proveedor.
 
-## Evaluación local
+## 15. Problemas encontrados
 
-Una vez congelado el inventario:
+Los radios de búsqueda de las celdas periféricas pueden salir del rectángulo de adquisición. Una consulta truncada también puede aparentar falta de cobertura.
 
-```bash
-python fases/05_experimentos/VLM/Analisis/evaluate_mapillary_d004_coverage.py \
-  --inventory results/generated/mapillary/d004/inventory.json \
-  --output-root results/generated/mapillary/d004/coverage
-```
+## 16. Soluciones
 
-Las rutas por defecto verificadas son:
+### Justificación y auditoría del margen espacial de adquisición
 
-```text
-data/processed/catalog/manifest-25m.json
-data/processed/catalog/manifest-50m.json
-results/generated/f5/h11-h25-independent/rankings.json
-```
-
-## Artefactos
-
-La adquisición produce `inventory.json`, con consulta, fecha UTC, licencia,
-metadatos normalizados e identidad SHA-256 derivada del contenido.
-
-La evaluación produce:
-
-| Archivo | Contenido |
-|---|---|
-| `coverage.json` | Filas por candidato y resúmenes a 10, 25, 50 y 100 m |
-| `report.md` | Tabla legible por galería y consulta H11-H25 |
-| `manifest.json` | Rutas, tamaños y SHA-256 de todos los inputs y outputs |
-
-Por candidato se registra distancia a la cámara más próxima, número de imágenes,
-posiciones de cámara deduplicadas a seis decimales, secuencias, bins angulares de
-45 grados y antigüedad disponible. Estos datos miden cobertura espacial. La
-utilidad visual permanece `not_measured_metadata_only` hasta revisar imágenes en
-otra fase autorizada.
-
-## Pruebas sin red
-
-```bash
-python -m unittest tests.test_mapillary_coverage -v
-```
-
-Las pruebas simulan paginación, HTTP 429 y 400, ausencia de token, coordenadas
-inválidas, deduplicación, distancias, radios, orientación, conteos contractuales,
-hashes y manipulación de artefactos. No necesitan cuenta ni acceso a Mapillary.
-
-## Criterio de avance
-
-Solo se propondrá descargar una fixture de imágenes si:
-
-1. los términos de aplicación son compatibles con adquisición, conservación e
-   inferencia local mediante VLM;
-2. no se exige facturación incompatible con coste cero;
-3. la medición muestra cobertura espacial suficiente en `madrid-50m` y los 88
-   candidatos H11-H25;
-4. una revisión posterior demuestra utilidad visual, no solo proximidad.
-
-## Justificación y auditoría del margen espacial de adquisición
-
-### Región de estudio frente a región de fotografías
+#### Región de estudio frente a región de fotografías
 
 D004 continúa siendo la región de estudio y mantiene la bbox WGS84:
 
@@ -175,7 +185,7 @@ El inventario original consultó exactamente D004. De los 88 candidatos únicos
 Top-10, 19 tienen el centro a menos de 100 m del borde. Su vecindad de 100 m no
 queda contenida en la bbox original; por tanto, la medición podía truncarse.
 
-### Método y suficiencia geométrica
+#### Método y suficiencia geométrica
 
 El valor 100 m coincide con el mayor radio de cobertura del protocolo
 `10/25/50/100 m`. La expansión se calcula con las transformaciones propias
@@ -201,7 +211,7 @@ un círculo de 100 m alrededor de cada punto. Todos los puntos quedan dentro de
 la bbox consultada, incluidas las esquinas. Por ello, 100 m es suficiente para
 el objetivo definido; no fue necesario aumentar el margen.
 
-### Completitud de la API y partición
+#### Completitud de la API y partición
 
 La primera consulta monolítica ampliada devolvió 1.857 imágenes, pero compartía
 solo 347 IDs con las 1.655 del inventario original. Además reducía algunas
@@ -218,7 +228,7 @@ conserva intacto y el ampliado está en:
 results/generated/mapillary/d004-buffer100m/inventory.json
 ```
 
-### Cobertura antes y después
+#### Cobertura antes y después
 
 | Conjunto | Radio | Original | Expandido 2×2 |
 |---|---:|---:|---:|
@@ -239,7 +249,9 @@ Las diferencias combinan dos correcciones: cámaras exteriores al límite y una
 consulta espacial más completa mediante partición. No son una mejora del modelo
 ni demuestran visibilidad, encuadre o utilidad para Qwen3-VL.
 
-## Piloto visual offline
+## 17. Experimentos
+
+### Piloto visual offline
 
 La selección congelada usa diez candidatos Top-10 sin GT:
 
@@ -297,7 +309,7 @@ python scripts/acquire_mapillary_pilot_images.py \
 El flag no sustituye la revisión contractual; únicamente evita una descarga
 accidental. El modelo Qwen3-VL no se descarga ni ejecuta en esta fase.
 
-### Confirmación contractual del piloto
+#### Confirmación contractual del piloto
 
 La revisión del 23 de octubre de 2026 pudo verificar la licencia CC BY-SA y la
 existencia de la API oficial, pero esta pasarela no pudo recuperar los términos
@@ -320,7 +332,7 @@ Si existe cualquier condición adicional, debe registrarse junto a esa
 confirmación antes de ejecutar `acquire_mapillary_pilot_images.py`. No es
 necesario revelar el token.
 
-### Adquisición ejecutada
+#### Adquisición ejecutada
 
 La persona titular proporcionó la confirmación expresa requerida el 23 de
 octubre de 2026. Se ejecutó el descargador existente con límite 30 y se
@@ -353,3 +365,59 @@ python -m fases.05_experimentos.VLM.Analisis.summarize_mapillary_visual_annotati
 El resumen solo publica porcentajes si todas las fotografías están realmente
 marcadas `reviewed`; una plantilla pendiente no se contabiliza como
 `unverifiable`.
+
+## 18. Resultados positivos y negativos
+
+Para el piloto de 25 m, a 50 m de radio, se pasó de 492 a 905 centros cubiertos sobre 1.115. Persisten 210 centros sin cobertura dentro del radio en el inventario ampliado.
+
+## 19. Limitaciones
+
+### Criterio de avance
+
+Solo se propondrá descargar una fixture de imágenes si:
+
+1. los términos de aplicación son compatibles con adquisición, conservación e
+   inferencia local mediante VLM;
+2. no se exige facturación incompatible con coste cero;
+3. la medición muestra cobertura espacial suficiente en `madrid-50m` y los 88
+   candidatos H11-H25;
+4. una revisión posterior demuestra utilidad visual, no solo proximidad.
+
+## 20. Ejecución y reproducción
+
+Ejecutar primero las comprobaciones sin red. La adquisición queda documentada para reproducir el protocolo bajo las condiciones vigentes de cada captura.
+
+### Pruebas sin red
+
+```bash
+python -m unittest tests.test_mapillary_coverage -v
+```
+
+Las pruebas simulan paginación, HTTP 429 y 400, ausencia de token, coordenadas
+inválidas, deduplicación, distancias, radios, orientación, conteos contractuales,
+hashes y manipulación de artefactos. No necesitan cuenta ni acceso a Mapillary.
+
+### Adquisición controlada
+
+Tras la autorización explícita y con la variable ya presente en el entorno:
+
+```bash
+python scripts/acquire_mapillary_d004_inventory.py \
+  --output results/generated/mapillary/d004/inventory.json
+```
+
+El comando solicita únicamente estos campos:
+
+```text
+id, geometry, computed_geometry, captured_at,
+compass_angle, computed_compass_angle, sequence,
+camera_type, width, height, quality_score
+```
+
+No solicita URLs de thumbnail y no descarga imágenes. Sin token termina antes de
+abrir una conexión. Los límites conservadores iniciales son 2.000 registros por
+página, 100 páginas máximas, 0,25 s entre páginas y tres reintentos.
+
+## 21. Evidencias
+
+Guardar la huella del inventario, el universo deduplicado, los umbrales y los numeradores. La comparación de cobertura por radio se encuentra en [Cobertura antes y después](#cobertura-antes-y-después).

@@ -14,6 +14,12 @@ CONTROL_MODULES = {
     "V03": dict(dialogue=False, osm=False, vlm=True),
     "V04": dict(dialogue=False, osm=True, vlm=True),
 }
+DIALOGUE_MODULES = {
+    "V05": dict(CONTROL_MODULES["V01"], dialogue=True),
+    "V06": dict(CONTROL_MODULES["V02"], dialogue=True),
+    "V07": dict(CONTROL_MODULES["V03"], dialogue=True),
+    "V08": dict(CONTROL_MODULES["V04"], dialogue=True),
+}
 CONTROL_TEMPLATE = "6c0ba89a4d948da8981ca867d2312ffad4637e8a3f909bc84e3ae37a252329d1"
 COUNTS = {"qwen": 4, "ct2l": 4, "dq_pilot": 3, "panel": 3, "observer": 3, "handoff": 1}
 ORDINARY_CONTRACT = "atlas-ordinary-dialoguevpr-trajectory/v1"
@@ -30,6 +36,17 @@ REFINEMENT_STAGES = {"osm": ("f53", "f53-extraction"), "vlm": ("vlm", "vlm-batch
 REFINEMENT_LIMITS = {"operations": 1, "local_gb10_calls": 1, "total_model_calls": 1, "calls_per_slot": 1,
                      "retries": 0, "downloads": 0, "model_cpu_fallback": False,
                      "stage_watchdogs_sum_s": REFINEMENT_TIME_SECONDS, "schedule_stop_after_s": REFINEMENT_WINDOW_SECONDS}
+
+
+def reviewed_variant(document):
+    """Las trayectorias v3 históricas solo cubren V05. Vincular todo refinador al borrador."""
+    variant = document.get("variant", "V05")
+    must(document["contract"] == REVIEWED_CONTRACT and isinstance(variant, str)
+         and variant in DIALOGUE_MODULES, "PGX_PROFILE_DISABLED")
+    pin = document["fixed_inputs"].get("refinement_modules")
+    must(("refinement_modules" not in document["fixed_inputs"] if variant == "V05"
+          else pin == digest(DIALOGUE_MODULES[variant])), "PGX_PROFILE_DISABLED")
+    return variant
 
 
 def control_scope(variant, sid, fixed, *, status="DRAFT"):

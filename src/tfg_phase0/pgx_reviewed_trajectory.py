@@ -4,7 +4,7 @@ from copy import deepcopy
 
 from .development_dialogue_profile import REVIEWER, VERSION
 from .pgx_supervisor_dispatch import digest, must, valid_sha
-from .pgx_trajectory_scope import REVIEWED_CONTRACT as CONTRACT
+from .pgx_trajectory_scope import REVIEWED_CONTRACT as CONTRACT, reviewed_variant
 
 ADMIT = "ADMITTED_AND_RELEASED"
 REJECT = "REJECTED_AND_RELEASED"
@@ -50,6 +50,7 @@ def propose(template, profile_sha256):
 
 
 def validate(document):
+    reviewed_variant(document)
     stages, kinds = document["stage_order"], document["operation_types"]
     must(document["development_only"] is True and document["campaign_authorized"] is False
          and valid_sha(document["source_sha256"]) and valid_sha(document["fixed_inputs"]["dialogue_profile"])

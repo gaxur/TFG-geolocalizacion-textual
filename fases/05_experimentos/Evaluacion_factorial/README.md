@@ -85,6 +85,8 @@ Ejecutar las ocho ramas sintéticas, reabrir cierres y recuperar interrupciones 
 
 Ocho cierres recuperables, tres reaperturas pendientes y tres tras escritura. Se conservan 104 negativos B-11. Cero recorridos protegidos en el ensayo.
 
+El [contraste de interrupción](../../../docs/EXPERIMENTS.md#apertura-y-traspaso-de-las-ocho-variantes) del 16 de diciembre reabrió los ocho traspasos dos veces con salidas de modelo simuladas. El control de desarrollo distingue una entrega final de una reserva pendiente de refinamiento. Ninguna variante queda acreditada físicamente por este ensayo.
+
 ## 19. Limitaciones
 
 Los [escenarios reproducibles](estimate_development_budget.py) se basan en dos casos previos y 72 recibos físicos de desarrollo. Comparan el cálculo separado con dos prefijos idénticos solo si las comprobaciones y permisos admiten reutilizarlos. En cada grupo se conserva el coste de OSM y VLM. Las llamadas internas de un lote, los trabajos de F5.3 y el coste real del observador requieren telemetría diferenciada. [Hipótesis y límites](../../../docs/LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-provisional-de-los-50-bloques).

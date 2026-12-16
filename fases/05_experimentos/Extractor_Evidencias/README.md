@@ -1,52 +1,44 @@
 # Experimentos del Extractor de evidencias OSM–VLM
 
-## Criterio de interpretación · desarrollo exterior
+## 1. Objetivo
 
-La preparación I01–I20 abarca fuentes independientes, anotación asistida y contraste de motores estructurados. Los JSON inválidos y los fallos de LMFE motivaron comprobar separadamente validez del esquema y soporte literal. Una salida que cumple el esquema aún puede inventar un hecho. Para cada cláusula se cotejan cita, referente, polaridad y condición aplicable. La cobertura de tres traspasos archivados pasó de 2/3 a 3/3. Farmacia y asfalto no fuerzan una geometría. En H33 la contención se mantuvo al añadir propiedades visuales. Se conserva el selector condicionado y la vía determinista para aislar el factor VLM.
+Comprobar que cada evidencia enviada a OSM o VLM procede de una afirmación del observador y conserva su significado.
 
-[Implementación y reproducción](../../04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+## 2. Funcionalidad
 
-Las pruebas distinguen cobertura de reglas, resolución del menú y corroboración geométrica. Un cierre archivado del perfil común H33 siguió la ruta determinista y un H28 E3 archivado se bloqueó por cobertura. La prueba semántica archivada del menú resoluble coincidió con la referencia en ambos órdenes. El caso ambiguo no alcanzó la abstención requerida y deja pendiente la calificación en Atlas. Cierre del contraste (evidencia local) · [Implementación](../../04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md).
+Separar la extracción de una cláusula de la decisión sobre si puede contrastarse por geometría, fotografía o ninguna de las dos vías.
 
-El candidato incorpora el control independiente de respaldo locativo en
-la admisión que aplica el handoff. Conserva una decisión locativa abierta
-solo con una aclaración final y afirmativa en el mismo bloque, referida a
-un antecedente único. Un voto sin respaldo pasa a abstención, deja la
-cobertura incompleta y conserva exacto el ranking de entrada. El recibo
-guarda la opción nativa y las alternativas corroboradas. El prompt y
-la gramática del selector conservan sus identificadores. La calificación
-protegida debe volver a cotejar los dos órdenes resolubles y la abstención
-nativa del control ambiguo. V03 y V07 usan la extracción determinista
-visual con OSM desactivado.
-[Admisión del selector](../../../backend/atlas_api/dialogue_refinement_selector_candidate.py) ·
-Regresión CPU (evidencia local).
+## 3. Modelo, versión y procedencia
 
-La calificación local posterior en GB10 usó el selector vigente con los
-tres testimonios ya fijados. Los dos órdenes positivos devolvieron `?` pese
-a la referencia independiente favorable a la plaza. El ambiguo devolvió la
-abstención esperada. Todos conservaron cero decisiones geométricas y
-liberación verificada. La calificación protegida y una selección admitida
-en recorrido ordinario siguen pendientes.
-[Resultados y recibos](../../../docs/EXPERIMENTS.md#2026-12-09--reactivación-de-gb10-y-serie-h28--h31--h37).
+Las series I01–I20 y los traspasos de H26–H37 se interpretan con sus anotaciones y revisiones. El perfil operativo se mantiene en el [extractor](../../04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md).
 
-Una prueba de desarrollo añadió el contexto contiguo de cada cláusula
-sin alterar el menú. El selector resolvió el orden inverso y se abstuvo
-en el directo y en el ambiguo. Los tres terminales se liberaron. La
-admisión local del orden inverso dejó dos decisiones de extracción.
-Queda pendiente resolver ambos órdenes y acreditar una selección en el
-handoff ordinario instalado. El H33 completo siguió la ruta de reglas.
-[Control de contexto contiguo](../../../docs/EXPERIMENTS.md#control-del-selector-con-contexto-literal-contiguo) ·
-[H33 completo](../../../docs/EXPERIMENTS.md#2026-12-09--contraste-final-v08-de-h33).
+## 4. Características técnicas
+
+Para cada cláusula se conserva el tramo de origen, el referente, la polaridad y la condición de aplicabilidad. La validación del JSON es solo el primer control.
+
+## 5. Arquitectura
+
+La vía determinista resuelve patrones cubiertos. El selector condicionado actúa sobre el menú de alternativas. La validación locativa comprueba el respaldo textual de la elección.
+
+## 6. Fundamentos
+
+La mención de una farmacia no establece una relación espacial. Una propiedad del pavimento puede apoyar una comprobación visual sin identificar una geometría.
+
+## 7. Algoritmos y fórmulas
+
+Medir cobertura como casos resueltos entre casos previstos. Registrar aparte salidas sintácticamente inválidas, errores de atribución, abstenciones y respuestas sin soporte.
+
+## 8. Implementación del TFG
 
 <a id="04-integracion-ia-f53_e3_refinement_closure"></a>
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cierre-funcional-de-f53-y-refinamiento-sobre-e3"></a>
 
-## Cierre funcional de F5.3 y refinamiento sobre E3
+### Cierre funcional de F5.3 y refinamiento sobre E3
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cobertura-de-relatos-compuestos-del-7-de-diciembre-de-2026"></a>
 
-### Cobertura de relatos compuestos del 7 de diciembre de 2026
+#### Cobertura de relatos compuestos del 7 de diciembre de 2026
 
 La extracción determinista reconoce descripciones visuales completas
 de pavimento, anchura, arquitectura y materiales como cláusulas sin
@@ -92,7 +84,7 @@ fallback de abstención con orden exacto.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cierre-operativo-del-1-de-diciembre-de-2026"></a>
 
-### Cierre operativo del 1 de diciembre de 2026
+#### Cierre operativo del 1 de diciembre de 2026
 
 F5.3 condicionado v2 admitió E3 en CPU y la continuación privada
 terminó con refinamiento neutro válido. Los 50 candidatos conservaron
@@ -101,7 +93,7 @@ su orden, el Top-10 quedó publicado y se acreditó la liberación.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-intentos-archivados-anteriores-al-cierre-operativo"></a>
 
-### Intentos archivados anteriores al cierre operativo
+#### Intentos archivados anteriores al cierre operativo
 
 El único lanzamiento autorizado con filas autocontenidas terminó en
 `stopped/F53_EXPANSION_FAILED` con detalle
@@ -128,7 +120,7 @@ Chromium sobre E3 (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-catálogo-aceptado"></a>
 
-#### Catálogo aceptado
+##### Catálogo aceptado
 
 | Región | Celdas completas de 50 m | Celdas de 25 m | Superficie efectiva |
 |---|---:|---:|---:|
@@ -148,7 +140,7 @@ Auditoría (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-trayectoria-conservada"></a>
 
-### Trayectoria conservada
+#### Trayectoria conservada
 
 Se partió de la descripción literal E0 sobre un espacio peatonal
 amplio con ladrillo, balcones, soportales, pavimento de piedra y
@@ -174,7 +166,7 @@ Plan con hashes y orden (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-historial-compacto-y-vetos"></a>
 
-#### Historial compacto y vetos
+##### Historial compacto y vetos
 
 La versión v5 verifica primero que descripción, turnos, aclaraciones
 y respuestas literales coinciden con el transcript del validador.
@@ -225,7 +217,7 @@ Recibo del puerto compartido (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-tiempos-y-ranking-ct2l"></a>
 
-#### Tiempos y ranking CT2L
+##### Tiempos y ranking CT2L
 
 Los cuatro Qwen textuales y CrossText2Loc ejecutaron CUDA en GB10.
 Qwen textual usó BF16/SDPA y CT2L FP32 con `direct_mmap_text`.
@@ -296,7 +288,7 @@ Cálculo offline (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-f53-cuda"></a>
 
-### F5.3 CUDA
+#### F5.3 CUDA
 
 La operación `ID_LOCAL` llegó al primer
 token a los 5,180 s del prefill. El último muestreo llegó a los
@@ -342,7 +334,7 @@ Controles offline (evidencia local) ·
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-f53-cpu-y-presupuesto-de-operación"></a>
 
-### F5.3 CPU y presupuesto de operación
+#### F5.3 CPU y presupuesto de operación
 
 La operación `ID_LOCAL` usó el
 decodificador restringido, 1.635 tokens de entrada, máximo 768 y
@@ -393,7 +385,7 @@ del nuevo plazo efectivo.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-ejecución-supervisada-del-plan-e3"></a>
 
-### Ejecución supervisada del plan E3
+#### Ejecución supervisada del plan E3
 
 Operación `ID_LOCAL`. SHA-256 del
 alcance `259d4c1396ccb5928f9a8a29229ad9d15b0b1e7ca0c1b40718bf2eaaa4012699`.
@@ -443,7 +435,7 @@ SSE (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-admisión-de-evidencias-y-reproducción-geométrica-offline"></a>
 
-#### Admisión de evidencias y reproducción geométrica offline
+##### Admisión de evidencias y reproducción geométrica offline
 
 El parser independiente leyó el JSON del worker y confirmó el
 esquema nativo. La admisión ordinaria registró
@@ -473,7 +465,7 @@ Vista de la sesión (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-perfiles-de-operación-y-alcance"></a>
 
-### Perfiles de operación y alcance
+#### Perfiles de operación y alcance
 
 | Componente | Ordinario 8080 | Efectivo en prueba | Entorno y dependencias | Puesta en operación |
 |---|---|---|---|---|
@@ -502,7 +494,7 @@ VLM CPU con una vista máxima durante esta preparación.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-auditoría-posterior-del-cierre-cpu-y-de-la-salida-archivada"></a>
 
-### Auditoría posterior del cierre CPU y de la salida archivada
+#### Auditoría posterior del cierre CPU y de la salida archivada
 
 Las horas de la tabla son CET. El recibo nuevo conserva los tiempos UTC y
 monotónicos y verifica los bytes de E0–E3, las puntuaciones de cada etapa, los
@@ -549,7 +541,7 @@ registran con motivos distintos. [Puerto CPU](../../../backend/atlas_api/dialogu
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cita-recuperada-y-negativa-pendiente"></a>
 
-#### Cita recuperada y negativa pendiente
+##### Cita recuperada y negativa pendiente
 
 `q` es la cita literal. `e4` identifica la entidad `street`; la propiedad
 anchura y el valor cualitativo estrecha son una lectura estructurada del
@@ -577,7 +569,7 @@ tampoco crea por sí sola un selector OSM para comprobar anchura.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-recuperación-y-siguiente-operación"></a>
 
-#### Resultado de la recuperación y siguiente operación
+##### Resultado de la recuperación y siguiente operación
 
 La auditoría acredita bytes, 404 tokens, EOS, JSON nativo, salida 0 y
 liberación. Tampoco detecta infracciones en las métricas registradas. El
@@ -614,7 +606,7 @@ el despliegue en 8080 tienen sus propias autorizaciones.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-activación-ordinaria-preparada"></a>
 
-#### Activación ordinaria preparada
+##### Activación ordinaria preparada
 
 La lectura de `GET /api/v1/dialogue/settings` en 8080 confirma DQ-Pilot CPU,
 Qwen textual CPU, CrossText2Loc CUDA y VLM CPU de una vista. Para Q3 v5 el
@@ -638,7 +630,7 @@ provisional hasta la congelación experimental. Recibo del runtime común (evide
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-latencias-observadas-y-disponibilidad-de-perfiles"></a>
 
-### Latencias observadas y disponibilidad de perfiles
+#### Latencias observadas y disponibilidad de perfiles
 
 | Componente | Referencia medida y dispositivo efectivo | Estado en el runtime |
 |---|---|---|
@@ -663,7 +655,7 @@ atribuir una de esas causas al intento sin salida persistida.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-ejecución-autorizada-con-el-contrato-de-polaridad-v4"></a>
 
-### Ejecución autorizada con el contrato de polaridad v4
+#### Ejecución autorizada con el contrato de polaridad v4
 
 El titular autorizó un lanzamiento F5.3 CPU restringido sobre E3 con
 480 s, 768 tokens nuevos como máximo, preflight vivo, postflight, StageLease
@@ -700,7 +692,7 @@ Prueba offline (evidencia local) ·
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-operación-v4"></a>
 
-#### Resultado de la operación v4
+##### Resultado de la operación v4
 
 | Medición | Resultado |
 |---|---:|
@@ -756,11 +748,11 @@ a la autorización sobre 8080. Equivalencia (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-contrato-de-polaridad-v5-y-candidato-gb10-sobre-e3"></a>
 
-### Contrato de polaridad v5 y candidato GB10 sobre E3
+#### Contrato de polaridad v5 y candidato GB10 sobre E3
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-diagnóstico-del-esquema-y-la-salida-de-423-tokens"></a>
 
-#### Diagnóstico del esquema y la salida de 423 tokens
+##### Diagnóstico del esquema y la salida de 423 tokens
 
 En el JSON compacto del worker, `e` contiene entidades y sus atributos y
 `r` contiene relaciones con referencias indexadas. La `n` de raíz es una
@@ -786,7 +778,7 @@ objeto queda indeterminada.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-auditoría-de-recuperación"></a>
 
-#### Auditoría de recuperación
+##### Auditoría de recuperación
 
 El auditor reprodujo los hashes del plan autorizado, de E3, del resultado
 y del postflight. La revisión de los bytes
@@ -817,7 +809,7 @@ de recuperación y el intento de 404 tokens conserva `STOPPED_MEMORY`.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-corregir-la-omisión-en-generación-y-preservar-el-alcance"></a>
 
-#### Corregir la omisión en generación y preservar el alcance
+##### Corregir la omisión en generación y preservar el alcance
 
 El esquema v5 exige `e`, `r`, `n` y `a`. Las dos últimas listas pueden
 quedar vacías cuando el testimonio carece del marcador correspondiente.
@@ -847,7 +839,7 @@ información. No se cambia el rechazo global, los selectores ni los pesos.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-calificación-candidata-en-nvidia-gb10"></a>
 
-#### Calificación candidata en NVIDIA GB10
+##### Calificación candidata en NVIDIA GB10
 
 La prueba con el intérprete AArch64 independiente, el tokenizer original,
 LM Format Enforcer 0.11.3 y CUDA oculta verificó los IDs de entrada y la
@@ -887,7 +879,7 @@ hasta consolidar mediciones CUDA representativas.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v5"></a>
 
-### Resultado de la calificación CUDA v5
+#### Resultado de la calificación CUDA v5
 
 El titular autorizó un lanzamiento para el alcance
 `47aa5926d75732dace404ac925a44cdefe74dbd56b1fad9d43e990647952f62e`.
@@ -904,7 +896,7 @@ Informe verificado (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-terminación-y-admisión"></a>
 
-#### Terminación y admisión
+##### Terminación y admisión
 
 La generación agotó los **768 tokens**. El recibo registra
 `stop_reason=token_limit`, EOS ausente, cero tokens vetados, parser no
@@ -945,7 +937,7 @@ Cierre de servicios (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-rendimiento-y-liberación"></a>
 
-#### Rendimiento y liberación
+##### Rendimiento y liberación
 
 | Medición | GB10 CUDA v5 | CPU, intento de 404 tokens | CPU v4, intento de 423 tokens |
 |---|---:|---:|---:|
@@ -997,11 +989,11 @@ funcional. OSM y agrupamiento conservan su ejecución objetivo en CPU.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-contrato-v6-y-plan-cuda-sellado"></a>
 
-### Contrato v6 y plan CUDA sellado
+#### Contrato v6 y plan CUDA sellado
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-auditoría-del-literal-v5"></a>
 
-#### Auditoría del literal v5
+##### Auditoría del literal v5
 
 El tokenizer original reprodujo el prefijo byte a byte a partir de los
 768 IDs del recibo CUDA. La auditoría asignó cada token a la sección y
@@ -1057,7 +1049,7 @@ Decisiones de los controles (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-alternativas-y-contrato-seleccionado"></a>
 
-#### Alternativas y contrato seleccionado
+##### Alternativas y contrato seleccionado
 
 | Alternativa | Resultado del análisis |
 |---|---|
@@ -1087,7 +1079,7 @@ bloqueada en la preparación o el control de presupuesto.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-verificación-y-coste"></a>
 
-#### Verificación y coste
+##### Verificación y coste
 
 El intérprete independiente, tokenizer original y LMFE instalado
 reprodujeron cinco testigos completos con EOS 151645. Incluyen E3,
@@ -1139,7 +1131,7 @@ Comparación con las mismas evidencias (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-alcance-pendiente-de-autorización"></a>
 
-#### Alcance pendiente de autorización
+##### Alcance pendiente de autorización
 
 - SHA-256 del alcance `0ccf314a7ef1bf6b4ebfc52d574c90e85b1b51f3eb857b0df9c5f570f389bade`.
 - SHA-256 del plan nativo `2b2cce2df6b4096eff7a5833b5b0e68a4a504980f7bf0998033364226096ace7`.
@@ -1175,7 +1167,7 @@ se mantienen hasta disponer de medidas operativas representativas.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v6"></a>
 
-### Resultado de la calificación CUDA v6
+#### Resultado de la calificación CUDA v6
 
 El titular autorizó un lanzamiento para el alcance
 `0ccf314a7ef1bf6b4ebfc52d574c90e85b1b51f3eb857b0df9c5f570f389bade`.
@@ -1195,7 +1187,7 @@ Informe cotejado (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-terminación-y-revisión-del-literal"></a>
 
-#### Terminación y revisión del literal
+##### Terminación y revisión del literal
 
 El worker emitió **114 tokens de JSON y un EOS**. El JSON completo pasó
 la sintaxis y el esquema de filas en la auditoría offline. El parser
@@ -1241,7 +1233,7 @@ Auditoría de tramos y diagnósticos (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-coste-medido-y-comparación-histórica"></a>
 
-#### Coste medido y comparación histórica
+##### Coste medido y comparación histórica
 
 | Medición | GB10 CUDA v6 | GB10 CUDA v5 | CPU, 404 tokens | CPU v4, 423 tokens |
 |---|---:|---:|---:|---:|
@@ -1289,7 +1281,7 @@ Verificación de recursos (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-estado-operativo-de-e3"></a>
 
-#### Estado operativo de E3
+##### Estado operativo de E3
 
 API, SSE en vivo y replay concordaron con el estado persistido
 `stopped/POSTFLIGHT_FAILED`. Se cotejaron las huellas de los
@@ -1314,11 +1306,11 @@ ROADMAP siguen condicionados por el cierre de E3.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-referencias-declaradas-y-anclas-de-polaridad-f53-v7"></a>
 
-### Referencias declaradas y anclas de polaridad F5.3 v7
+#### Referencias declaradas y anclas de polaridad F5.3 v7
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-diagnóstico-de-v6"></a>
 
-#### Diagnóstico de v6
+##### Diagnóstico de v6
 
 Cada fila de `e` declara tipo, tramo literal y nombre opcional.
 La posición en la lista asigna `e1`, `e2` y los IDs sucesivos.
@@ -1354,7 +1346,7 @@ Salida y tramos archivados (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-contrato-elegido"></a>
 
-#### Contrato elegido
+##### Contrato elegido
 
 | Mecanismo evaluado | Resultado |
 |---|---|
@@ -1396,7 +1388,7 @@ ya archivado y testimonios sintéticos.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-optimización-y-pruebas"></a>
 
-#### Optimización y pruebas
+##### Optimización y pruebas
 
 | Testigo, tokens con EOS | v6 | v7 | Filas autocontenidas |
 |---|---:|---:|---:|
@@ -1446,7 +1438,7 @@ que v6. Las estimaciones de campaña siguen vigentes.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-causas-de-fallo-y-cierre"></a>
 
-#### Causas de fallo y cierre
+##### Causas de fallo y cierre
 
 `POSTFLIGHT_FAILED` en v6 conserva el efecto de salida 1 del worker
 sobre la política de cierre. DQ56 verificó la liberación y la guarda
@@ -1474,7 +1466,7 @@ con los sellos existentes.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-alcance-cuda-v7-reconstruido-offline"></a>
 
-#### Alcance CUDA v7 reconstruido offline
+##### Alcance CUDA v7 reconstruido offline
 
 | Parámetro | Valor |
 |---|---|
@@ -1508,7 +1500,7 @@ dependencias del ROADMAP.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v7"></a>
 
-### Resultado de la calificación CUDA v7
+#### Resultado de la calificación CUDA v7
 
 El titular autorizó un lanzamiento para el alcance
 `7ec0645766c7565bfc4247be2ab57d6f415c314f74efa9d9cf872caee4caf831`.
@@ -1527,7 +1519,7 @@ Informe cotejado (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-terminación-y-admisión-1"></a>
 
-#### Terminación y admisión
+##### Terminación y admisión
 
 La generación emitió **42 tokens de JSON y un EOS**. El JSON completo
 pasó sintaxis y esquema de filas. El parser alcanzó estado aceptante y
@@ -1569,7 +1561,7 @@ Verificación de tokens y anclas (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-rendimiento-y-liberación-1"></a>
 
-#### Rendimiento y liberación
+##### Rendimiento y liberación
 
 | Medición | CPU histórico | CPU v4 | CUDA v5 | CUDA v6 | CUDA v7 |
 |---|---:|---:|---:|---:|---:|
@@ -1624,7 +1616,7 @@ Cierre de servicios (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-propuesta-de-contrato-ajustado-a-las-evidencias-de-osm"></a>
 
-#### Propuesta de contrato ajustado a las evidencias de OSM
+##### Propuesta de contrato ajustado a las evidencias de OSM
 
 La etapa toma las decisiones `eligible` y solo asigna peso positivo
 a `inside`. El selector automático del modelo busca una contención
@@ -1676,7 +1668,7 @@ conservan su dependencia del cierre.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-filas-autocontenidas-f53-verificadas-offline"></a>
 
-### Filas autocontenidas F5.3 verificadas offline
+#### Filas autocontenidas F5.3 verificadas offline
 
 La gramática de v7 permitía cerrar las listas de participantes vacías.
 Después exigía el tramo de la negación del cruce, pero solo podía ofrecer
@@ -1687,7 +1679,7 @@ determinarse.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-uso-ordinario-de-las-evidencias"></a>
 
-#### Uso ordinario de las evidencias
+##### Uso ordinario de las evidencias
 
 | Paso | Información utilizada |
 |---|---|
@@ -1708,7 +1700,7 @@ el mismo adaptador de revisión.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-representación-elegida"></a>
 
-#### Representación elegida
+##### Representación elegida
 
 Una fila de negación declara su cita y la entidad, el atributo o la
 relación negada. Una relación declara el predicado, sus participantes
@@ -1747,7 +1739,7 @@ o con una obligación incumplida si se recibe fuera del decodificador.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-equivalencia-y-alcance-de-la-validación"></a>
 
-#### Equivalencia y alcance de la validación
+##### Equivalencia y alcance de la validación
 
 Los diez testigos admitidos coincidieron con v7 en entidades,
 atributos, referentes, predicados, orientación, negaciones, dudas,
@@ -1785,7 +1777,7 @@ Controles y cotejo OSM (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-comparación-de-representaciones"></a>
 
-#### Comparación de representaciones
+##### Comparación de representaciones
 
 Las longitudes usan el tokenizer original y la plantilla del worker.
 Las salidas son testigos del expediente E3 con EOS incluido y se
@@ -1827,7 +1819,7 @@ admitidas y representativas.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-decodificador-presupuesto-y-alcance-supervisado"></a>
 
-#### Decodificador, presupuesto y alcance supervisado
+##### Decodificador, presupuesto y alcance supervisado
 
 Se comprobó la ruta de decodificación del worker en el Python AArch64
 independiente con CUDA oculta, PyTorch 2.11.0, Transformers 5.9.0,
@@ -1884,7 +1876,7 @@ La autorización singular y el preflight siguen pendientes.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resultado-en-gb10-con-filas-autocontenidas"></a>
 
-### Resultado en GB10 con filas autocontenidas
+#### Resultado en GB10 con filas autocontenidas
 
 El titular autorizó un lanzamiento para el SHA-256
 `68ffadd9ca9c1a5318b8b9c470e8fc2a55a33cdaf29cbb84a1237f36e00e1ed0`.
@@ -1903,7 +1895,7 @@ Informe funcional (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-salida-y-causa-del-rechazo"></a>
 
-#### Salida y causa del rechazo
+##### Salida y causa del rechazo
 
 ```json
 {"n":["117-124:e:c@117-124"],"a":["a:151-162"],"e":["a@117-124"],"t":[],"r":[],"o":[],"z":"c"}
@@ -1948,7 +1940,7 @@ SSE (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-tiempos-y-recursos"></a>
 
-#### Tiempos y recursos
+##### Tiempos y recursos
 
 | Intento | Generación | Pared API | Resultado |
 |---|---:|---:|---|
@@ -2005,7 +1997,7 @@ del flujo y sus guardas. La validación científica queda pendiente.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-revisión-arquitectónica"></a>
 
-#### Revisión arquitectónica
+##### Revisión arquitectónica
 
 El resultado separa dos problemas. Las filas eliminaron la dependencia
 de referencias generadas entre listas. La máscara siguió permitiendo
@@ -2039,7 +2031,7 @@ contrato sucesor. Cualquier operación adicional requiere autorización.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-revisión-arquitectónica-offline-de-f53"></a>
 
-### Revisión arquitectónica offline de F5.3
+#### Revisión arquitectónica offline de F5.3
 
 Se evaluaron 17 testimonios de desarrollo autorizados. La muestra
 incluyó 10 testigos anotados de filas, tres literales de las
@@ -2054,7 +2046,7 @@ Auditoría por testigo y huellas de las fuentes (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-diagnóstico"></a>
 
-#### Diagnóstico
+##### Diagnóstico
 
 | Etapa | Hallazgo en la última salida real |
 |---|---|
@@ -2078,7 +2070,7 @@ decisión de antecedente.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-extracción-y-selección"></a>
 
-#### Extracción y selección
+##### Extracción y selección
 
 - **A · Filas autocontenidas actuales.** Los diez testigos anotados
   se pudieron expandir y admitir. La operación real de E3 falló. Los
@@ -2130,7 +2122,7 @@ Prueba de máscaras (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-equivalencia-geométrica"></a>
 
-#### Equivalencia geométrica
+##### Equivalencia geométrica
 
 Los grafos equivalentes de los nueve controles conservaron tipos,
 referentes, atributos, polaridad, predicados y vetos, incluidos
@@ -2153,7 +2145,7 @@ necesitarán cobertura propia y revisión de sus selectores.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-complejidad-y-rendimiento"></a>
 
-#### Complejidad y rendimiento
+##### Complejidad y rendimiento
 
 | Aspecto | A · Filas actuales | B · Reglas estrictas | C · Selección acotada |
 |---|---|---|---|
@@ -2178,7 +2170,7 @@ Controles PGX (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-recomendación-y-aprobación-metodológica"></a>
 
-#### Recomendación y aprobación metodológica
+##### Recomendación y aprobación metodológica
 
 Se propone una arquitectura híbrida condicionada, con el análisis
 determinista como primera ruta y con el adaptador y los vetos
@@ -2230,7 +2222,7 @@ recientes. E3, B-11, las estimaciones de 64,29 h y 24,90 h y las
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-f53-híbrido-condicionado-aprobado-para-validación-offline"></a>
 
-### F5.3 híbrido condicionado aprobado para validación offline
+#### F5.3 híbrido condicionado aprobado para validación offline
 
 El titular aprobó la arquitectura metodológica el 1 de diciembre de
 2026. La candidatura queda fuera del flujo ordinario mientras se
@@ -2243,7 +2235,7 @@ Auditoría por testigo (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-criterio-reproducible-de-cobertura"></a>
 
-#### Criterio reproducible de cobertura
+##### Criterio reproducible de cobertura
 
 La entrada consiste en la descripción original y las respuestas
 literales admitidas. La computadora local asigna intervalos Unicode y
@@ -2298,7 +2290,7 @@ fuera del menú, el expediente se detiene antes de la selección.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cuatro-filas-omitidas-por-el-prototipo-anterior"></a>
 
-#### Cuatro filas omitidas por el prototipo anterior
+##### Cuatro filas omitidas por el prototipo anterior
 
 | Testimonio original y tramo | Evidencia esperada y causa anterior | Resolución, polaridad y efecto OSM |
 |---|---|---|
@@ -2316,7 +2308,7 @@ Cotejo por fila (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-revisión-de-las-diez-cláusulas-pendientes-de-e3"></a>
 
-#### Revisión de las diez cláusulas pendientes de E3
+##### Revisión de las diez cláusulas pendientes de E3
 
 | Tramo y literal | Resolución y relevancia | Geometría y trazabilidad |
 |---|---|---|
@@ -2339,7 +2331,7 @@ cuatro filas. Ranking, fotos y GT quedaron fuera de esa decisión.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-calificación-offline-y-presupuesto"></a>
 
-#### Calificación offline y presupuesto
+##### Calificación offline y presupuesto
 
 | Comprobación | Resultado |
 |---|---|
@@ -2364,7 +2356,7 @@ Tokenizer y LMFE (evidencia local) ·
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-condiciones-para-el-cierre-operativo"></a>
 
-#### Condiciones para el cierre operativo
+##### Condiciones para el cierre operativo
 
 La siguiente calificación offline requiere cubrir los cinco tramos
 materiales de E3 y verificar el criterio contra nuevas anotaciones
@@ -2387,7 +2379,7 @@ vigentes.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cobertura-completa-offline-de-e3-con-f53-condicionado-v2"></a>
 
-### Cobertura completa offline de E3 con F5.3 condicionado v2
+#### Cobertura completa offline de E3 con F5.3 condicionado v2
 
 El candidato `f53-conditioned-es-v2` reconstruye los cuatro turnos
 de E3, cubre sus doce cláusulas y supera la admisión común. Conserva
@@ -2401,7 +2393,7 @@ Auditoría de v2 (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-resolución-individual-de-las-cinco-cláusulas"></a>
 
-#### Resolución individual de las cinco cláusulas
+##### Resolución individual de las cinco cláusulas
 
 | Cláusula literal | Entidades, participantes y referentes | Relación, polaridad e incertidumbre | Relevancia, causa previa y resolución |
 |---|---|---|---|
@@ -2427,7 +2419,7 @@ transformadas y el GT carecen de intervención en la adjudicación.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-auditoría-de-los-doce-bloqueos-y-el-rechazo-común"></a>
 
-#### Auditoría de los doce bloqueos y el rechazo común
+##### Auditoría de los doce bloqueos y el rechazo común
 
 | Testimonio | Causa en v1 y decisión en v2 |
 |---|---|
@@ -2456,7 +2448,7 @@ validación real del selector en GB10 para los casos que lo requieran.
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-comprobaciones-y-coste"></a>
 
-#### Comprobaciones y coste
+##### Comprobaciones y coste
 
 En los 36 testimonios conservados y cuatro adversariales nuevos
 hubo 22 admisiones deterministas, tres derivaciones a catálogo,
@@ -2485,7 +2477,7 @@ Tokenizer y LMFE (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-alcance-de-cierre-operativo-pendiente-de-autorización"></a>
 
-#### Alcance de cierre operativo pendiente de autorización
+##### Alcance de cierre operativo pendiente de autorización
 
 Se preparó un alcance determinista para una sola continuación
 privada de E3. Liga snapshot, testimonio, preguntas y respuestas,
@@ -2503,7 +2495,7 @@ Huella SHA-256 (evidencia local).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-propuesta-de-gestión-de-fallos-para-la-campaña-factorial"></a>
 
-#### Propuesta de gestión de fallos para la campaña factorial
+##### Propuesta de gestión de fallos para la campaña factorial
 
 La sesión ordinaria ya conserva el checkpoint CT2L y el adaptador
 factorial incorpora ronda, Top-10 diagnóstico, código de parada,
@@ -2545,11 +2537,17 @@ Para la congelación del protocolo se propone:
 El estudio deja la política de rechazo global vigente y conserva
 las estimaciones oficiales de 64,29 h y 24,90 h.
 
+## 9. Entradas y salidas
+
+El insumo es el texto literal acumulado con sus bloques revisados. La salida admisible mantiene la correspondencia entre evidencia, cita y uso permitido.
+
+## 10. Integración
+
 <a id="docs-f53_e3_operational_closure"></a>
 
 <a id="docs-f53_e3_operational_closure-cierre-operativo-de-e3-con-f53-determinista"></a>
 
-## Cierre operativo de E3 con F5.3 determinista
+### Cierre operativo de E3 con F5.3 determinista
 
 El 1 de diciembre de 2026, la sesión privada `ID_LOCAL` terminó en `completed/MAX_ROUNDS`. El resultado experimental de la continuación es `valid_without_refinement`. F5.3 v2 pasó la admisión completa y las políticas vigentes de OSM y VLM conservaron los 50 candidatos y su orden. Hubo una ejecución CPU y cero inferencias de modelos, descargas y reintentos.
 
@@ -2559,7 +2557,7 @@ Alcance autorizado (evidencia local).
 
 <a id="docs-f53_e3_operational_closure-testimonio-y-recuperación-e0e3"></a>
 
-### Testimonio y recuperación E0–E3
+#### Testimonio y recuperación E0–E3
 
 > Me encuentro en una zona peatonal amplia, rodeada de edificios de varias plantas con fachadas de ladrillo rojizo y balcones de hierro. En la planta baja de los edificios hay soportales con arcos y varios establecimientos. El suelo está pavimentado con piedra y apenas hay vegetación. Desde este espacio se puede acceder a varias calles más estrechas a través de distintos pasos entre los edificios.
 
@@ -2595,7 +2593,7 @@ La pared histórica de E0 y E2 textual acaba al llegar a revisión. El detalle d
 
 <a id="docs-f53_e3_operational_closure-admisión-f53-y-refinamientos"></a>
 
-### Admisión F5.3 y refinamientos
+#### Admisión F5.3 y refinamientos
 
 El trabajador reconstruyó las doce cláusulas y cotejó la huella de cobertura y de las filas con el sello. La extracción común contiene ocho entidades, cinco relaciones, una negación relacional y dos registros de ambigüedad. Las ocho filas autocontenidas conservan el testigo de cinco filas y las dos relaciones y la ambigüedad adicionales. El resultado mantuvo citas Unicode, participantes, predicados e incertidumbre.
 
@@ -2619,7 +2617,7 @@ Puntuaciones y orden por etapa (evidencia local).
 
 <a id="docs-f53_e3_operational_closure-ranking-final-y-cartografía"></a>
 
-### Ranking final y cartografía
+#### Ranking final y cartografía
 
 | Posición final | Celda canónica abreviada | Similitud coseno |
 |---:|---|---:|
@@ -2646,7 +2644,7 @@ Móvil (evidencia local).
 
 <a id="docs-f53_e3_operational_closure-latencia-y-liberación"></a>
 
-### Latencia y liberación
+#### Latencia y liberación
 
 | Medición de esta continuación | Resultado |
 |---|---:|
@@ -2692,7 +2690,7 @@ Recibo final (evidencia local).
 
 <a id="docs-f53_e3_operational_closure-inventario-y-siguiente-prioridad"></a>
 
-### Inventario y siguiente prioridad
+#### Inventario y siguiente prioridad
 
 La consulta de solo lectura al servicio ordinario confirmó perfiles CPU de Qwen textual, DQ-Pilot y VLM, con recuperación CUDA FP32. Los perfiles GB10 de desarrollo conservan sus propios recibos y alcances. El entorno anfitrión geoespacial sigue separado de los entornos de inferencia.
 
@@ -2708,7 +2706,85 @@ La siguiente prioridad es materializar y verificar el entorno propio de CrossTex
 [Entornos, locks y recibos](../../../docs/TFG_TRABAJO_INDEPENDIENTE.md#dependencias-activas-por-modelo) ·
 [ROADMAP](../../../docs/TFG_COMPLETION_ROADMAP.md#plan-vigente-de-cierre--30-de-noviembre-de-2026).
 
-## Procedencia de los ensayos históricos
+## 11. Configuración
+
+Fijar la vía de extracción, las reglas y el orden del menú para cada ensayo. En una permutación de control cambiar solo la presentación de las alternativas.
+
+## 12. Dependencias
+
+Se requieren los bloques originales, las decisiones revisadas y las versiones de reglas. El modelo y sus recursos se necesitan únicamente en la rama que lo invoca.
+
+## 13. Dispositivo y justificación
+
+La validación de estructura y citas se ejecuta en CPU. Un resultado determinista se registra separado de una ejecución con modelo.
+
+## 14. Optimizaciones
+
+Comprobar primero las reglas evita invocar al selector para una cláusula ya resuelta. Registrar la vía efectiva permite estimar el ahorro.
+
+## 15. Problemas encontrados
+
+El decodificador puede respetar el formato y producir un hecho inexistente. Una ambigüedad de referente afecta a la validez de la evidencia posterior.
+
+## 16. Soluciones
+
+Exigir correspondencia literal y retener los casos ambiguos. Contrastar el menú en más de un orden y registrar la falta de abstención como fallo.
+
+## 17. Experimentos
+
+Los controles comparan salida libre, salida estructurada, cobertura de reglas y soporte de los traspasos archivados.
+
+## 18. Resultados positivos y negativos
+
+### Criterio de interpretación · desarrollo exterior
+
+La preparación I01–I20 abarca fuentes independientes, anotación asistida y contraste de motores estructurados. Los JSON inválidos y los fallos de LMFE motivaron comprobar separadamente validez del esquema y soporte literal. Una salida que cumple el esquema aún puede inventar un hecho. Para cada cláusula se cotejan cita, referente, polaridad y condición aplicable. La cobertura de tres traspasos archivados pasó de 2/3 a 3/3. Farmacia y asfalto no fuerzan una geometría. En H33 la contención se mantuvo al añadir propiedades visuales. Se conserva el selector condicionado y la vía determinista para aislar el factor VLM.
+
+[Implementación y reproducción](../../04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+
+Las pruebas distinguen cobertura de reglas, resolución del menú y corroboración geométrica. Un cierre archivado del perfil común H33 siguió la ruta determinista y un H28 E3 archivado se bloqueó por cobertura. La prueba semántica archivada del menú resoluble coincidió con la referencia en ambos órdenes. El caso ambiguo no alcanzó la abstención requerida y deja pendiente la calificación en Atlas. Cierre del contraste (evidencia local) · [Implementación](../../04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md).
+
+El candidato incorpora el control independiente de respaldo locativo en
+la admisión que aplica el handoff. Conserva una decisión locativa abierta
+solo con una aclaración final y afirmativa en el mismo bloque, referida a
+un antecedente único. Un voto sin respaldo pasa a abstención, deja la
+cobertura incompleta y conserva exacto el ranking de entrada. El recibo
+guarda la opción nativa y las alternativas corroboradas. El prompt y
+la gramática del selector conservan sus identificadores. La calificación
+protegida debe volver a cotejar los dos órdenes resolubles y la abstención
+nativa del control ambiguo. V03 y V07 usan la extracción determinista
+visual con OSM desactivado.
+[Admisión del selector](../../../backend/atlas_api/dialogue_refinement_selector_candidate.py) ·
+Regresión CPU (evidencia local).
+
+La calificación local posterior en GB10 usó el selector vigente con los
+tres testimonios ya fijados. Los dos órdenes positivos devolvieron `?` pese
+a la referencia independiente favorable a la plaza. El ambiguo devolvió la
+abstención esperada. Todos conservaron cero decisiones geométricas y
+liberación verificada. La calificación protegida y una selección admitida
+en recorrido ordinario siguen pendientes.
+[Resultados y recibos](../../../docs/EXPERIMENTS.md#2026-12-09--reactivación-de-gb10-y-serie-h28--h31--h37).
+
+Una prueba de desarrollo añadió el contexto contiguo de cada cláusula
+sin alterar el menú. El selector resolvió el orden inverso y se abstuvo
+en el directo y en el ambiguo. Los tres terminales se liberaron. La
+admisión local del orden inverso dejó dos decisiones de extracción.
+Queda pendiente resolver ambos órdenes y acreditar una selección en el
+handoff ordinario instalado. El H33 completo siguió la ruta de reglas.
+[Control de contexto contiguo](../../../docs/EXPERIMENTS.md#control-del-selector-con-contexto-literal-contiguo) ·
+[H33 completo](../../../docs/EXPERIMENTS.md#2026-12-09--contraste-final-v08-de-h33).
+
+## 19. Limitaciones
+
+La mejora sobre tres traspasos es local. La calificación en Atlas requiere mantener también los casos ambiguos y las condiciones de parada.
+
+## 20. Ejecución y reproducción
+
+Tomar la huella del traspaso de la serie, reconstruir sus bloques sin añadir observaciones, aplicar el mismo menú y contrastar cada cita antes de evaluar el refinador.
+
+## 21. Evidencias
+
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 

@@ -1,24 +1,408 @@
 # Experimentos de DialogueVPR
 
-## Reproducción por actividad
+## 1. Objetivo
 
-[Análisis](Analisis/) reúne los contrastes de recuperación, fundamentación y respuestas. [Configuración](config/) conserva los protocolos de la cohorte correspondiente. La [implementación](../../04_integracion_ia/DialogueVPR/README.md) define cómo se formula cada pregunta y se valida su respuesta.
+Medir si las preguntas sobre el entorno aportan información nueva y mejoran la recuperación sin revelar la identidad de los candidatos.
 
-Las [pruebas del componente](tests/) se distinguen de los [antecedentes de DQ-DEV y DQ-Pilot](Archivo/tests/). Estos últimos conservan el `conftest.py`, referencias a expedientes de la instalación original y condiciones sobre contenedores ya retirados. La lista de CPU selecciona solo casos reproducibles o con ausencia documentada de insumos. Para consultar la interfaz de validación desde la raíz se usa `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los preparadores archivados conservan su cohorte y sus límites de uso.
+## 2. Funcionalidad
 
-## Criterio de interpretación · desarrollo exterior
+Distinguir generación propia, selección controlada, respaldo, rechazo y abstención. Registrar el origen incluso si la respuesta siguiente produce el mismo ranking.
 
-**Piloto formal de desarrollo en 1/3.** Centro-placa conserva su admisión. Los problemas de redundancia y atribución de las otras escenas se conservan. Se requieren dos expedientes nuevos, independientes y sin sellar, con tres preguntas válidas cada uno y nueve actualizaciones nativas Qwen–CT2L en la terna. Solo tras superar el [protocolo del piloto](PILOTO_HIBRIDO_GB10_PUNTO_4.md) y obtener permisos válidos se pueden añadir los nueve reservados para llegar a doce diálogos y 36 preguntas, seis escenas por zona.
+## 3. Modelo, versión y procedencia
 
-El control repetido C3 con apoyo semántico desde el primer intento terminó cuatro generaciones en GB10. Una redacción se rechazó, tres propias se publicaron, dos respuestas fueron informativas y una fue abstención. Cero selecciones controladas, respaldos o fallos de recursos en ese recorrido. Los dos vetos retrospectivos por equivalencia de la pareja anterior y los seis bloqueos físicos del corte de las 14 h se conservan. La [tabla de seis series](../../../docs/TFG_COMPLETION_ROADMAP.md#2026-12-13--disponibilidad-física-de-dq-y-paso-a-acreditación) da 26/54 (48,15 %) de forma descriptiva, mezclando perfiles y escenas repetidas. La meta prospectiva es al menos la mitad de rondas previstas con redacción propia legítima, con o sin apoyo semántico.
+La revisión de desarrollo aplica `dq-preselected-target-v2`. Las series DQ-DEV y las primeras transferencias de DQ-Pilot conservan las políticas con las que se ejecutaron.
 
-En la primera selección se estudiaron un paseo con jardín en Centro y un paso arbolado en Retiro. El jardín se apartó ante la posibilidad de una serie común. La [propuesta vigente](../../../docs/INTERVENCIONES_ACREDITACION.md) conserva Retiro y sustituye Centro por otra escena exterior. Se cotejaron catálogo, bytes, contexto peatonal, identificadores y recortes contra los antecedentes de desarrollo. Falta ratificar independencia, posición de cámara y relato por un testigo independiente y admitir la exclusión sucesora en ambos controladores. El titular ya confirmó las nueve decisiones categóricas. El [contraste](#contraste-de-los-nueve-vetos) conserva la ausencia de justificaciones humanas.
+## 4. Características técnicas
 
-Las series DQ-DEV de H26 y H27 distinguen preparación, recuperación del ranking y ensayo aceptado. Las pruebas de CPU, generadores alternativos, logits y preguntas de presencia son antecedentes. La condición de ejecución de DQ-Pilot es GB10. Para reproducir los experimentos aislados se conservan los adaptadores históricos de preguntas, las herramientas de [análisis](Analisis/) y las [pruebas trasladadas](Archivo/tests/).
+La unidad de observación es una ronda de una escena. Los intentos sucesivos de una misma pregunta forman parte de esa ronda.
 
-[Implementación y reproducción](../../04_integracion_ia/DialogueVPR/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+## 5. Arquitectura
 
-## Contraste de oclusiones y referentes
+El generador recibe el panel interno. El revisor contrasta la pregunta. El observador responde desde la evidencia privada permitida, sin el orden ni los identificadores del panel.
+
+## 6. Fundamentos
+
+Una pregunta puede ser gramatical y a la vez presuponer la existencia de un objeto invisible. El contraste separa observabilidad, novedad y resolución del referente.
+
+### Alcance del referente y del recuento
+
+La lectura histórica indicó tres atributos no reconocidos y un modificador espacial sin apoyo entre los cuatro probables falsos vetos. La gramática de desarrollo actual reconoce las dos formas nominales de material y color y el recuento con lugar. La relación neutral requiere que ambos referentes ya estén observados en la misma evidencia. Los cuatro pasan si se mantiene el objetivo al que respondían. Al recalcularlo, el recuento visible pierde la coincidencia porque el plan pide la forma de otro referente. Es una diferencia de planificación. Permitir cualquier objeto visible en ese turno rompería la selección previa. La utilidad ordena los objetivos y no sustituye al cotejo de legitimidad. Se mantienen los descartes semánticos aunque el interlocutor no haya visto la propuesta.
+
+Los controles adicionales con farolas y columnas reprodujeron dos admisiones demasiado amplias. Un lugar conocido no garantiza que se vea entero. Los recuentos con localización requieren alcance visual explícito, y «alrededor» solo deja el área sin delimitar. Si el mismo punto de referencia tiene varias instancias o combina singular y plural, la pregunta relacional queda pendiente de desambiguación. Se mantienen las preguntas neutrales sobre dos referentes inequívocos, el material y el color observables y los rechazos por atributo inventado o ya resuelto.
+
+En los nueve casos históricos pasan seis con el objetivo fijado tras acotar los recuentos, frente a siete antes. Pasan cuatro al volver a planificar, tres de ellos coinciden con los cuatro falsos vetos probables. La forma genérica de un edificio sigue exigiendo revisión del campo visible. No hay un veto universal sobre su geometría ni excepciones por ficha. El revisor local no se ha desplegado. Preservar el control prospectivo de legitimidad y la acreditación de las dos implementaciones antes de promoverlo.
+
+[Pruebas del selector](../../../tests/test_dq_semantic_targets.py) · [Pruebas de alcance y recursos](../../../tests/test_development_resource_reserve.py) · [Lanzadores históricos](Archivo/tests/test_dq_visual_launchers.py)
+
+## 7. Algoritmos y fórmulas
+
+Calcular la tasa de autoría legítima dividiendo el número de preguntas propias admitidas por las rondas previstas. Una ronda bloqueada permanece en el denominador.
+
+## 8. Implementación del TFG
+
+El [generador y sus controles](../../04_integracion_ia/DialogueVPR/README.md) pertenecen a la fase 4. Esta guía conserva las condiciones de cada contraste.
+
+### Referente y propiedad en el primer intento
+
+En H31 Q1, DQ-Pilot conservó el referente que constaba en la descripción al preguntar por su color. El contraste con el mismo panel dio B en v9 frente a C en v8. La evidencia de Q1 es de componente. La validación por trayectoria requiere contabilizar separadamente intentos, preguntas mostradas y respuestas admitidas. Contraste del referente (evidencia local).
+
+El contraste posterior separó Q1, Q2 y Q3 sobre tres estados reales archivados. La única admisión nativa de las cinco generaciones fue H27 Q3, en el segundo intento. H34 Q1 contenía una interrogativa B recuperable literalmente sin otra inferencia. H36 Q2 agotó sus dos intentos. Se conserva el máximo de dos generaciones en la sesión personal. [Resultados por ronda y fallo](../../../docs/EXPERIMENTS.md#2026-12-10--preguntas-de-dq-pilot-ancladas-a-observaciones-admitidas) · Cinco terminales enlazados con sus revisiones (evidencia local).
+
+## 9. Entradas y salidas
+
+Conservar por turno el literal de la pregunta y la respuesta, los intentos descartados, la decisión del revisor y las huellas del estado previo y posterior.
+
+## 10. Integración
+
+Comparar las recuperaciones E0–E3 de la misma escena. El efecto de un refinador posterior requiere su propia comparación.
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo"></a>
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-utilidad-de-dialoguevpr-osm-y-vlm-en-desarrollo"></a>
+
+### Utilidad de DialogueVPR, OSM y VLM en desarrollo
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-trayectorias-de-acreditación-del-4-de-diciembre"></a>
+
+#### Trayectorias de acreditación del 4 de diciembre
+
+Se compararon los rankings exhaustivos ya liberados con la misma galería de
+1.671 celdas. La posición nominal procede de la cámara Mapillary vinculada
+a la anotación de cada caso. Su precisión permanece desconocida. Las
+distancias son haversine entre centros y la cámara. Recall y GeoRecall con
+GT válido quedan sin estimación. Los indicadores nominales solo miden
+sensibilidad al punto de cámara, con los cortes K=1, 5 y 10 y radios de 25,
+50, 100 y 500 m fijados en la guía de evaluación. [Auditoría de referencias](../PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración) ·
+Detalle H33 con puntuaciones de los refinamientos (evidencia local) ·
+Detalle H29 (evidencia local) ·
+Detalle H28 (evidencia local).
+
+| Caso y ronda | Posición de la celda nominal | Distancia Top-1 | Distancia mínima Top-10 |
+|---|---:|---:|---:|
+| H33 E0 | 755 | 1.612,19 m | 303,47 m |
+| H33 E1 | 998 | 303,47 m | 293,84 m |
+| H33 E2 | 1.111 | 303,47 m | 293,84 m |
+| H33 E3 | 713 | 680,81 m | 217,71 m |
+| H29 E0 | 1.545 | 1.045,54 m | 564,45 m |
+| H29 E1 | 1.304 | 1.045,54 m | 309,72 m |
+| H29 E2 | 1.304 | 590,70 m | 557,64 m |
+| H26 E0 | 1.353 | 2.105,24 m | 519,31 m |
+| H26 E1 | 1.207 | 2.105,24 m | 519,31 m |
+| H28 E0 | 950 | 1.644,15 m | 485,16 m |
+| H28 E1 | 897 | 485,16 m | 485,16 m |
+
+En H33, E0→E3 acercó el Top-1 en 931,39 m y el mejor resultado de los diez
+en 85,76 m. E1–E2 fueron las únicas rondas con Top-1 a menos de 500 m.
+En las cuatro rondas hubo al menos un candidato a 500 m en el Top-5 y el
+Top-10. La celda nominal quedó fuera del Top-10 en las cuatro rondas y los
+tres radios de hasta 100 m dieron cero aciertos nominales. En H29, E1
+acercó el mejor del Top-10 y E2 perdió 247,92 m de esa ganancia. E2 acercó
+el Top-1 en 454,83 m respecto de E0. La lectura de H29 concluye en E2.
+En H26, la celda nominal ganó 146 posiciones. Las dos distancias
+permanecieron iguales y el cierre conservó E1. En H28, la celda nominal
+ganó 53 posiciones y el Top-1 de E1 alcanzó el mejor valor del Top-10
+de E0. La distancia mínima entre los diez se mantuvo en 485,16 m.
+En E1, los cortes de 1, 5 y 10 candidatos alcanzaron los 500 m. La
+precisión de las cuatro cámaras sigue pendiente de verificación.
+Análisis de H26 (evidencia local) ·
+Análisis de H28 (evidencia local).
+
+| Comparación | Jaccard@10 | Compartidos Top-50 | Promociones / degradaciones entre compartidos | Mediana de cambio absoluto de coseno |
+|---|---:|---:|---:|---:|
+| H33 E0→E1 | 0,429 | 28 | 13 / 13 | 0,01215 |
+| H33 E1→E2 | 0,333 | 37 | 11 / 21 | 0,00492 |
+| H33 E2→E3 | 0,053 | 20 | 8 / 11 | 0,00919 |
+| H33 E0→E3 | 0,000 | 14 | 9 / 5 | 0,02387 |
+| H29 E0→E1 | 0,429 | 28 | 16 / 9 | 0,01324 |
+| H29 E1→E2 | 0,333 | 32 | 15 / 16 | 0,00779 |
+| H26 E0→E1 | 0,818 | 38 | 17 / 16 | 0,00430 |
+| H28 E0→E1 | 0,333 | 21 | 12 / 8 | 0,00843 |
+
+En H33, Q1 aportó la fachada blanca, los balcones y los soportales con
+columnas de piedra a la izquierda. Q2 introdujo un edificio distinto, de
+ladrillo rojizo y a la derecha. Q3 añadió amplitud y losas de piedra clara
+frente al observador. En H29, Q1 aportó fachada rojiza, numerosas ventanas
+blancas y balcones. Q2 conservó la incertidumbre sobre árboles junto al
+arco. Las dos generaciones de Q3 volvieron al tipo de edificio de Q1 y el
+cierre conservó E2.
+
+En H28, Q1 aportó la continuación de la calle a la derecha del
+observador y los edificios de varias plantas de ese tramo. Q2 se detuvo
+después de una referencia interna ambigua y una repetición de Q1. El
+Top-10 técnico de E1 se publicó en 17 min 42 s de pared, con 8 min 59 s
+de despachos medidos, 5 min 43 s en recuperaciones y 1 min 22 s en
+revisiones. H26 y H28 terminaron antes de invocar F5.3, OSM o VLM.
+Cierre H28 (evidencia local).
+
+F5.3 registró cuatro cláusulas fuera de cobertura en H33. OSM dejó intacto
+el orden de E3. VLM respaldó siete de dieciséis verificaciones con cuatro
+vistas de GB10. Movió un candidato del noveno al octavo puesto, intercambió
+dos posiciones y conservó el conjunto Top-10 y las distancias publicadas.
+El coseno de CT2L se conserva y el crédito visual se registra por separado.
+Acreditación de H33 (evidencia local).
+
+El corte de 19 turnos contiene 13 literales distintos. Cinco respuestas
+mantuvieron solo incertidumbre, cuatro combinaron un dato afirmativo con
+una limitación y diez aportaron datos afirmativos sin reservas expresas.
+Las repeticiones entre variantes comparten escena y testimonio. La
+pregunta más repetida sobre el tipo de edificios de la plaza aparece cinco
+veces y aportó el mismo conjunto de rasgos. Los mejores contrastes
+concretaron objetos o zonas que podían distinguirse en las fotos y que
+seguían abiertos en el historial. Las respuestas quedaron más limitadas
+cuando el referente era demasiado amplio, se preguntaba por la posición
+relativa de un elemento cuya presencia era incierta o el rasgo dependía
+del momento. La revisión de H29 separó las erratas leves del rechazo por
+redundancia. La misma errata apareció en H28. El flujo acotado ahora
+detecta una repetición literal inequívoca antes de solicitar revisión.
+La comparación conserva el referente y la propiedad y reconoce la errata
+documentada «de edificos». Los dos terminales liberados se reprocesaron
+localmente y activaron el veto con la misma identidad, antes de generar
+una solicitud de revisión. Se conserva DQ-Pilot, una generación por intento y dos
+intentos totales por ronda. Corte original de turnos (evidencia local).
+Control con los terminales liberados (evidencia local).
+
+H33 empleó 34 min 20 s entre el primer ranking E0 recuperado y la entrada
+en OSM después de E3. El intervalo incluye las tres rondas, Qwen y CT2L
+adicionales, revisiones y recuperaciones. Mide el coste observado del
+tramo con diálogo en esa sesión. Las fases restantes y el desglose de
+despachos constan en el [ROADMAP del 4 de diciembre](../../../docs/TFG_COMPLETION_ROADMAP.md#2026-12-04--acreditación-desde-checkpoints-y-perfil-cpu).
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-diseño-y-alcance"></a>
+
+#### Diseño y alcance
+
+Se aceptó el primer Top-10 integrado. El control de desarrollo fijó las
+tres preguntas históricas, el mismo panel Q3 para el contraste del prompt,
+un precedente OSM de contención y las dos primeras consultas de la cohorte
+H26–H37 para reutilizar resultados visuales y cartográficos. Registró
+un máximo de una generación DQ-Pilot GB10 y un lote visual GB10 de cuatro
+vistas. El contraste histórico utiliza resultados preexistentes y carece
+de referencias geográficas de acierto. Los controles de contrato y las
+lecturas de fotos están identificados aparte de los lanzamientos reales.
+Protocolo (evidencia local) ·
+Resultados por fase (evidencia local).
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-preguntas-y-nuevo-contenido"></a>
+
+#### Preguntas y nuevo contenido
+
+| Pregunta de la trayectoria aceptada | Revisión de utilidad | Respuesta y efecto observado |
+|---|---|---|
+| ¿Qué tipo de superficie pavimentada se puede observar en el entorno? | El tipo de pavimento es una propiedad distinta de su presencia y es físicamente observable. | El titular mantuvo como inciertos tipo y material. Cambió el orden del Top-10, con dos entradas. |
+| ¿Qué tipo de árboles se pueden ver en el entorno cercano? | El tipo podía distinguir vistas. La formulación incorporaba una premisa implícita de presencia fuera de lo confirmado por el observador. | El titular mantuvo como inciertas presencia y tipo. Cambió el orden del Top-10, con una entrada. |
+| ¿Qué tipo de elementos arquitectónicos u ornamentales se pueden observar en el entorno? | La categoría es demasiado amplia para concentrar la respuesta en una diferencia verificable del panel. | La respuesta repitió la cruz ya descrita y añadió incertidumbre sobre otros elementos. Cambió el orden del Top-10, con tres entradas. |
+
+La admisión histórica fue 3/3. Bajo el criterio candidato estricto de
+utilidad, una pregunta fue útil, una tenía una premisa sin acreditar y
+otra tuvo contraste limitado. Hubo un turno con repetición de un hecho
+afirmativo y cero respuestas con hechos afirmativos nuevos. Las tres
+añadieron información sobre la incertidumbre del observador. Los
+movimientos de CT2L miden la sensibilidad del ranking a la descripción
+actualizada.
+
+El prompt candidato compara dos vistas en las que puedan distinguirse
+valores de la misma propiedad. Conserva los literales del testigo, la
+descripción acumulada y lo preguntado. Acota la pregunta a una propiedad
+accesible desde la posición del testigo y admite que un referente conocido
+sirva para preguntar por otra propiedad. Una vista donde el rasgo no se
+distingue deja su estado abierto. El contraste interno permanece privado.
+El control GB10 conservó las nueve imágenes y amplió la entrada de 2.758
+a 2.908 tokens. DQ56 detuvo la operación tras el primer token por
+`cgroup_memory_pressure`, con 8.287 µs de PSI local y 26.915 µs de PSI
+global some. El despacho duró 69,39 s. Se verificó la liberación sin
+admitir una salida parcial. La comparación de utilidad del prompt en
+inferencia sigue pendiente. En el siguiente alcance conviene reducir el
+contexto repetido del candidato con la misma vinculación al testimonio.
+[Candidato](../../../src/tfg_phase0/dq_iterative_context.py) ·
+Cierre del control (evidencia local).
+
+La clasificación candidata distingue utilidad plena, defecto estilístico
+menor, contraste limitado, redundancia, premisa, observabilidad, método
+y cómputo. El control de recuperación extrae un solo tramo literal si
+el único veto del proyector fue una aclaración no enlazada y la principal
+sola vuelve a pasar el mismo proyector. Registra el hash del original y
+los offsets, y exige una revisión semántica nueva. Esta ruta está
+probada offline y queda fuera de la admisión operativa. No permite
+recuperar terminales fallidos ni altera veredictos previos.
+[Contrato candidato](../../../src/tfg_phase0/dq_question_admission.py).
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-f53-y-geometría-osm"></a>
+
+#### F5.3 y geometría OSM
+
+En el E3 integrado quedaron abiertas siete cláusulas. Dos afirman
+pavimento, dos reiteran una cruz sobre pedestal y tres acotan
+incertidumbres sobre pavimento, árboles y otros elementos. Había
+descripciones físicas relevantes. El material y la presencia visual
+no constituyen por sí solos relaciones OSM acreditadas entre geometrías.
+«Delante» exige un marco del observador y la cruz descrita carece de
+un referente cartográfico resuelto. El menú GB10 solo puede escoger
+entre opciones fundamentadas. El fallback fue procedente.
+
+La revisión detectó una divergencia en el validador general. Una
+relación explícita situada bajo «no puedo confirmar si estoy dentro
+de un parque» podía superar dicho validador. El adaptador geométrico
+la dejaba neutra. La admisión ordinaria ahora rechaza afirmaciones
+explícitas y negaciones proyectadas bajo una marca española de falta
+de confirmación. Conserva los offsets de la infracción. La política
+geométrica y de puntuación y el validador sellado del paquete Atlas
+siguen vigentes.
+[Control ordinario](../../../src/tfg_phase0/f53_unconfirmed_admission.py).
+
+El control positivo archivado de contención tenía 12 soportes de 50
+y 38 casos sin objeto OSM coincidente. Se reconstruyeron 12 puntos
+testigo en la intersección entre la celda y la geometría OSM en
+EPSG:25830. Hay celdas admisibles cuyo centro queda fuera de la
+geometría. La evidencia es de posición posible del observador. Con el
+scoring positivo archivado entró una celda al Top-10 con un testigo
+verificado, sin alterar los 50 IDs ni los cosenos. La falta de
+coincidencia permaneció indeterminada. Se distingue de una
+contradicción por restricciones inequívocas y disjuntas, de una
+geometría insuficiente y de una relación sin orientación comparable.
+El control estructurado independiente archivado trabajaba con Top-100.
+H26 emitió abstención y H27 registró una coincidencia nominal
+específica. Sus veredictos conservan el alcance de ese piloto.
+
+La condición de cobertura completa de F5.3 puede bloquear una relación
+cartográfica bien formada cuando otra frase es visual o incierta. La
+modificación candidata consiste en cerrar segmentos independientes
+sin cambiar sus offsets y puntuar solo una relación afirmativa con
+referente, predicado y polaridad verificados en el testimonio completo.
+Las correferencias, correcciones y dudas abiertas sobre ese mismo
+referente bloquean la admisión parcial. Requiere controles positivos y
+negativos adicionales antes de habilitarla.
+Testigos y cambios de ranking (evidencia local).
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-vlm-y-complementariedad"></a>
+
+#### VLM y complementariedad
+
+El consumidor ordinario daba prioridad a presencia y texto visible.
+El candidato de material usa una mención con enlace literal,
+proposición afirmativa y traducción activa equivalente. Sustituye la
+presencia del mismo referente por su atributo específico, evitando dos
+créditos visuales por la misma pista. Se controló con más de una clase
+de entidad, negación y materiales de una entidad distinta. Relaciones
+egocéntricas requieren orientación comparable. La cobertura de
+cantidades, colores, formas y relaciones entre objetos necesita un
+cotejo propio antes de ampliar el conjunto operativo de claims.
+[Candidato de material](../../../src/tfg_phase0/visual_claims_material_candidate.py).
+
+El control real de Qwen3-VL-8B GB10 usó el nuevo claim «cruz de piedra»
+y las mismas cuatro fotos del control de presencia. Tres pasaron
+calidad y las tres devolvieron `unverifiable`. El descarte restante
+procedió del gate de calidad. La secuencia mantuvo la reserva y
+el orden exacto. DQ56 registró 52 muestras conformes y cgroup
+retirado. El lote duró 76,87 s hasta liberación y preservó la política
+congelada. El resultado acredita abstención ante cobertura insuficiente
+del atributo.
+Recibo visual (evidencia local).
+
+El replay H26–H27 comprobó la identidad de 549 y 712 tareas físicas,
+la proyección de sus veredictos reales y el orden exacto de la variante
+Top-50 con β = 0,1 y λ = 0. Hubo 12 promociones y 13 degradaciones en
+H26, y 17 y 14 en H27. El conjunto Top-10 de cada consulta se conservó.
+H26 cambió el primer puesto. Su evidencia contiene balcones y colores
+de fachada. La foto permite distinguir barandillas oscuras y fachadas
+de tonos rosados y claros. El uso residencial queda fuera de lo que
+se puede confirmar visualmente. Dos tareas se revisaron sin leer su
+veredicto de modelo. En H26 coincidió la abstención. En H27 «cartel del
+bar de color azul» fue admitido por el modelo donde la foto muestra
+un comercio con letras azules y una señal circular azul y el bar no
+es identificable. Es un falso apoyo en este control de foto, con una
+muestra de dos tareas. El ranking archivado queda conservado.
+Replay de veredictos (evidencia local).
+
+Se compararon los referentes nominales H26–H27 con identidad de
+candidato. H27 tiene una coincidencia OSM de Sportium sin veredicto
+visual positivo en esa celda y una foto que muestra el nombre en rojo
+en otra celda sin coincidencia OSM. H26 tiene dos apoyos visuales
+archivados para La Concha sin coincidencia local en OSM; el nombre
+no se confirmó en la inspección de dichas fotos. No hubo
+corroboraciones coincidentes de la misma entidad y celda en este
+corte. Los controles de contrato cubren corroboración, discrepancia,
+soporte de una fuente y evidencia insuficiente. Una discrepancia real
+debe fijar además la misma propiedad, marco y época. La falta de
+etiqueta, foto o cobertura conserva neutralidad. Se mantienen los
+recibos de ambas fuentes y el deduplicador de puntuación existente.
+La coincidencia nominal exploratoria H26–H27 carece de fusión activa.
+Correspondencia de referentes (evidencia local).
+
+La reserva de puntuación es Top-50. En la trayectoria ordinaria la
+adquisición de vistas nuevas se inicia sobre el Top-10 y la política
+visual conserva el presupuesto acreditado de vistas. Una candidata
+para mejorar cobertura evaluaría el inventario existente de toda la
+reserva, con los mismos filtros y presupuesto, registrando qué celdas
+fuera del Top-10 aportan vistas geométricamente verificables. El
+control frente a una categoría común deberá exigir apoyo específico
+o contraste observado entre fotos comparables antes de admitir una
+promoción en el piloto de la nueva política. El gate candidato de apoyo
+genérico neutraliza un ajuste si todos sus claims con soporte son
+genéricos. En sombra conservó el orden de H26 y H27 porque sus ajustes
+tenían al menos un claim marcado como distintivo. Una marca distintiva
+por sí sola no acredita el referente, como ilustra el falso apoyo de
+la foto de H27.
+[Gate candidato](../../../src/tfg_phase0/dialogue_visual_candidate_policy.py) ·
+Reconstrucción en sombra (evidencia local).
+
+<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-latencia-y-acreditación"></a>
+
+#### Latencia y acreditación
+
+Los controles conservan los perfiles computacionales acordados. El
+VLM reutilizó la selección de cuatro fotos y tres veces las
+características del encoder para los veredictos posteriores al gate.
+La comprobación de pesos tardó 7,97 s; el mapeo, 0,39 s. El replay
+factorial vuelve a confirmar y reutilizar las identidades físicas sin
+cargar modelos. Se mantienen las ventanas pasivas de 60 s porque
+los expedientes disponibles no acreditan un único intervalo continuo
+entre etapas bajo las mismas condiciones de preflight. Una prueba
+en sombra puede enlazar las muestras del supervisor, el estado del
+lease y los tiempos de transición. Debe cuantificar los huecos antes
+de proponer reemplazar una ventana.
+
+La primera trayectoria aceptada, este control de componente y los
+replays no cuentan como las tres trayectorias completas. La siguiente
+acreditación combina un arranque en frío y dos consecutivos por la
+ruta híbrida de desarrollo, con preguntas literalmente coincidentes
+o respuestas humanas nuevas. Sigue pendiente conectar esa ruta al
+inicio interactivo ordinario. La validación en vivo de 8080, Atlas y la
+evaluación definitiva siguen el orden del ROADMAP. H38–H61, Centro E0
+y las descripciones definitivas se mantuvieron reservados.
+
+## 11. Configuración
+
+La terna del [piloto](PILOTO_HIBRIDO_GB10_PUNTO_4.md) requiere nueve actualizaciones nativas tras respuesta. La ampliación hasta doce diálogos depende de admitir la terna completa.
+
+## 12. Dependencias
+
+Verificar la elegibilidad de las fotografías, la cobertura de vistas, las exclusiones y la independencia del expediente de observación antes de emitir la primera pregunta.
+
+## 13. Dispositivo y justificación
+
+El piloto de DQ-Pilot se califica en GB10. La revisión CPU y los controles retrospectivos se contabilizan aparte.
+
+### Pilotos de transferencia de DQ-Pilot
+
+Los pilotos 8 a 10 documentan descarga, ARM64 y carga BF16 SDPA con liberación y cero inferencias en la prueba de carga. El piloto 41 compara el texto histórico y el 42 registra memoria del host y vigilancia. El expediente cancelado 4871bc5c conserva su desenlace. La prueba E0 usa la imagen fijada y el tokenizador de aquella serie.
+
+Serie íntegra en el [archivo de referencia](../../06_analisis_documentacion/Reproducibilidad/README.md#consulta-de-las-series-históricas), ruta `fases/05_experimentos/DialogueVPR/Pilotos_DQPilot/README.md`.
+
+<a id="docs-dq_dev60_h27_a0_r0_execution_result"></a>`Generadores_visuales`, línea 3 · `docs-dq_dev60_h27_a0_r0_execution_result`.
+
+<a id="docs-dq_pilot21_gpu_resident_phase_b_result-monitor-continuo-y-residencia"></a>`Pilotos_DQPilot`, línea 3922 · `docs-dq_pilot21_gpu_resident_phase_b_result-monitor-continuo-y-residencia`.
+
+<a id="docs-dq_pilot41_qwen_historical_comparison"></a>`Pilotos_DQPilot`, línea 8252 · `docs-dq_pilot41_qwen_historical_comparison`.
+
+<a id="docs-dq_pilot42_gb10_host_memory"></a>`Pilotos_DQPilot`, línea 8440 · `docs-dq_pilot42_gb10_host_memory`.
+
+## 14. Optimizaciones
+
+Medir la utilidad de la selección previa de objetivo junto con sus costes en intentos y redacciones propias. No eliminar del recuento un turno que agotó el presupuesto.
+
+## 15. Problemas encontrados
+
+### Contraste de oclusiones y referentes
 
 13 de diciembre de 2026. Se conserva `dq-preselected-target-v2`. Se cotejaron dos versiones del filtro de objetivos empaquetado, en contenedores sin red con código de lectura, límites y entrada barajada sin etiquetas. Agentes de IA con contextos separados y sin información de resultados propusieron casos sintéticos y dictámenes. Se resolvieron los nombres con el vocabulario canónico, incluida la equivalencia estatua–escultura. Las etiquetas del lote de visibilidad se refieren a lo visible. Para admisión, los seis atributos ya revelados se cuentan como redundancias y los otros seis como no observables. Se registran por separado.
 
@@ -31,7 +415,9 @@ Las series DQ-DEV de H26 y H27 distinguen preparación, recuperación del rankin
 
 El filtro corrigió oclusiones pronominales, vistas bloqueadas, atribuciones elípticas y referentes distribuidos o repetidos. En el conjunto reconstruido admite 12 de 22 legítimas y rechaza las 34 inadmisibles. Los diez vetos reflejan límites de reconocimiento del referente y la forma interrogativa. Conservar las salidas iniciales y los desacuerdos. Se utilizaron los lotes para depurar, de modo que sirven para regresión. Falta validación prospectiva de la cadena completa con preguntas propias, contexto acumulativo y respuestas reales de desarrollo. Ningún ejemplo cuenta para el objetivo 18/36 del piloto ampliado.
 
-## Contraste de los nueve vetos
+## 16. Soluciones
+
+### Contraste de los nueve vetos
 
 13 de diciembre. Revisión retrospectiva, seleccionada solo entre rechazos. Los textos, respuestas y órdenes de las vistas coinciden con los paquetes de cada turno. Hay 46 posiciones, 33 JPEG distintos, siete rondas y nueve generaciones con liberación. Las nueve terminaron en C por `question_structure` con `grounded_options_or_neutral`. Ocho llevaban `unverified_attribute` y la relación de bancos con camino, `unsupported_modifier`. El dictamen procede del filtro estructural. No se atribuye al modelo visual una valoración que no consta.
 
@@ -46,23 +432,436 @@ La admisión semántica condicional de la segunda pregunta de material se conser
 
 **Riesgo prospectivo.** La misma pregunta de forma se publicó en otro C3 con un prefijo distinto. Mantener su registro B y contabilizar la discrepancia al revisar el alcance de «forma». No trasladar el juicio a otro turno automáticamente. Conservar v2 sin listas de excepciones por código. La selección de vetos no permite medir sensibilidad ni falsas admisiones. No se acreditan nuevas preguntas propias ni se cambia el histórico del piloto.
 
-## Referente y propiedad en el primer intento
+## 17. Experimentos
 
-En H31 Q1, DQ-Pilot conservó el referente que constaba en la descripción al preguntar por su color. El contraste con el mismo panel dio B en v9 frente a C en v8. La evidencia de Q1 es de componente. La validación por trayectoria requiere contabilizar separadamente intentos, preguntas mostradas y respuestas admitidas. Contraste del referente (evidencia local).
+### Criterio de interpretación · desarrollo exterior
 
-El contraste posterior separó Q1, Q2 y Q3 sobre tres estados reales archivados. La única admisión nativa de las cinco generaciones fue H27 Q3, en el segundo intento. H34 Q1 contenía una interrogativa B recuperable literalmente sin otra inferencia. H36 Q2 agotó sus dos intentos. Se conserva el máximo de dos generaciones en la sesión personal. [Resultados por ronda y fallo](../../../docs/EXPERIMENTS.md#2026-12-10--preguntas-de-dq-pilot-ancladas-a-observaciones-admitidas) · Cinco terminales enlazados con sus revisiones (evidencia local).
+**Piloto formal de desarrollo en 1/3.** Centro-placa conserva su admisión. Los problemas de redundancia y atribución de las otras escenas se conservan. Se requieren dos expedientes nuevos, independientes y sin sellar, con tres preguntas válidas cada uno y nueve actualizaciones nativas Qwen–CT2L en la terna. Solo tras superar el [protocolo del piloto](PILOTO_HIBRIDO_GB10_PUNTO_4.md) y obtener permisos válidos se pueden añadir los nueve reservados para llegar a doce diálogos y 36 preguntas, seis escenas por zona.
+
+El control repetido C3 con apoyo semántico desde el primer intento terminó cuatro generaciones en GB10. Una redacción se rechazó, tres propias se publicaron, dos respuestas fueron informativas y una fue abstención. Cero selecciones controladas, respaldos o fallos de recursos en ese recorrido. Los dos vetos retrospectivos por equivalencia de la pareja anterior y los seis bloqueos físicos del corte de las 14 h se conservan. La [tabla de seis series](../../../docs/TFG_COMPLETION_ROADMAP.md#2026-12-13--disponibilidad-física-de-dq-y-paso-a-acreditación) da 26/54 (48,15 %) de forma descriptiva, mezclando perfiles y escenas repetidas. La meta prospectiva es al menos la mitad de rondas previstas con redacción propia legítima, con o sin apoyo semántico.
+
+En la primera selección se estudiaron un paseo con jardín en Centro y un paso arbolado en Retiro. El jardín se apartó ante la posibilidad de una serie común. La [propuesta vigente](../../../docs/INTERVENCIONES_ACREDITACION.md) conserva Retiro y sustituye Centro por otra escena exterior. Se cotejaron catálogo, bytes, contexto peatonal, identificadores y recortes contra los antecedentes de desarrollo. Falta ratificar independencia, posición de cámara y relato por un testigo independiente y admitir la exclusión sucesora en ambos controladores. El titular ya confirmó las nueve decisiones categóricas. El [contraste](#contraste-de-los-nueve-vetos) conserva la ausencia de justificaciones humanas.
+
+Las series DQ-DEV de H26 y H27 distinguen preparación, recuperación del ranking y ensayo aceptado. Las pruebas de CPU, generadores alternativos, logits y preguntas de presencia son antecedentes. La condición de ejecución de DQ-Pilot es GB10. Para reproducir los experimentos aislados se conservan los adaptadores históricos de preguntas, las herramientas de [análisis](Analisis/) y las [pruebas trasladadas](Archivo/tests/).
+
+[Implementación y reproducción](../../04_integracion_ia/DialogueVPR/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+
+<a id="docs-dq_cierre_flexible"></a>
+
+<a id="docs-dq_cierre_flexible-cierre-de-dialoguevpr-flexible-con-mapillary"></a>
+
+### Cierre de DialogueVPR Flexible con Mapillary
+
+<a id="docs-dq_cierre_flexible-comparación-de-las-generaciones-archivadas"></a>
+
+#### Comparación de las generaciones archivadas
+
+La sesión sintética del 26 de noviembre completó E0–E3 con tres
+preguntas nativas publicadas. Q1 pidió el tipo y la disposición de los
+edificios, Q2 pidió precisar la distribución de las salidas y Q3 pidió
+la presencia y disposición de árboles. Q2 se solapó parcialmente con las
+calles estrechas ya citadas. La actualización textual necesitó asistencia
+en varias etapas. El recorrido acredita la viabilidad del formato y de
+las tres rondas bajo supervisión. [Cierre histórico](README.md#hist-dq-e3-functional-closure) ·
+Sesión archivada (evidencia local).
+
+| Generación | Instrucción y conversación | Panel y procesamiento | Resultado |
+|---|---|---|---|
+| Q1 histórica, 26 de noviembre | Instrucción española de 970 caracteres, tarea visual original y `Witness` con la descripción de partida | CPU BF16/SDPA, nueve JPEG con ausencia explícita en I4, 2.849 tokens | 68 tokens, cierre de `<question>`, una interrogativa sobre los edificios y su disposición |
+| Q2 histórica, 26 de noviembre | Misma instrucción. Líneas `Witness/You` con E0, Q1, su respuesta y E1 | CPU BF16/SDPA, diez JPEG I1–I10 en orden del Top-10, 3.399 tokens de entrada | 147 tokens, cierre de `<question>`, una interrogativa admitida con solapamiento parcial |
+| Q3 histórica, 26 de noviembre | Misma instrucción. Dos turnos literales y E2 | CPU BF16/SDPA, nueve JPEG con ausencia explícita en I5, 3.284 tokens | 125 tokens, cierre de `<question>`, una interrogativa nueva sobre arbolado |
+| Q1 admitida, 30 de noviembre | Instrucción histórica más el apéndice del observador v2. Tarea visual reemplazada y descripción inicial y acumulada | GB10 BF16/SDPA y encoder visual secuencial, diez JPEG, 3.609 tokens | 466 tokens, cierre de `<question>`, una interrogativa publicada tras la revisión semántica |
+| Q2 rechazada, 30 de noviembre | Apéndices del observador y del historial, con 2.008 caracteres de sistema. Etiquetas extensas de turnos, E0, Q1, su respuesta y E1 | GB10 BF16/SDPA y encoder visual secuencial, nueve JPEG con ausencia en I3, 3.465 tokens | 224 tokens, cierre de `<question>`, cuatro opciones declarativas y repetición temática |
+| Q2 con v3 | 626 caracteres de sistema, tarea visual histórica, turnos literales compactos y E1 | Mismo perfil GB10, los mismos nueve JPEG y orden, 3.124 tokens de entrada | 124 tokens, una interrogativa completa y nueva sobre la entrada. Codex rechazó el punto de vista sin anclaje |
+| Q2 con v4 | 781 caracteres de sistema. Se añadió una instrucción sobre referentes identificables por el testigo | Mismo perfil, JPEG y orden. 3.159 tokens de entrada | 72 tokens, una interrogativa admitida sobre cómo se conectan las calles |
+| Q3 con v3 | Historial de Q1 y Q2, respuestas literales y E2 | GB10 BF16/SDPA, nueve JPEG con ausencia en I2, 3.337 tokens | 97 tokens. Codex rechazó una pregunta genérica sobre edificios que repetía Q1 y aludía a «la vista de la ciudad» |
+| Q3 con v4 | Misma corrección de anclaje empleada en Q2 | E2, fotos, orden, rejillas y decodificación idénticos a la Q3 v3, 3.372 tokens | 123 tokens. El validador detectó una copia literal de Q1 |
+
+Los cinco paquetes ejecutados comparten plantilla conversacional del
+procesador original, un mensaje de sistema y uno de usuario, con tarea,
+panel y conversación, en ese orden. Las fotos son entradas individuales
+para una generación multimodal conjunta. El contexto conserva el puesto
+sin foto mediante un marcador de ausencia. La configuración ejecutada
+fue greedy, un haz, penalización de repetición 1,05, límite de 1.024
+tokens, EOS 151645 y 151643, padding 151643, caché y parada al cerrar
+`</question>`. La Q2 de noviembre más reciente volvió a pedir rasgos de
+fachada y ornamentación que ya constaban en el original, la respuesta
+y E1. «Presenta como opciones» admite una interpretación compatible con
+la lista que provocó el rechazo. La coincidencia apoya retirar esa
+instrucción. Las fotos, la descripción, el historial y el perfil de
+ejecución también difieren entre sesiones, así que el archivo no aísla
+el efecto causal de las ampliaciones del prompt.
+Q1 histórica (evidencia local) ·
+Q2 histórica (evidencia local) ·
+Q3 histórica (evidencia local) ·
+Q2 rechazada (evidencia local).
+
+<a id="docs-dq_cierre_flexible-generación-formato-y-revisión"></a>
+
+#### Generación, formato y revisión
+
+La versión `dq-flexible-physical-observer-v3` se aplica a Q1, Q2 y Q3
+en `B_adaptive`. Recupera la tarea visual y los turnos breves del
+histórico. El contexto estructurado conserva E0, cada pregunta,
+aclaración y respuesta literal y permite cotejar su proyección. La
+instrucción pide contrastar rasgos físicos fijos, identificar un dato
+nuevo para el testigo y escribir solo interrogativas completas en el
+bloque de pregunta. El validador exige `¿…?`, limita las aclaraciones
+a dos y conserva los vetos de referencias internas, temporalidad y
+repetición léxica. Se mantiene la parada por cierre del bloque y la
+configuración de decodificación.
+
+La publicación ordinaria exige un terminal válido, postflight conforme
+y comprobaciones locales de integridad, formato y repetición. El
+usuario responde al literal publicado de DQ-Pilot. La automatización
+experimental reutiliza estos controles y aporta las respuestas desde
+el observador Codex aislado.
+
+El recorrido supervisado de este informe habilitó además un recibo de
+revisión de Codex. Esa revisión usa la descripción inicial y la
+acumulada, el diálogo literal y las vistas selladas. Evalúa español
+natural, relación con el entorno físico, novedad, anclaje y utilidad
+discriminativa. Sus conclusiones se conservan como evidencia de
+desarrollo. La validación local cubre criterios verificables por el
+runtime y la auditoría de Codex permite estudiar los casos semánticos.
+[Instrucción](../../../src/tfg_phase0/dq_iterative_context.py) ·
+[Revisión y publicación](../../../backend/atlas_api/dialogue_sessions.py) ·
+[Modos de ejecución](../../04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-22-modos-de-ejecución-y-validación).
+
+La salida v3 pasó el control de formato y la comprobación de novedad.
+Si reaparecen fallos de forma, se valorará una restricción de estructura compatible con
+el separador de pensamiento y el cierre. La gramática solo podría
+garantizar forma. La calificación de desarrollo estudia utilidad,
+novedad y naturalidad con Codex. Un resultado inválido conserva el último ranking y
+el terminal correspondiente. El rechazo semántico de v3 activó la
+propuesta acotada de una nueva operación con el mismo historial,
+ranking, panel y parámetros. El titular autorizó esa única
+regeneración para Q2. El importador exige el rechazo semántico de
+Codex tras una ejecución y liberación conformes. El fallo
+de infraestructura sigue sujeto a las guardas y a cero reintentos.
+
+<a id="docs-dq_cierre_flexible-continuación-supervisada-de-q2"></a>
+
+#### Continuación supervisada de Q2
+
+La operación `ID_LOCAL`, plan
+`72561fffc498dca31727255a45e1cfb52b1dd0e8770ea6da7c31660c33800c5a`,
+mantiene la identidad de la sesión en un almacén independiente. El
+preflight verificó 33 archivos. Se cotejaron 205 archivos del expediente
+de origen y los 215 archivos del inventario histórico previo. La
+continuación conserva E0, Q1, su respuesta y E1, los 1.671 resultados,
+la reserva de 50, el Top-10 y los JPEG I1, I2 e I4–I10 con sus hashes.
+Las rejillas y el tensor visual `[10160, 1176]` coinciden con el
+paquete anterior. La ocupación real de CLIP para E1 es de 118
+posiciones dentro del contexto de 300. La preparación registró cero
+lanzamientos, generaciones, descargas y repeticiones de etapas
+acreditadas.
+Plan v3 (evidencia local) ·
+Preflight (evidencia local).
+
+La autorización v3 cubrió un único lanzamiento DQ-Pilot de Q2.
+Su postflight confirmó liberación de recursos. La pregunta cumplió
+la forma y quiso averiguar el aspecto de la entrada, un dato nuevo.
+Presuponía una calle identificable como la más ancha y visibilidad
+de la entrada desde ella. Codex rechazó ese anclaje tras revisar la
+descripción, el historial y los nueve JPEG. La API y SSE conservaron
+el Top-10 de E1 en `INVALID_QUESTION`. La regeneración aprobada
+en el plan `e49a3699f587` conserva la trayectoria y el terminal
+anterior y cambia únicamente la instrucción de anclaje.
+Resultado v3 (evidencia local) ·
+Plan v4 (evidencia local).
+
+La regeneración v4 publicó «¿Cómo describirías la intersección de las
+calles en esta zona?». Codex verificó que el referente son las calles
+descritas previamente y que su configuración de encuentro seguía
+abierta. La API y SSE publicaron la misma interrogativa literal con el
+Top-10 de E1 intacto. El testigo respondió que los accesos estrechos
+desembocan de forma irregular, que algunos tienen arcos y que el
+espacio carece de un cruce convencional de cuatro calles.
+Resultado v4 (evidencia local) ·
+Respuesta registrada (evidencia local).
+
+Qwen E2 y CrossText2Loc terminaron tras la respuesta a Q2. El ranking
+conserva 1.671 puntuaciones y reserva Top-50. El selector necesitó
+restituir el archivo de bloqueo omitido en la copia de la caché. Se
+conservó el terminal del primer selector, y la selección posterior
+entregó nueve fotos de Mapillary sin repetir E2 ni CrossText2Loc.
+
+La regeneración autorizada de Q3, plan `3e12da89808f`, produjo
+literalmente la Q1 ya respondida. La decisión nativa `question:redundant`
+impidió la publicación. El postflight acreditó retiro del cgroup y
+liberación de StageLease con cero procesos CUDA. La sesión mantiene
+`INVALID_QUESTION` y el Top-10 de E2 coincide en API, SSE, lista y
+MapLibre. Quedan pendientes Q3, E3, la última búsqueda CT2L y el
+refinamiento hasta el Top-10 final.
+Q3 v3 (evidencia local) ·
+Q3 v4 (evidencia local) ·
+Verificación en Chromium (evidencia local).
+
+La medición CPU de F5.3 hasta E2 dio 1.593 tokens. Bajo el máximo
+existente de 2.139 posiciones, quedan 546 tokens disponibles para
+salida con esa entrada. E3 requerirá su propio recuento y sello. El
+cambio de límite de salida debe conservar el tope de caché y el
+decodificador independiente verificado. El verificador OSM y VLM
+conservan sus criterios de admisión de evidencias.
+
+<a id="docs-dq_cierre_flexible-ensayo-de-exclusión-literal-de-q3"></a>
+
+##### Ensayo de exclusión literal de Q3
+
+Se preparó una copia privada del runtime DQ56 v4. El procesador
+`ExactQuestionRepetition` usa el vocabulario ByteLevel original
+y el flujo de tokens CPU del streamer que ya requiere Transformers.
+Enmascara con menos infinito los tokens que completarían una
+interrogativa del historial dentro de `<question>`. Aplica el mismo
+criterio a la pregunta principal y a las aclaraciones. Solo equipara
+espacios ASCII consecutivos. EOS 151645 y 151643, la parada
+`</question>`, el formato y el validador local conservan su tratamiento.
+El mecanismo permite continuaciones sobre un referente conocido,
+incluidas propiedades nuevas, y opera sobre la salida generada.
+[Procesador](../../../scripts/dq_exact_question_repetition.py) ·
+[Integración optativa](../../../scripts/dialogue_dq_exact_question_repetition.patch).
+
+La reproducción de los 123 tokens archivados con Transformers 5.9.0
+detectó la copia en el paso 121, ID 26055 `?</`. Q1 y Q2 tokenizadas
+como cadenas aisladas usan 17 tokens cada una y cierran con ID 30
+`?`. Se verificó el contexto real y una segmentación alternativa,
+el cierre, ambos EOS, aclaraciones, una pregunta diferente sobre el
+mismo edificio y el validador local. La prueba usó tensores de
+logits FP32 y BF16 y una operación sintética de SDPA en CPU. CUDA
+estaba oculta. La inicialización del procesador tardó 47,9 ms y
+los callbacks del replay BF16, 5,7 ms en total. Estas medidas de CPU
+aíslan el código de la restricción.
+Replay offline (evidencia local).
+
+El plan autorizado `9ce7646994c1` reutilizó E2, la plantilla v4,
+3.372 tokens de entrada, nueve JPEG y el mismo orden y parámetros
+multimodales. DQ-Pilot registró efectivamente NVIDIA GB10, BF16 y
+SDPA en la operación supervisada. Hubo un lanzamiento, un paso
+enmascarado y cero reintentos. La salida de 126 tokens tardó 19,043 s,
+con 6,730 s hasta el primer token y 760.561.152 B de pico CUDA
+asignado, igual al pico archivado de Q3 v4. La diferencia de 0,117 s
+frente a v4 incluye tres tokens adicionales y variabilidad de la
+operación. El postflight acreditó retirada del cgroup, ausencia de
+procesos CUDA y liberación de StageLease.
+Plan y controles (evidencia local) ·
+Recibo final (evidencia local).
+
+La salida literal fue «¿Qué tipo de edificio destaca por su diseño o
+material en esta zona peatonal?». Pasó el validador local. Codex
+rechazó su novedad y utilidad discriminativa porque «peatonal» ya
+estaba en E0 y la solicitud repite la propiedad respondida en Q1 y
+consolidada en E1. Q2 y E2 aportan la disposición de los accesos, sin
+cambiar el referente. La auditoría se resolvió con la descripción y
+los turnos persistidos. La sesión quedó `INVALID_QUESTION` con dos
+respuestas. API, SSE y Chromium conservaron el Top-10 E2 en orden y
+las diez celdas MapLibre. Quedan pendientes Q3 válida, respuesta
+sintética, E3, CT2L y refinamiento final. El resultado ilustra la
+diferencia entre exclusión literal y revisión semántica. El runtime
+ordinario y el factorial conservan la admisión local compartida.
+Revisión dirigida (evidencia local) ·
+Chromium (evidencia local).
+
+<a id="docs-dq_cierre_flexible-historial-compacto-y-admisión-de-q3"></a>
+
+##### Historial compacto y admisión de Q3
+
+Se cotejaron los tres paquetes de la sesión del 26 de noviembre.
+Preguntaron por los edificios, la distribución de las calles y la
+presencia y distribución de árboles, respectivamente. Los dos últimos
+paquetes consumieron 3.399 y 3.284 tokens. El formato previo y v4
+usaron greedy, un haz, penalización 1,05, máximo 1.024 tokens,
+EOS 151645 y 151643, padding 151643 y la parada al cierre. El panel
+mantiene la tarea visual, las fotos por puesto y después el contexto
+textual. El rechazo inicial de Q2 coincidió con 2.008 caracteres de
+instrucciones y la petición de opciones. La Q2 v4 válida usó 781
+caracteres de sistema. Como también variaban panel e historial entre
+sesiones, el archivo por sí solo no aísla un efecto de longitud.
+
+En las Q3 repetitivas se volvió a destacar la fachada ornamental en
+la salida privada. E0 ya enumeraba ladrillo y balcones y E1 añadió
+el edificio rojizo con ornamentos de piedra. El contexto v4
+presentaba la pregunta de diseño y materiales como interrogativa
+literal, seguida de la respuesta y de la traducción acumulada que
+volvía a mencionar el edificio. Eso ofrece una explicación plausible
+del anclaje de la generación a ese contraste. Q2 ya había cubierto
+los accesos a la zona. La identidad de la propiedad solicitada
+explica el rechazo de la paráfrasis aunque cambie la última palabra.
+
+La versión de desarrollo v5 conserva el sistema v4 y sustituye
+solo el bloque textual final. Proyecta la observación original y
+las respuestas como literales, marca cada consulta ya hecha y
+señala incertidumbres explícitas como «no lo sé». Pide un dato
+pendiente sin enumerar preguntas, categorías o hechos nuevos.
+El historial completo y E2 en inglés se conservan en el paquete.
+No se añaden datos del panel, rankings ni GT al historial del
+testigo. El bloque pasó de 1.899 a 1.177 caracteres y la entrada
+multimodal de 3.372 a 3.250 tokens. El veto literal sigue activo.
+
+El validador conserva la detección de repeticiones normalizadas.
+En v5 también equipara «qué clase» y «qué tipo» y puede ignorar
+un adjetivo de la referencia deíctica final cuando lo declara
+explícitamente la localización inicial del testigo y el referente
+es único en esa observación. Conserva el resto de la interrogativa.
+El replay rechazó la paráfrasis archivada, aceptó una pregunta por
+otra propiedad del mismo edificio y dejó el modificador no
+confirmado para revisión semántica. Las paráfrasis más amplias, las
+presuposiciones y la utilidad del dato siguen requiriendo juicio.
+El mecanismo no bloquea temas ni decide el cierre voluntario.
+[Código del contexto](../../../src/tfg_phase0/dq_iterative_context.py) ·
+[Parche del runtime](../../../scripts/dialogue_dq_compact_observer_history.patch) ·
+Cotejo offline (evidencia local).
+
+La operación `ID_LOCAL`, plan
+`0e5f5c44960b`, produjo en NVIDIA GB10 «¿Qué tipo de árboles se
+pueden ver en la zona peatonal?». Generó 105 tokens en 16,407 s,
+con primer token a 5,966 s, pico CUDA asignado de 737.171.968 B y
+cero pasos enmascarados. La pregunta aporta un detalle nuevo.
+Codex admitió el literal porque apunta al entorno descrito y
+permite responder que el arbolado no se ve con claridad. La
+existencia de árboles seguía sin confirmar. La salida nativa, el
+postflight conforme y StageLease quedan archivados.
+
+La respuesta se registró en el contrato ordinario con procedencia
+sintética de desarrollo. Codex usó solo la observación y los
+turnos del testigo y respondió «Veo muy poca vegetación. No puedo
+confirmar si hay árboles ni decir de qué tipo son.» No se atribuye
+a un observador humano ni a una evaluación científica independiente.
+La versión v5 se probó en un runtime privado. Para promoverla,
+frontend y factorial deberán fijar los mismos hashes de
+proyección, decodificación y validación. La auditoría dirigida
+sigue siendo un instrumento de desarrollo.
+Plan (evidencia local) ·
+Auditoría (evidencia local) ·
+Procedencia de la respuesta (evidencia local).
+
+Qwen admitió la respuesta en E3 y CT2L completó las 1.671
+puntuaciones y la reserva Top-50. El refinamiento quedó detenido
+en F5.3. CUDA alcanzó el primer token y rechazó la terminación de
+la salida. CPU restringida tuvo su autorización propia y sufrió
+el vencimiento de 360 s heredado de E0 frente a los 480 s del
+watchdog F5.3. Ambos workers liberaron los recursos. La API y
+Chromium presentaron el Top-10 CT2L de E3 con diez celdas.
+No se publicó un ranking final con OSM y VLM.
+Recibo del cierre funcional (evidencia local).
+
+La selección de v5 para Q3 quedó preparada en el puerto ordinario
+compartido por frontend y factorial. La prueba offline conserva
+las proyecciones de Q1 y Q2, las continuaciones explícitas y el
+veto literal secuencial. El diagnóstico de F5.3 y el alcance de
+la continuación de E3 están en el informe consolidado.
+[Estado, integración y pruebas](../Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-historial-compacto-y-vetos).
+
+<a id="docs-dq_cierre_flexible-inventario-previo-a-la-limpieza-principal"></a>
+
+#### Inventario previo a la limpieza principal
+
+| Alternativa | Retirada propuesta y dependencias | Evidencia que se conserva |
+|---|---|---|
+| Corpus cerrado y Plaza de la Villa | El puerto de corpus cerrado, el auditor y su ampliador se retiraron del árbol activo el 7 de diciembre. Los tres archivos coinciden byte a byte con la base del candidato. La ruta de producción exige Mapillary en selección, validación y publicación. | Fuentes, blobs, auditoría, manifiestos, procedencia y decisión de descarte. SHA-256 de las fuentes archivadas (evidencia local). |
+| Commons en pilotos fotográficos anteriores | `src/tfg_phase0/commons_provider.py`, `src/tfg_phase0/commons_inventory.py`, `scripts/*h26_h37_commons*.py`, `config/h26_h37_commons_*_authorization.request.json`, `fases/03_catalogo/Mapillary/tests/test_commons_provider.py`, `fases/03_catalogo/Mapillary/tests/test_commons_inventory.py` y `tests/fixtures/commons_api_record.json`. Referencias acotadas a los pilotos y sus pruebas. Los clientes HTTP, Pillow, la validación geométrica, la exclusión fotográfica y la caché son compartidos. | Metodología, permisos, atribución, manifiestos y resultados históricos. La decisión permite usar fuentes públicas autorizadas en el expediente independiente del observador. |
+| Abstención semántica | `config/dialogue_abstention_pilot.json`, `tests/browser_dialogue_abstention_app.py`, `tests/test_dialogue_abstention.py` y los casos exclusivos de `fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_compact_abstention.py`. Retirar `scripts/dialogue_flexible_abstention.patch`, `scripts/dialogue_compact_abstention.patch` y `src/tfg_phase0/dq_flexible_abstention.py` cuando un runtime ordinario limpio deje de cargar el módulo de terminación histórico. `run_mvp_dialogue_host.sh` conserva la preparación de la copia histórica. Separar previamente la comprobación de parada al cierre, que sigue activa. | Decisión, contratos archivados y recibos del piloto. Se mantienen los terminales históricos en disco para auditoría. |
+| Agrupado y Flexible original | Retirar los lanzadores de Batch, `research/dq_pilot_development_batch.py`, ramas `is_batch` y `grouped_messages`, los perfiles multivista de investigación y los lanzadores del iterativo original durante la migración física. El archivo `research/dq_pilot_e1_multivisual.py` contiene también `request_image_layout` y `adaptive_messages`, utilizados por `B_adaptive`. El antiguo paquete cartográfico contiene utilidades compartidas de ranking y consulta que deben separarse de sus lanzadores. | Prompts, resultados y trazas de las alternativas estudiadas. [Comparación Flexible–Batch](README.md#hist-dq-development-flexible-batch) · [Informe técnico](../../04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report). |
+
+La retirada del corpus cerrado verificó que el backend, los scripts,
+los contratos, las pruebas y las recetas de despliegue activos carecen
+de dependencias de ese puerto. Se puede reproducir el piloto desde
+la base Git consignada en el manifiesto o reponiendo esas tres fuentes
+en una copia privada de esa base. Los controles de Commons que siguen
+sirviendo a la procedencia científica permanecen en el inventario.
+
+La limpieza requiere cotejar los imports, los planes sellados y sus
+dependencias antes y después de separar el runtime. Se han retirado
+las ramas ordinarias del API, el selector y los controles del frontend.
+Los archivos del inventario siguen disponibles para contrastar sus
+referencias y acreditar conservación antes de una eliminación.
+
+El inventario físico de Commons incluye
+`scripts/acquire_h26_h37_commons_metadata.py`,
+`scripts/acquire_h26_h37_commons_pilot.py`,
+`scripts/plan_h26_h37_commons_pilot.py`,
+`scripts/review_h26_h37_commons_metadata.py`,
+`scripts/run_h26_h37_commons_semantic_8b.py` y
+`schemas/commons_image_metadata.schema.json`. Conservar el schema
+mientras se use para leer manifiestos archivados. Los dos
+`config/h26_h37_commons_*_authorization.request.json` conservan la
+trazabilidad de los pilotos. En la copia histórica DQ56, revisar
+`research/dq_pilot_development_batch.py`,
+`research/dq_pilot_e1_multivisual.py` y
+`research/dq_pilot_gb10_runtime_v1.py` en la limpieza. El primero
+también lo importa el stopper. El segundo y el tercero contienen
+funciones activas del modo Flexible y requieren separar utilidades
+antes de retirar sus ramas históricas. Los puntos de entrada históricos
+de esa copia incluyen `scripts/audit_dq_multivisual_10x4.py`,
+`scripts/prepare_dq_multivisual_profiles.py`,
+`scripts/run_dq_e1_multivisual.py`,
+`scripts/simulate_dq_pilot12_iterative_cpu.py` y
+`scripts/simulate_dq_pilot23_iterative_cpu.py` junto a
+`research/dq_pilot_iterative_controller_v1.py`. La revisión de referencias
+debe conservar los contratos usados por los recibos y el checkout que
+permite reproducir cada operación. Mantener
+`src/tfg_phase0/dq_iterative_context.py`, que monta el historial
+vigente, y `src/tfg_phase0/visual_quality_gate.py`, que sirve al
+refinamiento visual.
+
+#### Reproducción CPU de los primeros pilotos
+
+El [archivo de desarrollo](Archivo/) reúne los diagnósticos de los pilotos 2, 13 y 26
+y el traductor experimental del 28, sin validación formal. Los cuatro JSON se
+conservan byte a byte. Los programas de preparación, validación y simulación del
+piloto 19 y la simulación del 23 resuelven la raíz desde esa carpeta. Las rutas
+anteriores en las tablas de procedencia corresponden al corte histórico.
+
+El simulador del 12 se retiró al comprobar que sus respuestas carecían de la
+declaración de custodia que exige el controlador. Sus dos recorridos se conservan
+en las [pruebas del controlador](../../../tests/test_dq_pilot12_iterative_controller.py).
+El [piloto 19](tests/test_dq_pilot19_phase_b_readiness.py) crea
+sus entradas opacas en un directorio temporal, comprueba los dos turnos, provoca
+un fallo en el segundo y comprueba que la reserva incierta no se reutiliza.
+El [piloto 22](../../../tests/test_dq_pilot22_generation_transaction.py) reúne las
+pruebas de transacción y ejecución. Incluye la secuencia de aceptación y rechazo
+que tenía su simulador independiente. Los resultados son pruebas de software.
+
+## 18. Resultados positivos y negativos
+
+### Autoría en la aplicación ordinaria
+
+El contraste del 16 de diciembre parte de 33 registros de desarrollo y ocho literales. Hay 19 sesiones de diálogo, ocho completas y once detenidas. Se cuentan tres oportunidades por sesión, incluso ante una parada. Se cotejaron 33 revisiones, 95 liberaciones distintas y 30 pares nativos posteriores a respuesta, 21 tras redacción guiada y nueve tras selección. No se volvieron a solicitar juicios humanos.
+
+| Ronda | Redacción guiada | Selección | Sin respuesta registrada | Previstas |
+|---|---:|---:|---:|---:|
+| Q1 | 12 | 2 | 5 | 19 |
+| Q2 | 8 | 3 | 8 | 19 |
+| Q3 | 4 | 4 | 11 | 19 |
+| Total | 24 | 9 | 24 | 57 |
+
+Los 33 turnos publicados se reducen a 24 pares distintos de literal y pregunta, 16 de redacción guiada. Hubo además 26 intentos rechazados y seis sin publicar, tres generaciones sin revisión, dos fallos y una parada de memoria. El máximo atribuible a redacción guiada antes de una validación independiente de legitimidad es 24/57 (42,11 %). Las repeticiones, perfiles y fallos impiden extrapolar esa fracción al [piloto](PILOTO_HIBRIDO_GB10_PUNTO_4.md). Se mantienen dos aportaciones de Centro-placa y hacen falta 16 adicionales en las 33 rondas restantes.
+
+## 19. Limitaciones
+
+La aplicación ordinaria contiene repeticiones y sesiones interrumpidas. El piloto conserva su propio denominador. Una abstención válida resuelve el turno pero no acredita mejora espacial.
+
+## 20. Ejecución y reproducción
+
+### Reproducción por actividad
+
+[Análisis](Analisis/) reúne los contrastes de recuperación, fundamentación y respuestas. [Configuración](config/) conserva los protocolos de la cohorte correspondiente. La [implementación](../../04_integracion_ia/DialogueVPR/README.md) define cómo se formula cada pregunta y se valida su respuesta.
+
+Las [pruebas del componente](tests/) se distinguen de los [antecedentes de DQ-DEV y DQ-Pilot](Archivo/tests/). Estos últimos conservan el `conftest.py`, referencias a expedientes de la instalación original y condiciones sobre contenedores ya retirados. La lista de CPU selecciona solo casos reproducibles o con ausencia documentada de insumos. Para consultar la interfaz de validación desde la raíz se usa `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los preparadores archivados conservan su cohorte y sus límites de uso.
+
+## 21. Evidencias
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog"></a>
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-catálogo-de-evidencias-de-dialoguevpr"></a>
 
-## Catálogo de evidencias de DialogueVPR
+### Catálogo de evidencias de DialogueVPR
 
 Complemento del [informe técnico](../../04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report). Los expedientes de este catálogo conservan preparaciones, intentos fallidos y resultados que explican cambios de diseño. Los estados de preparación, las pruebas offline, las inferencias y las aceptaciones se distinguen en cada fuente. La presencia de un fichero de preparación no acredita su ejecución.
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-expedientes-de-desarrollo"></a>
 
-### Expedientes de desarrollo
+#### Expedientes de desarrollo
 
 | Familia | Objetivo, resultado y estado |
 |---|---|
@@ -75,7 +874,7 @@ Complemento del [informe técnico](../../04_integracion_ia/DialogueVPR/README.md
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-expedientes-del-checkpoint-oficial"></a>
 
-### Expedientes del checkpoint oficial
+#### Expedientes del checkpoint oficial
 
 | Familia | Finalidad y decisión |
 |---|---|
@@ -89,7 +888,7 @@ La síntesis de las familias no reemplaza los recibos particulares. Los registro
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-registro-de-documentos-del-worktree-operativo"></a>
 
-### Registro de documentos del worktree operativo
+#### Registro de documentos del worktree operativo
 
 El SHA-256 corresponde al contenido leído en el corte documental. El marcador, si consta, es un código literal visible al comienzo de la fuente, sin equivaler necesariamente a su último resultado. Un guion indica que no se extrajo un código inicial.
 
@@ -246,7 +1045,7 @@ Total de documentos históricos indexados **140**.
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-piloto-autónomo-y-entrega-a-osm"></a>
 
-### Piloto autónomo y entrega a OSM
+#### Piloto autónomo y entrega a OSM
 
 | Evidencia | Alcance |
 |---|---|
@@ -260,7 +1059,7 @@ Total de documentos históricos indexados **140**.
 
 <a id="04-integracion-ia-dialoguevpr_evidence_catalog-abstención-automática-excluida-del-alcance-final"></a>
 
-### Abstención automática excluida del alcance final
+#### Abstención automática excluida del alcance final
 
 | Evidencia archivada | Resultado e interpretación |
 |---|---|
@@ -269,697 +1068,7 @@ Total de documentos históricos indexados **140**.
 | [Protocolo histórico H36](../../../config/dialogue_abstention_pilot.json) | Cancelado antes de sellar, autorizar o ejecutar el piloto de abstención. El protocolo original queda como evidencia. |
 | [Decisión definitiva](../../../docs/DECISIONS.md#2026-11-27--exclusión-definitiva-de-la-abstención-automática-de-dialoguevpr) | Prompt histórico con abstención desactivada y cierres voluntario, por máximo de rondas y técnico. |
 
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo"></a>
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-utilidad-de-dialoguevpr-osm-y-vlm-en-desarrollo"></a>
-
-## Utilidad de DialogueVPR, OSM y VLM en desarrollo
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-trayectorias-de-acreditación-del-4-de-diciembre"></a>
-
-### Trayectorias de acreditación del 4 de diciembre
-
-Se compararon los rankings exhaustivos ya liberados con la misma galería de
-1.671 celdas. La posición nominal procede de la cámara Mapillary vinculada
-a la anotación de cada caso. Su precisión permanece desconocida. Las
-distancias son haversine entre centros y la cámara. Recall y GeoRecall con
-GT válido quedan sin estimación. Los indicadores nominales solo miden
-sensibilidad al punto de cámara, con los cortes K=1, 5 y 10 y radios de 25,
-50, 100 y 500 m fijados en la guía de evaluación. [Auditoría de referencias](../PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración) ·
-Detalle H33 con puntuaciones de los refinamientos (evidencia local) ·
-Detalle H29 (evidencia local) ·
-Detalle H28 (evidencia local).
-
-| Caso y ronda | Posición de la celda nominal | Distancia Top-1 | Distancia mínima Top-10 |
-|---|---:|---:|---:|
-| H33 E0 | 755 | 1.612,19 m | 303,47 m |
-| H33 E1 | 998 | 303,47 m | 293,84 m |
-| H33 E2 | 1.111 | 303,47 m | 293,84 m |
-| H33 E3 | 713 | 680,81 m | 217,71 m |
-| H29 E0 | 1.545 | 1.045,54 m | 564,45 m |
-| H29 E1 | 1.304 | 1.045,54 m | 309,72 m |
-| H29 E2 | 1.304 | 590,70 m | 557,64 m |
-| H26 E0 | 1.353 | 2.105,24 m | 519,31 m |
-| H26 E1 | 1.207 | 2.105,24 m | 519,31 m |
-| H28 E0 | 950 | 1.644,15 m | 485,16 m |
-| H28 E1 | 897 | 485,16 m | 485,16 m |
-
-En H33, E0→E3 acercó el Top-1 en 931,39 m y el mejor resultado de los diez
-en 85,76 m. E1–E2 fueron las únicas rondas con Top-1 a menos de 500 m.
-En las cuatro rondas hubo al menos un candidato a 500 m en el Top-5 y el
-Top-10. La celda nominal quedó fuera del Top-10 en las cuatro rondas y los
-tres radios de hasta 100 m dieron cero aciertos nominales. En H29, E1
-acercó el mejor del Top-10 y E2 perdió 247,92 m de esa ganancia. E2 acercó
-el Top-1 en 454,83 m respecto de E0. La lectura de H29 concluye en E2.
-En H26, la celda nominal ganó 146 posiciones. Las dos distancias
-permanecieron iguales y el cierre conservó E1. En H28, la celda nominal
-ganó 53 posiciones y el Top-1 de E1 alcanzó el mejor valor del Top-10
-de E0. La distancia mínima entre los diez se mantuvo en 485,16 m.
-En E1, los cortes de 1, 5 y 10 candidatos alcanzaron los 500 m. La
-precisión de las cuatro cámaras sigue pendiente de verificación.
-Análisis de H26 (evidencia local) ·
-Análisis de H28 (evidencia local).
-
-| Comparación | Jaccard@10 | Compartidos Top-50 | Promociones / degradaciones entre compartidos | Mediana de cambio absoluto de coseno |
-|---|---:|---:|---:|---:|
-| H33 E0→E1 | 0,429 | 28 | 13 / 13 | 0,01215 |
-| H33 E1→E2 | 0,333 | 37 | 11 / 21 | 0,00492 |
-| H33 E2→E3 | 0,053 | 20 | 8 / 11 | 0,00919 |
-| H33 E0→E3 | 0,000 | 14 | 9 / 5 | 0,02387 |
-| H29 E0→E1 | 0,429 | 28 | 16 / 9 | 0,01324 |
-| H29 E1→E2 | 0,333 | 32 | 15 / 16 | 0,00779 |
-| H26 E0→E1 | 0,818 | 38 | 17 / 16 | 0,00430 |
-| H28 E0→E1 | 0,333 | 21 | 12 / 8 | 0,00843 |
-
-En H33, Q1 aportó la fachada blanca, los balcones y los soportales con
-columnas de piedra a la izquierda. Q2 introdujo un edificio distinto, de
-ladrillo rojizo y a la derecha. Q3 añadió amplitud y losas de piedra clara
-frente al observador. En H29, Q1 aportó fachada rojiza, numerosas ventanas
-blancas y balcones. Q2 conservó la incertidumbre sobre árboles junto al
-arco. Las dos generaciones de Q3 volvieron al tipo de edificio de Q1 y el
-cierre conservó E2.
-
-En H28, Q1 aportó la continuación de la calle a la derecha del
-observador y los edificios de varias plantas de ese tramo. Q2 se detuvo
-después de una referencia interna ambigua y una repetición de Q1. El
-Top-10 técnico de E1 se publicó en 17 min 42 s de pared, con 8 min 59 s
-de despachos medidos, 5 min 43 s en recuperaciones y 1 min 22 s en
-revisiones. H26 y H28 terminaron antes de invocar F5.3, OSM o VLM.
-Cierre H28 (evidencia local).
-
-F5.3 registró cuatro cláusulas fuera de cobertura en H33. OSM dejó intacto
-el orden de E3. VLM respaldó siete de dieciséis verificaciones con cuatro
-vistas de GB10. Movió un candidato del noveno al octavo puesto, intercambió
-dos posiciones y conservó el conjunto Top-10 y las distancias publicadas.
-El coseno de CT2L se conserva y el crédito visual se registra por separado.
-Acreditación de H33 (evidencia local).
-
-El corte de 19 turnos contiene 13 literales distintos. Cinco respuestas
-mantuvieron solo incertidumbre, cuatro combinaron un dato afirmativo con
-una limitación y diez aportaron datos afirmativos sin reservas expresas.
-Las repeticiones entre variantes comparten escena y testimonio. La
-pregunta más repetida sobre el tipo de edificios de la plaza aparece cinco
-veces y aportó el mismo conjunto de rasgos. Los mejores contrastes
-concretaron objetos o zonas que podían distinguirse en las fotos y que
-seguían abiertos en el historial. Las respuestas quedaron más limitadas
-cuando el referente era demasiado amplio, se preguntaba por la posición
-relativa de un elemento cuya presencia era incierta o el rasgo dependía
-del momento. La revisión de H29 separó las erratas leves del rechazo por
-redundancia. La misma errata apareció en H28. El flujo acotado ahora
-detecta una repetición literal inequívoca antes de solicitar revisión.
-La comparación conserva el referente y la propiedad y reconoce la errata
-documentada «de edificos». Los dos terminales liberados se reprocesaron
-localmente y activaron el veto con la misma identidad, antes de generar
-una solicitud de revisión. Se conserva DQ-Pilot, una generación por intento y dos
-intentos totales por ronda. Corte original de turnos (evidencia local).
-Control con los terminales liberados (evidencia local).
-
-H33 empleó 34 min 20 s entre el primer ranking E0 recuperado y la entrada
-en OSM después de E3. El intervalo incluye las tres rondas, Qwen y CT2L
-adicionales, revisiones y recuperaciones. Mide el coste observado del
-tramo con diálogo en esa sesión. Las fases restantes y el desglose de
-despachos constan en el [ROADMAP del 4 de diciembre](../../../docs/TFG_COMPLETION_ROADMAP.md#2026-12-04--acreditación-desde-checkpoints-y-perfil-cpu).
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-diseño-y-alcance"></a>
-
-### Diseño y alcance
-
-Se aceptó el primer Top-10 integrado. El control de desarrollo fijó las
-tres preguntas históricas, el mismo panel Q3 para el contraste del prompt,
-un precedente OSM de contención y las dos primeras consultas de la cohorte
-H26–H37 para reutilizar resultados visuales y cartográficos. Registró
-un máximo de una generación DQ-Pilot GB10 y un lote visual GB10 de cuatro
-vistas. El contraste histórico utiliza resultados preexistentes y carece
-de referencias geográficas de acierto. Los controles de contrato y las
-lecturas de fotos están identificados aparte de los lanzamientos reales.
-Protocolo (evidencia local) ·
-Resultados por fase (evidencia local).
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-preguntas-y-nuevo-contenido"></a>
-
-### Preguntas y nuevo contenido
-
-| Pregunta de la trayectoria aceptada | Revisión de utilidad | Respuesta y efecto observado |
-|---|---|---|
-| ¿Qué tipo de superficie pavimentada se puede observar en el entorno? | El tipo de pavimento es una propiedad distinta de su presencia y es físicamente observable. | El titular mantuvo como inciertos tipo y material. Cambió el orden del Top-10, con dos entradas. |
-| ¿Qué tipo de árboles se pueden ver en el entorno cercano? | El tipo podía distinguir vistas. La formulación incorporaba una premisa implícita de presencia fuera de lo confirmado por el observador. | El titular mantuvo como inciertas presencia y tipo. Cambió el orden del Top-10, con una entrada. |
-| ¿Qué tipo de elementos arquitectónicos u ornamentales se pueden observar en el entorno? | La categoría es demasiado amplia para concentrar la respuesta en una diferencia verificable del panel. | La respuesta repitió la cruz ya descrita y añadió incertidumbre sobre otros elementos. Cambió el orden del Top-10, con tres entradas. |
-
-La admisión histórica fue 3/3. Bajo el criterio candidato estricto de
-utilidad, una pregunta fue útil, una tenía una premisa sin acreditar y
-otra tuvo contraste limitado. Hubo un turno con repetición de un hecho
-afirmativo y cero respuestas con hechos afirmativos nuevos. Las tres
-añadieron información sobre la incertidumbre del observador. Los
-movimientos de CT2L miden la sensibilidad del ranking a la descripción
-actualizada.
-
-El prompt candidato compara dos vistas en las que puedan distinguirse
-valores de la misma propiedad. Conserva los literales del testigo, la
-descripción acumulada y lo preguntado. Acota la pregunta a una propiedad
-accesible desde la posición del testigo y admite que un referente conocido
-sirva para preguntar por otra propiedad. Una vista donde el rasgo no se
-distingue deja su estado abierto. El contraste interno permanece privado.
-El control GB10 conservó las nueve imágenes y amplió la entrada de 2.758
-a 2.908 tokens. DQ56 detuvo la operación tras el primer token por
-`cgroup_memory_pressure`, con 8.287 µs de PSI local y 26.915 µs de PSI
-global some. El despacho duró 69,39 s. Se verificó la liberación sin
-admitir una salida parcial. La comparación de utilidad del prompt en
-inferencia sigue pendiente. En el siguiente alcance conviene reducir el
-contexto repetido del candidato con la misma vinculación al testimonio.
-[Candidato](../../../src/tfg_phase0/dq_iterative_context.py) ·
-Cierre del control (evidencia local).
-
-La clasificación candidata distingue utilidad plena, defecto estilístico
-menor, contraste limitado, redundancia, premisa, observabilidad, método
-y cómputo. El control de recuperación extrae un solo tramo literal si
-el único veto del proyector fue una aclaración no enlazada y la principal
-sola vuelve a pasar el mismo proyector. Registra el hash del original y
-los offsets, y exige una revisión semántica nueva. Esta ruta está
-probada offline y queda fuera de la admisión operativa. No permite
-recuperar terminales fallidos ni altera veredictos previos.
-[Contrato candidato](../../../src/tfg_phase0/dq_question_admission.py).
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-f53-y-geometría-osm"></a>
-
-### F5.3 y geometría OSM
-
-En el E3 integrado quedaron abiertas siete cláusulas. Dos afirman
-pavimento, dos reiteran una cruz sobre pedestal y tres acotan
-incertidumbres sobre pavimento, árboles y otros elementos. Había
-descripciones físicas relevantes. El material y la presencia visual
-no constituyen por sí solos relaciones OSM acreditadas entre geometrías.
-«Delante» exige un marco del observador y la cruz descrita carece de
-un referente cartográfico resuelto. El menú GB10 solo puede escoger
-entre opciones fundamentadas. El fallback fue procedente.
-
-La revisión detectó una divergencia en el validador general. Una
-relación explícita situada bajo «no puedo confirmar si estoy dentro
-de un parque» podía superar dicho validador. El adaptador geométrico
-la dejaba neutra. La admisión ordinaria ahora rechaza afirmaciones
-explícitas y negaciones proyectadas bajo una marca española de falta
-de confirmación. Conserva los offsets de la infracción. La política
-geométrica y de puntuación y el validador sellado del paquete Atlas
-siguen vigentes.
-[Control ordinario](../../../src/tfg_phase0/f53_unconfirmed_admission.py).
-
-El control positivo archivado de contención tenía 12 soportes de 50
-y 38 casos sin objeto OSM coincidente. Se reconstruyeron 12 puntos
-testigo en la intersección entre la celda y la geometría OSM en
-EPSG:25830. Hay celdas admisibles cuyo centro queda fuera de la
-geometría. La evidencia es de posición posible del observador. Con el
-scoring positivo archivado entró una celda al Top-10 con un testigo
-verificado, sin alterar los 50 IDs ni los cosenos. La falta de
-coincidencia permaneció indeterminada. Se distingue de una
-contradicción por restricciones inequívocas y disjuntas, de una
-geometría insuficiente y de una relación sin orientación comparable.
-El control estructurado independiente archivado trabajaba con Top-100.
-H26 emitió abstención y H27 registró una coincidencia nominal
-específica. Sus veredictos conservan el alcance de ese piloto.
-
-La condición de cobertura completa de F5.3 puede bloquear una relación
-cartográfica bien formada cuando otra frase es visual o incierta. La
-modificación candidata consiste en cerrar segmentos independientes
-sin cambiar sus offsets y puntuar solo una relación afirmativa con
-referente, predicado y polaridad verificados en el testimonio completo.
-Las correferencias, correcciones y dudas abiertas sobre ese mismo
-referente bloquean la admisión parcial. Requiere controles positivos y
-negativos adicionales antes de habilitarla.
-Testigos y cambios de ranking (evidencia local).
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-vlm-y-complementariedad"></a>
-
-### VLM y complementariedad
-
-El consumidor ordinario daba prioridad a presencia y texto visible.
-El candidato de material usa una mención con enlace literal,
-proposición afirmativa y traducción activa equivalente. Sustituye la
-presencia del mismo referente por su atributo específico, evitando dos
-créditos visuales por la misma pista. Se controló con más de una clase
-de entidad, negación y materiales de una entidad distinta. Relaciones
-egocéntricas requieren orientación comparable. La cobertura de
-cantidades, colores, formas y relaciones entre objetos necesita un
-cotejo propio antes de ampliar el conjunto operativo de claims.
-[Candidato de material](../../../src/tfg_phase0/visual_claims_material_candidate.py).
-
-El control real de Qwen3-VL-8B GB10 usó el nuevo claim «cruz de piedra»
-y las mismas cuatro fotos del control de presencia. Tres pasaron
-calidad y las tres devolvieron `unverifiable`. El descarte restante
-procedió del gate de calidad. La secuencia mantuvo la reserva y
-el orden exacto. DQ56 registró 52 muestras conformes y cgroup
-retirado. El lote duró 76,87 s hasta liberación y preservó la política
-congelada. El resultado acredita abstención ante cobertura insuficiente
-del atributo.
-Recibo visual (evidencia local).
-
-El replay H26–H27 comprobó la identidad de 549 y 712 tareas físicas,
-la proyección de sus veredictos reales y el orden exacto de la variante
-Top-50 con β = 0,1 y λ = 0. Hubo 12 promociones y 13 degradaciones en
-H26, y 17 y 14 en H27. El conjunto Top-10 de cada consulta se conservó.
-H26 cambió el primer puesto. Su evidencia contiene balcones y colores
-de fachada. La foto permite distinguir barandillas oscuras y fachadas
-de tonos rosados y claros. El uso residencial queda fuera de lo que
-se puede confirmar visualmente. Dos tareas se revisaron sin leer su
-veredicto de modelo. En H26 coincidió la abstención. En H27 «cartel del
-bar de color azul» fue admitido por el modelo donde la foto muestra
-un comercio con letras azules y una señal circular azul y el bar no
-es identificable. Es un falso apoyo en este control de foto, con una
-muestra de dos tareas. El ranking archivado queda conservado.
-Replay de veredictos (evidencia local).
-
-Se compararon los referentes nominales H26–H27 con identidad de
-candidato. H27 tiene una coincidencia OSM de Sportium sin veredicto
-visual positivo en esa celda y una foto que muestra el nombre en rojo
-en otra celda sin coincidencia OSM. H26 tiene dos apoyos visuales
-archivados para La Concha sin coincidencia local en OSM; el nombre
-no se confirmó en la inspección de dichas fotos. No hubo
-corroboraciones coincidentes de la misma entidad y celda en este
-corte. Los controles de contrato cubren corroboración, discrepancia,
-soporte de una fuente y evidencia insuficiente. Una discrepancia real
-debe fijar además la misma propiedad, marco y época. La falta de
-etiqueta, foto o cobertura conserva neutralidad. Se mantienen los
-recibos de ambas fuentes y el deduplicador de puntuación existente.
-La coincidencia nominal exploratoria H26–H27 carece de fusión activa.
-Correspondencia de referentes (evidencia local).
-
-La reserva de puntuación es Top-50. En la trayectoria ordinaria la
-adquisición de vistas nuevas se inicia sobre el Top-10 y la política
-visual conserva el presupuesto acreditado de vistas. Una candidata
-para mejorar cobertura evaluaría el inventario existente de toda la
-reserva, con los mismos filtros y presupuesto, registrando qué celdas
-fuera del Top-10 aportan vistas geométricamente verificables. El
-control frente a una categoría común deberá exigir apoyo específico
-o contraste observado entre fotos comparables antes de admitir una
-promoción en el piloto de la nueva política. El gate candidato de apoyo
-genérico neutraliza un ajuste si todos sus claims con soporte son
-genéricos. En sombra conservó el orden de H26 y H27 porque sus ajustes
-tenían al menos un claim marcado como distintivo. Una marca distintiva
-por sí sola no acredita el referente, como ilustra el falso apoyo de
-la foto de H27.
-[Gate candidato](../../../src/tfg_phase0/dialogue_visual_candidate_policy.py) ·
-Reconstrucción en sombra (evidencia local).
-
-<a id="04-integracion-ia-dialoguevpr_utilidad_desarrollo-latencia-y-acreditación"></a>
-
-### Latencia y acreditación
-
-Los controles conservan los perfiles computacionales acordados. El
-VLM reutilizó la selección de cuatro fotos y tres veces las
-características del encoder para los veredictos posteriores al gate.
-La comprobación de pesos tardó 7,97 s; el mapeo, 0,39 s. El replay
-factorial vuelve a confirmar y reutilizar las identidades físicas sin
-cargar modelos. Se mantienen las ventanas pasivas de 60 s porque
-los expedientes disponibles no acreditan un único intervalo continuo
-entre etapas bajo las mismas condiciones de preflight. Una prueba
-en sombra puede enlazar las muestras del supervisor, el estado del
-lease y los tiempos de transición. Debe cuantificar los huecos antes
-de proponer reemplazar una ventana.
-
-La primera trayectoria aceptada, este control de componente y los
-replays no cuentan como las tres trayectorias completas. La siguiente
-acreditación combina un arranque en frío y dos consecutivos por la
-ruta híbrida de desarrollo, con preguntas literalmente coincidentes
-o respuestas humanas nuevas. Sigue pendiente conectar esa ruta al
-inicio interactivo ordinario. La validación en vivo de 8080, Atlas y la
-evaluación definitiva siguen el orden del ROADMAP. H38–H61, Centro E0
-y las descripciones definitivas se mantuvieron reservados.
-
-<a id="docs-dq_cierre_flexible"></a>
-
-<a id="docs-dq_cierre_flexible-cierre-de-dialoguevpr-flexible-con-mapillary"></a>
-
-## Cierre de DialogueVPR Flexible con Mapillary
-
-<a id="docs-dq_cierre_flexible-comparación-de-las-generaciones-archivadas"></a>
-
-### Comparación de las generaciones archivadas
-
-La sesión sintética del 26 de noviembre completó E0–E3 con tres
-preguntas nativas publicadas. Q1 pidió el tipo y la disposición de los
-edificios, Q2 pidió precisar la distribución de las salidas y Q3 pidió
-la presencia y disposición de árboles. Q2 se solapó parcialmente con las
-calles estrechas ya citadas. La actualización textual necesitó asistencia
-en varias etapas. El recorrido acredita la viabilidad del formato y de
-las tres rondas bajo supervisión. [Cierre histórico](README.md#hist-dq-e3-functional-closure) ·
-Sesión archivada (evidencia local).
-
-| Generación | Instrucción y conversación | Panel y procesamiento | Resultado |
-|---|---|---|---|
-| Q1 histórica, 26 de noviembre | Instrucción española de 970 caracteres, tarea visual original y `Witness` con la descripción de partida | CPU BF16/SDPA, nueve JPEG con ausencia explícita en I4, 2.849 tokens | 68 tokens, cierre de `<question>`, una interrogativa sobre los edificios y su disposición |
-| Q2 histórica, 26 de noviembre | Misma instrucción. Líneas `Witness/You` con E0, Q1, su respuesta y E1 | CPU BF16/SDPA, diez JPEG I1–I10 en orden del Top-10, 3.399 tokens de entrada | 147 tokens, cierre de `<question>`, una interrogativa admitida con solapamiento parcial |
-| Q3 histórica, 26 de noviembre | Misma instrucción. Dos turnos literales y E2 | CPU BF16/SDPA, nueve JPEG con ausencia explícita en I5, 3.284 tokens | 125 tokens, cierre de `<question>`, una interrogativa nueva sobre arbolado |
-| Q1 admitida, 30 de noviembre | Instrucción histórica más el apéndice del observador v2. Tarea visual reemplazada y descripción inicial y acumulada | GB10 BF16/SDPA y encoder visual secuencial, diez JPEG, 3.609 tokens | 466 tokens, cierre de `<question>`, una interrogativa publicada tras la revisión semántica |
-| Q2 rechazada, 30 de noviembre | Apéndices del observador y del historial, con 2.008 caracteres de sistema. Etiquetas extensas de turnos, E0, Q1, su respuesta y E1 | GB10 BF16/SDPA y encoder visual secuencial, nueve JPEG con ausencia en I3, 3.465 tokens | 224 tokens, cierre de `<question>`, cuatro opciones declarativas y repetición temática |
-| Q2 con v3 | 626 caracteres de sistema, tarea visual histórica, turnos literales compactos y E1 | Mismo perfil GB10, los mismos nueve JPEG y orden, 3.124 tokens de entrada | 124 tokens, una interrogativa completa y nueva sobre la entrada. Codex rechazó el punto de vista sin anclaje |
-| Q2 con v4 | 781 caracteres de sistema. Se añadió una instrucción sobre referentes identificables por el testigo | Mismo perfil, JPEG y orden. 3.159 tokens de entrada | 72 tokens, una interrogativa admitida sobre cómo se conectan las calles |
-| Q3 con v3 | Historial de Q1 y Q2, respuestas literales y E2 | GB10 BF16/SDPA, nueve JPEG con ausencia en I2, 3.337 tokens | 97 tokens. Codex rechazó una pregunta genérica sobre edificios que repetía Q1 y aludía a «la vista de la ciudad» |
-| Q3 con v4 | Misma corrección de anclaje empleada en Q2 | E2, fotos, orden, rejillas y decodificación idénticos a la Q3 v3, 3.372 tokens | 123 tokens. El validador detectó una copia literal de Q1 |
-
-Los cinco paquetes ejecutados comparten plantilla conversacional del
-procesador original, un mensaje de sistema y uno de usuario, con tarea,
-panel y conversación, en ese orden. Las fotos son entradas individuales
-para una generación multimodal conjunta. El contexto conserva el puesto
-sin foto mediante un marcador de ausencia. La configuración ejecutada
-fue greedy, un haz, penalización de repetición 1,05, límite de 1.024
-tokens, EOS 151645 y 151643, padding 151643, caché y parada al cerrar
-`</question>`. La Q2 de noviembre más reciente volvió a pedir rasgos de
-fachada y ornamentación que ya constaban en el original, la respuesta
-y E1. «Presenta como opciones» admite una interpretación compatible con
-la lista que provocó el rechazo. La coincidencia apoya retirar esa
-instrucción. Las fotos, la descripción, el historial y el perfil de
-ejecución también difieren entre sesiones, así que el archivo no aísla
-el efecto causal de las ampliaciones del prompt.
-Q1 histórica (evidencia local) ·
-Q2 histórica (evidencia local) ·
-Q3 histórica (evidencia local) ·
-Q2 rechazada (evidencia local).
-
-<a id="docs-dq_cierre_flexible-generación-formato-y-revisión"></a>
-
-### Generación, formato y revisión
-
-La versión `dq-flexible-physical-observer-v3` se aplica a Q1, Q2 y Q3
-en `B_adaptive`. Recupera la tarea visual y los turnos breves del
-histórico. El contexto estructurado conserva E0, cada pregunta,
-aclaración y respuesta literal y permite cotejar su proyección. La
-instrucción pide contrastar rasgos físicos fijos, identificar un dato
-nuevo para el testigo y escribir solo interrogativas completas en el
-bloque de pregunta. El validador exige `¿…?`, limita las aclaraciones
-a dos y conserva los vetos de referencias internas, temporalidad y
-repetición léxica. Se mantiene la parada por cierre del bloque y la
-configuración de decodificación.
-
-La publicación ordinaria exige un terminal válido, postflight conforme
-y comprobaciones locales de integridad, formato y repetición. El
-usuario responde al literal publicado de DQ-Pilot. La automatización
-experimental reutiliza estos controles y aporta las respuestas desde
-el observador Codex aislado.
-
-El recorrido supervisado de este informe habilitó además un recibo de
-revisión de Codex. Esa revisión usa la descripción inicial y la
-acumulada, el diálogo literal y las vistas selladas. Evalúa español
-natural, relación con el entorno físico, novedad, anclaje y utilidad
-discriminativa. Sus conclusiones se conservan como evidencia de
-desarrollo. La validación local cubre criterios verificables por el
-runtime y la auditoría de Codex permite estudiar los casos semánticos.
-[Instrucción](../../../src/tfg_phase0/dq_iterative_context.py) ·
-[Revisión y publicación](../../../backend/atlas_api/dialogue_sessions.py) ·
-[Modos de ejecución](../../04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-22-modos-de-ejecución-y-validación).
-
-La salida v3 pasó el control de formato y la comprobación de novedad.
-Si reaparecen fallos de forma, se valorará una restricción de estructura compatible con
-el separador de pensamiento y el cierre. La gramática solo podría
-garantizar forma. La calificación de desarrollo estudia utilidad,
-novedad y naturalidad con Codex. Un resultado inválido conserva el último ranking y
-el terminal correspondiente. El rechazo semántico de v3 activó la
-propuesta acotada de una nueva operación con el mismo historial,
-ranking, panel y parámetros. El titular autorizó esa única
-regeneración para Q2. El importador exige el rechazo semántico de
-Codex tras una ejecución y liberación conformes. El fallo
-de infraestructura sigue sujeto a las guardas y a cero reintentos.
-
-<a id="docs-dq_cierre_flexible-continuación-supervisada-de-q2"></a>
-
-### Continuación supervisada de Q2
-
-La operación `ID_LOCAL`, plan
-`72561fffc498dca31727255a45e1cfb52b1dd0e8770ea6da7c31660c33800c5a`,
-mantiene la identidad de la sesión en un almacén independiente. El
-preflight verificó 33 archivos. Se cotejaron 205 archivos del expediente
-de origen y los 215 archivos del inventario histórico previo. La
-continuación conserva E0, Q1, su respuesta y E1, los 1.671 resultados,
-la reserva de 50, el Top-10 y los JPEG I1, I2 e I4–I10 con sus hashes.
-Las rejillas y el tensor visual `[10160, 1176]` coinciden con el
-paquete anterior. La ocupación real de CLIP para E1 es de 118
-posiciones dentro del contexto de 300. La preparación registró cero
-lanzamientos, generaciones, descargas y repeticiones de etapas
-acreditadas.
-Plan v3 (evidencia local) ·
-Preflight (evidencia local).
-
-La autorización v3 cubrió un único lanzamiento DQ-Pilot de Q2.
-Su postflight confirmó liberación de recursos. La pregunta cumplió
-la forma y quiso averiguar el aspecto de la entrada, un dato nuevo.
-Presuponía una calle identificable como la más ancha y visibilidad
-de la entrada desde ella. Codex rechazó ese anclaje tras revisar la
-descripción, el historial y los nueve JPEG. La API y SSE conservaron
-el Top-10 de E1 en `INVALID_QUESTION`. La regeneración aprobada
-en el plan `e49a3699f587` conserva la trayectoria y el terminal
-anterior y cambia únicamente la instrucción de anclaje.
-Resultado v3 (evidencia local) ·
-Plan v4 (evidencia local).
-
-La regeneración v4 publicó «¿Cómo describirías la intersección de las
-calles en esta zona?». Codex verificó que el referente son las calles
-descritas previamente y que su configuración de encuentro seguía
-abierta. La API y SSE publicaron la misma interrogativa literal con el
-Top-10 de E1 intacto. El testigo respondió que los accesos estrechos
-desembocan de forma irregular, que algunos tienen arcos y que el
-espacio carece de un cruce convencional de cuatro calles.
-Resultado v4 (evidencia local) ·
-Respuesta registrada (evidencia local).
-
-Qwen E2 y CrossText2Loc terminaron tras la respuesta a Q2. El ranking
-conserva 1.671 puntuaciones y reserva Top-50. El selector necesitó
-restituir el archivo de bloqueo omitido en la copia de la caché. Se
-conservó el terminal del primer selector, y la selección posterior
-entregó nueve fotos de Mapillary sin repetir E2 ni CrossText2Loc.
-
-La regeneración autorizada de Q3, plan `3e12da89808f`, produjo
-literalmente la Q1 ya respondida. La decisión nativa `question:redundant`
-impidió la publicación. El postflight acreditó retiro del cgroup y
-liberación de StageLease con cero procesos CUDA. La sesión mantiene
-`INVALID_QUESTION` y el Top-10 de E2 coincide en API, SSE, lista y
-MapLibre. Quedan pendientes Q3, E3, la última búsqueda CT2L y el
-refinamiento hasta el Top-10 final.
-Q3 v3 (evidencia local) ·
-Q3 v4 (evidencia local) ·
-Verificación en Chromium (evidencia local).
-
-La medición CPU de F5.3 hasta E2 dio 1.593 tokens. Bajo el máximo
-existente de 2.139 posiciones, quedan 546 tokens disponibles para
-salida con esa entrada. E3 requerirá su propio recuento y sello. El
-cambio de límite de salida debe conservar el tope de caché y el
-decodificador independiente verificado. El verificador OSM y VLM
-conservan sus criterios de admisión de evidencias.
-
-<a id="docs-dq_cierre_flexible-ensayo-de-exclusión-literal-de-q3"></a>
-
-#### Ensayo de exclusión literal de Q3
-
-Se preparó una copia privada del runtime DQ56 v4. El procesador
-`ExactQuestionRepetition` usa el vocabulario ByteLevel original
-y el flujo de tokens CPU del streamer que ya requiere Transformers.
-Enmascara con menos infinito los tokens que completarían una
-interrogativa del historial dentro de `<question>`. Aplica el mismo
-criterio a la pregunta principal y a las aclaraciones. Solo equipara
-espacios ASCII consecutivos. EOS 151645 y 151643, la parada
-`</question>`, el formato y el validador local conservan su tratamiento.
-El mecanismo permite continuaciones sobre un referente conocido,
-incluidas propiedades nuevas, y opera sobre la salida generada.
-[Procesador](../../../scripts/dq_exact_question_repetition.py) ·
-[Integración optativa](../../../scripts/dialogue_dq_exact_question_repetition.patch).
-
-La reproducción de los 123 tokens archivados con Transformers 5.9.0
-detectó la copia en el paso 121, ID 26055 `?</`. Q1 y Q2 tokenizadas
-como cadenas aisladas usan 17 tokens cada una y cierran con ID 30
-`?`. Se verificó el contexto real y una segmentación alternativa,
-el cierre, ambos EOS, aclaraciones, una pregunta diferente sobre el
-mismo edificio y el validador local. La prueba usó tensores de
-logits FP32 y BF16 y una operación sintética de SDPA en CPU. CUDA
-estaba oculta. La inicialización del procesador tardó 47,9 ms y
-los callbacks del replay BF16, 5,7 ms en total. Estas medidas de CPU
-aíslan el código de la restricción.
-Replay offline (evidencia local).
-
-El plan autorizado `9ce7646994c1` reutilizó E2, la plantilla v4,
-3.372 tokens de entrada, nueve JPEG y el mismo orden y parámetros
-multimodales. DQ-Pilot registró efectivamente NVIDIA GB10, BF16 y
-SDPA en la operación supervisada. Hubo un lanzamiento, un paso
-enmascarado y cero reintentos. La salida de 126 tokens tardó 19,043 s,
-con 6,730 s hasta el primer token y 760.561.152 B de pico CUDA
-asignado, igual al pico archivado de Q3 v4. La diferencia de 0,117 s
-frente a v4 incluye tres tokens adicionales y variabilidad de la
-operación. El postflight acreditó retirada del cgroup, ausencia de
-procesos CUDA y liberación de StageLease.
-Plan y controles (evidencia local) ·
-Recibo final (evidencia local).
-
-La salida literal fue «¿Qué tipo de edificio destaca por su diseño o
-material en esta zona peatonal?». Pasó el validador local. Codex
-rechazó su novedad y utilidad discriminativa porque «peatonal» ya
-estaba en E0 y la solicitud repite la propiedad respondida en Q1 y
-consolidada en E1. Q2 y E2 aportan la disposición de los accesos, sin
-cambiar el referente. La auditoría se resolvió con la descripción y
-los turnos persistidos. La sesión quedó `INVALID_QUESTION` con dos
-respuestas. API, SSE y Chromium conservaron el Top-10 E2 en orden y
-las diez celdas MapLibre. Quedan pendientes Q3 válida, respuesta
-sintética, E3, CT2L y refinamiento final. El resultado ilustra la
-diferencia entre exclusión literal y revisión semántica. El runtime
-ordinario y el factorial conservan la admisión local compartida.
-Revisión dirigida (evidencia local) ·
-Chromium (evidencia local).
-
-<a id="docs-dq_cierre_flexible-historial-compacto-y-admisión-de-q3"></a>
-
-#### Historial compacto y admisión de Q3
-
-Se cotejaron los tres paquetes de la sesión del 26 de noviembre.
-Preguntaron por los edificios, la distribución de las calles y la
-presencia y distribución de árboles, respectivamente. Los dos últimos
-paquetes consumieron 3.399 y 3.284 tokens. El formato previo y v4
-usaron greedy, un haz, penalización 1,05, máximo 1.024 tokens,
-EOS 151645 y 151643, padding 151643 y la parada al cierre. El panel
-mantiene la tarea visual, las fotos por puesto y después el contexto
-textual. El rechazo inicial de Q2 coincidió con 2.008 caracteres de
-instrucciones y la petición de opciones. La Q2 v4 válida usó 781
-caracteres de sistema. Como también variaban panel e historial entre
-sesiones, el archivo por sí solo no aísla un efecto de longitud.
-
-En las Q3 repetitivas se volvió a destacar la fachada ornamental en
-la salida privada. E0 ya enumeraba ladrillo y balcones y E1 añadió
-el edificio rojizo con ornamentos de piedra. El contexto v4
-presentaba la pregunta de diseño y materiales como interrogativa
-literal, seguida de la respuesta y de la traducción acumulada que
-volvía a mencionar el edificio. Eso ofrece una explicación plausible
-del anclaje de la generación a ese contraste. Q2 ya había cubierto
-los accesos a la zona. La identidad de la propiedad solicitada
-explica el rechazo de la paráfrasis aunque cambie la última palabra.
-
-La versión de desarrollo v5 conserva el sistema v4 y sustituye
-solo el bloque textual final. Proyecta la observación original y
-las respuestas como literales, marca cada consulta ya hecha y
-señala incertidumbres explícitas como «no lo sé». Pide un dato
-pendiente sin enumerar preguntas, categorías o hechos nuevos.
-El historial completo y E2 en inglés se conservan en el paquete.
-No se añaden datos del panel, rankings ni GT al historial del
-testigo. El bloque pasó de 1.899 a 1.177 caracteres y la entrada
-multimodal de 3.372 a 3.250 tokens. El veto literal sigue activo.
-
-El validador conserva la detección de repeticiones normalizadas.
-En v5 también equipara «qué clase» y «qué tipo» y puede ignorar
-un adjetivo de la referencia deíctica final cuando lo declara
-explícitamente la localización inicial del testigo y el referente
-es único en esa observación. Conserva el resto de la interrogativa.
-El replay rechazó la paráfrasis archivada, aceptó una pregunta por
-otra propiedad del mismo edificio y dejó el modificador no
-confirmado para revisión semántica. Las paráfrasis más amplias, las
-presuposiciones y la utilidad del dato siguen requiriendo juicio.
-El mecanismo no bloquea temas ni decide el cierre voluntario.
-[Código del contexto](../../../src/tfg_phase0/dq_iterative_context.py) ·
-[Parche del runtime](../../../scripts/dialogue_dq_compact_observer_history.patch) ·
-Cotejo offline (evidencia local).
-
-La operación `ID_LOCAL`, plan
-`0e5f5c44960b`, produjo en NVIDIA GB10 «¿Qué tipo de árboles se
-pueden ver en la zona peatonal?». Generó 105 tokens en 16,407 s,
-con primer token a 5,966 s, pico CUDA asignado de 737.171.968 B y
-cero pasos enmascarados. La pregunta aporta un detalle nuevo.
-Codex admitió el literal porque apunta al entorno descrito y
-permite responder que el arbolado no se ve con claridad. La
-existencia de árboles seguía sin confirmar. La salida nativa, el
-postflight conforme y StageLease quedan archivados.
-
-La respuesta se registró en el contrato ordinario con procedencia
-sintética de desarrollo. Codex usó solo la observación y los
-turnos del testigo y respondió «Veo muy poca vegetación. No puedo
-confirmar si hay árboles ni decir de qué tipo son.» No se atribuye
-a un observador humano ni a una evaluación científica independiente.
-La versión v5 se probó en un runtime privado. Para promoverla,
-frontend y factorial deberán fijar los mismos hashes de
-proyección, decodificación y validación. La auditoría dirigida
-sigue siendo un instrumento de desarrollo.
-Plan (evidencia local) ·
-Auditoría (evidencia local) ·
-Procedencia de la respuesta (evidencia local).
-
-Qwen admitió la respuesta en E3 y CT2L completó las 1.671
-puntuaciones y la reserva Top-50. El refinamiento quedó detenido
-en F5.3. CUDA alcanzó el primer token y rechazó la terminación de
-la salida. CPU restringida tuvo su autorización propia y sufrió
-el vencimiento de 360 s heredado de E0 frente a los 480 s del
-watchdog F5.3. Ambos workers liberaron los recursos. La API y
-Chromium presentaron el Top-10 CT2L de E3 con diez celdas.
-No se publicó un ranking final con OSM y VLM.
-Recibo del cierre funcional (evidencia local).
-
-La selección de v5 para Q3 quedó preparada en el puerto ordinario
-compartido por frontend y factorial. La prueba offline conserva
-las proyecciones de Q1 y Q2, las continuaciones explícitas y el
-veto literal secuencial. El diagnóstico de F5.3 y el alcance de
-la continuación de E3 están en el informe consolidado.
-[Estado, integración y pruebas](../Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-historial-compacto-y-vetos).
-
-<a id="docs-dq_cierre_flexible-inventario-previo-a-la-limpieza-principal"></a>
-
-### Inventario previo a la limpieza principal
-
-| Alternativa | Retirada propuesta y dependencias | Evidencia que se conserva |
-|---|---|---|
-| Corpus cerrado y Plaza de la Villa | El puerto de corpus cerrado, el auditor y su ampliador se retiraron del árbol activo el 7 de diciembre. Los tres archivos coinciden byte a byte con la base del candidato. La ruta de producción exige Mapillary en selección, validación y publicación. | Fuentes, blobs, auditoría, manifiestos, procedencia y decisión de descarte. SHA-256 de las fuentes archivadas (evidencia local). |
-| Commons en pilotos fotográficos anteriores | `src/tfg_phase0/commons_provider.py`, `src/tfg_phase0/commons_inventory.py`, `scripts/*h26_h37_commons*.py`, `config/h26_h37_commons_*_authorization.request.json`, `fases/03_catalogo/Mapillary/tests/test_commons_provider.py`, `fases/03_catalogo/Mapillary/tests/test_commons_inventory.py` y `tests/fixtures/commons_api_record.json`. Referencias acotadas a los pilotos y sus pruebas. Los clientes HTTP, Pillow, la validación geométrica, la exclusión fotográfica y la caché son compartidos. | Metodología, permisos, atribución, manifiestos y resultados históricos. La decisión permite usar fuentes públicas autorizadas en el expediente independiente del observador. |
-| Abstención semántica | `config/dialogue_abstention_pilot.json`, `tests/browser_dialogue_abstention_app.py`, `tests/test_dialogue_abstention.py` y los casos exclusivos de `fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_compact_abstention.py`. Retirar `scripts/dialogue_flexible_abstention.patch`, `scripts/dialogue_compact_abstention.patch` y `src/tfg_phase0/dq_flexible_abstention.py` cuando un runtime ordinario limpio deje de cargar el módulo de terminación histórico. `run_mvp_dialogue_host.sh` conserva la preparación de la copia histórica. Separar previamente la comprobación de parada al cierre, que sigue activa. | Decisión, contratos archivados y recibos del piloto. Se mantienen los terminales históricos en disco para auditoría. |
-| Agrupado y Flexible original | Retirar los lanzadores de Batch, `research/dq_pilot_development_batch.py`, ramas `is_batch` y `grouped_messages`, los perfiles multivista de investigación y los lanzadores del iterativo original durante la migración física. El archivo `research/dq_pilot_e1_multivisual.py` contiene también `request_image_layout` y `adaptive_messages`, utilizados por `B_adaptive`. El antiguo paquete cartográfico contiene utilidades compartidas de ranking y consulta que deben separarse de sus lanzadores. | Prompts, resultados y trazas de las alternativas estudiadas. [Comparación Flexible–Batch](README.md#hist-dq-development-flexible-batch) · [Informe técnico](../../04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report). |
-
-La retirada del corpus cerrado verificó que el backend, los scripts,
-los contratos, las pruebas y las recetas de despliegue activos carecen
-de dependencias de ese puerto. Se puede reproducir el piloto desde
-la base Git consignada en el manifiesto o reponiendo esas tres fuentes
-en una copia privada de esa base. Los controles de Commons que siguen
-sirviendo a la procedencia científica permanecen en el inventario.
-
-La limpieza requiere cotejar los imports, los planes sellados y sus
-dependencias antes y después de separar el runtime. Se han retirado
-las ramas ordinarias del API, el selector y los controles del frontend.
-Los archivos del inventario siguen disponibles para contrastar sus
-referencias y acreditar conservación antes de una eliminación.
-
-El inventario físico de Commons incluye
-`scripts/acquire_h26_h37_commons_metadata.py`,
-`scripts/acquire_h26_h37_commons_pilot.py`,
-`scripts/plan_h26_h37_commons_pilot.py`,
-`scripts/review_h26_h37_commons_metadata.py`,
-`scripts/run_h26_h37_commons_semantic_8b.py` y
-`schemas/commons_image_metadata.schema.json`. Conservar el schema
-mientras se use para leer manifiestos archivados. Los dos
-`config/h26_h37_commons_*_authorization.request.json` conservan la
-trazabilidad de los pilotos. En la copia histórica DQ56, revisar
-`research/dq_pilot_development_batch.py`,
-`research/dq_pilot_e1_multivisual.py` y
-`research/dq_pilot_gb10_runtime_v1.py` en la limpieza. El primero
-también lo importa el stopper. El segundo y el tercero contienen
-funciones activas del modo Flexible y requieren separar utilidades
-antes de retirar sus ramas históricas. Los puntos de entrada históricos
-de esa copia incluyen `scripts/audit_dq_multivisual_10x4.py`,
-`scripts/prepare_dq_multivisual_profiles.py`,
-`scripts/run_dq_e1_multivisual.py`,
-`scripts/simulate_dq_pilot12_iterative_cpu.py` y
-`scripts/simulate_dq_pilot23_iterative_cpu.py` junto a
-`research/dq_pilot_iterative_controller_v1.py`. La revisión de referencias
-debe conservar los contratos usados por los recibos y el checkout que
-permite reproducir cada operación. Mantener
-`src/tfg_phase0/dq_iterative_context.py`, que monta el historial
-vigente, y `src/tfg_phase0/visual_quality_gate.py`, que sirve al
-refinamiento visual.
-
-### Reproducción CPU de los primeros pilotos
-
-El [archivo de desarrollo](Archivo/) reúne los diagnósticos de los pilotos 2, 13 y 26
-y el traductor experimental del 28, sin validación formal. Los cuatro JSON se
-conservan byte a byte. Los programas de preparación, validación y simulación del
-piloto 19 y la simulación del 23 resuelven la raíz desde esa carpeta. Las rutas
-anteriores en las tablas de procedencia corresponden al corte histórico.
-
-El simulador del 12 se retiró al comprobar que sus respuestas carecían de la
-declaración de custodia que exige el controlador. Sus dos recorridos se conservan
-en las [pruebas del controlador](../../../tests/test_dq_pilot12_iterative_controller.py).
-El [piloto 19](tests/test_dq_pilot19_phase_b_readiness.py) crea
-sus entradas opacas en un directorio temporal, comprueba los dos turnos, provoca
-un fallo en el segundo y comprueba que la reserva incierta no se reutiliza.
-El [piloto 22](../../../tests/test_dq_pilot22_generation_transaction.py) reúne las
-pruebas de transacción y ejecución. Incluye la secuencia de aceptación y rechazo
-que tenía su simulador independiente. Los resultados son pruebas de software.
-
-## Procedencia de los ensayos históricos
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 
@@ -1019,32 +1128,8 @@ Los siguientes títulos identifican informes anteriores. Las decisiones vigentes
 
 </details>
 
-## Ensayos históricos de generación visual de preguntas
+### Ensayos históricos de generación visual de preguntas
 
 H27 A0/R0 recuperó candidatos a partir de texto español. La serie continuó con el presupuesto JSON y controles de correspondencia visual en H26. Una salida con formato correcto podía preguntar por un referente equivocado. Las repeticiones de desarrollo se conservan con sus fallos.
 
 Serie íntegra en el [archivo de referencia](../../06_analisis_documentacion/Reproducibilidad/README.md#consulta-de-las-series-históricas), ruta `fases/05_experimentos/DialogueVPR/Generadores_visuales/README.md`.
-
-## Pilotos de transferencia de DQ-Pilot
-
-Los pilotos 8 a 10 documentan descarga, ARM64 y carga BF16 SDPA con liberación y cero inferencias en la prueba de carga. El piloto 41 compara el texto histórico y el 42 registra memoria del host y vigilancia. El expediente cancelado 4871bc5c conserva su desenlace. La prueba E0 usa la imagen fijada y el tokenizador de aquella serie.
-
-Serie íntegra en el [archivo de referencia](../../06_analisis_documentacion/Reproducibilidad/README.md#consulta-de-las-series-históricas), ruta `fases/05_experimentos/DialogueVPR/Pilotos_DQPilot/README.md`.
-
-<a id="docs-dq_dev60_h27_a0_r0_execution_result"></a>`Generadores_visuales`, línea 3 · `docs-dq_dev60_h27_a0_r0_execution_result`.
-
-<a id="docs-dq_pilot21_gpu_resident_phase_b_result-monitor-continuo-y-residencia"></a>`Pilotos_DQPilot`, línea 3922 · `docs-dq_pilot21_gpu_resident_phase_b_result-monitor-continuo-y-residencia`.
-
-<a id="docs-dq_pilot41_qwen_historical_comparison"></a>`Pilotos_DQPilot`, línea 8252 · `docs-dq_pilot41_qwen_historical_comparison`.
-
-<a id="docs-dq_pilot42_gb10_host_memory"></a>`Pilotos_DQPilot`, línea 8440 · `docs-dq_pilot42_gb10_host_memory`.
-
-## Alcance del referente y del recuento
-
-La lectura histórica indicó tres atributos no reconocidos y un modificador espacial sin apoyo entre los cuatro probables falsos vetos. La gramática de desarrollo actual reconoce las dos formas nominales de material y color y el recuento con lugar. La relación neutral requiere que ambos referentes ya estén observados en la misma evidencia. Los cuatro pasan si se mantiene el objetivo al que respondían. Al recalcularlo, el recuento visible pierde la coincidencia porque el plan pide la forma de otro referente. Es una diferencia de planificación. Permitir cualquier objeto visible en ese turno rompería la selección previa. La utilidad ordena los objetivos y no sustituye al cotejo de legitimidad. Se mantienen los descartes semánticos aunque el interlocutor no haya visto la propuesta.
-
-Los controles adicionales con farolas y columnas reprodujeron dos admisiones demasiado amplias. Un lugar conocido no garantiza que se vea entero. Los recuentos con localización requieren alcance visual explícito, y «alrededor» solo deja el área sin delimitar. Si el mismo punto de referencia tiene varias instancias o combina singular y plural, la pregunta relacional queda pendiente de desambiguación. Se mantienen las preguntas neutrales sobre dos referentes inequívocos, el material y el color observables y los rechazos por atributo inventado o ya resuelto.
-
-En los nueve casos históricos pasan seis con el objetivo fijado tras acotar los recuentos, frente a siete antes. Pasan cuatro al volver a planificar, tres de ellos coinciden con los cuatro falsos vetos probables. La forma genérica de un edificio sigue exigiendo revisión del campo visible. No hay un veto universal sobre su geometría ni excepciones por ficha. El revisor local no se ha desplegado. Preservar el control prospectivo de legitimidad y la acreditación de las dos implementaciones antes de promoverlo.
-
-[Pruebas del selector](../../../tests/test_dq_semantic_targets.py) · [Pruebas de alcance y recursos](../../../tests/test_development_resource_reserve.py) · [Lanzadores históricos](Archivo/tests/test_dq_visual_launchers.py)

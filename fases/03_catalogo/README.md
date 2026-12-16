@@ -39,6 +39,12 @@ La [estimación de ampliación](audit_madrid_expansion_offline.py) trabaja con e
 
 El [perfil sucesor de Madrid](perfil-madrid-20261014.json) resuelve 25 rutas en `data/processed`. Sustituye 21 rutas y conserva otras cuatro. Su SHA-256 es `e8a4f2cf4cb879883755910bc884b3c4eeadff874921494ea341723aa13602ab`. El verificador coteja este perfil también en modo local. El contraste del 15 de diciembre (evidencia local) conserva el orden y la matriz. [CT2L y OSM](../../docs/EXPERIMENTS.md#enlaces-efectivos-y-límites-del-contraste) consumieron las rutas promovidas en desarrollo. Con el árbol de origen comprueba además cada sustitución y descubre cambios ajenos a las rutas. El [ensayo de cambio y restauración](../../docs/EXPERIMENTS.md#promoción-cartográfica-aislada) pasó en una instancia aislada. El 8080 y Atlas conservan los perfiles instalados.
 
+### Consumo en desarrollo protegido
+
+El 16 de diciembre se comprobó el manifiesto real del pase de CPU con el perfil `e8a4f2cf…`, orden `87f283a0…` y matriz `be4ae395…`. El [expediente de recuperación](../../docs/EXPERIMENTS.md#consumo-de-madrid-y-contabilidad-de-preguntas) enlaza los archivos promovidos. Sigue excluido por el veto de telemetría.
+
+El contenedor del 8080 lee `data/processed/map-assets` en solo lectura. Se comprobaron los primeros y últimos 127 bytes y los tamaños declarados de los diez archivos del perfil web y las dos capas de Retiro Este. La verificación de rangos no prueba por sí sola el contenido intermedio. El backend instalado conserva dependencias históricas. Mantener los orígenes mientras haya consumidores activos.
+
 El directorio `data/processed/03_catalogo/madrid-20261014` contiene 1.697 archivos en lectura. El índice distingue `origen`, `destino` y SHA-256. Los datos comunes de `data/processed/map-assets`, el PBF de Geofabrik y su `provenance.json` conservan sus rutas. El [ensayo sin el árbol histórico](../../docs/EXPERIMENTS.md#restauración-cartográfica-y-osm-sin-el-árbol-histórico) comprueba también el uso de los datos por el refinamiento. Ejecutar `python3 -B fases/03_catalogo/verificar_activos_madrid.py --local` desde la raíz para comprobar el conjunto sin depender de `.runtime`. El mismo comando sin `--local` verifica el despliegue de origen. Consultar el [procedimiento de transición y reversión](../06_analisis_documentacion/Reproducibilidad/README.md#transición-cartográfica-y-reversión).
 
 ## Asociación espacial y adquisición fotográfica

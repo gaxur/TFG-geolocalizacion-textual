@@ -1,34 +1,56 @@
 # Experimentos de Qwen textual
 
-## Criterio de interpretación · desarrollo exterior
+## 1. Objetivo
 
-Se cotejan por turno el original español, el inglés nativo, el texto admitido, sus tramos de evidencia y cada ID de CLIP. La pareja de control de ocho estados preservó texto e IDs al corregir el aviso de anchura aproximada. El control ordinario posterior de C3 incorporó dos respuestas informativas y una abstención. Los síntomas históricos de omisión, contradicción y perspectiva se mantienen como regresiones. Una abstención puede mantener la entrada. La coincidencia del número de tokens por sí sola no prueba equivalencia. El ensayo histórico de E0 secuencial requiere su imagen y tokenizer específicos.
+Evaluar si la interpretación de una descripción española preserva los objetos, relaciones y atributos relevantes para la recuperación.
 
-[Implementación y reproducción](../../04_integracion_ia/Qwen/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+## 2. Funcionalidad
 
-## Fidelidad de las unidades de desarrollo
+Comparar el texto producido, la versión admitida y la secuencia exacta que recibe el codificador.
 
-El comparador candidato de visibilidad recuperó un E0 completo en CPU. En H31 Qwen perdió la visibilidad y en H26 añadió claridad y perspectiva pese a la restricción superficial del decodificador. Ambos casos prospectivos conservaron su fallo antes de CT2L. La restricción del decodificador V02 se descarta. Cotejo íntegro del caso recuperable (evidencia local) · Control de H31 (evidencia local) · Control de H26 (evidencia local).
+## 3. Modelo, versión y procedencia
 
-V6 exige correspondencia entre cada unidad y su fragmento de origen y conserva la asociación de atributos. Admitió el E0 archivado de H29 en replay y el E0 breve de control de H34 en ejecución real. En los cuatro textos prospectivos H30, R-D4B2, H32 y H35 se obtuvo salida nativa sin veto, seguida de abstención del cotejo. [Registros y tiempos](../../../docs/EXPERIMENTS.md#2026-12-09--contraste-por-cláusulas-y-referente-explícito).
+Los controles de Qwen se vinculan al [perfil textual](../../04_integracion_ia/Qwen/README.md). Cada serie documenta su revisión y sus condiciones de inferencia.
 
-El clasificador Qwen en sombra admitió 1/6 traducciones fieles y 0/6 alteradas. En CPU, el análisis nominal recíproco Apertium produjo las mismas 24 decisiones que v6 en dos contrastes. Se mantiene una inferencia Qwen por estado y se conserva la abstención ante significado o atribución sin verificar. Clasificador (evidencia local) · Control CPU (evidencia local).
+## 4. Características técnicas
 
-## 9 de diciembre de 2026 · Qwen segmentado en GB10
+La unidad de análisis puede ser un tramo de evidencia, una oración o el estado acumulado. Declarar la unidad antes de agregar resultados.
+
+## 5. Arquitectura
+
+La normalización precede a la validación. Solo un estado admitido puede alimentar el siguiente pase de CrossText2Loc.
+
+## 6. Fundamentos
+
+Un texto más fluido puede perder una condición de visibilidad. El control de identidad textual se complementa con la comprobación de significado.
+
+## 7. Algoritmos y fórmulas
+
+Comparar las unidades en su orden, asociar cada una a su fragmento de origen y cotejar después todos los identificadores de CLIP.
+
+## 8. Implementación del TFG
+
+### 9 de diciembre de 2026 · Qwen segmentado en GB10
 
 El contraste de H37 conservó E0 y la respuesta literal E1 de desarrollo. Selló una operación nueva con el prompt Flexible v5, el worker vigente y el perfil GB10 BF16 con SDPA. Dos preparaciones fueron rechazadas antes de inicializar CUDA, primero por un origen de montaje sin resolver y después por un módulo ausente. La vista corregida verificó las importaciones dentro del aislamiento con cero cargas de pesos. Comprobación de importaciones (evidencia local) · Alcance de inferencia (evidencia local).
 
 La inferencia real generó 26 tokens con EOS en 7,97 s. La revisión CPU del recibo encontró «históricos» y tres proposiciones fieles sobre los edificios, los balcones y los locales. DQ56 selló `STOPPED_MEMORY` durante el cierre por PSI global repetido. El recibo acredita la retirada del cgroup y la liberación de CUDA. El despacho duró 52,52 s. El resultado tiene valor diagnóstico y el expediente conserva cero readmisiones, cero ejecuciones CT2L nuevas y cero filas oficiales. Revisión semántica y liberación (evidencia local) · Despacho (evidencia local) · Regresión CPU (evidencia local).
 
+## 9. Entradas y salidas
+
+Se parte del literal español y de las respuestas disponibles al cerrar ese turno. Registrar la generación nativa, el texto finalmente admitido y los motivos de cualquier descarte.
+
+## 10. Integración
+
 <a id="docs-phase5_textual_variants"></a>
 
 <a id="docs-phase5_textual_variants-f51-observaciones-madrileñas-y-variantes-textuales"></a>
 
-## F5.1: observaciones madrileñas y variantes textuales
+### F5.1: observaciones madrileñas y variantes textuales
 
 <a id="docs-phase5_textual_variants-alcance-y-estado"></a>
 
-### Alcance y estado
+#### Alcance y estado
 
 F5.1 prepara contratos, validación y protocolo para recoger observaciones con
 ground truth y comparar cuatro representaciones textuales:
@@ -47,7 +69,7 @@ La preselección OSM permanece expresamente en
 
 <a id="docs-phase5_textual_variants-arquitectura-compatible-con-f43"></a>
 
-### Arquitectura compatible con F4.3
+#### Arquitectura compatible con F4.3
 
 F4.3 continúa siendo la única fuente de observaciones, particiones, procedencia y
 ground truth. Su contrato `f4-query-dataset-v1` es content-addressed y no se
@@ -86,11 +108,11 @@ traducciones ni coordenadas para aparentar un dataset completo.
 
 <a id="docs-phase5_textual_variants-recogida-de-una-observación"></a>
 
-### Recogida de una observación
+#### Recogida de una observación
 
 <a id="docs-phase5_textual_variants-preparación"></a>
 
-#### Preparación
+##### Preparación
 
 1. Fijar instrucciones y versión antes de recoger evaluación.
 2. Elegir una posición dentro de la bbox sin seleccionar el punto a partir del
@@ -102,7 +124,7 @@ traducciones ni coordenadas para aparentar un dataset completo.
 
 <a id="docs-phase5_textual_variants-descripción-original"></a>
 
-#### Descripción original
+##### Descripción original
 
 Registrar en F4.3:
 
@@ -128,7 +150,7 @@ Procedencias permitidas por F4.3:
 
 <a id="docs-phase5_textual_variants-ground-truth"></a>
 
-### Ground truth
+#### Ground truth
 
 El ground truth es la posición del observador o el punto definido previamente
 por el protocolo, nunca el centro de un objeto mencionado. Debe capturarse antes
@@ -152,7 +174,7 @@ garantiza error inferior a 25 m.
 
 <a id="docs-phase5_textual_variants-topónimos"></a>
 
-### Topónimos
+#### Topónimos
 
 F5.1 anota manualmente una mención sin buscarla todavía en OSM:
 
@@ -180,7 +202,7 @@ formas conocidas; una futura resolución deberá considerar `name`, `name:es`,
 
 <a id="docs-phase5_textual_variants-orientación-opcional"></a>
 
-### Orientación opcional
+#### Orientación opcional
 
 La orientación puede estar `absent`, `reported` o `verified`. Puede declarar:
 
@@ -216,7 +238,7 @@ Ejemplo verificado:
 
 <a id="docs-phase5_textual_variants-variantes-textuales"></a>
 
-### Variantes textuales
+#### Variantes textuales
 
 Cada observación contiene exactamente cuatro slots en este orden. Excepto
 `es_original`, pueden permanecer `pending`:
@@ -243,7 +265,7 @@ No se asume que retirar colores, carteles o fachadas mejore el ranking.
 
 <a id="docs-phase5_textual_variants-plantilla-de-una-observación"></a>
 
-#### Plantilla de una observación
+##### Plantilla de una observación
 
 El siguiente fragmento es estructural y utiliza placeholders; no debe copiarse
 como dato real. Primero se añade y valida la observación española en F4.3. Luego
@@ -361,7 +383,7 @@ No se editan a mano ni el hash del input ni el ID content-addressed.
 
 <a id="docs-phase5_textual_variants-particiones-y-fugas"></a>
 
-### Particiones y fugas
+#### Particiones y fugas
 
 - F5.1 no asigna particiones nuevas: debe coincidir con F4.3.
 - Todas las variantes heredan `location_id`, `derivation_group_id` y partición.
@@ -373,7 +395,7 @@ No se editan a mano ni el hash del input ni el ID content-addressed.
 
 <a id="docs-phase5_textual_variants-comparación-emparejada-posterior"></a>
 
-### Comparación emparejada posterior
+#### Comparación emparejada posterior
 
 `paired_variant_plan()` devuelve los pares de variantes revisadas de cada
 observación. Solo prepara IDs; no ejecuta inferencia ni fusiona resultados.
@@ -411,7 +433,7 @@ experimentos futuros sin autorización para modificar la predicción.
 
 <a id="docs-phase5_textual_variants-validación"></a>
 
-### Validación
+#### Validación
 
 Plantilla actual:
 
@@ -438,7 +460,7 @@ de métricas. La plantilla actual devuelve cero observaciones y
 
 <a id="docs-phase5_textual_variants-continuación-en-f52-y-f53"></a>
 
-### Continuación en F5.2 y F5.3
+#### Continuación en F5.2 y F5.3
 
 F5.2 implementa la infraestructura de transformación y rankings independientes,
 documentada en [PHASE5_TEXT_TRANSFORMATION.md](../../04_integracion_ia/Qwen/README.md#04-integracion-ia-phase5_text_transformation).
@@ -457,15 +479,47 @@ La preselección, filtrado o reranking OSM sigue en stand-by hasta decisión del
 tutor. F3 puede utilizarse posteriormente para análisis de objetos alrededor de
 candidatos, pero F5.1 no lo ejecuta ni modifica el ranking CrossText2Loc.
 
+## 11. Configuración
+
+Fijar la política de segmentación, las instrucciones, el contexto y los límites de generación. Anotar si se usa una rama convencional o cartográfica.
+
+## 12. Dependencias
+
+Los contrastes de recuperación requieren la misma revisión de tokenizador y galería. Los ensayos de fidelidad solo necesitan la entrada, la salida y el soporte textual pertinente.
+
+## 13. Dispositivo y justificación
+
+Distinguir la inferencia GB10 de la reconstrucción en CPU sobre resultados conservados. Comparar las liberaciones antes de sumar tiempos.
+
+## 14. Optimizaciones
+
+La segmentación puede reducir ambigüedades locales. El coste debe contabilizar todos los segmentos de cada descripción.
+
+## 15. Problemas encontrados
+
+La restricción de vocabulario por sí sola puede dejar pasar una perspectiva añadida o una omisión de visibilidad.
+
+## 16. Soluciones
+
+### Fidelidad de las unidades de desarrollo
+
+El comparador candidato de visibilidad recuperó un E0 completo en CPU. En H31 Qwen perdió la visibilidad y en H26 añadió claridad y perspectiva pese a la restricción superficial del decodificador. Ambos casos prospectivos conservaron su fallo antes de CT2L. La restricción del decodificador V02 se descarta. Cotejo íntegro del caso recuperable (evidencia local) · Control de H31 (evidencia local) · Control de H26 (evidencia local).
+
+V6 exige correspondencia entre cada unidad y su fragmento de origen y conserva la asociación de atributos. Admitió el E0 archivado de H29 en replay y el E0 breve de control de H34 en ejecución real. En los cuatro textos prospectivos H30, R-D4B2, H32 y H35 se obtuvo salida nativa sin veto, seguida de abstención del cotejo. [Registros y tiempos](../../../docs/EXPERIMENTS.md#2026-12-09--contraste-por-cláusulas-y-referente-explícito).
+
+El clasificador Qwen en sombra admitió 1/6 traducciones fieles y 0/6 alteradas. En CPU, el análisis nominal recíproco Apertium produjo las mismas 24 decisiones que v6 en dos contrastes. Se mantiene una inferencia Qwen por estado y se conserva la abstención ante significado o atribución sin verificar. Clasificador (evidencia local) · Control CPU (evidencia local).
+
+## 17. Experimentos
+
 <a id="05-experimentos-description_length_experiments"></a>
 
 <a id="05-experimentos-description_length_experiments-experimentos-de-longitud-de-descripción"></a>
 
-## Experimentos de longitud de descripción
+### Experimentos de longitud de descripción
 
 <a id="05-experimentos-description_length_experiments-alcance-congelado"></a>
 
-### Alcance congelado
+#### Alcance congelado
 
 El manifest canónico está en
 `results/generated/description-length-experiments/manifest.json` y tiene SHA-256
@@ -484,7 +538,7 @@ sin cargar pesos ni ejecutar Qwen o CT2L.
 
 <a id="05-experimentos-description_length_experiments-procedencia"></a>
 
-### Procedencia
+#### Procedencia
 
 - H26, H27, H28, H29, H31, H33, H36 y H37 son development.
 - La variante larga es exactamente la descripción oficial congelada.
@@ -495,7 +549,7 @@ sin cargar pesos ni ejecutar Qwen o CT2L.
 
 <a id="05-experimentos-description_length_experiments-estrategias"></a>
 
-### Estrategias
+#### Estrategias
 
 El nombre `literal_conversion` no existe en el código. La implementación real y
 congelada es `literal_concatenation`, mediante `build_canonical_query` y política
@@ -510,7 +564,7 @@ ejecutado. La autorización lote permanece pendiente en
 
 <a id="05-experimentos-description_length_experiments-tabla-de-variantes"></a>
 
-### Tabla de variantes
+#### Tabla de variantes
 
 La tabla exacta de identificador, texto, palabras, tokens, hashes, imagen y
 procedencia se encuentra en el array `variants` del manifest. Se genera de forma
@@ -525,7 +579,25 @@ python scripts/prepare_description_length_experiments.py \
 El frontend obtiene ese mismo manifest desde `GET /api/v1/dialogue/variants` y
 no mantiene una copia divergente.
 
-## Procedencia de los ensayos históricos
+## 18. Resultados positivos y negativos
+
+### Criterio de interpretación · desarrollo exterior
+
+Se cotejan por turno el original español, el inglés nativo, el texto admitido, sus tramos de evidencia y cada ID de CLIP. La pareja de control de ocho estados preservó texto e IDs al corregir el aviso de anchura aproximada. El control ordinario posterior de C3 incorporó dos respuestas informativas y una abstención. Los síntomas históricos de omisión, contradicción y perspectiva se mantienen como regresiones. Una abstención puede mantener la entrada. La coincidencia del número de tokens por sí sola no prueba equivalencia. El ensayo histórico de E0 secuencial requiere su imagen y tokenizer específicos.
+
+[Implementación y reproducción](../../04_integracion_ia/Qwen/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+
+## 19. Limitaciones
+
+Una pareja que conserva los tokens verifica ese recorrido concreto. Para comparar precisión hay que conservar los fallos anteriores a la recuperación.
+
+## 20. Ejecución y reproducción
+
+Reabrir la serie por su identificador, comprobar la entrada y el resultado nativo, alinear los fragmentos y contrastar el texto que efectivamente entró en CT2L.
+
+## 21. Evidencias
+
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 

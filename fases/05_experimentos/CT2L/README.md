@@ -1,20 +1,84 @@
 # Experimentos de CrossText2Loc
 
-## Criterio de interpretación · desarrollo exterior
+## 1. Objetivo
+
+Cuantificar cuánto del resultado final queda determinado por la recuperación inicial y qué margen ofrece la reserva a los refinadores.
+
+## 2. Funcionalidad
+
+### Criterio de interpretación · desarrollo exterior
 
 La comparación pareada contempla cobertura del Top-50, techo de recuperación y cambios de Top-10 sobre los mismos candidatos. Los estudios Top-100 y el protocolo con vecinos preseleccionados se conservan como antecedentes con un universo diferente. En H33 se verificaron las 1.671 puntuaciones y el orden exacto. En C3 E1 histórico, la etapa con proyección duró 0,1110 s frente a 26,9348 s de repetición. Esa diferencia de etapa exige igualdad de entrada y liberación. R3 tiene IDs distintos y requiere CT2L E1 físico. La vía protegida necesita la vinculación del supervisor entre cálculo de origen y reserva de destino.
 
 [Implementación y reproducción](../../04_integracion_ia/CT2L/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
 
+## 3. Modelo, versión y procedencia
+
+Los ensayos conservan la revisión de CrossText2Loc, los pesos congelados y el procesamiento de CLIP. La reproducción de Nueva York y la transferencia a Madrid mantienen protocolos distintos.
+
+## 4. Características técnicas
+
+La representación de Madrid permite cotejar las 1.671 posiciones del ranking y distinguir una permutación de filas de una diferencia de puntuación.
+
+## 5. Arquitectura
+
+La descripción admitida pasa al codificador textual. El índice de la galería da significado geográfico a cada posición de la matriz visual.
+
+## 6. Fundamentos
+
+Un refinador limitado a una reserva no puede recuperar un candidato ausente de ella. La cobertura de la reserva acota el éxito alcanzable.
+
+## 7. Algoritmos y fórmulas
+
+Ordenar por similitud coseno y conservar el orden exacto ante empates según el protocolo de la serie. Para un umbral espacial, evaluar el mínimo de las distancias de los primeros k candidatos.
+
+## 8. Implementación del TFG
+
+Las series usan el mismo [componente de integración](../../04_integracion_ia/CT2L/README.md). El contraste de dispositivos conserva sus propios recibos y criterios numéricos.
+
+## 9. Entradas y salidas
+
+Guardar por consulta la huella de la descripción, los tokens, el orden de galería, las puntuaciones, la reserva y la salida visible.
+
+## 10. Integración
+
+La evaluación de preguntas compara E0 y cada estado posterior a respuesta sobre la misma galería. OSM y VLM reciben la reserva del último estado admisible.
+
+## 11. Configuración
+
+En el desarrollo actual se retienen 50 candidatos y se muestran diez. Indicar explícitamente las series anteriores con otro tamaño.
+
+## 12. Dependencias
+
+Se requieren el índice, la matriz, el codificador textual y el preprocesamiento de la misma versión. Comprobar la procedencia antes de cargar.
+
+## 13. Dispositivo y justificación
+
+El pase protegido del 16 de diciembre utilizó CPU y una sola evaluación del modelo. Las pruebas de equivalencia en GB10 tienen su propia serie.
+
+## 14. Optimizaciones
+
+Separar la codificación previa de la galería del coste de cada descripción permite comparar la latencia de las consultas.
+
+## 15. Problemas encontrados
+
+Cambiar el orden de identificadores sin cambiar la matriz conserva dimensiones y puede asignar puntuaciones a lugares equivocados.
+
+## 16. Soluciones
+
+Contrastar la correspondencia fila por fila, las puntuaciones completas y ambos prefijos antes de aceptar una proyección.
+
+## 17. Experimentos
+
 <a id="docs-ct2l_independent_qualification"></a>
 
 <a id="docs-ct2l_independent_qualification-crosstext2loc-independiente-y-calificación-de-equivalencia-en-gb10"></a>
 
-## CrossText2Loc independiente y calificación de equivalencia en GB10
+### CrossText2Loc independiente y calificación de equivalencia en GB10
 
 <a id="docs-ct2l_independent_qualification-perfil-objetivo-aceptado-y-estudio-offline-de-latencia"></a>
 
-### Perfil objetivo aceptado y estudio offline de latencia
+#### Perfil objetivo aceptado y estudio offline de latencia
 
 El titular aceptó la equivalencia numérica y operativa del perfil
 independiente para el alcance E3 `25ccbc53…df0e`. El perfil objetivo
@@ -56,11 +120,11 @@ coste visual. Cotejo de la matriz (evidencia local) ·
 
 <a id="docs-ct2l_independent_qualification-comparador-de-historial-y-preparación-de-calificaciones"></a>
 
-### Comparador de historial y preparación de calificaciones
+#### Comparador de historial y preparación de calificaciones
 
 <a id="docs-ct2l_independent_qualification-qwen-textual-con-historial-activo"></a>
 
-#### Qwen textual con historial activo
+##### Qwen textual con historial activo
 
 El candidato v2 reconstruye las proposiciones activas desde el
 literal inicial, cada respuesta de DialogueVPR y la propuesta
@@ -119,7 +183,7 @@ la pausa recuperable. [Prueba del ejecutor](../../../tests/test_factorial_runtim
 
 <a id="docs-ct2l_independent_qualification-dq-pilot-vlm-y-f53"></a>
 
-#### DQ-Pilot, VLM y F5.3
+##### DQ-Pilot, VLM y F5.3
 
 El perfil candidato **Q1 v2, Q2 v4 y Q3 v5** conserva el generador
 único DQ-Pilot. Q1 explicita la novedad frente a datos previos, Q2
@@ -169,7 +233,7 @@ Huellas (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-resultado-del-contraste-tf32-autorizado"></a>
 
-### Resultado del contraste TF32 autorizado
+#### Resultado del contraste TF32 autorizado
 
 El 1 de diciembre de 2026 se verificó el alcance
 `25ccbc534a6e03d3452c2cc7c8202b204e6af55e252e9ac3cf1b0073f5a1df0e` y se
@@ -187,7 +251,7 @@ Recibo del worker (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-equivalencia-y-orden"></a>
 
-#### Equivalencia y orden
+##### Equivalencia y orden
 
 | Par de configuraciones | Error máximo | Error medio | Top-1 y Top-10 ordenados | Top-50 ordenado | Jaccard@10 / @50 | Inversiones / desplazamiento máximo |
 |---|---:|---:|---|---|---|---:|
@@ -225,7 +289,7 @@ Vector y ranking sin permiso (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-tiempos-y-admisión-operativa"></a>
 
-#### Tiempos y admisión operativa
+##### Tiempos y admisión operativa
 
 | Fase | Duración |
 |---|---:|
@@ -260,7 +324,7 @@ Recibo de liberación (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-continuidad-de-los-perfiles"></a>
 
-#### Continuidad de los perfiles
+##### Continuidad de los perfiles
 
 Se consolida el perfil independiente **GB10 FP32 con permiso TF32
 de cuBLAS** para el alcance validado. La primera opción sigue
@@ -291,11 +355,11 @@ La presión global se medirá en ambos dispositivos.
 
 <a id="docs-ct2l_independent_qualification-continuidad-offline-de-qwen-dq-pilot-y-vlm"></a>
 
-### Continuidad offline de Qwen, DQ-Pilot y VLM
+#### Continuidad offline de Qwen, DQ-Pilot y VLM
 
 <a id="docs-ct2l_independent_qualification-cotejo-textual-por-proposiciones"></a>
 
-#### Cotejo textual por proposiciones
+##### Cotejo textual por proposiciones
 
 El comparador experimental vincula proposiciones canónicas a
 tramos literales ES/EN. Comprueba cobertura en ambos sentidos,
@@ -332,7 +396,7 @@ fila fallida conserva su condición experimental.
 
 <a id="docs-ct2l_independent_qualification-configuración-candidata-de-dq-pilot"></a>
 
-#### Configuración candidata de DQ-Pilot
+##### Configuración candidata de DQ-Pilot
 
 | Ronda | Configuración cotejada | Diferencia exacta de comportamiento del prompt | Tokens actuales / candidato |
 |---|---|---|---:|
@@ -355,7 +419,7 @@ Cotejo y diffs exactos (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-vlm-independiente-y-refinamiento"></a>
 
-#### VLM independiente y refinamiento
+##### VLM independiente y refinamiento
 
 Se conserva el plan conjunto cotejado en ambos montajes con
 Qwen3-VL-8B-Instruct original, BF16, SDPA, GB10 y entorno
@@ -379,7 +443,7 @@ Análisis de sensibilidad (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-resultado-del-lanzamiento-trazado-en-gb10"></a>
 
-### Resultado del lanzamiento trazado en GB10
+#### Resultado del lanzamiento trazado en GB10
 
 El 1 de diciembre de 2026 se ejecutó el único lanzamiento autorizado sobre `6ac059c7114358e062eda13f3d4be8d2e319966c223351496726900d8fc41f51`. El preflight vivo pasó. El worker realizó **una carga y una codificación** en **NVIDIA GB10, capacidad 12.1, FP32 y TF32 desactivado**, con Python 3.12.3 AArch64, PyTorch 2.11.0+cu130 y CUDA 13.0. El recibo registra los orígenes de Python, módulos y bibliotecas de Torch y CUDA del venv independiente. Las fases cerradas acreditan la comprobación del checkpoint original y la identidad de la matriz visual y de sus 1.671 IDs. Se reprodujeron el texto E3 y las **182 posiciones** efectivas. Hubo cero reintentos, descargas y respaldo CPU. Recibo del worker (evidencia local) · Análisis, versiones y huellas (evidencia local).
 
@@ -387,7 +451,7 @@ El intento conserva dos resultados. El cotejo técnico fue **`DIVERGENT`** bajo 
 
 <a id="docs-ct2l_independent_qualification-cotejo-de-cosenos-y-ranking"></a>
 
-#### Cotejo de cosenos y ranking
+##### Cotejo de cosenos y ranking
 
 | Criterio sellado | Resultado diagnóstico |
 |---|---|
@@ -401,7 +465,7 @@ El nuevo vector efectivo para el ranking se archivó como **768 componentes FP32
 
 <a id="docs-ct2l_independent_qualification-veto-de-memoria-y-liberación"></a>
 
-#### Veto de memoria y liberación
+##### Veto de memoria y liberación
 
 La observación pasiva previa registró **60,025 s** con cero incremento de PSI. Durante `text_encoding`, DQ56 emitió `isolated_host_psi_stall_pending` por PSI global de **443 µs `some`** y **442 µs `full`**. La muestra en vivo tenía **95.015.841.792 bytes** disponibles, PSI y eventos locales en cero y deltas de reclaim, swap y OOM en cero. En la comprobación siguiente, unos **0,201 s** después de que saliera el worker, el cgroup ya estaba retirado. Entre ambas muestras aumentaron el reclaim directo global en **1.067 páginas** y el PSI global en **2.397 y 2.382 µs**. DQ56 mantuvo la parada por `memory_telemetry_unavailable` tras el veto `missing_live_confirmation` de la guarda histórica CT2L. La telemetría carece de evidencia para atribuir esos incrementos globales a un proceso concreto. Muestras y disparador (evidencia local) · Monitor de memoria (evidencia local).
 
@@ -409,7 +473,7 @@ La última fase iniciada y completada fue `worker_close`. La traza tiene **87 re
 
 <a id="docs-ct2l_independent_qualification-latencia-real-por-fase"></a>
 
-#### Latencia real por fase
+##### Latencia real por fase
 
 | Fase | Tiempo |
 |---|---:|
@@ -435,17 +499,17 @@ Las ventanas de memoria sumaron **16,217 s**. Las fases inclusivas contienen sus
 
 <a id="docs-ct2l_independent_qualification-qwen3-8b-textual-preparado-offline"></a>
 
-#### Qwen3-8B textual preparado offline
+##### Qwen3-8B textual preparado offline
 
 Se consolidaron los recibos CUDA E0–E3 de **Qwen3-8B textual** con el mismo venv DQ56 ya instalado. Verifican procedencia independiente, recepción, una generación por etapa y liberación. La preparación reprodujo las cuatro propuestas mediante código determinista y sus revisiones históricas, los cuatro estados y textos admitidos y las longitudes de tokenización **541, 327, 385 y 385**. Se validó el puerto ATS textual actual con esos contratos y se guardó un `runtime.json` candidato para la comparación aislada. El plan reconstruido tiene una huella distinta de los planes archivados. El siguiente paso es cotejar el puerto actual en los puntos de entrada ordinario y factorial aislados con estas referencias. Este trabajo cargó solo el tokenizer, con CUDA oculta, y tuvo cero cargas de modelo e inferencias. Recibo Qwen (evidencia local) · Runtime candidato (evidencia local) · [Comprobación reproducible](../../../scripts/prepare_qwen_text_independent.py).
 
 <a id="docs-ct2l_independent_qualification-diagnóstico-offline-de-la-divergencia-y-continuidad-de-modelos"></a>
 
-### Diagnóstico offline de la divergencia y continuidad de modelos
+#### Diagnóstico offline de la divergencia y continuidad de modelos
 
 <a id="docs-ct2l_independent_qualification-custodia-y-diferencias-en-la-torre-textual"></a>
 
-#### Custodia y diferencias en la torre textual
+##### Custodia y diferencias en la torre textual
 
 El cotejo del 1 de diciembre verificó los SHA-256 del alcance consumido,
 el ranking de 1.671 filas, la comparación por `candidate_id`, el vector
@@ -481,7 +545,7 @@ internas distintas. [Lanzador histórico](../../../backend/atlas_api/dialogue_ex
 
 <a id="docs-ct2l_independent_qualification-efecto-sobre-dialoguevpr-osm-vlm-y-ranking"></a>
 
-#### Efecto sobre DialogueVPR, OSM, VLM y ranking
+##### Efecto sobre DialogueVPR, OSM, VLM y ranking
 
 Se mantuvo fijo el cierre E3 autorizado y se sustituyeron solo en
 memoria los cosenos de la copia de diagnóstico. Las funciones de
@@ -500,7 +564,7 @@ consultas visuales o inferencias. Cotejo por etapas (evidencia local) · [Códig
 
 <a id="docs-ct2l_independent_qualification-regla-de-memoria-y-observación-pasiva"></a>
 
-#### Regla de memoria y observación pasiva
+##### Regla de memoria y observación pasiva
 
 La última muestra en vivo, en el reloj monotónico
 `8425393,856739395 s`, observó el worker en codificación. DQ56 anotó
@@ -547,7 +611,7 @@ Muestras pasivas (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-qwen-textual-y-siguientes-puertos"></a>
 
-#### Qwen textual y siguientes puertos
+##### Qwen textual y siguientes puertos
 
 El arranque FastAPI ordinario aislado y el montaje FastAPI del
 ejecutor factorial seleccionaron el mismo contrato ATS Qwen3-8B,
@@ -598,7 +662,7 @@ condicionada v2 conserva el cierre E3. Inventario de recibos DQ y VLM (evidencia
 
 <a id="docs-ct2l_independent_qualification-coste-de-campaña-y-alternativas-de-dispositivo"></a>
 
-#### Coste de campaña y alternativas de dispositivo
+##### Coste de campaña y alternativas de dispositivo
 
 La primera opción sigue siendo GPU secuencial con StageLease para
 modelos calificados y CPU para la rama determinista F5.3. La
@@ -647,7 +711,7 @@ exhaustivo de 1.671 celdas se conservan. Tiempos de la traza (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-siguiente-autorización-de-diagnóstico-ct2l"></a>
 
-#### Siguiente autorización de diagnóstico CT2L
+##### Siguiente autorización de diagnóstico CT2L
 
 La propuesta de un único lanzamiento aislado tiene SHA-256
 `c9405b46e910d7cb33eee449aef64cc3773c2cd9fc2e85221e1570d2be515d6f`.
@@ -668,11 +732,11 @@ conserva autorización propia. Propuesta sellada (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-alcance-ejecutable-tf32-y-continuidad-offline-de-dq56"></a>
 
-### Alcance ejecutable TF32 y continuidad offline de DQ56
+#### Alcance ejecutable TF32 y continuidad offline de DQ56
 
 <a id="docs-ct2l_independent_qualification-comparación-tf32-sellada"></a>
 
-#### Comparación TF32 sellada
+##### Comparación TF32 sellada
 
 El alcance ejecutable tiene SHA-256
 `25ccbc534a6e03d3452c2cc7c8202b204e6af55e252e9ac3cf1b0073f5a1df0e`.
@@ -728,7 +792,7 @@ del alcance. Control del comparador (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-admisión-desatendida-de-qwen-textual"></a>
 
-#### Admisión desatendida de Qwen textual
+##### Admisión desatendida de Qwen textual
 
 Se reprodujeron las decisiones de los cuatro contratos archivados.
 En E0, `possible` en la traducción de «se puede acceder» activó
@@ -784,7 +848,7 @@ conserva su alcance. [Puerta textual](../../../backend/atlas_api/dialogue_native
 
 <a id="docs-ct2l_independent_qualification-dq-pilot-y-qwen3-vl-8b-en-montajes-aislados"></a>
 
-#### DQ-Pilot y Qwen3-VL-8B en montajes aislados
+##### DQ-Pilot y Qwen3-VL-8B en montajes aislados
 
 El factorial fija ahora los manifiestos de Qwen, DQ-Pilot y VLM
 por ruta y SHA-256. El montaje ordinario verifica esas huellas
@@ -822,7 +886,7 @@ queda como evidencia de su política de neutralidad.
 
 <a id="docs-ct2l_independent_qualification-sensibilidad-activa-y-planificación"></a>
 
-#### Sensibilidad activa y planificación
+##### Sensibilidad activa y planificación
 
 H33 aporta tres ajustes positivos OSM y cuatro visuales. Se
 midieron los márgenes de sus puntuaciones archivadas con
@@ -855,13 +919,13 @@ La preparación completa utilizó cero inferencias y descargas.
 
 <a id="docs-ct2l_independent_qualification-alcance-sucesor-con-trazas-por-fase"></a>
 
-### Alcance sucesor con trazas por fase
+#### Alcance sucesor con trazas por fase
 
 El SHA-256 **`6ac059c7114358e062eda13f3d4be8d2e319966c223351496726900d8fc41f51`** identifica un único lanzamiento futuro. La preparación verificó todos los archivos del alcance anterior, el terminal `STOPPED_MEMORY`, la autorización consumida, el postflight, StageLease y el informe histórico de E3. El sucesor reutiliza el entorno instalado y conserva, por igualdad de sus campos sellados, el dispositivo, la configuración, las guardas y las tolerancias anteriores. Pasaron la verificación del nuevo SHA-256 y el rechazo de la orden de lanzamiento sin autorización. Alcance sucesor (evidencia local) · Autorización de preparación (evidencia local).
 
 <a id="docs-ct2l_independent_qualification-diagnóstico-offline-de-la-detención-anterior"></a>
 
-#### Diagnóstico offline de la detención anterior
+##### Diagnóstico offline de la detención anterior
 
 El replay de **12 muestras** con el `MemoryGuard` DQ56 original reprodujo todos sus veredictos y motivos. El primer pulso dio `isolated_host_psi_stall_pending`. El segundo activó `host_psi_stall_repeated` **1,031776 s** después. En ambas muestras `some` y `full` se solapan y se toma el máximo, **1.036 y 4 µs**. El promedio global `avg10` registrado fue 0,00 en ambas. La memoria disponible pasó de **96.474.198.016** a **95.657.504.768 bytes** y la memoria del cgroup de **813.199.360** a **977.973.248 bytes**. Los deltas de PSI local, reclaim directo, paginación swap, OOM y eventos `high`, `max` y `oom_kill` quedaron a cero. La guarda histórica adicional de CT2L registró cero disparadores. Replay de MemoryGuard con la evidencia anterior (evidencia local).
 
@@ -869,7 +933,7 @@ La última fase acreditada entonces fue **arranque y armado del worker DQ56**. L
 
 <a id="docs-ct2l_independent_qualification-instrumentación-y-comprobaciones"></a>
 
-#### Instrumentación y comprobaciones
+##### Instrumentación y comprobaciones
 
 El nuevo worker escribe un diario JSONL acotado y de solo anexado en `dq56-control/phase-trace.jsonl`. Una cabecera vincula el SHA-256 del alcance, la operación y el PID. Cada evento lleva secuencia y `CLOCK_MONOTONIC`, el mismo reloj de MemoryGuard. Una llamada `os.write` por evento evita esperar a un búfer de Python. El cierre normal sincroniza el archivo una vez. Las pruebas con señales comprueban supervivencia ante la terminación del proceso. Un último registro cortado deja un prefijo verificable para diagnóstico. [Diario y lector](../../../scripts/ct2l_phase_trace/journal.py).
 
@@ -887,7 +951,7 @@ Pasaron el cierre normal simulado y ocho interrupciones de procesos de prueba, d
 
 <a id="docs-ct2l_independent_qualification-ventana-de-memoria-y-siguientes-prioridades"></a>
 
-#### Ventana de memoria y siguientes prioridades
+##### Ventana de memoria y siguientes prioridades
 
 Una observación pasiva entre las **19:54:14 y 19:55:14 CET** obtuvo **61 muestras en 60,034 s**. La memoria disponible mínima fue de **97.135.620.096 bytes**. PSI global `some` y `full`, reclaim directo, swap y OOM mantuvieron sus contadores. El cribado informativo usa el margen existente de 40 GiB del host más el límite de 24 GiB del cgroup y observa ausencia de incrementos en esa ventana. Sirve para elegir el momento de una operación autorizada. El preflight vivo y el control durante el worker determinan su admisión. Observación de `/proc` (evidencia local).
 
@@ -897,7 +961,7 @@ CT2L mantiene la prioridad. Si se repiten vetos globales, se puede avanzar offli
 
 <a id="docs-ct2l_independent_qualification-resultado-del-lanzamiento-autorizado"></a>
 
-### Resultado del lanzamiento autorizado
+#### Resultado del lanzamiento autorizado
 
 El 1 de diciembre de 2026 a las 19:45 CET se consumió la autorización del alcance `bc16c06a5e279efbbc30620ecb39fbf1348cbc2ddb0d31cfc595d9e42dde71a0`. El preflight vivo pasó y DQ56 armó un único worker. El terminal fue **`STOPPED_MEMORY`** por `host_resource_guard`. CrossText2Loc conserva la verificación offline del entorno. La calificación efectiva en GB10 sigue pendiente. Terminal (evidencia local) · Diagnóstico reproducible a partir de los recibos (evidencia local).
 
@@ -909,7 +973,7 @@ El worker salió sin publicar recibo de runtime, tensor textual ni las puntuacio
 
 <a id="docs-ct2l_independent_qualification-latencia-observada-en-el-intento"></a>
 
-#### Latencia observada en el intento
+##### Latencia observada en el intento
 
 | Tramo | Tiempo observado | Medición |
 |---|---:|---|
@@ -927,7 +991,7 @@ El preflight y el postflight dedicaron **16,230 s** al muestreo de estabilidad p
 
 <a id="docs-ct2l_independent_qualification-optimizaciones-identificadas-y-siguiente-paso"></a>
 
-#### Optimizaciones identificadas y siguiente paso
+##### Optimizaciones identificadas y siguiente paso
 
 - **Integridad y lecturas.** El supervisor valida por completo los 1.074 archivos del alcance antes de consumir la autorización. Después valida dos veces sus archivos pequeños y el worker vuelve a comprobar el contenido de los paquetes y los originales. Un alcance sucesor puede evaluar si ambas comprobaciones del supervisor pueden compartir una identidad verificable durante la misma operación. Debe conservar la comprobación en el punto de uso y el veto ante cambios de contenido. El intento actual carece de marcas que atribuyan los pulsos PSI a esas lecturas.
 - **Inicialización y publicación.** Registrar marcas durables de entrada y salida de cada fase, también en caso de parada. Conviene distinguir las importaciones de la carga de galería, el preprocesamiento de la tokenización, las transferencias del `forward` y la normalización del producto y la ordenación. El resultado actual previsto duplica puntuaciones entre los JSON de ranking y comparación. Una proyección que derive la comparación del ranking sellado puede reducir escrituras si conserva ambos contratos y sus huellas. Registrar el pico CUDA y el SHA-256 de los bytes FP32 little-endian del vector que entra al ranking como parte de su futuro recibo.
@@ -936,7 +1000,7 @@ El preflight y el postflight dedicaron **16,230 s** al muestreo de estabilidad p
 
 <a id="docs-ct2l_independent_qualification-estado-al-1-de-diciembre-de-2026"></a>
 
-### Estado al 1 de diciembre de 2026
+#### Estado al 1 de diciembre de 2026
 
 El recuperador textual dispone de un entorno **CPython 3.12.3, Linux AArch64**, construido offline en un directorio propio del TFG. El cierre comprende 38 distribuciones de ejecución y pip 24.0 para instalación y comprobación. `pip check` pasó. Las importaciones Python y las bibliotecas mapeadas de Torch y CUDA proceden del nuevo entorno. Los checkpoints, el código original de CVG-Text y los embeddings se usan en sus ubicaciones existentes. Inventario, aristas de dependencias y SHA-256 (evidencia local).
 
@@ -955,7 +1019,7 @@ El worker de calificación tiene cero dependencias de importación de `vllm-dock
 
 <a id="docs-ct2l_independent_qualification-instalación-offline-y-verificación"></a>
 
-### Instalación offline y verificación
+#### Instalación offline y verificación
 
 Desde la raíz del repositorio, elegir un directorio de destino nuevo bajo el área privada CT2L. El origen `.venv-cvgtext`, el almacén de ruedas DQ56 y su auditoría se abren en lectura. La instalación ejecuta `pip --no-index --no-deps --require-hashes` sobre ruedas locales y verifica todo el cierre con `pip check`. `installation.json` registra la procedencia de cada distribución y las huellas comprobadas.
 
@@ -973,7 +1037,7 @@ env -i PATH=/usr/bin:/bin CUDA_VISIBLE_DEVICES= \
 
 <a id="docs-ct2l_independent_qualification-restauración-de-las-14-distribuciones-por-record"></a>
 
-#### Restauración de las 14 distribuciones por `RECORD`
+##### Restauración de las 14 distribuciones por `RECORD`
 
 El instalador lee el cierre transitivo fijado y busca la rueda especificada para cada versión. Para las 14 entradas con procedencia `audited_installation_record`, compara la versión y los SHA-256 de `METADATA` y `RECORD` de `.venv-cvgtext/lib/python3.12/site-packages` con `model-dependency-audit.json`. Después verifica el tamaño y el SHA-256 de cada archivo de carga útil dentro de `site-packages` con su fila `RECORD`. Comprueba rutas contenidas, enlaces y colisiones en el destino. Los lanzadores externos del entorno de origen, los archivos de `share` y los `.pyc` sin hash quedan fuera de la restauración. El worker abre el intérprete nuevo directamente.
 
@@ -990,7 +1054,7 @@ seal=bc16c06a5e279efbbc30620ecb39fbf1348cbc2ddb0d31cfc595d9e42dde71a0
 
 <a id="docs-ct2l_independent_qualification-catálogo-referencia-y-comprobaciones-offline"></a>
 
-### Catálogo, referencia y comprobaciones offline
+#### Catálogo, referencia y comprobaciones offline
 
 - El catálogo lógico sellado contiene **1.120 celdas Centro y 551 Retiro** de **50 × 50 m** en EPSG:25830. Se cotejaron las representaciones PNG, los manifiestos regionales, las geometrías de mapa y catálogo, el orden por `candidate_id` y la correspondencia con los cosenos históricos. Los límites geométricos se sustentan en la auditoría previa del mismo linaje. El espacio de búsqueda tiene 1.671 candidatos únicos, sin incorporar candidatos D004. Perfil histórico (evidencia local) · Auditoría geométrica (evidencia local).
 - La matriz conjunta es `1671 × 768`, `float32`, finita y con normas L2 entre `0,9999998212` y `1,0000001192`. Su SHA-256 sobre los bytes FP32 con orden canónico es `be4ae3956ebe50d297f382df92b57c35d819afdde9fd6ecec808aaa953fa8192`. El protocolo conserva similitud coseno exhaustiva, desempate por `candidate_id` ascendente, reserva 50 y `K_dialogue = K_output = 10`. Recibo offline (evidencia local).
@@ -1000,7 +1064,7 @@ seal=bc16c06a5e279efbbc30620ecb39fbf1348cbc2ddb0d31cfc595d9e42dde71a0
 
 <a id="docs-ct2l_independent_qualification-criterios-fijados-antes-de-la-ejecución"></a>
 
-### Criterios fijados antes de la ejecución
+#### Criterios fijados antes de la ejecución
 
 | Magnitud | Aceptación y métricas |
 |---|---|
@@ -1013,7 +1077,7 @@ Los presupuestos son umbrales de aceptación del proyecto. FP32 tiene un redonde
 
 <a id="docs-ct2l_independent_qualification-latencia-medida-y-trabajo-posterior"></a>
 
-### Latencia medida y trabajo posterior
+#### Latencia medida y trabajo posterior
 
 | Fase CT2L acreditada | E3 | Rango E0–E3 |
 |---|---:|---:|
@@ -1029,7 +1093,7 @@ El lanzamiento de equivalencia registrará por separado la verificación de recu
 
 <a id="docs-ct2l_independent_qualification-inventario-anterior-al-contraste-tf32"></a>
 
-### Inventario anterior al contraste TF32
+#### Inventario anterior al contraste TF32
 
 Este corte conserva la evidencia conocida en ese momento.
 [Inventario operativo vigente](../../06_analisis_documentacion/Reproducibilidad/README.md#inventario-operativo-de-los-cinco-modelos).
@@ -1046,7 +1110,7 @@ Fuentes de perfiles, dependencias y mediciones. [E3 y latencias de los perfiles]
 
 <a id="docs-ct2l_independent_qualification-alcance-sellado-del-lanzamiento-autorizado"></a>
 
-### Alcance sellado del lanzamiento autorizado
+#### Alcance sellado del lanzamiento autorizado
 
 **SHA-256** `bc16c06a5e279efbbc30620ecb39fbf1348cbc2ddb0d31cfc595d9e42dde71a0`.
 
@@ -1054,7 +1118,23 @@ El alcance autorizó una carga y una codificación textual en GB10 (`12.1`), CUD
 
 El cierre aceptado de E3, el archivo de E0–E3 y los recibos históricos conservan su condición de recorrido funcional por checkpoints. B-11 científico sigue abierto. Las estimaciones de campaña permanecen en **64,29 h sin reutilización** y **24,90 h con reutilización ideal**. Se revisarán con una muestra representativa de operaciones admitidas en las dos rutas F5.3. [Roadmap definitivo](../../../docs/TFG_COMPLETION_ROADMAP.md).
 
-## Procedencia de los ensayos históricos
+## 18. Resultados positivos y negativos
+
+Se reconstruyó el orden de los 1.671 candidatos en la [operación protegida](../../../docs/EXPERIMENTS.md#consumo-de-madrid-y-contabilidad-de-preguntas). La pérdida de telemetría invalidó la admisión del resultado.
+
+## 19. Limitaciones
+
+No mezclar la precisión sobre vecinos elegidos con la posición real con la búsqueda completa. Retener los fallos de recurso fuera del análisis de equivalencia numérica.
+
+## 20. Ejecución y reproducción
+
+### Reproducción de las dos series F5.9
+
+[Un único lanzador](rank_f59.py) acepta `--series exploratory` o `--series h03_h10`. Consultar `python3 -B fases/05_experimentos/CT2L/rank_f59.py --help`. La segunda serie exige el producto completo por caso, control y galería. Cada serie conserva su esquema, identificador y política de validación.
+
+## 21. Evidencias
+
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 
@@ -1067,7 +1147,3 @@ Los siguientes títulos identifican informes anteriores. Las decisiones vigentes
 - <a id="hist-phase-top100-reserve-and-geographic-ceiling"></a>Reserva CrossText2Loc Top-100 y techo geográfico · `PHASE_TOP100_RESERVE_AND_GEOGRAPHIC_CEILING.md` · `d5d434164afe`
 
 </details>
-
-## Reproducción de las dos series F5.9
-
-[Un único lanzador](rank_f59.py) acepta `--series exploratory` o `--series h03_h10`. Consultar `python3 -B fases/05_experimentos/CT2L/rank_f59.py --help`. La segunda serie exige el producto completo por caso, control y galería. Cada serie conserva su esquema, identificador y política de validación.

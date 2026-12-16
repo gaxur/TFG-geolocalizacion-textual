@@ -1,5 +1,41 @@
 # Registro de experimentos
 
+## Regresión de la integración y costes de los cierres de E0
+
+**16 de diciembre de 2026, 19:27–19:42 CET.** Restauración del incremento de 2.305 fuentes en un directorio nuevo, comprobación estructural y creación sin red del entorno de 44 paquetes. [Procedimiento](../fases/06_analisis_documentacion/Reproducibilidad/README.md#instalación-y-regresión-dirigida). Se contrastaron los identificadores de prueba en los tres informes XML.
+
+| Paso | Superadas en el paso | Subpruebas | Fallos pendientes | Omisiones pendientes |
+| --- | ---: | ---: | ---: | ---: |
+| Selección CPU, 76,19 s | 3.260 | 269 | 5 | 32 |
+| Solo los cinco casos AF_UNIX, 0,57 s | 5 | 0 | 0 | 32 |
+| Solo los tres casos de geometría, 0,39 s | 3 | 0 | 0 | 29 |
+
+Resultado acumulado (evidencia local) de 3.268 pruebas y 269 subpruebas superadas. La longitud del directorio de temporales impedía crear el socket Unix. Se acortó la ruta de prueba sin tocar el transporte. Para la última tanda bastaron cuatro archivos adicionales, los manifiestos de catálogo, visual y embeddings y la procedencia de PMTiles. La selección de galería ya figuraba en la copia. Las omisiones restantes requieren material histórico ausente. El alcance es el de la selección CPU documentada.
+
+Se verificaron dos restauraciones de [tres conjuntos redundantes](../fases/06_analisis_documentacion/Reproducibilidad/README.md#recuperación-de-las-simulaciones-del-12-de-diciembre) y se comprobó la misma colección de ocho casos de paridad antes, en una copia reducida y tras la retirada. Se ensayó también el comando publicado en un destino vacío. Inventario a las 19:41 (evidencia local) de 369.699 entradas, 44.394.767.707 bytes lógicos y 43.847.135.232 asignados. Los tres lotes de archivo redujeron por sí mismos 11.275 entradas y liberaron 171.552.768 bytes asignados, sin incluir bloques de directorios. La variación observada en el árbol completo fue de 11.231 entradas menos desde las 380.930 iniciales.
+
+[Análisis de los cierres protegidos](LATENCIA_Y_RESIDENCIA_1312.md#desglose-protegido-de-e0-del-16-de-diciembre). Se usaron los dos expedientes existentes. El cotejo no requirió inferencias, consumo de cuota ni acceso al contenido de los paneles.
+
+## Apertura y traspaso de las ocho variantes
+
+**16 de diciembre de 2026, 19:10–19:26 CET.** Dos composiciones idénticas del [perfil de integración](../fases/04_integracion_ia/Infraestructura/perfil_exterior_pgx.py) dieron `be5a4c50ac3599fa6ead36af3b7789e2f148ee53441665c76fd148c5773c3122`, con 307 archivos en la vista y ocho fuentes modificadas respecto al candidato de cierre de CT2L. Sin promoción. Las entradas nativas y las reglas de puntuación de los modelos permanecen congeladas.
+
+Se abrió una sesión privada de desarrollo por variante con puerto sin cliente de despacho. Se comparó el identificador de sesión antes y después de incluir la identidad de la autoridad de prueba. Tras reabrir el estado, el paquete de Qwen coincidía con su reconstrucción y el emisor no tenía reservas. Los perfiles de refinamiento se declararon para comprobar la planificación sin invocar los puertos. El validador rechazó situar el destino de montaje bajo la raíz de temporales del sistema. Con el directorio efímero bajo `.runtime` aceptó las ocho vistas sin modificar el control.
+
+Por separado se interrumpió el [suministro](../tests/test_pgx_session_supply.py) después de reservar el traspaso y se reabrió dos veces con cada una de las ocho variantes. Entradas y terminales de modelos simulados, registro de reservas y captura de la petición de refinamiento ejercitados localmente. Tres cierres en cada rama sin diálogo y 21 en cada rama con tres preguntas admitidas al primer intento. V01 y V05 conservaron su salida de diez. Las otras seis conservaron la reserva, la huella de la petición y la propuesta del primer refinador. Se rechazaron el cambio de autoridad, el plan sustituido y la modificación del resultado persistido. Cero llamadas de inferencia, cero respuestas del observador, cero permisos de host.
+
+Las 230 pruebas y nueve subpruebas de suministro, revisión, transporte, registro, trayectoria, ventana y adaptador factorial pasaron en 54,38 s. El [procedimiento](PGX_ACTIVACION_OPERATIVA.md#traspaso-al-primer-refinador) mantiene pendientes la calificación en los servicios reales y la segunda autorización de las ramas con ambos refinadores.
+
+Las 29 guías cumplen la estructura de 21 apartados. La comprobación de las 18 reordenadas conservó las líneas de contenido y los enlaces de origen, además de los nueve diagramas Mermaid de la revisión. El verificador de estructura registró 1.797 filas de propiedad, 377 traslados y 1.385 rutas generales.
+
+## Consumo de Madrid y contabilidad de preguntas
+
+**16 de diciembre de 2026, 18:57–19:09 CET.** El expediente nativo de recuperación enlaza el recibo de Qwen, el plan, la identidad de DQ56, el trabajador CPU y los 29 enlaces del [perfil de Madrid](../fases/03_catalogo/README.md#consumo-en-desarrollo-protegido). En el único pase se comprobó la matriz de 1.671 × 768. Los 1.671 identificadores son distintos, las similitudes finitas y decrecientes en sentido amplio, la reserva de 50 y la cabecera de diez son prefijos exactos. El veto de cierre mantiene la salida excluida. En el puerto 8080 coincidieron 24 solicitudes HTTP 206. No se cambió la configuración del backend.
+
+El [contraste de preguntas de desarrollo](../fases/05_experimentos/DialogueVPR/README.md#autoría-en-la-aplicación-ordinaria) se hizo sin nuevos envíos. No modifica la admisión del piloto ni la cuota. El control de cierre del supervisor se contrastó con 1.728 recorridos posibles de aceptación, rechazo y recuperación. Las 114 pruebas dirigidas de trayectoria, retirada y recuperación pasaron. Falta su validación física.
+
+A las 18:55 se verificó en el remoto el [segundo respaldo](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d509fdb2d63b329ae274a7c8dd81b0a2632ee192) con árbol `7113757c4e992626a0a94d53ccfbb4b2d3dccc78` y 211 pruebas superadas en la copia pública. El respaldo es de desarrollo y no implica congelación.
+
 ## Comparación de entradas iniciales y cobertura digital
 
 **16 de diciembre de 2026, 18:45–18:51 CET.** [Contraste retrospectivo](LATENCIA_Y_RESIDENCIA_1312.md#comparación-de-contenido-y-solicitudes-de-e0) en los mismos 27 pares de desarrollo. Las dos huellas de entrada cambiaron en todos los pares. Contenidos, rankings y tokens nativos coincidieron. Las ocho ramas simuladas volvieron a superar el contraste con controles de procedencia más estrictos. Sin inferencias adicionales.

@@ -2,7 +2,11 @@
 
 [Validación de representaciones](scripts/) · [Pruebas de renderizado y embeddings](tests/) · [Catálogo activo](../README.md).
 
-## Alcance
+## 1. Objetivo
+
+Producir una representación cartográfica por candidato y poder reconstruir qué entrada recibió el codificador visual.
+
+### Alcance
 
 F4.1a define contratos propios para relacionar candidatos F1, imágenes OSM,
 futuros embeddings CrossText2Loc y resultados Top-K. No genera imágenes, no
@@ -12,7 +16,9 @@ Los artefactos F1, F2 y F3 permanecen inmutables. El dataset visual referencia
 el manifest F1 mediante su identificador y SHA-256, y utiliza `candidate_id`
 como clave primaria.
 
-## Contratos
+## 2. Funcionalidad
+
+### Contratos
 
 | Contrato | Schema | Propósito |
 |---|---|---|
@@ -28,7 +34,9 @@ Los validadores básicos se integran en `validate_document()`. Las invariantes
 que requieren cruzar documentos o inspeccionar ficheros están en
 `src/tfg_phase0/f4_validation.py`.
 
-## Perfil experimental
+## 3. Modelo, versión y procedencia
+
+### Perfil experimental
 
 El perfil corregido para F4.1b-A es:
 
@@ -58,7 +66,25 @@ Este perfil conserva explícitamente la limitación D007: el script upstream
 calcula `img_crop`, pero guarda `img`. F4.1a no interpreta el perfil como una
 reproducción confirmada de los raster de entrenamiento.
 
-## Identidad e integridad
+## 4. Características técnicas
+
+Cada PNG tiene identidad de píxeles y una asociación geográfica. La matriz de características conserva además el orden del catálogo de origen.
+
+## 5. Arquitectura
+
+El proceso enlaza el centro, la proyección de mapa, el recorte, el PNG y el vector. El orden de esas transformaciones forma parte del experimento.
+
+## 6. Fundamentos
+
+Un tamaño fijo de recorte conserva la escala visual al cambiar el paso de la cuadrícula. Los centros más próximos producen vistas más solapadas.
+
+## 7. Algoritmos y fórmulas
+
+El recorte de 256 píxeles se remuestrea por un factor lineal de dos. El preprocesamiento del codificador se aplica después del renderizado.
+
+## 8. Implementación del TFG
+
+### Identidad e integridad
 
 `visual_dataset_id` es content-addressed y se calcula sobre:
 
@@ -89,7 +115,11 @@ desarrollo actualizará solo su registro, sin publicar un manifest parcial.
 - declara las dimensiones reales;
 - usa RGB de 8 bits.
 
-## Compatibilidad con F1
+## 9. Entradas y salidas
+
+El manifiesto de celdas y las fuentes de OSM producen una galería PNG, su índice y, en la etapa de codificación, una matriz.
+
+### Compatibilidad con F1
 
 `load_verified_f1_50m()` reutiliza `load_verified_catalog()` y, por tanto,
 comprueba schema, provenance, hash de configuración, cuadrícula regenerada,
@@ -100,7 +130,13 @@ El validador visual exige que cada imagen corresponda a un candidato del F1
 verificado y que latitud y longitud coincidan con su centro. No modifica ni
 completa los campos `artifacts` del manifest original.
 
-## Selección y cobertura
+## 10. Integración
+
+La [recuperación](../../04_integracion_ia/CT2L/README.md) verifica las correspondencias antes de calcular similitudes. La [ampliación de Madrid](../README.md) conserva su propio perfil.
+
+## 11. Configuración
+
+### Selección y cobertura
 
 `config/madrid_f4_visual_fixture.json` fija nueve candidatos independientes de
 texto y ground truth. El preflight de solo lectura se ejecuta con:
@@ -125,9 +161,51 @@ Con F2, ocho candidatos están cubiertos y
 `MADP_MADRID_PILOT_GRID_V1_GA467049559FD_S050_L050_R0004_C0016` requiere margen
 adicional al este.
 
-## Generación real F4.1b-B
+## 12. Dependencias
 
-### Por qué se necesitan imágenes OSM
+Reproducir la versión del estilo, el sistema de proyección, el remuestreo y los recursos de CLIP. Un cambio en uno de esos elementos requiere comparar nuevas imágenes y representaciones.
+
+## 13. Dispositivo y justificación
+
+El renderizado, la codificación de imágenes y la consulta textual tienen perfiles de recursos distintos. Documentar el dispositivo de cada pase según la serie correspondiente.
+
+## 14. Optimizaciones
+
+### Interfaz residente F4.6
+
+El cierre técnico extrae la carga del modelo y galerías a
+`src/tfg_phase0/crosstext2loc_runtime.py`. El runtime mantiene un solo modelo en
+GPU y las matrices de 25 m y 50 m en CPU. Una petición multigalería codifica el
+texto una vez y conserva `exhaustive_rank` como única implementación matemática.
+
+La interfaz, contratos, errores, memoria medida y ejemplo de uso se documentan
+en [CROSSTEXT2LOC.md](../../04_integracion_ia/CT2L/README.md#docs-crosstext2loc-interfaz-residente-f46).
+
+## 15. Problemas encontrados
+
+Los parámetros exactos de la representación de los autores condicionan la transferencia. La salida local puede ser reproducible aun con esa incertidumbre.
+
+## 16. Soluciones
+
+### Límites para F4.1c
+
+La ampliación de esta fixture o su distribución requiere conservar una fuente
+con margen y los recursos del renderer y estilo con versiones, hashes y
+condiciones de uso verificadas. D007, D013 y D016 permanecen abiertas; el
+contrato y las imágenes no demuestran compatibilidad visual exacta,
+transferencia zero-shot ni permiso de redistribución.
+
+La fuente y el renderer ya se han materializado para este piloto, pero D007
+permanece abierta: ni OSM Carto v5.9.0 ni el fallback tipográfico prueban
+equivalencia exacta con las imágenes de entrenamiento. F4.1c deberá tratar la
+galería como experimental, cargar el checkpoint solo tras las comprobaciones
+previstas y separar sus resultados del protocolo oficial de Nueva York.
+
+## 17. Experimentos
+
+### Generación real F4.1b-B
+
+#### Por qué se necesitan imágenes OSM
 
 F1 define las celdas candidatas y sus centros. F3 asocia geometrías y objetos
 OSM a esas celdas, pero CrossText2Loc no consume directamente esas asociaciones:
@@ -141,7 +219,7 @@ normalizados —similitud coseno— permitirá ordenar exhaustivamente los candi
 y devolver un Top-K con las coordenadas resueltas desde F1. F4.1b-B no calcula
 embeddings, no ejecuta retrieval y no proporciona métricas de recuperación.
 
-### Renderer utilizado
+#### Renderer utilizado
 
 La ejecución real utiliza:
 
@@ -169,7 +247,7 @@ funciona. Se aplica el parche versionado
 para sustituir únicamente esas faces por `Noto Sans Symbols2 Regular` y
 `Noto Sans Symbols Bold`. Es una desviación explícita del estilo upstream.
 
-### Fuente cartográfica
+#### Fuente cartográfica
 
 La fuente independiente de F4 es el extracto Geofabrik Madrid resuelto como
 `madrid-261014.osm.pbf`, fechado internamente el 14 de octubre de 2026:
@@ -190,7 +268,7 @@ Earth usado por el estilo es dominio público; OSM Carto declara CC0 1.0. La
 atribución OSM se conserva en el manifest. Las imágenes permanecen fuera de Git
 y su eventual publicación requerirá revisar el paquete concreto.
 
-### Pipeline ejecutado
+#### Pipeline ejecutado
 
 ```mermaid
 flowchart LR
@@ -228,7 +306,7 @@ elección conserva escala, orientación y alineación z18, pero la colocación d
 etiquetas puede diferir del pipeline `contextily` y de los metatiles del servidor
 OSM original.
 
-### Resultado real
+#### Resultado real
 
 Se generaron nueve imágenes, una por candidato de la selección fija. Todas son
 PNG RGB de 512 x 512, se decodifican completamente y contienen variación de
@@ -248,7 +326,7 @@ El candidato central se validó primero y obtuvo SHA-256:
 Una segunda ejecución completa produjo el mismo `visual_dataset_id` y el
 publicador comprobó igualdad byte a byte del árbol completo.
 
-### Comandos reproducibles
+#### Comandos reproducibles
 
 La adquisición requiere red y solo debe repetirse tras revisar las políticas y
 autorizarla explícitamente:
@@ -289,21 +367,7 @@ los paquetes disponibles al construir. Por ello una reconstrucción futura puede
 producir otro ID y debe considerarse otro entorno hasta validar de nuevo sus
 versiones y raster.
 
-## Límites para F4.1c
-
-La ampliación de esta fixture o su distribución requiere conservar una fuente
-con margen y los recursos del renderer y estilo con versiones, hashes y
-condiciones de uso verificadas. D007, D013 y D016 permanecen abiertas; el
-contrato y las imágenes no demuestran compatibilidad visual exacta,
-transferencia zero-shot ni permiso de redistribución.
-
-La fuente y el renderer ya se han materializado para este piloto, pero D007
-permanece abierta: ni OSM Carto v5.9.0 ni el fallback tipográfico prueban
-equivalencia exacta con las imágenes de entrenamiento. F4.1c deberá tratar la
-galería como experimental, cargar el checkpoint solo tras las comprobaciones
-previstas y separar sus resultados del protocolo oficial de Nueva York.
-
-## Embeddings y recuperación F4.1c
+### Embeddings y recuperación F4.1c
 
 F4.1c reutiliza las nueve imágenes sin ejecutar de nuevo Mapnik. El trabajo se
 divide en dos recorridos:
@@ -320,7 +384,7 @@ produzca claves ausentes ni inesperadas. Los PNG almacenados a 512 x 512 se
 abren en RGB y pasan por el preprocesamiento oficial de CLIP, que produce la
 entrada real del encoder de 336 x 336. No se aplica un resize manual alternativo.
 
-### Artefacto offline
+#### Artefacto offline
 
 El bundle observado es:
 
@@ -351,7 +415,7 @@ ViT-L-14-336px.pt
 sha256: 3035c92b350959924f9f00213499208652fc7ea050643e8b385c2dac08641f02
 ```
 
-### Recuperación online
+#### Recuperación online
 
 La consulta se tokeniza mediante:
 
@@ -375,7 +439,7 @@ No se llama a `evaluate.py` ni a `cal_score()`: no se usa la coordenada real de
 la consulta, no se seleccionan 100 vecinos geográficos y se evalúan siempre las
 nueve filas de la galería antes de recortar Top-K.
 
-### Comandos reales
+#### Comandos reales
 
 Generación offline:
 
@@ -412,7 +476,9 @@ ground truth independiente ni se calcula Recall@K. Una consulta repetida produjo
 los mismos candidatos y scores; los tiempos se conservan como telemetría
 operacional y pueden variar.
 
-## Galería completa F4.2
+## 18. Resultados positivos y negativos
+
+### Galería completa F4.2
 
 F4.2 amplía la misma cadena a todos los candidatos del catálogo F1 de 50 m. La
 selección `config/madrid_f4_visual_gallery_50m.json` no enumera manualmente los
@@ -420,7 +486,7 @@ IDs: declara `full_verified_catalog_order_v1` y el loader deriva exactamente los
 253 candidatos del manifest F1 verificado, en su orden canónico. No intervienen
 asociaciones F3, texto ni ground truth.
 
-### Galería visual
+#### Galería visual
 
 El bundle canónico observado es:
 
@@ -455,7 +521,7 @@ Validación independiente:
   --selection config/madrid_f4_visual_gallery_50m.json
 ```
 
-### Embeddings y consulta
+#### Embeddings y consulta
 
 El bundle de embeddings canónico es:
 
@@ -490,7 +556,7 @@ modelo en Madrid. El perfil continúa `experimental_unconfirmed`, el checkpoint
 continúa provisional y las licencias de CVG-Text siguen pendientes: D007, D013
 y D016 permanecen abiertas.
 
-## Galería de 25 m y comparación F4.4
+### Galería de 25 m y comparación F4.4
 
 F4.4 utiliza el catálogo F1 `madrid-pilot-grid-v1-s25-l25`, con 1.115 candidatos
 en orden canónico. El tamaño de celda pasa de 50 m a 25 m, pero el encuadre de
@@ -567,12 +633,14 @@ son distintos y el Recall exacto define celdas diferentes. Cuando haya ground
 truth, F4.3 calculará Haversine y GeoRecall con umbrales comunes sobre el mismo
 subconjunto evaluable; Recall exacto se informará separado por catálogo.
 
-## Interfaz residente F4.6
+## 19. Limitaciones
 
-El cierre técnico extrae la carga del modelo y galerías a
-`src/tfg_phase0/crosstext2loc_runtime.py`. El runtime mantiene un solo modelo en
-GPU y las matrices de 25 m y 50 m en CPU. Una petición multigalería codifica el
-texto una vez y conserva `exhaustive_rank` como única implementación matemática.
+Los 253 y 1.115 PNG corresponden a las dos cuadrículas del piloto. La evaluación de Centro y Retiro utiliza un universo posterior de 1.671 candidatos.
 
-La interfaz, contratos, errores, memoria medida y ejemplo de uso se documentan
-en [CROSSTEXT2LOC.md](../../04_integracion_ia/CT2L/README.md#docs-crosstext2loc-interfaz-residente-f46).
+## 20. Ejecución y reproducción
+
+Seguir la serie elegida desde su manifiesto. Confirmar conteos, dimensiones, ausencia de imágenes uniformes y huellas antes de contrastar los vectores. Las [pruebas locales](tests/) ejercitan esos contratos.
+
+## 21. Evidencias
+
+Para el conjunto de Madrid usar la comprobación de activos de la [fase 3](../README.md#consumo-en-desarrollo-protegido). Conservar las series del piloto con sus propios identificadores.

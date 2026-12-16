@@ -1,16 +1,40 @@
 # Experimentos de verificación OSM
 
-## Criterio de interpretación · desarrollo exterior
+## 1. Objetivo
 
-En las doce consultas exploratorias H26–H37 se compararon orden CT2L, evidencia visual v3, geometría estructurada v4 y políticas v5. A 50 m, CT2L dio 0/0/3 aciertos en @1/@5/@10 y v4 dio 1/2/6. La media Top-1 de v4 fue 355,34 m frente a 382,76 m de CT2L, con tres degradaciones respecto de Atlas v3. Proteger el primer puesto dejó nueve abstenciones y 0/1/3. Son resultados de exploración, sujetos a selección. En H33, 16 posiciones de la reserva cambiaron y el Top-10 se conservó. El [análisis histórico](Analisis/) y la calibración de pesos mantienen su propia procedencia.
+Medir qué aporta la geometría cartográfica al orden de los candidatos recuperados mediante texto.
 
-[Implementación y reproducción](../../04_integracion_ia/Refinamiento/Verificador_OSM/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+## 2. Funcionalidad
+
+Contrastar tres decisiones por separado. Determinar si hay evidencia utilizable, si se sostiene en el mapa y si modifica el ranking.
+
+## 3. Modelo, versión y procedencia
+
+La serie H26–H37 conserva la comparación entre v3, v4 y las políticas v5. La [implementación vigente](../../04_integracion_ia/Refinamiento/Verificador_OSM/README.md) fija las reglas aplicables a nuevos ensayos.
+
+## 4. Características técnicas
+
+Las entradas exigen una versión de catálogo y asociaciones coherente con la galería. Las evidencias deben conservar referente y soporte literal.
+
+## 5. Arquitectura
+
+El extractor entrega las afirmaciones admisibles. La consulta geométrica devuelve señales por candidato. La política de combinación produce el nuevo orden.
+
+## 6. Fundamentos
+
+Una vía puede cruzar una celda aunque sus nodos extremos estén fuera. La asociación geométrica evita reducir esa relación a la coincidencia entre puntos.
+
+## 7. Algoritmos y fórmulas
+
+Examinar masa de evidencia, cobertura, contribución OSM y similitud de CT2L. Comparar por consulta el primer puesto y el conjunto de los diez primeros.
+
+## 8. Implementación del TFG
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog"></a>
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-catálogo-de-evidencias-del-verificador-geométrico-osm"></a>
 
-## Catálogo de evidencias del verificador geométrico OSM
+### Catálogo de evidencias del verificador geométrico OSM
 
 Este inventario documenta el corte del 26 de noviembre de 2026. Las rutas
 se interpretan desde la raíz del worktree MapLibre/PGX salvo cuando se
@@ -23,7 +47,7 @@ ejecución sobre diálogos reales.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-afirmaciones-y-evidencia-directa"></a>
 
-### Afirmaciones y evidencia directa
+#### Afirmaciones y evidencia directa
 
 | Afirmación | Funciones o contrato | Prueba o límite |
 |---|---|---|
@@ -39,7 +63,7 @@ ejecución sobre diálogos reales.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-contratos-configuraciones-y-referencias-de-desarrollo"></a>
 
-### Contratos, configuraciones y referencias de desarrollo
+#### Contratos, configuraciones y referencias de desarrollo
 
 | Contrato o configuración | Referencia y alcance |
 |---|---|
@@ -53,7 +77,7 @@ ejecución sobre diálogos reales.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-artefactos-de-datos-y-pruebas"></a>
 
-### Artefactos de datos y pruebas
+#### Artefactos de datos y pruebas
 
 | Artefacto o referencia | SHA-256 | Evidencia que acredita |
 |---|---|---|
@@ -80,7 +104,7 @@ El árbol de búsqueda se construye a partir de geometrías en memoria.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-cadena-de-manifest-por-galería"></a>
 
-#### Cadena de manifest por galería
+##### Cadena de manifest por galería
 
 Las rutas de carpeta visual y embeddings se obtienen de
 [config/madrid_f46_retriever.json](../../../config/madrid_f46_retriever.json)
@@ -94,7 +118,7 @@ los manifiestos, selecciones o catálogo, según señala la fila.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-versiones-de-código-inspeccionadas"></a>
 
-#### Versiones de código inspeccionadas
+##### Versiones de código inspeccionadas
 
 | Archivo | SHA-256 del corte |
 |---|---|
@@ -108,7 +132,7 @@ los manifiestos, selecciones o catálogo, según señala la fila.
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-ejecuciones-ya-documentadas"></a>
 
-#### Ejecuciones ya documentadas
+##### Ejecuciones ya documentadas
 
 | Ejecución | Alcance y exclusiones | Resultado |
 |---|---|---|
@@ -129,7 +153,7 @@ or evidence_span or literal_evidence or negation or egocentric or structural_and
 
 <a id="04-integracion-ia-osm_geometry_verifier_evidence_catalog-uso-posterior-en-la-memoria"></a>
 
-### Uso posterior en la memoria
+#### Uso posterior en la memoria
 
 El `source.osm`, las teselas, los rasters y los embeddings tienen
 procedencia propia. Para la memoria son suficientes los IDs, hashes
@@ -139,7 +163,61 @@ resultados de la tabla de doce candidatos son sintéticos. La futura
 validación funcional comprobará diálogos nuevos, y la evaluación
 geográfica se documentará en otro protocolo. [Síntesis](../../06_analisis_documentacion/OSM_GEOMETRY_VERIFIER_THESIS_SYNTHESIS.md).
 
-## Procedencia de los ensayos históricos
+## 9. Entradas y salidas
+
+Se parte de una reserva ordenada y evidencias estructuradas. La salida incluye los identificadores reordenados, sus puntuaciones y los casos de abstención.
+
+## 10. Integración
+
+V02 y V06 permiten medir el efecto de OSM sin intervención visual posterior. V04 y V08 requieren guardar la salida intermedia antes del VLM.
+
+## 11. Configuración
+
+Conservar la revisión de la política, sus pesos y cualquier protección del primer puesto. No ajustar parámetros sobre los resultados de la cohorte oficial.
+
+## 12. Dependencias
+
+Las asociaciones, fuentes regionales, sistema de referencia y orden del catálogo se verifican en la [fase 3](../../03_catalogo/Asociaciones/README.md).
+
+## 13. Dispositivo y justificación
+
+La comprobación geométrica es de CPU. Si el extractor emplea un modelo, medir su ejecución y su liberación por separado.
+
+## 14. Optimizaciones
+
+Limitar el análisis a la reserva permite evitar consultas a posiciones fuera de la lista. Cualquier reutilización exige la misma evidencia y los mismos parámetros.
+
+## 15. Problemas encontrados
+
+La ausencia de un elemento en el mapa puede reflejar falta de cobertura. Reordenar de manera agresiva también puede empeorar un primer resultado válido.
+
+## 16. Soluciones
+
+Comparar políticas de abstención y protección frente a la misma salida CT2L. Conservar el número de degradaciones aunque mejore el promedio.
+
+## 17. Experimentos
+
+El ensayo de doce consultas compara los aciertos a 50 m en los cortes 1, 5 y 10. El caso H33 comprueba además la diferencia entre modificar la reserva y modificar la salida visible.
+
+## 18. Resultados positivos y negativos
+
+### Criterio de interpretación · desarrollo exterior
+
+En las doce consultas exploratorias H26–H37 se compararon orden CT2L, evidencia visual v3, geometría estructurada v4 y políticas v5. A 50 m, CT2L dio 0/0/3 aciertos en @1/@5/@10 y v4 dio 1/2/6. La media Top-1 de v4 fue 355,34 m frente a 382,76 m de CT2L, con tres degradaciones respecto de Atlas v3. Proteger el primer puesto dejó nueve abstenciones y 0/1/3. Son resultados de exploración, sujetos a selección. En H33, 16 posiciones de la reserva cambiaron y el Top-10 se conservó. El [análisis histórico](Analisis/) y la calibración de pesos mantienen su propia procedencia.
+
+[Implementación y reproducción](../../04_integracion_ia/Refinamiento/Verificador_OSM/README.md) · [Perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md) · [Registro con procedencia](../../../docs/EXPERIMENTS.md). Los antecedentes se interpretan con las versiones y particiones de cada ensayo.
+
+## 19. Limitaciones
+
+La selección exploratoria y el análisis de varias políticas sobre los mismos casos impiden considerar esta serie una estimación independiente.
+
+## 20. Ejecución y reproducción
+
+Recuperar el manifiesto de la serie y cruzar los candidatos con la política aplicada. Contar mejoras, empates, empeoramientos y abstenciones por consulta antes de resumirlos.
+
+## 21. Evidencias
+
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 

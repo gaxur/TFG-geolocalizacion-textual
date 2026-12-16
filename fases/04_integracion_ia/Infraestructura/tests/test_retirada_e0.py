@@ -267,3 +267,33 @@ def test_veto_de_recuperacion_nunca_promueve_un_ranking_o_un_cierre_incompleto()
         verify(admitted=True, post=dict(policy_compliant=True))
     with pytest.raises(ValueError):
         verify(status="SUCCEEDED")
+
+
+def test_sucesor_sin_prorroga_y_solo_con_nueva_ventana_explicita():
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026,12,16,19,0,tzinfo=timezone.utc)
+    prior = now-timedelta(seconds=1)
+    valid = now+timedelta(minutes=16)
+    limit = now+timedelta(hours=16)
+    check = session.successor_deadline
+    assert check(installer, valid, now=now) == (valid, False)
+    assert check(installer, valid, new_until=limit, now=now) == (valid, False)
+    assert check(installer, prior, new_until=limit, now=now) == (now+timedelta(hours=2), True)
+    assert check(installer, now, new_until=valid, now=now) == (valid, True)
+    for end, cap in ((prior,None), (now,None), (now, now), (now,now+timedelta(minutes=15)),
+                     (valid,now), (now+timedelta(minutes=14),limit)):
+        with pytest.raises(ValueError):
+            check(installer,end,new_until=cap,now=now)
+
+
+def test_verificar_identidad_terra_sin_cambios_de_cuenta_o_modelo():
+    original = dict(model="gpt-6.1-terra",model_reasoning_effort="low",forced_login_method="chatgpt",
+                    custody_only=False,documents=1,grant_publisher_uid=0)
+    def verify(fields):
+        value = {**original,**fields}
+        session.verify_observer_identity(installer,dict(value,sha256=installer.digest(value)))
+    verify({})
+    for changes in (dict(model="otro"),dict(forced_login_method="api"),dict(custody_only=True),
+                    dict(documents=2),dict(model_reasoning_effort="high"),dict(grant_publisher_uid=994)):
+        with pytest.raises(ValueError):
+            verify(changes)

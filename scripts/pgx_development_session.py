@@ -1,4 +1,4 @@
-"""Entrada de una V05 o un control E0 de desarrollo con permisos separados."""
+"""Entrada de desarrollo hasta E0 o E3. El refinamiento requiere su propio permiso."""
 import argparse
 from functools import partial
 from hashlib import sha256
@@ -13,11 +13,24 @@ sys.path.insert(0, str(ROOT))
 from scripts import run_factorial_runtime as runtime
 from src.tfg_phase0.development_dialogue_profile import ENVIRONMENT, file_sha
 from src.tfg_phase0.factorial_execution import CampaignPaused, plan_campaign
-from src.tfg_phase0.pgx_trajectory_scope import CONTROL_MODULES, CONTROL_TEMPLATE, control_scope
+from src.tfg_phase0.pgx_trajectory_scope import CONTROL_MODULES, CONTROL_TEMPLATE, DIALOGUE_MODULES, control_scope
 from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_sha
 from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256, pgx_development_case
 
 INVALID = "PGX_DERIVATION_AUTHORITY_DIVERGENT"
+
+
+def require_refiners(channels, variant):
+    """Detecta perfiles ausentes antes de consumir una reserva E0 o presupuesto de observación."""
+    from src.tfg_phase0.pgx_supervisor_dispatch import checked_refinement_profiles
+    from src.tfg_phase0.pgx_trajectory_scope import REFINEMENT_STAGES
+
+    modules = {**CONTROL_MODULES, **DIALOGUE_MODULES}
+    must(variant in modules, INVALID)
+    required = {profile for stage, (_, profile) in REFINEMENT_STAGES.items() if modules[variant][stage]}
+    profiles = checked_refinement_profiles(channels.get("refinement_profiles", []))
+    must(required <= profiles and ("vlm-batch" not in required
+         or Path(channels.get("refinement_packets", "")).is_absolute()), "PGX_REFINEMENT_NOT_QUALIFIED")
 
 
 def plan(scene, profile, config, *, observer, pool_sha256, exclusion_sha256, release, variant="V05"):
@@ -26,10 +39,11 @@ def plan(scene, profile, config, *, observer, pool_sha256, exclusion_sha256, rel
          and sha256(scene["description"].encode()).hexdigest() == PGX_DEVELOPMENT_TEXT_SHA256
          and all(valid_sha(x) for x in (pool_sha256, exclusion_sha256, release))
          and len(profile.ids) == 1671 and config["contract"] == "atlas-factorial-pgx-runtime/v1", INVALID)
+    require_refiners(config, variant)
     if variant in CONTROL_MODULES:
         must(observer is None, INVALID)
     else:
-        must(variant == "V05" and isinstance(observer, dict) and valid_sha(observer["sha256"])
+        must(variant in DIALOGUE_MODULES and isinstance(observer, dict) and valid_sha(observer["sha256"])
              and observer["document_bindings"] == {scene["query_id"]: PGX_DEVELOPMENT_TEXT_SHA256}
              and observer["partition"] == "development_fixture" and observer["custody_only"] is False
              and observer["max_calls"] == 3 and observer["runner_uid"] == 994 and observer["observer_uid"] == 995, INVALID)
@@ -47,7 +61,11 @@ def plan(scene, profile, config, *, observer, pool_sha256, exclusion_sha256, rel
     proposal = runtime.propose_sessions(manifest)
     jobs = manifest["jobs"]
     must(len(set(proposal["sessions"].values())) == len(jobs) == 8
-         and jobs[0]["modules"] == dict(qwen=True, ct2l=True, dialogue=True, osm=False, vlm=False), INVALID)
+         and jobs[0]["variant"] == "D1-O0-V0", INVALID)
+    modules = {**CONTROL_MODULES, **DIALOGUE_MODULES}
+    must(set(proposal["sessions"]) == set(modules)
+         and all(digest(row["modules"]) == digest(dict(qwen=True, ct2l=True, **modules[runtime.VARIANT_LABELS[row["variant"]]]))
+                 for row in jobs), INVALID)
     return case, manifest, proposal["sessions"][variant]
 
 
@@ -64,12 +82,16 @@ def draft_control(template, sid, *, variant, issuer, mounts, release, assets, fi
     return document
 
 
-def draft(template, sid, *, issuer, mounts, release, assets, work, fixed):
+def draft(template, sid, *, issuer, mounts, release, assets, work, fixed, variant="V05"):
     """Genera un borrador v3 para una revisión externa de custodia. No emite permisos."""
     from scripts.pgx_publish_reserved_operation import native_scope
     from src.tfg_phase0.pgx_reviewed_trajectory import propose, validate
 
     doc = propose(template, release)
+    must(variant in DIALOGUE_MODULES, INVALID)
+    if variant != "V05":
+        doc["variant"] = variant
+        doc["fixed_inputs"]["refinement_modules"] = digest(DIALOGUE_MODULES[variant])
     doc["session_id"] = sid
     doc["operation_types"]["panel"].update(photos_min=0, photos_max=10)
     must(set(fixed) == {"observer_manifest", "observer_budget", "closed_photo_pool", "photo_exclusion",
@@ -92,7 +114,7 @@ def opened(directory, *, binding):
     root = directory / "runner"
     data = load(root, "scene.json")
     variant = load(root, "selection.json")["variant"] if (root/"selection.json").exists() else "V05"
-    observer = load(root, "observer.json") if variant == "V05" else None
+    observer = load(root, "observer.json") if variant in DIALOGUE_MODULES else None
     pool = bounded_file(root / "pool.json", 0, limit=2**21)
     metadata = decode(pool)
     release = file_sha(ROOT / "config/dialogue-exterior-development.json")
@@ -127,7 +149,8 @@ def bind(directory):
     else:
         fixed.update(observer_manifest=observer["sha256"], observer_budget=params["budget"],
                      closed_photo_pool=sha256(pool).hexdigest(), photo_exclusion=decode(pool)["exclusion_sha256"])
-        candidate = draft(template, sid, work=params["work"], **kwargs)
+        candidate = draft(template, sid, work=params["work"], variant=load(root, "selection.json")["variant"]
+                          if (root/"selection.json").exists() else "V05", **kwargs)
     return dict(candidate=candidate, policy=policy(baseline), regions=sorted(profile.manifests))
 
 
@@ -195,7 +218,8 @@ def run(directory, work, *, check_only):
         else:
             client = SessionObserverClient(settings["socket"], observer)
             binding = PGXQuestionBinding(channels["question_envelopes"], publisher_uid=channels["question_publisher_uid"])
-            options = dict(observer=client, observer_binding=binding, answer_receipts=work / "observer-receipts")
+            options = dict(observer=client, observer_binding=binding, answer_receipts=work / "observer-receipts",
+                           stop_before_refinement=variant != "V05")
         adapter = FactorialSessionAdapter(store, profile, campaign_sha=manifest["sha256"], window=window,
                     session_namespace=runtime.session_namespace(manifest), wait_for_permissions=True, **options)
         if check_only:
@@ -207,7 +231,7 @@ def run(directory, work, *, check_only):
         try:
             result = adapter.execute(job, case["description"])
         except CampaignPaused as pause:
-            if (observer is not None or variant == "V01" or pause.detail["status"] != "awaiting_authorization"
+            if (variant in ("V01", "V05") or pause.detail.get("session_id") != sid or pause.detail["status"] != "awaiting_authorization"
                     or pause.detail["stage"] != ("osm" if job["modules"]["osm"] else "vlm")):
                 raise
             put(work / "pending-refinement.json", pause.detail)

@@ -2,9 +2,92 @@
 
 La referencia de cámara requiere pose, sistema de coordenadas, fecha, incertidumbre y una comprobación independiente reservada al custodio. El ajuste y el control se registran por separado. La cartografía municipal y las fotos públicas acotan hipótesis, y las correspondencias de cámara, fecha e incertidumbre siguen sujetas a recepción. [Protocolo de evaluación](../PHASE5_GEOGRAPHIC_EVALUATION.md#verificaciones-pendientes-para-la-recepción-de-las-seis-calibraciones).
 
+## 1. Objetivo
+
+Acreditar seis referencias exteriores cuya posición efectiva de cámara sea verificable y que puedan mantenerse separadas de los ensayos previos.
+
+## 2. Funcionalidad
+
+Comprobar individualmente la procedencia de la toma y conjuntamente la cobertura espacial, la independencia y la distribución de longitudes.
+
+## 3. Modelo, versión y procedencia
+
+La referencia corresponde a una posición de cámara y una fecha. Los inventarios públicos, apoyos y panoramas conservan su propia procedencia.
+
+## 4. Características técnicas
+
+Se requieren tres referencias por región, una por intervalo de longitud. El radio de incertidumbre de la posición se limita a 25 m.
+
+## 5. Arquitectura
+
+El colaborador documenta la toma, la revisión independiente contrasta la postura y custodia coteja las exclusiones antes de liberar la vista permitida.
+
+## 6. Fundamentos
+
+Una coordenada del objeto descrito no determina la posición del observador. La visibilidad de un hito tampoco fija por sí sola la orientación ni la distancia.
+
+## 7. Algoritmos y fórmulas
+
+Restar a la distancia entre centros los dos radios de incertidumbre. Exigir un límite inferior de 100 m en cada par. Con radios de 25 m se necesitan 150 m entre centros.
+
+## 8. Implementación del TFG
+
+El [validador de separación](validar_separacion.py) contrasta posiciones y permite comprobar la cobertura de la retícula. Las comprobaciones documentales siguen a cargo del revisor.
+
+## 9. Entradas y salidas
+
+La recepción privada asocia el original, fecha, localización, incertidumbre, método y prueba de contraste. La salida pública se limita al resultado agregado.
+
+## 10. Integración
+
+### Cierre B-11
+
+**Alcance de esta sección.** El sellado de los 50 expedientes corresponde al cierre científico autorizado tras la congelación técnica y la integración verificadas. Antes se acredita el [recorrido operativo de B-11](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#orden-del-control-protegido-pendiente) con un expediente de desarrollo. La recepción de las seis calibraciones es independiente de ambos actos.
+
+1. El custodio confirma el orden de las fichas y la disponibilidad de cada punto. Si una visita invalida un punto, aplica el procedimiento de sustitución del marco antes de asignar.
+2. Una persona puede aportar la observación literal desde el lugar con fecha, condiciones y consentimiento. Para una referencia remota admisible, el custodio aplica la reconstrucción y el cotejo por frase del protocolo. Verifica procedencia e identidad y almacena el literal resultante bajo un ID opaco.
+3. El custodio registra coordenadas, CRS, incertidumbre, método y el recibo de separación en el expediente geográfico. Comprueba también las exclusiones y la independencia de la referencia.
+4. El custodio coteja una a una las identidades de ficha, texto y referencia. Sella las dos colecciones con SHA-256, comprueba los 25 expedientes válidos por región y cierra B-11 cuando estén cumplidos los controles del protocolo.
+5. Desarrollo recibe solo el recuento y las huellas en el informe de congelación. Inferencia y observación reciben los permisos y las vistas que les correspondan tras autorizar el manifiesto definitivo.
+
+Mantener el reparto provisional por región de 8 cortas, 9 medias y 8
+largas. La versión para revisión personal puede identificarse en custodia
+como `descripciones-textuales-definitivas-50.jsonl`, con un ID opaco y el
+texto literal por línea. La tabla de correspondencias, las coordenadas y
+las evidencias originales permanecen en el expediente custodiado. Exportar
+el mismo conjunto de literales a las ocho variantes y sellarlo por separado
+de las referencias. El nombre describe la entrega prevista. El expediente
+todavía carece de 50 testimonios acreditados y de acta de sellado.
+
+[Guía de recorrido](../PHASE5_GEOGRAPHIC_EVALUATION.md#guía-de-campo-para-una-recogida-en-dos-recorridos) · [Separación del marco](../PHASE5_GEOGRAPHIC_EVALUATION.md#sensibilidad-de-separación-para-la-recepción-de-campo) · Comprobación nominal (evidencia local).
+
+Las herramientas de preparación y comprobación viven con este componente. [Cotejo regional](audit_expanded_development_references.py) · [Calibración espacial Top-10](calibrate_spatial_top10.py).
+
+## 11. Configuración
+
+Reservar en cada región una descripción de 25–45 palabras, otra de 55–85 y otra de 100–140. Fijar la clase antes de consultar los resultados.
+
+## 12. Dependencias
+
+La vía digital depende de una fuente autorizada, trazabilidad de la cámara y un control independiente. La vía delegada necesita originales medidos y la misma calidad de evidencia.
+
+## 13. Dispositivo y justificación
+
+La comprobación geográfica es local y usa CPU. El acceso a las referencias de posición se mantiene fuera de los trabajadores de inferencia.
+
+## 14. Optimizaciones
+
+Comprobar primero conteos regionales y distancias mínimas permite descartar una fuente insuficiente antes de solicitar imágenes.
+
+## 15. Problemas encontrados
+
+Las etiquetas GPS disponibles carecen de una cota suficiente para acreditar la cámara. Un inventario de ubicaciones nominales puede ser incompleto en una región.
+
+## 16. Soluciones
+
 <a id="propuesta-de-toma-actual-sin-viaje-del-titular"></a>
 
-## Referencias exteriores sin viaje del titular
+### Referencias exteriores sin viaje del titular
 
 **Recomendación del 16 de diciembre.** Usar una única devolución remota de un colaborador que pueda documentar seis tomas, tres por región. Vincular cada original a la medida contemporánea del centro de cámara o a su desplazamiento medido desde un punto conocido. Reservar un control independiente y documentar fecha, método e incertidumbre antes de revisar la separación mínima. La [red topográfica municipal](https://datos.madrid.es/id/dataset/300190-0-topografia) permite identificar apoyos de referencia. La ficha de un apoyo por sí sola no determina la posición del objetivo en una fotografía. Usar la [hoja agrupada existente](../../../docs/INTERVENCIONES_ACREDITACION.md#una-sola-devolución-pendiente-de-custodia) sin repetir las valoraciones de diálogo.
 
@@ -22,7 +105,7 @@ La referencia de cámara requiere pose, sistema de coordenadas, fecha, incertidu
 
 **Mínimo para continuar.** Un solo lote de seis originales exteriores autorizados, tres por región. Vincular cada toma fechada a una medición contemporánea del centro de cámara o de su proyección, con sistema de referencia, desplazamiento medido y cota final justificada de hasta 25 m. Reservar un punto de control independiente del ajuste. Exigir al menos 100 m entre posiciones tras descontar ambos radios y comprobar las demás exclusiones bajo custodia. Puede recogerlo una persona local autorizada. Mantener una banda corta, media y larga por región y entregar al desarrollo únicamente los resultados de admisión por código.
 
-### Cobertura de cámaras municipales
+#### Cobertura de cámaras municipales
 
 El [conjunto Tráfico. Cámaras del Ayuntamiento de Madrid](https://datos.madrid.es/dataset/202088-0-trafico-camaras/information), de la Dirección General de Gestión y Vigilancia de la Circulación, publica posiciones de cámaras fijas bajo CC BY 4.0. Su [ficha técnica](https://datos.madrid.es/dataset/202088-0-trafico-camaras/resource/202088-1-trafico-camaras/download/202088-1-trafico-camaras.pdf) explica la identificación de cada cámara y la fecha de captura. La posición nominal por sí sola no acredita el error de posición, la altura ni la orientación del centro óptico. No se descargaron imágenes.
 
@@ -37,13 +120,13 @@ El margen de 25 m es una hipótesis para analizar cobertura. Los tríos no cuent
 
 Para repetir la criba en la raíz sobre un fichero local, ejecutar `python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py --inventario-kml < CCTV.kml`. El programa verifica la cartografía con el manifiesto, ignora los enlaces a imágenes y solo devuelve el resumen y la huella. Mantener el inventario público separado de las referencias reservadas.
 
-### Qué se puede comprobar en gabinete
+#### Qué se puede comprobar en gabinete
 
 El [Geoportal de Madrid](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=CARTOGRAFIA_PRECISION) ofrece cartografía de precisión 1:500 en EPSG:25830. Consultar la cobertura efectiva en `17_ZONA_CARTOGRAFIA_PRECISION_P.SHP` y la procedencia de la geometría. La [ortofoto verdadera de 2025](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=SPA_28079_SERVICIO_ORTOFOTO_2025_10_20_VC) permite contrastar elementos visibles desde arriba con 10 cm de tamaño de píxel. Los [vuelos anuales del IGN](https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-anuales) ayudan a comprobar la fecha pertinente. El IGN distingue [resolución y error cuadrático medio](https://pnoa.ign.es/pnoa-imagen/especificaciones-tecnicas-pnoa-anual-y-otros-productos). Ninguna de esas cifras acota por sí sola el error de una cámara peatonal. Comprobar si dos productos comparten el mismo vuelo o ajuste antes de considerarlos independientes. Confirmar fecha, permisos y cobertura por punto. Seis recortes del WMS se conservan para contraste local.
 
 Una posibilidad sencilla es identificar en la toma un punto estable a ras del suelo medido respecto a la cámara y cotejarlo con una geometría levantada de forma independiente. Conservar la medida de esa relación y el control aparte. En arbolado denso, calles estrechas, obras o ante ambigüedad, pedir otra evidencia directa o usar la reserva predeclarada. Un mapa de la fachada o una captura del visor sin vínculo con la cámara dejan la comprobación pendiente.
 
-### Seis referencias alternativas de la Red Topográfica de Madrid
+#### Seis referencias alternativas de la Red Topográfica de Madrid
 
 Se cotejaron el [inventario municipal](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=ID_LOCAL), la capa de visuales, los croquis y las fotos de las reseñas. Datos del Ayuntamiento de Madrid, edición de junio de 2026. Se conservaron las fechas de revisión particulares de las reseñas. Los pares X e Y de seis marcas coinciden con el CSV a la precisión publicada y quedan dentro del marco regional. Se descartó la combinación de las marcas 7665 y 193 por tener solo 80,56 m entre ellas. La alternativa tiene un mínimo de 424,02 m entre marcas en los 15 pares.
 
@@ -66,7 +149,7 @@ Se encontraron 64 marcas sin indicador de túnel en la retícula de Centro y 15 
 
 La [captura municipal de Plaza Mayor](https://www.madrid.es/portales/munimadrid/es/Inicio/El-Ayuntamiento/Notas-de-prensa/El-Ayuntamiento-disena-un-Visor-3D-de-la-Plaza-Mayor-para-mostrar-el-escaneado-mas-detallado-realizado-hasta-ahora-a-sus-fachadas-y-soportales/?vgnextchannel=6091317d3d2a7010VgnVCM100000dc0ca8c0RCRD&vgnextfmt=default&vgnextoid=9e88c41c7dc8d810VgnVCM2000001f4a900aRCRD) incluye imágenes esféricas y escaneado estático. La densidad de puntos publicada no da la incertidumbre de la posición de cada cámara. No se acreditaron estaciones y controles por toma a partir del [visor](https://experience.arcgis.com/experience/079587285e6b4ed8a1cdbc6b38eca742/page/INICIO/). No se descargaron imágenes. La opción de una única toma de datos delegada para el lote sigue abierta.
 
-### Propuesta de visita delegada con seis apoyos de superficie
+#### Propuesta de visita delegada con seis apoyos de superficie
 
 El segundo cotejo geométrico (evidencia local) del 16 de diciembre identifica una debilidad en los dos planes anteriores. En Retiro larga, las dos visuales recíprocas del punto de Fernán Núñez forman un ángulo agudo de solo **0,129°**. Ser distintas y no exactamente colineales resulta insuficiente para obtener un buen contraste transversal.
 
@@ -85,7 +168,7 @@ El orden de visita (evidencia local) minimiza la suma de segmentos rectos entre 
 
 En cada punto hace falta medir la posición efectiva de cámara y justificar su cota. Una visual usada en el ajuste queda excluida como comprobación independiente. Si se usan ambas, reservar otro control. Recalcular región y separación con las mediciones reales y las particiones reservadas. Los 66 m son un margen de planificación, no una tolerancia para admitir una toma.
 
-### Alternativa de superficie del 16 de diciembre
+#### Alternativa de superficie del 16 de diciembre
 
 En la red municipal citada arriba, dos visuales recíprocas del apoyo de Jacinto Benavente tienen informado el campo de túnel. En la planificación exterior se apartaron esas visuales. Tras contrastar las 5.285 filas, 29 alternativas de Centro cumplían los filtros de gabinete para ambas opciones de Bailén. Se propone estudiar el apoyo de Puerta del Sol junto a Carretas. El cambio de apoyo no modifica la hoja en custodia, las reglas de selección ni el orden de las reservas.
 
@@ -98,7 +181,7 @@ El cálculo reproducible (evidencia local) conserva resultados agregados (eviden
 
 La hoja recibida (evidencia local) sigue sin posiciones acreditadas. Al usar `--cobertura`, el [validador](validar_separacion.py) ya impide marcar el lote listo si algún disco de incertidumbre está enteramente fuera del catálogo. Los casos en el borde exigen revisión individual. Se mantienen los requisitos de procedencia, independencia y control reservado.
 
-### Control de las fuentes y la recepción a distancia
+#### Control de las fuentes y la recepción a distancia
 
 Las seis fotografías extraídas de las reseñas topográficas tienen 1.224 × 824 píxeles. La copia incrustada no proporciona EXIF de posición, focal, modelo o fecha aprovechable. La fecha de revisión de la ficha y el error del clavo no determinan estos datos de la toma. El [inventario de cámaras municipales](https://datos.madrid.es/dataset/202088-0-trafico-camaras) y su [ficha técnica](https://datos.madrid.es/FWProjects/egob/Catalogo/Transporte/Trafico/Ficheros/Estructura_C%C3%A1maras.pdf) ofrecen otra vía de localización. El corte local del KML del 13 de diciembre contiene 357 entradas. Quince caen en el rectángulo de Centro y dos en el de Retiro. Estos rectángulos no acreditan el distrito. El conjunto no aporta una cota por cámara suficiente para aceptar las seis posiciones. Se conserva solo como contraste de cobertura de desarrollo. No se usará la disponibilidad de cámaras para elegir la cohorte oficial.
 
@@ -123,7 +206,7 @@ Cuando el catálogo de Madrid esté disponible, añadir `--cobertura` a la misma
 
 El campo `cruce_reservado` resume seis comparaciones por referencia, con la misma regla de 100 m. Una fila de control incompleta invalida el cálculo. Un conflicto, una separación indeterminada o una toma ausente deja el lote pendiente. El resultado depende del inventario aportado. Solo custodia puede confirmar su cobertura, el origen de las posiciones y la ausencia de coincidencias de serie o de derivados.
 
-### Cobertura digital de los seis sectores
+#### Cobertura digital de los seis sectores
 
 La comprobación local (evidencia local) utiliza las etiquetas públicas históricas y los 663 polígonos de `17_ZONA_CARTOGRAFIA_PRECISION_LT_P.shp`, nombre efectivo de la capa poligonal LT en el ZIP municipal. Se comprobaron los CRC, la proyección y las seis miniaturas de partida. Las ortofotos de los seis sectores (evidencia local) muestran 200 m por lado a 600 píxeles. La resolución de entrega es de unos 33 cm por píxel. La menor separación nominal de los 15 pares es 266,34 m. Faltan radios de incertidumbre acreditados y el cotejo con las demás particiones. La selección de la toma debe seguir el orden de custodia.
 
@@ -144,7 +227,7 @@ Para evitar el cálculo manual, [validar_separacion.py](validar_separacion.py) l
 python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py < .runtime/intervencion-1312/Plantilla-calibracion-propuesta.csv
 ```
 
-### Procedimiento para las seis referencias
+#### Procedimiento para las seis referencias
 
 1. **Fijar el orden.** El titular registra en custodia el marco y orden de reservas aprobados, causas de exclusión y sustitución dentro del mismo estrato antes de consultar rankings. Conservar la semilla 20261129 y documentar cualquier enmienda al marco. No desplazar puntos para aprovechar fotos disponibles. Una corta de 25–45 palabras, una media de 55–85 y una larga de 100–140 en Centro, y lo mismo en Retiro. Usar una copia de la plantilla vacía de seis filas (evidencia local) exclusivamente bajo custodia.
 2. **Verificar la referencia digital o encargar la toma.** Conservar el original digital y el registro de posición mediante una fuente trazable. Si se necesita una medición directa, entregar al colaborador solo el código y encargo autorizados para cada parada. Desde el exterior, registrar fecha y hora con zona, autor y permiso, foto original amplia, posición de la cámara, sistema de referencia, instrumento, método, lecturas originales y precisión reportada. Si se usa orientación, documentar rumbo, norte de referencia e incertidumbre. Tomar vistas complementarias solo desde la misma posición y fecha. Guardar originales y SHA-256 por canal privado. Si no se alcanza el punto, documentarlo sin improvisar otro.
@@ -154,20 +237,9 @@ python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py < .runtime
 
 **Alcance.** El cambio afecta solo a las seis calibraciones. Mantener el piloto de dos pares y las 50 plazas separados. Las secciones históricas conservan los criterios que se aplicarían a las fotos antiguas si se recuperan.
 
-## Expedientes históricos conservados
+## 17. Experimentos
 
-| Calibración | Aporte remoto | Medición o contraste pendiente de recepción |
-|---|---|---|
-| Plaza de España | Apoyo M2 priorizado por ortofoto, sombra y nube municipal | Cámara y altura, remate, bordillo y cúpula reservada |
-| Puerta Cerrada | Geometría pública del zócalo y la plaza | Encuadre, alturas y controles de bordillo, cruz, portal y rejilla |
-| Plaza de la Paja | Cartografía anterior y posterior a la reforma | Correspondencia temporal del drenaje, posición, desnivel y control meridional |
-| Estanque Grande | Pose municipal aproximada y aristas candidatas | Reproyección de cámara, segunda arista y control norte medido |
-| Don Enrique II | Estatua e inventario público de bancos | Cámara y distancia, extremo y orientación del banco, tronco de control |
-| Palacio de Cristal | Contraste de elementos de balaustrada y ortofoto | Cámara y rumbo, jarrón y unión de balaustrada, surtidor de control |
-
-Las hojas de recepción fijan 21 filas de calibración y 50 fichas provisionales, con 25 por región. El custodio puede incorporar evidencias independientes por fila según el método y la incertidumbre declarados. La admisión es por expediente completo y queda pendiente para las seis calibraciones y las 50 descripciones. Hoja de mediciones (evidencia local) · Recibo con huellas (evidencia local).
-
-## Recepción comprobada el 9 de diciembre
+### Recepción comprobada el 9 de diciembre
 
 El cotejo del manifiesto, el índice y 50 fichas verificó sus huellas, la
 identidad y el orden de cada plaza. Hay 25 fichas de Centro y 25 del Retiro,
@@ -194,7 +266,7 @@ sudo -u atlas-custody /usr/bin/find /srv/atlas-tfg/atlas-custody -xdev \
 
 El 9 de diciembre el titular comunicó el resultado autenticado del inventario general con cero ficheros examinados, cero candidatos, dos directorios excluidos, cero ficheros sobre límite y cero errores. El despliegue declara dos hijos directos. El directorio `development` pertenece a root y conserva una referencia de desarrollo de Centro. El directorio `results` está excluido por nombre y dedicado a la custodia de resultados. Ambos son ajenos al canal de recepción de los 50 literales. Esta identificación procede del manifiesto de instalación y de los filtros del programa. La salida agregada carece de nombres y el contenido de esos directorios permanece en custodia. [Inventario de instalación](../../../config/pgx_custody/inventory.json) · [Filtros del inventario](audit_custody_descriptions.py).
 
-### Borradores y revisión personal
+#### Borradores y revisión personal
 
 Desde la raíz del proyecto, ejecutar el inventario bajo la cuenta de custodia.
 La salida contiene identificadores opacos, formatos, tamaños, huellas y
@@ -245,7 +317,7 @@ se conserva el reparto por región y longitud antes de sellarlo. La tabla
 de correspondencias y las coordenadas quedan en el expediente geográfico.
 [Código del inventario](audit_custody_descriptions.py).
 
-### Alternativa de recepción remota para revisión
+#### Alternativa de recepción remota para revisión
 
 Priorizar un testigo local independiente con una toma original fechada
 desde el punto asignado, rumbo registrado, descripción literal y medida
@@ -278,7 +350,7 @@ Se conserva el reparto 25/25 y 8/9/8 por región, los ocho controles
 de admisión por ficha y la revisión de los literales desde
 `atlas-custody`. [Protocolo y responsables provisionales](../PHASE5_GEOGRAPHIC_EVALUATION.md#encargo-y-responsabilidades-provisionales).
 
-#### Circuito propuesto para obtener los expedientes
+##### Circuito propuesto para obtener los expedientes
 
 | Responsable | Entrega por plaza | Comprobación antes de admitir |
 |---|---|---|
@@ -366,7 +438,7 @@ planta métrica solo puede sustituir la comprobación si el custodio acredita
 la correspondencia, la fecha y la incertidumbre necesarias.
 [Estado de las sedes del Retiro](https://www.museoreinasofia.es/visita/sedes-parque-retiro/).
 
-## Mediciones y revisión independiente
+### Mediciones y revisión independiente
 
 El orden de la tabla coincide con la hoja de campo. La primera visita del
 Retiro debe resolver **Don Enrique II frente a la plaza 24** y el **límite
@@ -418,30 +490,17 @@ histórico en custodia. Láminas (evidencia local) ·
 [Fuentes y umbrales de calibración](../PHASE5_GEOGRAPHIC_EVALUATION.md#comprobaciones-remotas-y-mediciones-pendientes) ·
 [Separación del marco](../PHASE5_GEOGRAPHIC_EVALUATION.md#sensibilidad-de-separación-para-la-recepción-de-campo).
 
-## Cierre B-11
+## 18. Resultados positivos y negativos
 
-**Alcance de esta sección.** El sellado de los 50 expedientes corresponde al cierre científico autorizado tras la congelación técnica y la integración verificadas. Antes se acredita el [recorrido operativo de B-11](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#orden-del-control-protegido-pendiente) con un expediente de desarrollo. La recepción de las seis calibraciones es independiente de ambos actos.
+El inventario municipal dio 15 posiciones nominales en Centro y dos en Retiro. Retiro no permite formar la terna ni siquiera antes de descontar la incertidumbre. La recepción sigue en 0/6.
 
-1. El custodio confirma el orden de las fichas y la disponibilidad de cada punto. Si una visita invalida un punto, aplica el procedimiento de sustitución del marco antes de asignar.
-2. Una persona puede aportar la observación literal desde el lugar con fecha, condiciones y consentimiento. Para una referencia remota admisible, el custodio aplica la reconstrucción y el cotejo por frase del protocolo. Verifica procedencia e identidad y almacena el literal resultante bajo un ID opaco.
-3. El custodio registra coordenadas, CRS, incertidumbre, método y el recibo de separación en el expediente geográfico. Comprueba también las exclusiones y la independencia de la referencia.
-4. El custodio coteja una a una las identidades de ficha, texto y referencia. Sella las dos colecciones con SHA-256, comprueba los 25 expedientes válidos por región y cierra B-11 cuando estén cumplidos los controles del protocolo.
-5. Desarrollo recibe solo el recuento y las huellas en el informe de congelación. Inferencia y observación reciben los permisos y las vistas que les correspondan tras autorizar el manifiesto definitivo.
+## 19. Limitaciones
 
-Mantener el reparto provisional por región de 8 cortas, 9 medias y 8
-largas. La versión para revisión personal puede identificarse en custodia
-como `descripciones-textuales-definitivas-50.jsonl`, con un ID opaco y el
-texto literal por línea. La tabla de correspondencias, las coordenadas y
-las evidencias originales permanecen en el expediente custodiado. Exportar
-el mismo conjunto de literales a las ocho variantes y sellarlo por separado
-de las referencias. El nombre describe la entrega prevista. El expediente
-todavía carece de 50 testimonios acreditados y de acta de sellado.
+La independencia visual, la habilitación de uso y el contraste reservado requieren evidencias adicionales a la distancia geométrica.
 
-[Guía de recorrido](../PHASE5_GEOGRAPHIC_EVALUATION.md#guía-de-campo-para-una-recogida-en-dos-recorridos) · [Separación del marco](../PHASE5_GEOGRAPHIC_EVALUATION.md#sensibilidad-de-separación-para-la-recepción-de-campo) · Comprobación nominal (evidencia local).
+## 20. Ejecución y reproducción
 
-Las herramientas de preparación y comprobación viven con este componente. [Cotejo regional](audit_expanded_development_references.py) · [Calibración espacial Top-10](calibrate_spatial_top10.py).
-
-## Fichas y verificación previa de los recibos de custodia
+### Fichas y verificación previa de los recibos de custodia
 
 La entrega de desarrollo del 12 de diciembre incluye seis fichas A4 (evidencia local) y una copia local con cálculo de intervalos (evidencia local). Las dos se generan a partir de la tabla anterior. Empezar por las filas 16 y 13 en Retiro y por el antecedente de la fila 11 en Centro. Las magnitudes introducidas en la copia HTML viven solo en la pestaña. Exportar el JSON en custodia antes de cerrarla.
 
@@ -466,7 +525,7 @@ Completar en la identidad de custodia las huellas SHA-256 de las actas correspon
 
 En las fichas, **Exportar medidas** guarda un JSON local sin actas. **Reanudar medidas** permite volver a abrir ese mismo archivo, incluso desde una hoja parcialmente rellenada. Solo completa casillas vacías. Si alguna magnitud difiere, el archivo supera 32 KiB, cambia la estructura de la plantilla o contiene actas, huellas o campos adicionales, se descarta la importación entera. Se exige el formato original de la exportación. El diagnóstico de expedientes completos se ejecuta por separado en custodia.
 
-### Independencia de las lecturas entre fichas
+#### Independencia de las lecturas entre fichas
 
 El [diagnóstico](check_calibration_receipts.py) coteja conjuntamente las 21
 filas de los seis lugares. Si una huella de lectura reaparece como cotejo,
@@ -476,7 +535,7 @@ Se permite un acta de cotejo común a varias filas. La salida omite las huellas
 de las lecturas. El estado listo para revisión requiere todavía la lectura
 de los originales por la identidad de custodia.
 
-### Cotejo opcional de la hoja después de la revisión independiente
+#### Cotejo opcional de la hoja después de la revisión independiente
 
 [El verificador de actas](verify_calibration_review.py) permite detectar cambios
 posteriores en la lectura, el original marcado, el uso en el ajuste, la
@@ -516,3 +575,18 @@ python3 -B "$cal/verify_calibration_review.py" "$destino/hoja.json" \
 python3 -B "$cal/verify_calibration_review.py" "$destino/hoja.json" \
     --acta "$destino/revision.json" --huella-acta "$HUELLA_REGISTRADA"
 ```
+
+## 21. Evidencias
+
+### Expedientes históricos conservados
+
+| Calibración | Aporte remoto | Medición o contraste pendiente de recepción |
+|---|---|---|
+| Plaza de España | Apoyo M2 priorizado por ortofoto, sombra y nube municipal | Cámara y altura, remate, bordillo y cúpula reservada |
+| Puerta Cerrada | Geometría pública del zócalo y la plaza | Encuadre, alturas y controles de bordillo, cruz, portal y rejilla |
+| Plaza de la Paja | Cartografía anterior y posterior a la reforma | Correspondencia temporal del drenaje, posición, desnivel y control meridional |
+| Estanque Grande | Pose municipal aproximada y aristas candidatas | Reproyección de cámara, segunda arista y control norte medido |
+| Don Enrique II | Estatua e inventario público de bancos | Cámara y distancia, extremo y orientación del banco, tronco de control |
+| Palacio de Cristal | Contraste de elementos de balaustrada y ortofoto | Cámara y rumbo, jarrón y unión de balaustrada, surtidor de control |
+
+Las hojas de recepción fijan 21 filas de calibración y 50 fichas provisionales, con 25 por región. El custodio puede incorporar evidencias independientes por fila según el método y la incertidumbre declarados. La admisión es por expediente completo y queda pendiente para las seis calibraciones y las 50 descripciones. Hoja de mediciones (evidencia local) · Recibo con huellas (evidencia local).

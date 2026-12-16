@@ -1,6 +1,12 @@
 # Rendimiento y reproducción CPU–GB10
 
-## Criterio de interpretación · desarrollo exterior
+## 1. Objetivo
+
+Medir el tiempo hasta recibir un resultado utilizable y localizar los costes que condicionan una ejecución completa.
+
+## 2. Funcionalidad
+
+### Criterio de interpretación · desarrollo exterior
 
 La variable principal es el tiempo de pared desde el registro hasta el Top-10 visible en una consulta nueva. Se separan TTFT, espera, preflight, mapeo, generación, revisión y liberación. Los antecedentes DQ56, perfiles concisos y residencia CPU no cambian la restricción GB10. La caída histórica de generación de 65,79 % en un par E1 coexistió con TTFT de 129,47 s. El control efectivo actual tardó 1.045,20 s y la generación sumó 24,31 s. Priorizar las transiciones.
 
@@ -10,7 +16,188 @@ La variable principal es el tiempo de pared desde el registro hasta el Top-10 vi
 
 La mejor pared V08 de desarrollo sigue en 916,73 s desde la admisión. La trayectoria usa recuperaciones exactas en E2 y E3 y conserva tres preguntas admitidas y Top-10 final. La resta de 309,03 s de esperas deja 607,70 s en ese cálculo aritmético. Una medición nueva debe incluir las esperas reales, los vetos y el cierre. Recibo V08 (evidencia local) · Desglose (evidencia local).
 
-## Comparación pendiente tras recuperar GB10
+## 3. Modelo, versión y procedencia
+
+Cada medida pertenece a una combinación de modelo, política de carga, revisión del controlador, dispositivo y estado inicial. Registrar esos identificadores con la muestra.
+
+## 4. Características técnicas
+
+Distinguir arranque en frío, proceso residente, tiempo hasta el primer token y duración completa. Conservar también los picos de memoria y los motivos de parada.
+
+## 5. Arquitectura
+
+Desde la solicitud hasta la salida visible intervienen el registro, la admisión, los trabajadores, las revisiones y las liberaciones. La contabilidad incluye las esperas observadas.
+
+## 6. Fundamentos
+
+La resta entre dos marcas del mismo reloj da el intervalo de pared. Sumar etapas solapadas puede contarlo dos veces.
+
+## 7. Algoritmos y fórmulas
+
+Para un bloque completo sumar los intervalos exclusivos y las esperas externas al cómputo. Una proyección conserva la identidad de origen y su coste de consulta se mide por separado.
+
+## 8. Implementación del TFG
+
+<a id="docs-app_performance_and_ux_audit"></a>
+
+<a id="docs-app_performance_and_ux_audit-auditoría-de-rendimiento-y-experiencia-de-la-aplicación"></a>
+
+### Auditoría de rendimiento y experiencia de la aplicación
+
+<a id="docs-app_performance_and_ux_audit-alcance"></a>
+
+#### Alcance
+
+La auditoría compara el MVP residente con la aplicación FreeText integrada sin
+ejecutar una inferencia nueva. Se usó en lectura una sesión iniciada por el
+operador y ya persistida en `atlas-app-state`. No se respondió esa sesión ni se
+abrió GT, VLM o H38-H61.
+
+<a id="docs-app_performance_and_ux_audit-medición-e0-real"></a>
+
+#### Medición E0 real
+
+Sesión observada:
+`freetext-application-ID_LOCAL`.
+
+| Componente | Tiempo observado | Evidencia |
+|---|---:|---|
+| E0 completo | 134,813 s | `latency_ms.transitions` |
+| Qwen, eventos running→completed | 119,296 s | eventos 3–4 |
+| Generación Qwen interna | 3,046 s | `freetext-en-0.json` |
+| Carga de pesos Qwen | ~93 s | supervisor, 399 pesos |
+| CrossText2Loc, eventos running→completed | 15,491 s | eventos 5–6 |
+| Resource gates mínimos | 16 s/E0 | dos gates, 5 muestras y 4 esperas de 2 s |
+| Ranking | 253 candidatos; Top-10 público | `ranking-0.json` y sesión pública |
+
+Los eventos demuestran que el Top-10 y la primera pregunta existían en backend
+al terminar E0. La ausencia percibida procedía del recovery/frontend, que no
+reabría SSE tras recargar una sesión `pending/running` y ocultaba errores.
+
+<a id="docs-app_performance_and_ux_audit-diferencia-con-el-mvp-original"></a>
+
+#### Diferencia con el MVP original
+
+El MVP original mantenía CrossText2Loc y, si se habilitaba, Qwen residentes en el
+lifespan de FastAPI. La aplicación integrada usa procesos efímeros por etapa para
+garantizar liberación de GPU:
+
+- hasta cuatro cargas Qwen;
+- hasta cuatro cargas CrossText2Loc;
+- dos resource gates por etapa;
+- persistencia durable e idempotencia adicionales.
+
+La búsqueda exhaustiva residente de CrossText2Loc está históricamente en
+milisegundos; la mayor diferencia actual es la carga/descarga de modelos, no la
+similitud coseno ni el catálogo.
+
+<a id="docs-app_performance_and_ux_audit-optimización-implementada"></a>
+
+#### Optimización implementada
+
+D098 v2 incorpora un executor residente lazy: Qwen y CT2L se cargan al primer
+uso, no al arrancar Compose, y se reutilizan entre E0-E3 y sesiones. Un único
+`ModelGate`, un lock residente y un worker Uvicorn impiden concurrencia GPU. Cada
+carga física tiene su preflight propio y la telemetría vive en sidecars fuera de
+los rankings científicos. E0 v2 fue ejecutado posteriormente por el operador y confirmó convivencia
+Qwen/CT2L; E1 reutilizó Qwen, pero la salida fue rechazada por validación antes de
+CT2L. El recorrido E1-E3 completo sigue pendiente.
+
+Los máximos de carga del perfil permanecen como unidades conservadoras de
+presupuesto. Las cargas físicas se observan por separado en sidecars
+`eN-qwen-runtime.json` y `eN-crosstext2loc-runtime.json`; normalmente solo E0
+debe cargar y E1-E3 deben registrar `cache_hit=true`.
+
+<a id="docs-app_performance_and_ux_audit-correcciones-funcionales"></a>
+
+#### Correcciones funcionales
+
+- Recovery reabre SSE para sesiones `pending/running`.
+- Reconexiones quedan ligadas a generación y `session_id`.
+- Errores FreeText son visibles.
+- La operation ID se elimina tras creación confirmada.
+- Una sesión terminal ofrece «Nueva búsqueda» sin borrar estado backend.
+- E0 cambia a mapa/resultados en móvil y conserva el último ranking válido.
+- El mapa es dominante; DialogueVPR queda en sidebar o panel móvil.
+
+<a id="docs-app_performance_and_ux_audit-política-3d-visual"></a>
+
+#### Política 3D visual
+
+La capa MapLibre usa, en orden:
+
+1. `height` OSM numérica explícita;
+2. `building:levels × 3 m` como estimación visual;
+3. 9 m como fallback visual.
+
+`min_height` se respeta cuando existe. Colores diferentes distinguen altura
+explícita, niveles y fallback. La regla solo afecta al estilo MapLibre: no cambia
+PMTiles, catálogo, asociaciones, embeddings ni rankings. Chromium observó 4.800
+extrusiones visibles y 8.031 features fuente en la cámara del despliegue final.
+El recuento varía con teselas, zoom y encuadre y no es un censo de edificios.
+
+<a id="docs-app_performance_and_ux_audit-evidencia-visual"></a>
+
+#### Evidencia visual
+
+- [Escritorio con MapLibre 3D](../../04_integracion_ia/Frontend/capturas/integrated-app-desktop-3d.png).
+- [Vista móvil responsive](../../04_integracion_ia/Frontend/capturas/integrated-app-mobile.png).
+
+Las capturas fueron producidas por Chromium sobre la sesión persistida, sin POST
+ni inferencia. La comprobación automática validó dimensiones, ausencia de
+overflow, Top-10, pregunta, canvas y extrusiones; este agente no dispone de
+capacidad de inspección visual de píxeles, por lo que queda pendiente la revisión
+humana estética desde Windows.
+
+## 9. Entradas y salidas
+
+La traza recoge marcas de etapa, resultado de admisión, uso de recursos, referencia a la operación y estado de salida. El resumen conserva duración y recuentos por variante.
+
+## 10. Integración
+
+El [análisis factorial](../../06_analisis_documentacion/latencia_factorial.py) contrasta recorridos y verifica los orígenes antes de comparar costes.
+
+## 11. Configuración
+
+Separar la ejecución física independiente de una configuración con reutilización. Documentar la política de respuestas del observador y la vigencia de cada ventana.
+
+## 12. Dependencias
+
+Las comparaciones de consumo requieren el mismo alcance de cgroup y la misma forma de obtener el máximo. Las series anteriores conservan las limitaciones de su monitor.
+
+## 13. Dispositivo y justificación
+
+<a id="04-integracion-ia-estudio_experimental_cpu_gb10"></a>
+
+<a id="04-integracion-ia-estudio_experimental_cpu_gb10-estudio-experimental-cpugb10"></a>
+
+### Estudio experimental CPU–GB10
+
+<a id="04-integracion-ia-estudio_experimental_cpu_gb10-presupuesto-previo--2-de-diciembre-de-2026"></a>
+
+#### Presupuesto previo · 2 de diciembre de 2026
+
+El estudio parte del E0 ordinario admitido del expediente `dialoguevpr-ordinary-stable-memory-r3-20261202`, la calificación CT2L E3 y el paquete de memoria de DQ56 v4. El corpus definitivo, H38–H61, Centro E0 histórico y el GT quedan fuera del estudio. Los relojes del experimento empiezan al registrar el presupuesto. El límite es de ocho horas de trabajo, con expedientes de trayectoria de hasta 90 minutos cada uno. La espera de respuestas humanas se registra aparte y dentro de la vigencia del expediente. Tras caducar un expediente se verifica su estado durable antes de continuar.
+
+| Configuración solicitada | Prioridad y operación nueva presupuestada |
+|---|---|
+| A · GB10 secuencial | Línea base archivada. Los dos vetos CT2L E0 consumen el intento original y su único reintento. |
+| B · GB10 con residencia selectiva | Hasta cuatro escalones supervisados: Qwen + CT2L, Qwen + DQ-Pilot, CT2L + DQ-Pilot y el trío. Cada escalón admite hasta tres cargas y seis inferencias secuenciales. Estudiar primero la reutilización Qwen/F5.3 y añadir VLM solamente con un presupuesto de memoria acreditado. |
+| C · CT2L y F5.3 en CPU | Primera candidata para recuperar el E0 con CT2L FP32, cuatro hilos y el perfil CPU declarado. GB10 para Qwen, DQ-Pilot y VLM. Si el selector F5.3 CPU carece de puerto acreditado, queda como rama de contraste. |
+| D · F5.3 en CPU | Condicionada a la estabilidad de CT2L GB10 con residencia y a la calificación del selector F5.3 CPU. |
+| E · Qwen, CT2L y F5.3 en CPU | Alternativa si se reproduce un veto de Qwen en GB10 con entradas comparables. |
+| F · Respaldo CPU | Referencias archivadas por componente. Probar de forma dirigida si el puerto aislado y la latencia lo permiten. |
+| Híbrida con selector F5.3 GB10 | Variante de C con CT2L en CPU y selector F5.3 bajo demanda en GB10 cuando corresponda. OSM, geometría, agrupamiento y las operaciones deterministas de F5.3 se mantienen en CPU. |
+
+Máximo de 24 cargas y 36 inferencias adicionales para calificación por componente y residencia, incluidos los reintentos y la incorporación condicional de VLM. Máximo de cuatro expedientes de trayectoria, uno de selección desde el E0 admitido y tres de acreditación, al menos uno en frío. Cada expediente admite hasta 18 operaciones E0–E3, 11 cargas y 11 inferencias de diálogo, más hasta dos cargas y cuatro inferencias para selector F5.3 y VLM. Los totales de estudio son 76 cargas y 96 inferencias. Solo se permite un nuevo intento justificado por condición fallida y dentro de esos totales. Los terminales previos conservan sus consumos. El número de rondas queda limitado a tres por expediente. DQ-Pilot genera las preguntas y su publicación suspende el avance hasta recibir una respuesta humana.
+
+Los ensayos de residencia requieren una única autoridad de StageLease que abarque carga, espera acotada, inferencias serializadas y liberación, con supervisión DQ56 continua y verificación del cgroup propio. Los puertos históricos se verifican antes de reutilizarlos. Antes de cada incorporación deben conocerse el techo del cgroup, su `memory.current`, el mínimo `MemAvailable` del preflight y el peor incremento observado con un alcance comparable. Debe quedar margen para el siguiente pico, sus temporales y la reserva exigida por el perfil. Una incógnita crítica impide el escalón. Los resultados del asignador CUDA, RSS y cgroup se atribuyen a su ámbito y se interpretan sobre la misma memoria unificada. No se fuerza un OOM.
+
+Se exige postflight conforme, liberación del cgroup y StageLease, caducidad verificable y cero terminales de memoria en las trayectorias acreditadas. Cada comparación mantiene entradas, checkpoint, perfil, panel y presupuestos de generación. La admisión conserva gramática y fidelidad Qwen, galería exhaustiva y desempate CT2L, Top‑50/Top‑10, procedencia de fotos y claims, y los controles de F5.3, OSM y VLM. CT2L CPU FP32 se evalúa como perfil propio mediante repetición, composición y orden de Top‑50 y efectos en los refinamientos. Se conservan las tolerancias y el veredicto del contraste CPU–GB10. Un veto de memoria, recurso sin verificar, frontera de custodia no reproducible o fallo de admisión suspende el escalón. Solo se retoma desde un checkpoint admitido con huella cotejada y liberación demostrada. Se descarta la alternativa que requiera un cambio administrativo o de los umbrales de MemoryGuard.
+
+## 14. Optimizaciones
+
+### Comparación pendiente tras recuperar GB10
 
 Qwen textual y DQ-Pilot ocupan juntos 714,19 s, el 77,9 % de la pared
 medida. CT2L ocupa 51,26 s, la preparación de paneles 25,40 s, el
@@ -34,43 +221,96 @@ entrada antes de ejecutar y registran medianas, número de operaciones y
 recuperaciones. Una mejora aislada requiere una V08 completa para
 atribuirle un efecto de extremo a extremo.
 
-<a id="04-integracion-ia-estudio_experimental_cpu_gb10"></a>
+## 15. Problemas encontrados
 
-<a id="04-integracion-ia-estudio_experimental_cpu_gb10-estudio-experimental-cpugb10"></a>
+Una espera por autorización puede dominar la latencia. Descontarla retrospectivamente no predice cuánto tardará la versión desatendida.
 
-## Estudio experimental CPU–GB10
+## 16. Soluciones
 
-<a id="04-integracion-ia-estudio_experimental_cpu_gb10-presupuesto-previo--2-de-diciembre-de-2026"></a>
+Instrumentar el inicio y fin de la espera y comprobar una sesión nueva con permisos efectivos. Registrar cuánto duró hasta el cierre aunque el resultado quede vetado.
 
-### Presupuesto previo · 2 de diciembre de 2026
+## 17. Experimentos
 
-El estudio parte del E0 ordinario admitido del expediente `dialoguevpr-ordinary-stable-memory-r3-20261202`, la calificación CT2L E3 y el paquete de memoria de DQ56 v4. El corpus definitivo, H38–H61, Centro E0 histórico y el GT quedan fuera del estudio. Los relojes del experimento empiezan al registrar el presupuesto. El límite es de ocho horas de trabajo, con expedientes de trayectoria de hasta 90 minutos cada uno. La espera de respuestas humanas se registra aparte y dentro de la vigencia del expediente. Tras caducar un expediente se verifica su estado durable antes de continuar.
+<a id="docs-app_test_results"></a>
 
-| Configuración solicitada | Prioridad y operación nueva presupuestada |
-|---|---|
-| A · GB10 secuencial | Línea base archivada. Los dos vetos CT2L E0 consumen el intento original y su único reintento. |
-| B · GB10 con residencia selectiva | Hasta cuatro escalones supervisados: Qwen + CT2L, Qwen + DQ-Pilot, CT2L + DQ-Pilot y el trío. Cada escalón admite hasta tres cargas y seis inferencias secuenciales. Estudiar primero la reutilización Qwen/F5.3 y añadir VLM solamente con un presupuesto de memoria acreditado. |
-| C · CT2L y F5.3 en CPU | Primera candidata para recuperar el E0 con CT2L FP32, cuatro hilos y el perfil CPU declarado. GB10 para Qwen, DQ-Pilot y VLM. Si el selector F5.3 CPU carece de puerto acreditado, queda como rama de contraste. |
-| D · F5.3 en CPU | Condicionada a la estabilidad de CT2L GB10 con residencia y a la calificación del selector F5.3 CPU. |
-| E · Qwen, CT2L y F5.3 en CPU | Alternativa si se reproduce un veto de Qwen en GB10 con entradas comparables. |
-| F · Respaldo CPU | Referencias archivadas por componente. Probar de forma dirigida si el puerto aislado y la latencia lo permiten. |
-| Híbrida con selector F5.3 GB10 | Variante de C con CT2L en CPU y selector F5.3 bajo demanda en GB10 cuando corresponda. OSM, geometría, agrupamiento y las operaciones deterministas de F5.3 se mantienen en CPU. |
+<a id="docs-app_test_results-resultados-de-pruebas-de-la-aplicación"></a>
 
-Máximo de 24 cargas y 36 inferencias adicionales para calificación por componente y residencia, incluidos los reintentos y la incorporación condicional de VLM. Máximo de cuatro expedientes de trayectoria, uno de selección desde el E0 admitido y tres de acreditación, al menos uno en frío. Cada expediente admite hasta 18 operaciones E0–E3, 11 cargas y 11 inferencias de diálogo, más hasta dos cargas y cuatro inferencias para selector F5.3 y VLM. Los totales de estudio son 76 cargas y 96 inferencias. Solo se permite un nuevo intento justificado por condición fallida y dentro de esos totales. Los terminales previos conservan sus consumos. El número de rondas queda limitado a tres por expediente. DQ-Pilot genera las preguntas y su publicación suspende el avance hasta recibir una respuesta humana.
+### Resultados de pruebas de la aplicación
 
-Los ensayos de residencia requieren una única autoridad de StageLease que abarque carga, espera acotada, inferencias serializadas y liberación, con supervisión DQ56 continua y verificación del cgroup propio. Los puertos históricos se verifican antes de reutilizarlos. Antes de cada incorporación deben conocerse el techo del cgroup, su `memory.current`, el mínimo `MemAvailable` del preflight y el peor incremento observado con un alcance comparable. Debe quedar margen para el siguiente pico, sus temporales y la reserva exigida por el perfil. Una incógnita crítica impide el escalón. Los resultados del asignador CUDA, RSS y cgroup se atribuyen a su ámbito y se interpretan sobre la misma memoria unificada. No se fuerza un OOM.
+- Backend/API/admisión/Compose/regresiones: `83 passed`.
+- Frontend: `50 passed`, `1 skipped` por PMTiles unitario opcional.
+- Vite build: PASS con warning de chunk MapLibre existente.
+- `APP_DISABLED_BROWSER_PASS`: stack real, perfil pendiente, MapLibre y cero POST.
+- `APP_FLOW_BROWSER_PASS`: API fake, creación, Q1-Q3, E0-E3, mapa estable y recarga.
+- `FREETEXT_NGINX_INTEGRATION_PASS`: SSE incremental/replay/GET.
+- `nginx -t`, Compose config, `py_compile` y `git diff --check`: PASS.
 
-Se exige postflight conforme, liberación del cgroup y StageLease, caducidad verificable y cero terminales de memoria en las trayectorias acreditadas. Cada comparación mantiene entradas, checkpoint, perfil, panel y presupuestos de generación. La admisión conserva gramática y fidelidad Qwen, galería exhaustiva y desempate CT2L, Top‑50/Top‑10, procedencia de fotos y claims, y los controles de F5.3, OSM y VLM. CT2L CPU FP32 se evalúa como perfil propio mediante repetición, composición y orden de Top‑50 y efectos en los refinamientos. Se conservan las tolerancias y el veredicto del contraste CPU–GB10. Un veto de memoria, recurso sin verificar, frontera de custodia no reproducible o fallo de admisión suspende el escalón. Solo se retoma desde un checkpoint admitido con huella cotejada y liberación demostrada. Se descarta la alternativa que requiera un cambio administrativo o de los umbrales de MemoryGuard.
+Los fakes validan integración y contratos, no inferencia real. No se cargaron
+Qwen, CrossText2Loc ni VLM en esta integración.
+
+<a id="docs-app_test_results-prueba-gpu-autorizada"></a>
+
+#### Prueba GPU autorizada
+
+- Sesión: `freetext-application-ID_LOCAL`.
+- Resultado: `failed`, `runtime_error_no_retry`, antes de cargar Qwen.
+- Reserva durable: E0, 1 Qwen, 1 CT2L y 1 pregunta; sin refund ni retry.
+- Causa: resource gate no pudo consultar Ollama desde la red interna (`URLError`).
+- Modelos residentes después del fallo: ninguno.
+- Corrección posterior: sidecar allowlist `resource-monitor` para `/api/ps`.
+- Repetición automatizada por el agente: no ejecutada; requiere autorización
+  nueva. El uso interactivo iniciado por el operador sigue cubierto por D098.
+
+Una sesión interactiva posterior iniciada por el operador verificó el fix del
+resource monitor y completó E0: 134,813 s, 253 candidatos exhaustivos, Top-10 y
+primera pregunta. Qwen ocupó 119,296 s por eventos (3,046 s de generación) y
+CrossText2Loc 15,491 s. El agente no la respondió. Antes del runtime residente,
+la sesión se archivó íntegramente (manifest `a06e6401…`) y quedó `unknown` con
+motivo `runtime_identity_superseded_no_retry`; no es completed ni failed. E1-E3
+no se revalidaron.
+
+<a id="docs-app_test_results-runtime-residente-v2"></a>
+
+#### Runtime residente v2
+
+- Perfil: `freetext-application-pgx-20261116-v2`.
+- Executor identity SHA-256: `6f7adaab8e667cc66fea0cbd1c43f5e019d478fb3da6faee74a95a0e507048d6`.
+- Startup: readiness `resident-sequential-lazy-v1`, cero POST y cero modelos.
+- CPU: cargas fake Qwen/CT2L únicas, cache hits E1, cierre, contratos CT2L,
+  supersession e idempotencia.
+- GPU v2: E0 y un intento E1 fueron ejecutados posteriormente por el operador;
+  Qwen/CT2L coexistieron en E0. E1 Qwen fue cache hit y su salida fue rechazada
+  por validación antes de CT2L. No se afirma todavía E1-E3 completo.
+
+<a id="docs-app_test_results-corrección-sse-de-subcomponentes"></a>
+
+#### Corrección SSE de subcomponentes
+
+- Causa: `E0_qwen: completed` se trataba como fin global y cerraba EventSource.
+- Corrección: eventos `E0-E3_(qwen|crosstext2loc)` nunca cierran SSE; solo límites
+  globales de sesión reconcilian y publican snapshots/preguntas.
+- GET `pending/running`: reabre SSE con el último event ID.
+- Carrera GET-running/historial-terminal: segundo GET antes de reabrir.
+- `APP_FLOW_BROWSER_PASS`: recarga durante E0 y E2, E0-E3, nueva búsqueda y fallo
+  E1 posterior conservando exactamente el Top-10 previo.
+- `FREETEXT_NGINX_INTEGRATION_PASS`: Qwen completed → CT2L running/completed →
+  E0 waiting_user, desconexión y reanudación `after=2`, sin POST duplicado.
+- Chromium real: sesión final `failed` recuperada con 10 candidatos E0, último
+  evento E1 failed y cero POST.
+- `DESIGN_MODAL_RESPONSIVE_PASS`: mapa 70,9 %, sidebar 29,1 %, modal nativo con
+  foco, bottom sheet móvil, composer y cero overflow.
+
+## 18. Resultados positivos y negativos
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10"></a>
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-resultados-del-estudio-experimental-cpugb10"></a>
 
-## Resultados del estudio experimental CPU–GB10
+### Resultados del estudio experimental CPU–GB10
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-perfil-común-de-desarrollo-para-las-ocho-variantes"></a>
 
-### Perfil común de desarrollo para las ocho variantes
+#### Perfil común de desarrollo para las ocho variantes
 
 CrossText2Loc CPU FP32 con cuatro hilos es el perfil de desarrollo
 seleccionado para las ocho variantes nuevas. La misma entrada E3 de H33
@@ -117,7 +357,7 @@ esta sustitución. [Desglose de H33](../../../docs/TFG_COMPLETION_ROADMAP.md#202
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-diagnóstico-por-evidencia"></a>
 
-### Diagnóstico por evidencia
+#### Diagnóstico por evidencia
 
 | Hallazgo | Evidencia y alcance |
 |---|---|
@@ -132,7 +372,7 @@ esta sustitución. [Desglose de H33](../../../docs/TFG_COMPLETION_ROADMAP.md#202
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-memoria-y-latencia-medidas-por-componente"></a>
 
-### Memoria y latencia medidas por componente
+#### Memoria y latencia medidas por componente
 
 `ND` indica que el recibo carece de una medida comparable. Pico de cgroup significa máximo entre muestras. Los bytes mapeados ATS, el asignador CUDA, el cgroup, RSS y `MemAvailable` describen ámbitos que se solapan sobre GB10. La tasa de decodificación usa `(tokens emitidos − 1)/(generación − TTFT)` cuando el mismo recibo contiene las tres medidas.
 
@@ -150,7 +390,7 @@ esta sustitución. [Desglose de H33](../../../docs/TFG_COMPLETION_ROADMAP.md#202
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-qwen-textual-y-f53-híbrido"></a>
 
-#### Qwen textual y F5.3 híbrido
+##### Qwen textual y F5.3 híbrido
 
 Los dos workers reales verificaron el mismo manifiesto SHA-256 `d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570` para los cinco shards y el resto del checkpoint. Coinciden los siete hashes de archivos de configuración y tokenizer, la ruta, las versiones Torch y Transformers, y la construcción Qwen3 BF16/SDPA ATS. Cada recibo registró 399 alias y 16.381.470.720 bytes de pesos.
 
@@ -171,7 +411,7 @@ Se evita una segunda verificación y un segundo mapeo. La reducción de TTFT se 
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-crosstext2loc-y-refinamientos"></a>
 
-#### CrossText2Loc y refinamientos
+##### CrossText2Loc y refinamientos
 
 El contraste E3 utiliza el mismo texto, galería, pesos y desempate. CPU conservó la composición de Top‑50 y el Top‑10 ordenado. En Top‑50 cambiaron cuatro posiciones, con dos inversiones y un puesto de desplazamiento máximo. El máximo absoluto de coseno en toda la galería fue 1,573 × 10⁻⁴. Dentro de Top‑50 fue 9,322 × 10⁻⁵, que se tradujo en 0,002151 de diferencia máxima tras Min-Max sobre esa reserva. Se conservan el veredicto `equivalence_criteria_not_met` y las tolerancias históricas. El conjunto de geometrías elegibles de E3 coincide, mientras que los refinamientos sensibles al orden o a la puntuación reciben entradas diferentes. En el cierre E3 archivado se aplicó el fallback neutro. Falta comparar la salida de refinamientos activos con el mismo caso y todos los claims elegibles.
 
@@ -179,7 +419,7 @@ Métricas Top‑50 y huellas (evidencia local) · [Cotejo histórico](../../../d
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-continuación-real-del-e0-y-bloqueo-de-q1"></a>
 
-### Continuación real del E0 y bloqueo de Q1
+#### Continuación real del E0 y bloqueo de Q1
 
 El candidato conservó el E0 Qwen existente y reutilizó el CT2L CPU liberado. El panel `B_adaptive` encontró evidencia elegible en tres de diez candidatos con el inventario cerrado. Con autorización expresa del titular se consultaron siete páginas de Mapillary, con autoría y miniatura en la misma respuesta. Tres vistas vinieron del inventario y se incorporaron siete JPEG, 736.040 bytes en total. El panel de diez vistas pasó la exclusión fotográfica y se conservó sellado para ambas operaciones de DQ-Pilot. La consulta usó solo las celdas del ranking de desarrollo. Informe de adquisición (evidencia local).
 
@@ -191,7 +431,7 @@ El supervisor obtuvo 29 muestras `OK` y una `STOP` por `host_psi_stall_above_iso
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-residencia-simultánea-de-qwen3-y-dq-pilot-en-gb10"></a>
 
-### Residencia simultánea de Qwen3 y DQ-Pilot en GB10
+#### Residencia simultánea de Qwen3 y DQ-Pilot en GB10
 
 Se priorizó este par porque Qwen3 y DQ-Pilot comparten el intérprete sellado y CT2L requiere un entorno distinto. El alcance se selló antes del lanzamiento con dos cargas, tres inferencias secuenciales, 240 s de ejecución y cero reintentos. La adaptación reutilizó los cargadores ATS, un worker con los dos inventarios exactos de solo lectura y los activos sellados de entrada, una unidad DQ56 y una sola autoridad StageLease. Conservó Landlock, PID privado, los controles de ocupación y el límite de cgroup de 32 GiB. La única adaptación del cargador visual comprueba que la configuración de hilos ya inicializada por Qwen coincide con la requerida por DQ-Pilot. Alcance sellado (evidencia local).
 
@@ -216,7 +456,7 @@ El prefill residente registró cero reclaim directo. Ambas ejecuciones sufrieron
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-decisión-provisional-por-configuración"></a>
 
-### Decisión provisional por configuración
+#### Decisión provisional por configuración
 
 | Configuración | Carga simultánea demostrada | Resultado operativo | Estado |
 |---|---|---|---|
@@ -233,7 +473,7 @@ El respaldo CPU de DQ-Pilot conserva un sandbox histórico que monta el host com
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-q1-v2-en-cpu-con-el-panel-sellado"></a>
 
-### Q1 v2 en CPU con el panel sellado
+#### Q1 v2 en CPU con el panel sellado
 
 Se reutilizaron el backend histórico BF16/SDPA con 8/1 hilos, el E0 Qwen, el ranking CT2L CPU y los diez JPEG en el mismo orden. El worker quedó dentro del montaje cerrado PGX, con DQ56 v4, StageLease, PID privado, Landlock y una vista sin dispositivos NVIDIA. El procesador reprodujo los 3.148 tokens de entrada, el prompt Q1 v2 y el panel exacto. Dos arranques acreditaron liberación antes de cargar pesos tras detectar la ausencia de `pending.json` y `host-target.json` en la vista. Se corrigieron esas dos entradas y se ejecutó una carga y una generación con el permiso sellado, sin repetir Qwen ni CT2L. Alcance CPU (evidencia local).
 
@@ -254,7 +494,7 @@ El terminal nativo fue `SUCCEEDED` y el postflight conforme acreditó cgroup ret
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-diagnóstico-comparado-y-presupuesto-de-dq-pilot"></a>
 
-### Diagnóstico comparado y presupuesto de DQ-Pilot
+#### Diagnóstico comparado y presupuesto de DQ-Pilot
 
 La petición CPU y Q1 histórica usaron el mismo sistema v2, la plantilla oficial de Qwen2.5-VL y diez vistas intercaladas con `Candidate Place 1` a `Candidate Place 10`. Ambas cerraban el turno `user` con la observación española y su acumulada en inglés. Los contenidos y las huellas de las diez vistas diferían. La instrucción v2 «Presenta como opciones los rasgos» convivía con diez etiquetas que el modelo convirtió en una lista de escenas. La salida completa repitió tres veces «un sendero con árboles y setos» y trató al testigo en tercera persona. Las diferencias de panel y relato, junto con el cambio de dispositivo, impiden atribuir causalidad a un solo factor mediante esta comparación.
 
@@ -271,7 +511,7 @@ El presupuesto propuesto admite **hasta cuatro generaciones**. Primero, una Q1 G
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-validación-independiente-sin-dialoguevpr"></a>
 
-### Validación independiente sin DialogueVPR
+#### Validación independiente sin DialogueVPR
 
 El caso H33 conserva Qwen GB10 y CT2L GB10 FP32 del recorrido admitido. Se recompuso su reserva de 50 candidatos con los refinamientos correspondientes a cada variante. Se volvió a ejecutar OSM CPU, con geometría y scoring en 4,986 s y el resultado F5.3 archivado ligado al prompt y al esquema originales. El F5.3 determinista condicionado se probó también en Retiro. La cobertura fue insuficiente y el brazo OSM devolvió exactamente el orden CT2L. El checkpoint híbrido de desarrollo Qwen GB10 y CT2L CPU FP32 produjo además un Top-10 V01 y su resumen espacial usando exclusivamente las etapas admitidas de E0.
 
@@ -288,7 +528,7 @@ En la instancia privada, la API supervisada rechazó con 409 iniciar diálogo en
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-ejecución-sellada-de-q1-v6"></a>
 
-### Ejecución sellada de Q1 v6
+#### Ejecución sellada de Q1 v6
 
 Se recuperaron Qwen E0, CT2L CPU FP32 y los diez JPEG sellados. El worker
 verificó el prompt de 2.944 tokens en cada dispositivo. Las dos operaciones
@@ -318,7 +558,7 @@ Revisión dirigida (evidencia local).
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-continuación-híbrida-de-h33-a-v01v04"></a>
 
-### Continuación híbrida de H33 a V01–V04
+#### Continuación híbrida de H33 a V01–V04
 
 Se verificó y reutilizó el E0 GB10 publicado de H33. Una nueva recuperación
 CT2L CPU FP32 produjo 1.671 filas bajo DQ56. El Top-10 CT2L coincidió en
@@ -348,7 +588,7 @@ Chromium (evidencia local) ·
 
 <a id="04-integracion-ia-resultados_estudio_cpu_gb10-revisión-de-q1-y-presupuesto-sucesor"></a>
 
-### Revisión de Q1 y presupuesto sucesor
+#### Revisión de Q1 y presupuesto sucesor
 
 La pregunta histórica CPU fue «¿Qué tipo de superficie pavimentada se
 puede observar en el entorno?». El relato ya indicaba que el espacio
@@ -409,187 +649,17 @@ El techo autorizado permitía una segunda generación GB10 si se acreditaba
 una diferencia técnica relevante. No se programó una repetición idéntica.
 Sello sucesor (evidencia local).
 
-<a id="docs-app_performance_and_ux_audit"></a>
+## 19. Limitaciones
 
-<a id="docs-app_performance_and_ux_audit-auditoría-de-rendimiento-y-experiencia-de-la-aplicación"></a>
+El contraste de software comprueba orden y continuidad. Para modificar las previsiones de 128,25 h y 39,70 h se necesitan mediciones protegidas representativas, incluido el observador.
 
-## Auditoría de rendimiento y experiencia de la aplicación
+## 20. Ejecución y reproducción
 
-<a id="docs-app_performance_and_ux_audit-alcance"></a>
+Partir de la sesión cerrada, verificar los recibos y agrupar por bloque y variante. Ejecutar el comparador sin despacho indicado en el apartado 2. Contrastar el total con las marcas exteriores.
 
-### Alcance
+## 21. Evidencias
 
-La auditoría compara el MVP residente con la aplicación FreeText integrada sin
-ejecutar una inferencia nueva. Se usó en lectura una sesión iniciada por el
-operador y ya persistida en `atlas-app-state`. No se respondió esa sesión ni se
-abrió GT, VLM o H38-H61.
-
-<a id="docs-app_performance_and_ux_audit-medición-e0-real"></a>
-
-### Medición E0 real
-
-Sesión observada:
-`freetext-application-ID_LOCAL`.
-
-| Componente | Tiempo observado | Evidencia |
-|---|---:|---|
-| E0 completo | 134,813 s | `latency_ms.transitions` |
-| Qwen, eventos running→completed | 119,296 s | eventos 3–4 |
-| Generación Qwen interna | 3,046 s | `freetext-en-0.json` |
-| Carga de pesos Qwen | ~93 s | supervisor, 399 pesos |
-| CrossText2Loc, eventos running→completed | 15,491 s | eventos 5–6 |
-| Resource gates mínimos | 16 s/E0 | dos gates, 5 muestras y 4 esperas de 2 s |
-| Ranking | 253 candidatos; Top-10 público | `ranking-0.json` y sesión pública |
-
-Los eventos demuestran que el Top-10 y la primera pregunta existían en backend
-al terminar E0. La ausencia percibida procedía del recovery/frontend, que no
-reabría SSE tras recargar una sesión `pending/running` y ocultaba errores.
-
-<a id="docs-app_performance_and_ux_audit-diferencia-con-el-mvp-original"></a>
-
-### Diferencia con el MVP original
-
-El MVP original mantenía CrossText2Loc y, si se habilitaba, Qwen residentes en el
-lifespan de FastAPI. La aplicación integrada usa procesos efímeros por etapa para
-garantizar liberación de GPU:
-
-- hasta cuatro cargas Qwen;
-- hasta cuatro cargas CrossText2Loc;
-- dos resource gates por etapa;
-- persistencia durable e idempotencia adicionales.
-
-La búsqueda exhaustiva residente de CrossText2Loc está históricamente en
-milisegundos; la mayor diferencia actual es la carga/descarga de modelos, no la
-similitud coseno ni el catálogo.
-
-<a id="docs-app_performance_and_ux_audit-optimización-implementada"></a>
-
-### Optimización implementada
-
-D098 v2 incorpora un executor residente lazy: Qwen y CT2L se cargan al primer
-uso, no al arrancar Compose, y se reutilizan entre E0-E3 y sesiones. Un único
-`ModelGate`, un lock residente y un worker Uvicorn impiden concurrencia GPU. Cada
-carga física tiene su preflight propio y la telemetría vive en sidecars fuera de
-los rankings científicos. E0 v2 fue ejecutado posteriormente por el operador y confirmó convivencia
-Qwen/CT2L; E1 reutilizó Qwen, pero la salida fue rechazada por validación antes de
-CT2L. El recorrido E1-E3 completo sigue pendiente.
-
-Los máximos de carga del perfil permanecen como unidades conservadoras de
-presupuesto. Las cargas físicas se observan por separado en sidecars
-`eN-qwen-runtime.json` y `eN-crosstext2loc-runtime.json`; normalmente solo E0
-debe cargar y E1-E3 deben registrar `cache_hit=true`.
-
-<a id="docs-app_performance_and_ux_audit-correcciones-funcionales"></a>
-
-### Correcciones funcionales
-
-- Recovery reabre SSE para sesiones `pending/running`.
-- Reconexiones quedan ligadas a generación y `session_id`.
-- Errores FreeText son visibles.
-- La operation ID se elimina tras creación confirmada.
-- Una sesión terminal ofrece «Nueva búsqueda» sin borrar estado backend.
-- E0 cambia a mapa/resultados en móvil y conserva el último ranking válido.
-- El mapa es dominante; DialogueVPR queda en sidebar o panel móvil.
-
-<a id="docs-app_performance_and_ux_audit-política-3d-visual"></a>
-
-### Política 3D visual
-
-La capa MapLibre usa, en orden:
-
-1. `height` OSM numérica explícita;
-2. `building:levels × 3 m` como estimación visual;
-3. 9 m como fallback visual.
-
-`min_height` se respeta cuando existe. Colores diferentes distinguen altura
-explícita, niveles y fallback. La regla solo afecta al estilo MapLibre: no cambia
-PMTiles, catálogo, asociaciones, embeddings ni rankings. Chromium observó 4.800
-extrusiones visibles y 8.031 features fuente en la cámara del despliegue final.
-El recuento varía con teselas, zoom y encuadre y no es un censo de edificios.
-
-<a id="docs-app_performance_and_ux_audit-evidencia-visual"></a>
-
-### Evidencia visual
-
-- [Escritorio con MapLibre 3D](../../04_integracion_ia/Frontend/capturas/integrated-app-desktop-3d.png).
-- [Vista móvil responsive](../../04_integracion_ia/Frontend/capturas/integrated-app-mobile.png).
-
-Las capturas fueron producidas por Chromium sobre la sesión persistida, sin POST
-ni inferencia. La comprobación automática validó dimensiones, ausencia de
-overflow, Top-10, pregunta, canvas y extrusiones; este agente no dispone de
-capacidad de inspección visual de píxeles, por lo que queda pendiente la revisión
-humana estética desde Windows.
-
-<a id="docs-app_test_results"></a>
-
-<a id="docs-app_test_results-resultados-de-pruebas-de-la-aplicación"></a>
-
-## Resultados de pruebas de la aplicación
-
-- Backend/API/admisión/Compose/regresiones: `83 passed`.
-- Frontend: `50 passed`, `1 skipped` por PMTiles unitario opcional.
-- Vite build: PASS con warning de chunk MapLibre existente.
-- `APP_DISABLED_BROWSER_PASS`: stack real, perfil pendiente, MapLibre y cero POST.
-- `APP_FLOW_BROWSER_PASS`: API fake, creación, Q1-Q3, E0-E3, mapa estable y recarga.
-- `FREETEXT_NGINX_INTEGRATION_PASS`: SSE incremental/replay/GET.
-- `nginx -t`, Compose config, `py_compile` y `git diff --check`: PASS.
-
-Los fakes validan integración y contratos, no inferencia real. No se cargaron
-Qwen, CrossText2Loc ni VLM en esta integración.
-
-<a id="docs-app_test_results-prueba-gpu-autorizada"></a>
-
-### Prueba GPU autorizada
-
-- Sesión: `freetext-application-ID_LOCAL`.
-- Resultado: `failed`, `runtime_error_no_retry`, antes de cargar Qwen.
-- Reserva durable: E0, 1 Qwen, 1 CT2L y 1 pregunta; sin refund ni retry.
-- Causa: resource gate no pudo consultar Ollama desde la red interna (`URLError`).
-- Modelos residentes después del fallo: ninguno.
-- Corrección posterior: sidecar allowlist `resource-monitor` para `/api/ps`.
-- Repetición automatizada por el agente: no ejecutada; requiere autorización
-  nueva. El uso interactivo iniciado por el operador sigue cubierto por D098.
-
-Una sesión interactiva posterior iniciada por el operador verificó el fix del
-resource monitor y completó E0: 134,813 s, 253 candidatos exhaustivos, Top-10 y
-primera pregunta. Qwen ocupó 119,296 s por eventos (3,046 s de generación) y
-CrossText2Loc 15,491 s. El agente no la respondió. Antes del runtime residente,
-la sesión se archivó íntegramente (manifest `a06e6401…`) y quedó `unknown` con
-motivo `runtime_identity_superseded_no_retry`; no es completed ni failed. E1-E3
-no se revalidaron.
-
-<a id="docs-app_test_results-runtime-residente-v2"></a>
-
-### Runtime residente v2
-
-- Perfil: `freetext-application-pgx-20261116-v2`.
-- Executor identity SHA-256: `6f7adaab8e667cc66fea0cbd1c43f5e019d478fb3da6faee74a95a0e507048d6`.
-- Startup: readiness `resident-sequential-lazy-v1`, cero POST y cero modelos.
-- CPU: cargas fake Qwen/CT2L únicas, cache hits E1, cierre, contratos CT2L,
-  supersession e idempotencia.
-- GPU v2: E0 y un intento E1 fueron ejecutados posteriormente por el operador;
-  Qwen/CT2L coexistieron en E0. E1 Qwen fue cache hit y su salida fue rechazada
-  por validación antes de CT2L. No se afirma todavía E1-E3 completo.
-
-<a id="docs-app_test_results-corrección-sse-de-subcomponentes"></a>
-
-### Corrección SSE de subcomponentes
-
-- Causa: `E0_qwen: completed` se trataba como fin global y cerraba EventSource.
-- Corrección: eventos `E0-E3_(qwen|crosstext2loc)` nunca cierran SSE; solo límites
-  globales de sesión reconcilian y publican snapshots/preguntas.
-- GET `pending/running`: reabre SSE con el último event ID.
-- Carrera GET-running/historial-terminal: segundo GET antes de reabrir.
-- `APP_FLOW_BROWSER_PASS`: recarga durante E0 y E2, E0-E3, nueva búsqueda y fallo
-  E1 posterior conservando exactamente el Top-10 previo.
-- `FREETEXT_NGINX_INTEGRATION_PASS`: Qwen completed → CT2L running/completed →
-  E0 waiting_user, desconexión y reanudación `after=2`, sin POST duplicado.
-- Chromium real: sesión final `failed` recuperada con 10 candidatos E0, último
-  evento E1 failed y cero POST.
-- `DESIGN_MODAL_RESPONSIVE_PASS`: mapa 70,9 %, sidebar 29,1 %, modal nativo con
-  foco, bottom sheet móvil, composer y cero overflow.
-
-## Procedencia de los ensayos históricos
+### Procedencia de los ensayos históricos
 
 Los siguientes títulos identifican informes anteriores. Las decisiones vigentes figuran al principio de esta página. El [inventario de restauración](../../06_analisis_documentacion/Reproducibilidad/README.md) permite recuperar tablas, comandos, errores y permisos caducados por su ruta original en `previo.tgz`. Un permiso archivado carece de vigencia operativa.
 

@@ -1,10 +1,70 @@
 # Inventario para la integración definitiva
 
-## Reorganización física del 16 de diciembre
+## 1. Objetivo
+
+Reconstruir el estado de desarrollo y justificar la ubicación de cada fuente, activo y evidencia antes de una eventual integración.
+
+## 2. Funcionalidad
+
+Localizar un archivo por origen o destino, reconocer el componente responsable y distinguir el material publicable del que necesita custodia.
+
+## 3. Modelo, versión y procedencia
+
+La rama de respaldo y los incrementos privados se identifican por commit, árbol e índice de huellas. Los modelos y datos tienen revisiones propias.
+
+### Inventario operativo de los cinco modelos
+
+Montajes del perfil común de desarrollo del 8 de diciembre.
+
+| Componente | Dispositivo de desarrollo vigente | Entrada ligada al perfil |
+|---|---|---|
+| Qwen textual | Qwen3-8B BF16 en GB10 | Intérprete, worker ATS contextual, pesos y gramática. |
+| CrossText2Loc | CPU FP32 con cuatro hilos | Worker y límite de hilos, tokenización, catálogo de 1.671 candidatos y sus embeddings. |
+| DialogueVPR | DQ-Pilot BF16 secuencial en GB10 | Worker, política de admisión, historial literal y fotos asociadas por ronda. |
+| F5.3 | Reglas en CPU y selector en GB10 si aparece un menú elegible | Gramática y cobertura, literales ligados a sus turnos, menú y recibo de admisión. |
+| Verificador visual | Qwen3-VL-8B-Instruct BF16 en GB10 | Worker conjunto, lote de hasta cuatro fotos, claims, caché del encoder y guardas. |
+| OSM y etapas deterministas | CPU | Snapshot EPSG:25830 del área activa, procedencia de las geometrías y parámetros del gate. |
+
+El perfil, las fuentes y los recibos de las cuatro V08 acreditan
+esta configuración de desarrollo. Los manifiestos de aceptación
+instalada tienen su propia verificación de montajes.
+Perfil ejecutado en V08 (evidencia local) ·
+[Dependencias y comandos de revisión](../../04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-dependencias-y-montajes-de-la-revisión-local) ·
+[Intervención de Atlas](../../../docs/PGX_ACTIVACION_OPERATIVA.md#reanudación-del-carril-humano).
+
+## 4. Características técnicas
+
+El inventario cuenta archivos y enlaces una sola vez por nombre. Los bloques ocupados se comparan por objeto físico para evitar duplicar enlaces duros.
+
+## 5. Arquitectura
+
+### Componentes y precedencia propuesta
+
+| Componente | Base propuesta | Cotejo y dependencias |
+|---|---|---|
+| Sesiones y API del perfil ampliado | Checkout activo y lectura de los contratos de `f0666a0` | Colisión por altas del mismo path en `dialogue_sessions.py`, rutas, ejecutores, salud y settings. Preservar recuperación E0–E3, API, SSE, separación normal/experimental y fallos de worker. Revisar qué consumidores conservan las rutas FreeText previas. |
+| Frontend | Checkout activo para selector regional, diez celdas, consenso y sesiones actuales. PGX y `f0666a0` para progreso y cobertura de contratos antiguos | Colisión en `api.js`, `main.js`, `map-data.js`, `visuals.js`, Nginx y Compose. Comparar contratos y estado del navegador. Recuperar casos de regresión y mantener una implementación por flujo activo. |
+| Extracción y verificación OSM | Política activa en backend y módulos geométricos y semánticos de PGX usados por el puerto | Dependencias `compact_osm_extraction`, `osm_geometry_verifier`, `hybrid_osm_extraction`, `osm_candidate_scoring`, F3 e índices regionales. Integrar con la corrección de timeout, el adaptador de 50 candidatos y la verificación literal. |
+| VLM | Puerto nativo del activo más worker, caché y adaptadores PGX | Conciliar `visual_quality_gate.py`, el runner v4, política de scoring, OCR, deduplicación, gates y normalización de Top-50. Probar fallback por etapa y comprobación exacta de orden. |
+| DQ-Pilot, Qwen y CT2L | Checkout activo y fuentes nativas más recientes con procedencia comprobada | El código de arranque todavía depende de módulos `research/` y scripts en la copia nativa. Revisar contra la base de `f0666a0`, reconciliar parches y registrar qué archivos del runtime son propios y reproducibles. Conservar DQ56, StageLease, MemoryGuard, hashes y checkpoints congelados. |
+| Factorial y observador | Adaptador de sesión y observador del activo, junto con `factorial_execution.py` y dependencias confirmadas en PGX | Mantener el contrato frontend sin Codex y la separación del canal del observador. Conservar matriz, reanudación, sellos, procedencia de respuestas y exclusión de GT. |
+| Docs, schemas y pruebas | Consolidación manual de ambas bases siguiendo ROADMAP y los contratos activos | Solapamientos en DECISIONS, EXPERIMENTS, fases, `README.md`, schemas F3/F4/F5 y suites. La fecha de archivo por sí sola no determina la versión correcta. No abordar la memoria LaTeX en esta integración funcional. |
+
+## 6. Fundamentos
+
+El despliegue depende de importaciones, rutas literales, configuraciones y vistas de solo lectura. Cambiar una ruta exige comprobar todos sus consumidores.
+
+## 7. Algoritmos y fórmulas
+
+Calcular la reducción relativa como la diferencia entre el recuento inicial y el final dividida por el inicial. Separar esa medida del espacio recuperado y del crecimiento operativo.
+
+## 8. Implementación del TFG
+
+### Reorganización física del 16 de diciembre
 
 Este corte es reproducible en desarrollo. Quedan pendientes la acreditación física, el cierre de las rutas aún vinculadas a terceros o a sesiones y la selección de material para PR 1. Partimos de `76a29c0f44285443eac47ca37a58c8c9b7d54c79` más las modificaciones locales del corte de las 14:00. El commit aislado no reconstruye ese estado.
 
-### Cómo localizar un archivo
+#### Cómo localizar un archivo
 
 El [índice de movimientos y responsables](rutas.csv) admite búsquedas por ruta anterior, destino, fase, componente y acción. Abarca las 1.768 entradas anteriores de los seis directorios generales, 26 movimientos o retiradas dentro de las fases y tres incorporaciones asociadas. Cada enlace conservado indica su destino. Los [inventarios previos](AUDITORIA_PR1_272.csv) y la [auditoría de investigación](AUDITORIA_INVESTIGACION_PR1.csv) conservan la procedencia histórica.
 
@@ -30,7 +90,7 @@ fases/
 
 Los [índices por fase](../../README.md) enlazan las guías. El componente conserva solo las subcarpetas que utiliza. Los datos locales siguen bajo `data/` y los esquemas compartidos bajo `schemas/`. Los contratos geográficos y los procesos de despliegue aún ligados a una ruta de fase conservan ese punto de entrada. Las referencias de publicaciones y contratos anteriores se interpretan con la revisión de origen.
 
-### Rutas propias antes y después
+#### Rutas propias antes y después
 
 Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entornos, datos generados, secretos ni dependencias instaladas. Cada enlace cuenta una vez.
 
@@ -48,7 +108,7 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
-### Consolidaciones y archivo
+#### Consolidaciones y archivo
 
 - Las guías de técnicas, preparación OSM, candidatos, asociaciones, renderizado, Mapillary y reproducción pasan al `README.md` de su componente. Los seis registros de modelos de fase 5 usan la misma convención. La [evaluación humana](../../05_experimentos/Evaluacion_humana/README.md) enlaza recogida y anotación. [Métricas](../Metricas/README.md) reúne el análisis posterior. Los protocolos con contenido propio mantienen su texto y sus referencias.
 - Se retiraron siete alias intermedios de fase 5 y 25 de `scripts`. Los seis enlaces que atravesaban dos rutas apuntan ahora directamente a la fuente. Para reproducir las entradas trasladadas se usa `python3 -m` desde la raíz con el nombre de módulo derivado del destino. Por ejemplo, `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los consumidores del perfil instalado mantienen su interfaz.
@@ -56,7 +116,7 @@ Las rutas del paquete común se importan desde la aplicación, la proyección de
 - Tres comprobaciones de una interfaz retirada de `DialogueSessionService` se conservan en Git en `fe1946508cdaff3ef56a3461b5255226d98dc46d`, `tests/test_dialogue_adaptive_executor.py`, SHA-256 `11347a3be2529666187bc8de85de06be5de6eb144488e20839d62b043f3d15ba`. Se reprodujeron las tres en su revisión. El [ejecutor actual](../../04_integracion_ia/Backend/tests/test_dialogue_adaptive_executor.py) conserva los casos compatibles.
 - [NDEV](../../05_experimentos/DialogueVPR/DQ_DEV644_NDEV_V9B_COHORT_AND_PILOT_READINESS.md) recupera dos plantillas históricas bloqueadas, cotejadas con tres copias de desarrollo. Presupuesto efectivo y casos elegibles iguales a cero. El perfil de revisión se trasladó junto a ellas. Los archivos originales de las copias de ejecución se conservaron.
 
-### Inventario local y espacio
+#### Inventario local y espacio
 
 `.runtime` pasó de 380.930 a 377.522 entradas visibles antes de añadir la nueva recuperación. El tamaño lógico pasó de 44.532.957.947 a 44.509.498.961 bytes. La asignación de bloques de los archivos, contando una vez cada inodo y excluyendo directorios, pasó de 44.009.500.672 a 43.979.005.952 bytes. Estas mediciones aíslan el lote de archivo. El balance con el checkpoint se recoge en el informe de cierre.
 
@@ -83,7 +143,7 @@ printf '%s  %s\n' af2b12e47e6eef2692a9b39f92a43882516d32fa1c47bc925290b186fb38fc
 tar -xJpf "$archivo" -C "$(mktemp -d)"
 ```
 
-### Entorno histórico de la revisión del 6 de diciembre
+#### Entorno histórico de la revisión del 6 de diciembre
 
 A las 18:51 CET del día 16 se archivó el entorno aislado de `cierre-1206-2100/regresion-cpu-limpia` tras comprobar los consumidores, montajes, procesos y unidades de Atlas. El programa histórico `probar-revision-limpia.py` requiere restaurarlo en su ubicación original para reproducir aquella revisión. Permanecen el fichero de versiones, los ensayos, los dos fallos y los informes posteriores. Ningún servicio activo dependía de él. El entorno de diciembre con archivos compartidos por enlaces físicos se conserva.
 
@@ -98,20 +158,60 @@ tar --extract --gzip --same-permissions --no-same-owner --file "$fichero" --dire
 "$destino/venv/bin/python" -IB -m pip check
 ```
 
-### Repetir el conteo local
+#### Recuperación de las simulaciones del 12 de diciembre
+
+El índice local de 2.940 entradas (evidencia local) identifica exclusivamente módulos Python de pruebas y scripts repetidos en cuatro ampliaciones históricas. Tres de las copias ya estaban en los archivos de recuperación. Se mantuvieron el cuarto árbol completo, las fuentes declaradas por los perfiles, las dependencias dinámicas y los ensayos de paridad. El paquete `cierre` guarda la selección de `recuperacion`. Los tres archivos de origen y el índice son necesarios para reconstruir las copias. Cada bloque conserva 980 entradas. Antes de ejecutar un ensayo histórico que use el árbol completo, recomponerlo en una ubicación privada, separada del servicio.
+
+```bash
+set -eu
+umask 077
+tmp=$(mktemp -d)
+idx=.runtime/integracion-1612/simulaciones-1212.sha256.gz
+printf '%s  %s\n' 5e6ed64758b55ab12cdd7dcc8e852256ed16c713c0048bf196af85dbf2d7dcd5 "$idx" | sha256sum --strict -c -
+gzip -dc "$idx" > "$tmp/lista"
+for k in objetivos consolidacion cierre
+do
+  grupo=$k
+  if [ "$k" = cierre ]; then grupo=recuperacion; fi
+  b=".runtime/mvp-general-development/$k-1212"
+  sha256sum --strict -c "$b/checkpoint-$k-1212.sha256"
+  awk -v pref=".runtime/mvp-general-development/$grupo-1212/atlas-exterior/" \
+    'index($2,pref)==1 {print $2}' "$tmp/lista" > "$tmp/$k"
+  test "$(wc -l < "$tmp/$k")" -eq 980
+  tar -xzf "$b/checkpoint-$k-1212.tgz" --no-recursion --keep-old-files \
+    --no-same-owner --verbatim-files-from -C "$tmp" -T "$tmp/$k"
+done
+(cd "$tmp" && sha256sum --strict --quiet -c lista && cut -c67- lista | xargs -r chmod 0664 --)
+printf 'Recuperación verificada en %s\n' "$tmp"
+```
+
+El procedimiento se probó en un directorio vacío. Comprueba contenido y recupera el modo 0664. Se omiten propietario anterior y tiempos de acceso. El ahorro de este lote, descontado el índice, fue de 24.662.016 bytes asignados en archivos. El recuento posterior de toda la zona privada incluyó la actividad nueva y alcanzó 369.699 entradas visibles a las 19:41 CET. Persisten un directorio sin permiso de lectura y 2.218 entradas sin clasificación. No deducir de la categoría de un archivo que se puede borrar.
+
+#### Recuperación de los cambios posteriores a la reorganización
+
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las tres rutas retiradas. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+
+```bash
+set -eu
+d=.runtime/integracion-1612
+sha256sum --strict -c "$d/SHA256SUMS"
+python3 -IB "$d/restaurar.py" "$(mktemp -d)/fuentes"
+```
+
+#### Repetir el conteo local
 
 Desde la raíz, ejecutar `python3 -IB fases/06_analisis_documentacion/Reproducibilidad/inventariar_runtime.py`. El [inventario](inventariar_runtime.py) cuenta entradas, tamaño aparente y bloques por inodo. En PGX, añadir `--cotejar-duplicados` para consultar el índice de software del día 15 después de verificar su SHA-256. En una instalación sin ese índice, el conteo ordinario sigue disponible y la clasificación de posibles copias cambia. El programa solo devuelve agregados, códigos de error y una huella de metadatos. Un cambio de tamaño o una coincidencia por nombre carecen de valor probatorio sobre el contenido.
 
 [Pruebas del inventario](tests/test_inventariar_runtime.py) para enlaces, tuberías, duplicados por inodo, integridad del índice y parada durante StageLease. El conteo histórico de la tabla precede a la incorporación de los siete archivos del punto de recuperación. Para el balance neto consultar el informe local (evidencia local).
 
-### Instalación y regresión dirigida
+#### Instalación y regresión dirigida
 
 Desde la raíz de una copia con Git, Python 3.12 y las ruedas ya disponibles localmente, usar el [bloqueo de 44 paquetes](cpu.lock.txt) y la [selección de casos](regresion_cpu.txt). El comando desactiva CUDA y la descarga de modelos. Los programas históricos que dependen de operaciones de PGX o temporales de otra instalación quedan fuera de esta selección.
 
 ```bash
 set -eu
 d=fases/06_analisis_documentacion/Reproducibilidad
-t=$(mktemp -d)
+t=$(mktemp -d /tmp/tfg.XXXXXXXX)
 export CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
@@ -121,12 +221,14 @@ uv pip install --offline --only-binary=:all: --python "$t/env/bin/python" -r "$d
 uv pip check --python "$t/env/bin/python"
 export PATH="$t/env/bin:$PATH"
 python -IB "$d/verificar_estructura.py"
-python -B -m pytest -q -p no:cacheprovider --tb=short -rs @"$d/regresion_cpu.txt"
+python -B -m pytest -q -p no:cacheprovider --tb=short -rs --basetemp="$t/pt" @"$d/regresion_cpu.txt"
 ```
+
+Reservar una ruta corta, vacía y exclusiva para `--basetemp`. Pytest vacía el destino al iniciar la sesión. En la restauración del día 16 una ruta larga hizo fallar la conexión de cinco pruebas por el límite de direcciones AF_UNIX en Linux. Repetir los casos con la ruta corta conservó la misma fuente y los mismos contratos de transporte.
 
 [Resultados y alcance](../../../docs/EXPERIMENTS.md#redistribución-física-y-reanudación-de-e0) · [Condiciones de cierre](../../../docs/TFG_COMPLETION_ROADMAP.md#organización-física-obligatoria-por-fase-y-componente). Las pruebas de software y el ensayo de las ocho configuraciones con respuestas locales son independientes de las acreditaciones físicas.
 
-### Comprobación independiente de las pruebas trasladadas
+#### Comprobación independiente de las pruebas trasladadas
 
 Los casos de CT2L usan las 253 identidades del [catálogo sintético](../../../tests/catalogo_sintetico.py) al validar contratos de orden, empates y reanudación. La prueba de H26 sigue necesitando los identificadores originales y la huella de su estado. Las pruebas de comparación de tres variantes comparten un [lector del calendario congelado](../../conftest.py). El calendario y el esquema ausentes dejan sus casos marcados como omitidos. Los insumos presentes con huella incompatible producen un fallo.
 
@@ -146,7 +248,7 @@ python -B -m pytest -q -p no:cacheprovider --tb=short -rs \
 
 Los resultados de este grupo se solapan con la selección de CPU. La colección global incluye pruebas históricas ligadas a una infraestructura ausente. El diagnóstico de colección (evidencia local) identifica los 25 módulos que requieren revisión sin simular resultados ajenos ni desactivar su descubrimiento.
 
-### Reconstrucción privada del corte
+#### Reconstrucción privada del corte
 
 Los dos procedimientos locales siguientes reconstruyen las fuentes en directorios nuevos. Ejecutarlos solo con las cadenas originales de PGX y sus índices de integridad. No restauran sesiones ni sobrescriben el repositorio. La copia de fuentes excluye secretos, pesos, conjuntos reservados, la memoria y datos de ejecución.
 
@@ -170,7 +272,76 @@ python3 -IB "$t/despues/fases/06_analisis_documentacion/Reproducibilidad/verific
 
 Para cotejar un único archivo, usar su fila del CSV y comparar el contenido y modo de las dos restauraciones. El identificador de un enlace incluye el prefijo binario `link\0` y el destino relativo. La reversión de la sesión protegida tiene su [propio procedimiento](../../../docs/PGX_ACTIVACION_OPERATIVA.md#sesión-protegida-de-centro).
 
-## Consolidación del 16 de diciembre
+## 9. Entradas y salidas
+
+El [inventario de propiedad](rutas.csv) relaciona cada origen con su acción y su destino. El [verificador](verificar_estructura.py) comprueba archivos, enlaces directos y entradas de regresión.
+
+## 10. Integración
+
+### Artefactos y secuencia de PR 1
+
+- Conservar localmente los tres `source.osm`, índices regionales,
+  manifests de identidad, geometrías, rasters, embeddings, JPEG
+  Mapillary, rankings y hashes de E0–E3, intentos fallidos,
+  snapshots de API, SSE y Chromium, y recibos de recursos.
+- Mantener fuera de GitHub pesos y binarios de modelos, datasets,
+  corpus y metadatos de custodia, H38–H61, GT, fotos y coordenadas
+  de testigos, secretos y `.env`, logs y recibos privados, sockets,
+  venvs, ruedas, cachés, galerías, PMTiles grandes y árboles
+  `.runtime/` y `runtime/` de ejecución. Publicar manifests,
+  huellas y fixtures sanitizados que sean necesarios y tengan
+  licencia y procedencia revisadas.
+- Tras el cierre funcional y la reorganización autorizada, proteger
+  cada delta con inventario y copia local privada. Revisar y
+  actualizar la referencia remota con autorización. Partir de la
+  cabeza de `origin/main` verificada en ese momento, en una rama de
+  integración y un árbol aislado. Incorporar por componentes
+  los dos deltas locales y el código propio imprescindible del
+  runtime nativo. Resolver solapamientos con las pruebas que fijan
+  el comportamiento de cada consumidor.
+- Preparar PR 1 con el sistema reproducible, documentación de
+  seis fases, regresión offline, alcance de perfiles CUDA, auditoría
+  de archivos staged, custodia y calibración requeridas. La apertura
+  de PR 1 requiere autorización del titular. Congelar el commit y
+  los artefactos para las 400 ejecuciones solo después de ese paso.
+  PR 2 recogerá el análisis, las tablas y gráficas tras la campaña.
+
+Esta inspección usó referencias y estados de solo lectura. Los cambios
+locales se conservan, incluido el checkout PGX y la memoria LaTeX.
+
+## 11. Configuración
+
+Usar los perfiles de la revisión elegida. Los permisos, el estado de sesión y los límites de una ventana operativa caducan por separado.
+
+## 12. Dependencias
+
+Para la regresión local usar el [bloqueo de versiones](cpu.lock.txt) y la [selección de pruebas](regresion_cpu.txt). Los modelos, recursos privados y utilidades de terceros siguen fuera de la copia pública.
+
+## 13. Dispositivo y justificación
+
+Comprobar el inventario y los enlaces en CPU. Programar las pruebas de mayor consumo fuera de sesiones con reserva activa y revisar PSI antes de comenzar.
+
+## 14. Optimizaciones
+
+Recuperar a partir de una base verificada y aplicar solo los incrementos posteriores. Comprimir un lote retirado exige confirmar la restauración y sus permisos antes de liberar las copias sueltas.
+
+## 15. Problemas encontrados
+
+La consulta de resultados históricos conserva referencias a montajes o entornos de otras fechas. Restaurar los archivos de código no recrea todos los servicios correspondientes.
+
+## 16. Soluciones
+
+### Transición cartográfica y reversión
+
+1. Cotejar ambos [índices](../../03_catalogo/README.md) y el mapa de correspondencias (evidencia local). Hay 11 archivos materializados en fase 2 y 1.697 en fase 3. Se reutilizan las capas idénticas montadas en `data/processed/map-assets`. El PBF sigue en `data/raw/osm/f4_sources/madrid-geofabrik-20261014/source.osm.pbf`. Los testigos de preparación Mapillary y revisiones anteriores mantienen su procedencia y sus restricciones.
+2. La comparación offline (evidencia local) reconstruye las referencias en una copia temporal del perfil. Comprueba los dos cargadores, la matriz y el linaje sin activar la copia. El informe de multipolígonos se reconstruyó desde las geometrías de ambas regiones. El 13 de diciembre se obtuvo un cotejo independiente actual del informe y las capas. Desde los dos XML sellados se reprodujeron los 11.275 registros byte a byte con Osmium en aislamiento. Un verificador independiente confirmó correspondencia de bytes, estructura, identidades y recuentos en destino y rechazó un recuento alterado. La huella reproducida del informe es `883cf9f7112def6be02c41375e2ee4a06f40ad2c0ecc025066177e0944385404`. Esta evidencia fecha el cotejo actual. No reconstruye la fecha o firma histórica. El control geométrico estricto detectó 12 coincidencias de superficie entre identidades distintas. La comparación literal con los nodos XML no coincidió en 496 registros. Ambas observaciones se conservan al reproducir las fuentes. No deduplicar ni alterar la geometría.
+3. Mantener el perfil y las sumas de preparación, los PNG relativos a cada manifiesto y las rutas usadas por Atlas. El alias de Centro bajo `carto-retiro-resume` se resuelve al árbol físico para la comparación. Los 44 vínculos a los parques impiden retirar esas geometrías. Mantener también las capas web de Retiro Este, fuera del universo de recuperación.
+4. Para promover, el emisor y el custodio deben revisar un perfil sucesor y recalificar orígenes, montajes de solo lectura, inventario de contenedores, Compose, política de rutas, supervisión y permisos. Se contrastaron 21 rutas, ambos cargadores, las 1.671 geometrías, orden, matriz y linaje y se sirvieron diez recursos en Nginx aislado con la imagen del servicio. Se cotejaron 12 intervalos válidos y cuatro fuera de rango. El ensayo con backend y proxy (evidencia local) reprodujo el cambio y el retorno en tres arranques independientes. Faltan la aplicación al ejecutor protegido y el cambio de selección bajo control del despliegue. V04 y R3 conservan sus vínculos actuales.
+5. Hoy la reversión de los destinos locales consiste en verificar los orígenes, retirar de uso la selección offline y aislar únicamente las dos nuevas carpetas. Ante una futura promoción fallida, detener nuevos despachos, conciliar los ya iniciados, restablecer perfil y montajes originales bajo procedimiento autorizado y verificar de nuevo catálogo, lectura de capas y salud de 8080.
+
+## 17. Experimentos
+
+### Consolidación del 16 de diciembre
 
 **Retirada efectiva durante la sesión de Centro.** La relación de procedencia (evidencia local) fija las huellas previas y el commit `76a29c0`. La restauración del árbol incorpora los destinos. Para recuperar un original versionado por separado, extraer la ruta histórica con `git show 76a29c0:ruta` en un directorio nuevo y cotejar su huella.
 
@@ -206,7 +377,21 @@ Se sustituyeron 140 enlaces a un directorio temporal desaparecido por nombres de
 
 La transición de [Madrid](../../03_catalogo/README.md#galería-activa-de-centro-y-retiro) ya se ha comprobado en la entrega extraída. Eliminar los orígenes aún montados impediría la reversión. Quedan la recalificación del sistema y la revisión de inclusión, dependencias, licencias y exclusiones antes de PR 1. Los paquetes y copias de recuperación permanecen fuera de Git.
 
-## Revisión del 15 de diciembre
+### Calificación CT2L y candidatos offline
+
+| Activo | Custodia o estado para integración |
+|---|---|
+| Perfil CT2L independiente GB10 FP32, cuBLAS TF32 permitido | Calificado para E3. Conserva checkpoint original, alcance SHA-256, recibos, código sellado y guardas. Integración y dispositivos definitivos quedan para el cierre del bloque B. Perfil e inventario de huellas (evidencia local). |
+| Evidencia CT2L | Conservar el cotejo de 1.671 IDs, vectores observados de 768 componentes, rankings completos, distribuciones, monitor, traza, preflight, postflight y StageLease. El original del embedding histórico sigue ausente. Comparación íntegra (evidencia local). |
+| Admisión Qwen por proposiciones | Implementación y pruebas de la cobertura actual. Mantener el recibo E0–E3 en custodia local y calificar cobertura del contexto activo antes de activar la puerta compartida. [Comparador](../../../src/tfg_phase0/dialogue_propositions.py) · Recibo offline (evidencia local). |
+| DQ-Pilot v2/v4/v5 | Candidato offline común para los dos montajes. Conservar configuración, auditador y diffs privados. La robustez queda para calibración. [Configuración](../../../config/dq_prompt_configuration_candidate.json) · Cotejo (evidencia local). |
+| VLM conjunto y F5.3 condicionado v2 | Preservar el cotejo offline del VLM, los 16 veredictos y el análisis de H33. Conservar F5.3 determinista y su selector híbrido. La calificación real del VLM sucede después de DialogueVPR. [Evidencia](../../05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-vlm-independiente-y-refinamiento). |
+
+## 18. Resultados positivos y negativos
+
+El balance actual figura en el apartado 8. Para interpretar los recuentos anteriores usar la fecha, la revisión y las exclusiones de cada corte.
+
+### Revisión del 15 de diciembre
 
 **Ventana hasta las 23:30 CET.** El inventario de fuentes cubre 2.331 rutas, 60 enlaces y seis fases. Quedan fuera LaTeX, terceros, activos privados y datos de ejecución. La clasificación (evidencia local) separa evidencias históricas, referencias explícitas, carga dinámica y cambios. Se revisó el alcance de las fases y se comprobaron once guías de componente con sus 21 apartados. La comprobación documental (evidencia local) no detectó Markdown idénticos entre los 84 documentos regulares ni cambios en los nueve bloques Mermaid. Se comprobaron destinos internos y las anclas de los enlaces incorporados. No se verificó la disponibilidad de todos los enlaces externos.
 
@@ -262,27 +447,27 @@ El cotejo de rutas (evidencia local) confirmó 21 cambios de 25 referencias del 
 
 El incremento local (evidencia local) parte del corte anterior (evidencia local). Se verificó la restauración en una carpeta nueva, con huellas, modos y destinos de enlaces. La [instalación limpia y el ensayo de las ocho ramas](../../../docs/EXPERIMENTS.md#instalación-y-equivalencia-de-desarrollo) cubren la selección de desarrollo. Persisten la revisión final de los consumidores dinámicos y del conjunto que se vaya a publicar, la promoción protegida, la regresión del release y la revisión de privacidad y licencias antes de PR 1.
 
-## Depuración posterior a la revisión del titular
+### Depuración posterior a la revisión del titular
 
 El corte de desarrollo contiene 90 Markdown propios. Se integraron 15 documentos en las guías, series y registro. Se retiraron 26 cierres de ejecución puntual y cuatro configuraciones descartadas. Cinco ficheros de pruebas se consolidaron en [un contrato parametrizado](../../05_experimentos/DialogueVPR/Archivo/tests/test_dq_visual_launchers.py). Se [trasladaron 35 programas](../../README.md) sin añadir alias. Los inventarios anteriores conservan los nombres y las huellas históricos. El control de exclusiones, los índices de recuperación de copias desechables y los registros de custodia permanecen en local.
 
 La selección de integración deberá construirse y revisarse contra el nuevo árbol. Aún faltan cotejo del código y de los perfiles ejecutables, regresión protegida y activación autorizada de los 21 destinos verificados. La comprobación de los dos catálogos en lectura ha mantenido la matriz, el linaje y el orden. No se ha sustituido ningún montaje.
 
-## Segundo corte local del 13 de diciembre
+### Segundo corte local del 13 de diciembre
 
 Informe comparativo y árbol (evidencia local) · Procedimiento de reproducción (evidencia local) · Cambios de rutas y huellas (evidencia local) · Clasificación propia (evidencia local).
 
 Este corte sucede al inventario anterior de 111 Markdown. Las guías operativas y la guía de evaluación tienen 21 apartados. La fase 5 contiene las series por componente y sus lanzadores. `src` conserva bibliotecas importadas, `scripts` los puntos de entrada compartidos y supervisados, `research` reproducciones aisladas y `tests` la verificación transversal. Los enlaces anteriores que siguen formando parte de un contrato conservan su destino. Los cambios de documentación impiden heredar sin cotejo la validez de una revisión que los selle.
 
-## Transición cartográfica y reversión
+## 19. Limitaciones
 
-1. Cotejar ambos [índices](../../03_catalogo/README.md) y el mapa de correspondencias (evidencia local). Hay 11 archivos materializados en fase 2 y 1.697 en fase 3. Se reutilizan las capas idénticas montadas en `data/processed/map-assets`. El PBF sigue en `data/raw/osm/f4_sources/madrid-geofabrik-20261014/source.osm.pbf`. Los testigos de preparación Mapillary y revisiones anteriores mantienen su procedencia y sus restricciones.
-2. La comparación offline (evidencia local) reconstruye las referencias en una copia temporal del perfil. Comprueba los dos cargadores, la matriz y el linaje sin activar la copia. El informe de multipolígonos se reconstruyó desde las geometrías de ambas regiones. El 13 de diciembre se obtuvo un cotejo independiente actual del informe y las capas. Desde los dos XML sellados se reprodujeron los 11.275 registros byte a byte con Osmium en aislamiento. Un verificador independiente confirmó correspondencia de bytes, estructura, identidades y recuentos en destino y rechazó un recuento alterado. La huella reproducida del informe es `883cf9f7112def6be02c41375e2ee4a06f40ad2c0ecc025066177e0944385404`. Esta evidencia fecha el cotejo actual. No reconstruye la fecha o firma histórica. El control geométrico estricto detectó 12 coincidencias de superficie entre identidades distintas. La comparación literal con los nodos XML no coincidió en 496 registros. Ambas observaciones se conservan al reproducir las fuentes. No deduplicar ni alterar la geometría.
-3. Mantener el perfil y las sumas de preparación, los PNG relativos a cada manifiesto y las rutas usadas por Atlas. El alias de Centro bajo `carto-retiro-resume` se resuelve al árbol físico para la comparación. Los 44 vínculos a los parques impiden retirar esas geometrías. Mantener también las capas web de Retiro Este, fuera del universo de recuperación.
-4. Para promover, el emisor y el custodio deben revisar un perfil sucesor y recalificar orígenes, montajes de solo lectura, inventario de contenedores, Compose, política de rutas, supervisión y permisos. Se contrastaron 21 rutas, ambos cargadores, las 1.671 geometrías, orden, matriz y linaje y se sirvieron diez recursos en Nginx aislado con la imagen del servicio. Se cotejaron 12 intervalos válidos y cuatro fuera de rango. El ensayo con backend y proxy (evidencia local) reprodujo el cambio y el retorno en tres arranques independientes. Faltan la aplicación al ejecutor protegido y el cambio de selección bajo control del despliegue. V04 y R3 conservan sus vínculos actuales.
-5. Hoy la reversión de los destinos locales consiste en verificar los orígenes, retirar de uso la selección offline y aislar únicamente las dos nuevas carpetas. Ante una futura promoción fallida, detener nuevos despachos, conciliar los ya iniciados, restablecer perfil y montajes originales bajo procedimiento autorizado y verificar de nuevo catálogo, lectura de capas y salud de 8080.
+La restauración de fuentes no confiere acceso a secretos, GT, imágenes o recursos sellados. La limpieza queda abierta mientras existan referencias activas y elementos sin clasificar.
 
-## Consulta de las series históricas
+## 20. Ejecución y reproducción
+
+Desde la raíz, ejecutar `python3 -IB fases/06_analisis_documentacion/Reproducibilidad/verificar_estructura.py`. Comprobar la cadena local antes de extraerla en una ruta nueva.
+
+### Consulta de las series históricas
 
 El checkpoint aceptado (evidencia local) conserva las versiones extensas de las guías y bitácoras con las huellas de su índice (evidencia local). Las referencias históricas por línea permiten consultar el pasaje original sin desplegar la revisión. Desde la raíz, sustituir la ruta y el intervalo por los de la referencia.
 
@@ -293,11 +478,15 @@ tar -xOf .runtime/orden-1312/final.tgz fases/04_integracion_ia/DialogueVPR/READM
 
 El SHA-256 esperado es `12693452de7fa3f01e44ae09c3184f019383f681749e8f87c74be21272a37aaa`. La revisión de los directorios de validación conserva objetos de recuperación con índice por ruta y comprobación de extracción. Los recuentos que siguen pertenecen al corte anterior.
 
-## Reorganización del 13 de diciembre de 2026
+## 21. Evidencias
+
+Los registros siguientes conservan la fecha de cada revisión, incluidas las pruebas que dejaron bloqueos.
+
+### Reorganización del 13 de diciembre de 2026
 
 **Estado parcial.** Hay una redistribución física y una restauración verificada. La configuración desplegada, las áreas de custodia y la aprobación experimental siguen separadas. [Índice de fases](../../README.md) · [Puertas del ROADMAP](../../../docs/TFG_COMPLETION_ROADMAP.md#condiciones-permanentes-para-pr-1-y-congelación) · Acta con coste neto (evidencia local) · Restauración (evidencia local).
 
-### Dos cortes comparables
+#### Dos cortes comparables
 
 Árbol anterior (evidencia local) y árbol resultante (evidencia local) con cada ruta accesible. Inventario anterior (evidencia local) y posterior (evidencia local) con tamaños, función, dependencias, referencias, fase, usos, utilidad y acción. Se incluyen archivos ignorados, entornos, configuraciones, copias, cachés, logs, históricos y metadatos de Git. Se excluye la propia carpeta de auditoría de ambos cortes para evitar autorreferencia. Su coste se añade al calcular el ahorro neto. Cada total se refiere a archivos regulares visibles. Los enlaces se cuentan aparte.
 
@@ -330,7 +519,7 @@ Las columnas físicas incluyen los cachés remanentes. La copia de fuentes usa a
 
 Se detuvo el recorrido en 1.685 límites de custodia y en `.runtime/madrid-expansion-final.QfBK57hW/carto-render/out/raster/f4-visual-ht5fatpe` por falta de lectura. Exclusiones (evidencia local). Estos recuentos no certifican el interior restringido. Ni un nombre ni un import ausente determinan la baja de un archivo. En el CSV, `?` significa pendiente de comprobación. Las atribuciones por ruta, extensión y familia son hipótesis cuando falta enlace documental, de configuración o de ejecución.
 
-### Cambios físicos y recuperación
+#### Cambios físicos y recuperación
 
 - 76 traslados (evidencia local) con SHA anterior y posterior. Incluyen 31 herramientas, cuatro módulos de investigación, dos adaptadores históricos renombrados y 39 archivos de prueba. Se mantienen 35 enlaces relativos de compatibilidad para CLI e imports. Los scripts de preparación se distribuyen en las fases 2 y 3. Los contrastes van a la fase 5. `adaptador_preguntas_direct_v1.py` y `adaptador_preguntas_v9d_r2.py` salen de `src/tfg_phase0`. El código de servicio permanece en backend, frontend y src. Las configuraciones compartidas conservan sus rutas.
 - Archivo de validaciones (evidencia local) de 15 copias. Se retiraron 33.845 archivos y 330 enlaces tras reconstruirlos y contrastar bytes, modos y fechas a partir de 2.434 objetos. Se conservaron las partes no seleccionadas, ocho copias con posibles vínculos y los experimentos originales. Caché retirada (evidencia local) de 1.272 bytecodes recuperables de CPython 3.12 con fuente identificada. La copia previa conserva el parche rechazado `-.rej`, trasladado aparte a cuarentena con nombre descriptivo. Ningún parche se aplicó.
@@ -338,7 +527,7 @@ Se detuvo el recorrido en 1.685 límites de custodia y en `.runtime/madrid-expan
 - El grafo posterior (evidencia local) conserva las importaciones, rutas literales y consumidores. La auditoría de código (evidencia local) distingue funciones y clases sin referencia externa visible, fixtures, cuerpos de prueba coincidentes, entradas, diagnósticos y módulos cargados durante la regresión. Quedan 140 símbolos públicos de src sin consumidor externo identificado por nombre y 243 scripts sin arista entrante en el corte documental. Comprobar registro dinámico, llamadas externas, manifiestos y workers antes de retirar nada. Se preservan implementaciones ligadas al perfil y los permisos aunque compartan fragmentos.
 - Se unificaron la inspección de contenedores y GPU en cuatro pruebas, la construcción de argumentos de cuatro lanzadores y el catálogo sintético de dos módulos. Se retiró de los lanzadores de prueba la ruta absoluta de un entorno externo. Las 175 funciones trasladadas conservan nombre y se mantienen las comprobaciones por versión. Treinta módulos históricos aún presuponen `/tmp/opencode`. Exigen sus expedientes y dependencias originales. No se ejecutaron contra servicios antiguos. No se desinstalaron paquetes ni se redujeron cuotas.
 
-### Guías canónicas
+#### Guías canónicas
 
 | Componente | Diseño e implementación | Método y evidencia |
 |---|---|---|
@@ -352,7 +541,7 @@ Se detuvo el recorrido en 1.685 límites de custodia y en `.runtime/madrid-expan
 | Recursos | [Infraestructura](../../04_integracion_ia/Infraestructura/README.md) | [Rendimiento](../../05_experimentos/Rendimiento/README.md) |
 | Observador y factorial | [Intercambio aislado](../../04_integracion_ia/Observador/README.md) | [Factorial](../../05_experimentos/Evaluacion_factorial/README.md) y [calibraciones](../../05_experimentos/Calibraciones/README.md) |
 
-### Activos de Madrid y cambios de ruta pendientes
+#### Activos de Madrid y cambios de ruta pendientes
 
 Registro de 1.754 archivos (evidencia local) con 1.745 cotejos contra huella y nueve mediciones de referencia. De 140 archivos .osm o .pbf visibles al inicio, 132 pertenecían a copias en desarrollo, dos a fixtures, dos a datos brutos y cuatro a la ampliación. El PBF de Geofabrik del 14 de octubre, los dos recortes y los XML de Centro (`30e03db9…`) y Retiro (`3694cdd8…`) alimentan la galería. D004 se retiene como antecedente. [Índice F2](../../02_cartografia_osm/madrid-20261014.json) y [catálogo F3](../../03_catalogo/madrid-20261014.json) se han materializado en sus fases. Ensayo de traslado (evidencia local) de 11 rutas de cartografía y 1.700 de catálogo, 496.216.393 bytes copiados y verificados en una carpeta vacía que se retiró al acabar. Se mantiene la procedencia original.
 
@@ -365,7 +554,7 @@ Registro de 1.754 archivos (evidencia local) con 1.745 cotejos contra huella y n
 
 Antes de cambiar un origen, detener solo el trabajo propio, verificar inactividad y permisos, clonar en el destino propuesto, cotejar cada archivo, preparar manifiestos sucesores y montajes aislados, probar ranking, panel, reanudación, paridad y mapa en un entorno limpio. Recalificar y obtener la aceptación que corresponda. Si falla, conservar los enlaces vigentes, descartar la activación sucesora y conciliar permisos y recibos. La copia física ensayada no cambió las autorizaciones.
 
-### Regresión y límites
+#### Regresión y límites
 
 La selección de CPU (evidencia local) incluye texto y CLIP, CT2L, revisión y respaldo, F5.3, OSM, VLM, API, persistencia, observador, permisos y recuperación. Quedan cuatro pruebas omitidas por paquetes cartográficos opcionales, imagen de carga histórica y tokenizer de E0. Dos pruebas históricas de evaluación dependen de `TASK_SCHEDULE.json` y `three-variants-three-lengths-execution-v2/manifest.json` ausentes. Se preservan sin dar por superada su ejecución. El primer intento dejó constancia de rutas de socket demasiado largas, de una interfaz histórica ausente y de la divergencia entre base y perfil de simulación. Se utilizó un destino corto y se separaron los entornos.
 
@@ -373,9 +562,9 @@ El contraste histórico (evidencia local) reproduce tres casos con el módulo Fr
 
 El acta (evidencia local) reúne el balance exacto, recursos, hashes y restricciones. La restauración exige los datos externos declarados. La copia anterior de 2.503 entradas tiene SHA-256 `6c249989d95673ebf4d640d79f5a4dd11ae795073d38344a20c475e2b708a44b`. El índice exterior fija la huella del paquete resultante sin autorreferencia.
 
-## Antecedentes de integración
+### Antecedentes de integración
 
-## Auditoría de las 272 rutas antes de PR 1
+### Auditoría de las 272 rutas antes de PR 1
 
 El inventario usa la base `76a29c0` y el parche
 `c0cdb8e12cc37bc63425c90ef9e77f22c5eae614031876e34550170c9ec66558`.
@@ -395,7 +584,7 @@ altas y bajas del diff se cuentan por separado, con documentación
 incluida. La clasificación de los CSV corresponde al parche
 auditado. [Recuento, regresión y prioridades](../../../docs/TFG_COMPLETION_ROADMAP.md#auditoría-de-pr-1-y-cotejo-de-atlas-del-9-de-diciembre).
 
-## Regresión limpia de la revisión del 9 de diciembre
+### Regresión limpia de la revisión del 9 de diciembre
 
 El candidato de 272 rutas conserva la base `76a29c0`, las seis fases,
 doce enlaces de compatibilidad y las tres fuentes históricas archivadas.
@@ -417,7 +606,7 @@ Candidato local (evidencia local) ·
 Regresión limpia (evidencia local) ·
 Chromium (evidencia local).
 
-## Regresión limpia de la revisión de fidelidad
+### Regresión limpia de la revisión de fidelidad
 
 La revisión integra la comprobación de referentes sustentados,
 el cotejo de una repetición semántica y dos correcciones de
@@ -440,7 +629,7 @@ Manifiesto para PR 1 (evidencia local) ·
 Preparación de congelación (evidencia local) ·
 Cotejo final (evidencia local).
 
-## Regresión limpia de la admisión flexible del 8 de diciembre
+### Regresión limpia de la admisión flexible del 8 de diciembre
 
 El candidato sobre `76a29c0f44285443eac47ca37a58c8c9b7d54c79`
 mantiene 257 rutas, seis fases físicas, doce enlaces de
@@ -471,7 +660,7 @@ Manifiesto de revisión (evidencia local) ·
 Cotejo final del parche (evidencia local) ·
 Preparación de congelación (evidencia local).
 
-## Candidato local del 8 de diciembre de 2026
+### Candidato local del 8 de diciembre de 2026
 
 Se conservan las 257 rutas del candidato anterior. El código añadido
 corrige el seguimiento tras liberar una operación DQ-Pilot, automatiza
@@ -493,7 +682,7 @@ siguen pendientes de autorización.
 Regresión limpia de los cambios (evidencia local) ·
 Pruebas focalizadas anteriores (evidencia local).
 
-## Revisión local tras la estabilización del 7 de diciembre
+### Revisión local tras la estabilización del 7 de diciembre
 
 El candidato de 257 rutas incorpora la cobertura literal de F5.3,
 la selección de fotografías visuales sobre la reserva de 50, la
@@ -516,7 +705,7 @@ Copia limpia (evidencia local) ·
 Activos cartográficos (evidencia local) ·
 Candidato cotejado (evidencia local).
 
-## Candidato local del 7 de diciembre de 2026
+### Candidato local del 7 de diciembre de 2026
 
 El candidato reúne 254 rutas distintas sobre la misma base, con las
 seis fases físicas, doce enlaces de compatibilidad a destinos
@@ -539,7 +728,7 @@ Activos cartográficos (evidencia local) ·
 Revisión local (evidencia local) ·
 Preparación de congelación (evidencia local).
 
-## Candidato local al cierre del 6 de diciembre
+### Candidato local al cierre del 6 de diciembre
 
 El parche conserva 243 rutas distintas sobre
 `76a29c0f44285443eac47ca37a58c8c9b7d54c79`. La revisión aplica el
@@ -559,7 +748,7 @@ Candidato y huella del parche (evidencia local) ·
 Paridad entre el código del parche final y el código probado (evidencia local) ·
 Congelación preparada (evidencia local).
 
-## Revisión local sucesora del 6 de diciembre
+### Revisión local sucesora del 6 de diciembre
 
 Los comandos de calibración OSM y techo geográfico pasan a las fases
 5 y 6. Las rutas de `scripts/` son enlaces a los mismos archivos
@@ -574,7 +763,7 @@ denominador cero y valor nulo. El parche se verifica sobre la misma base que el 
 Candidato de PR 1 (evidencia local) ·
 Preparación de congelación (evidencia local).
 
-## Candidato local del segundo turno del 6 de diciembre
+### Candidato local del segundo turno del 6 de diciembre
 
 El parche parte de `76a29c0f44285443eac47ca37a58c8c9b7d54c79` y
 retoma el borrador local anterior. El cotejo preserva los dos HEAD,
@@ -629,7 +818,7 @@ las tres trayectorias comunes y la custodia científica. El manifiesto
 conserva los estados de esos requisitos y la campaña permanece a cero.
 [Punto de reanudación del ROADMAP](../../../docs/TFG_COMPLETION_ROADMAP.md#reanudación-tras-el-segundo-turno-del-6-de-diciembre).
 
-## Referencias comprobadas el 1 de diciembre de 2026
+### Referencias comprobadas el 1 de diciembre de 2026
 
 | Checkout | Rama y HEAD | Diferencia respecto a la referencia local `origin/main` |
 |---|---|---|
@@ -656,80 +845,7 @@ locales en PGX. La comparación contó 87 versiones divergentes
 y una coincidencia de bytes entre paths presentes en ambos.
 Inventario detallado (evidencia local).
 
-## Componentes y precedencia propuesta
-
-| Componente | Base propuesta | Cotejo y dependencias |
-|---|---|---|
-| Sesiones y API del perfil ampliado | Checkout activo y lectura de los contratos de `f0666a0` | Colisión por altas del mismo path en `dialogue_sessions.py`, rutas, ejecutores, salud y settings. Preservar recuperación E0–E3, API, SSE, separación normal/experimental y fallos de worker. Revisar qué consumidores conservan las rutas FreeText previas. |
-| Frontend | Checkout activo para selector regional, diez celdas, consenso y sesiones actuales. PGX y `f0666a0` para progreso y cobertura de contratos antiguos | Colisión en `api.js`, `main.js`, `map-data.js`, `visuals.js`, Nginx y Compose. Comparar contratos y estado del navegador. Recuperar casos de regresión y mantener una implementación por flujo activo. |
-| Extracción y verificación OSM | Política activa en backend y módulos geométricos y semánticos de PGX usados por el puerto | Dependencias `compact_osm_extraction`, `osm_geometry_verifier`, `hybrid_osm_extraction`, `osm_candidate_scoring`, F3 e índices regionales. Integrar con la corrección de timeout, el adaptador de 50 candidatos y la verificación literal. |
-| VLM | Puerto nativo del activo más worker, caché y adaptadores PGX | Conciliar `visual_quality_gate.py`, el runner v4, política de scoring, OCR, deduplicación, gates y normalización de Top-50. Probar fallback por etapa y comprobación exacta de orden. |
-| DQ-Pilot, Qwen y CT2L | Checkout activo y fuentes nativas más recientes con procedencia comprobada | El código de arranque todavía depende de módulos `research/` y scripts en la copia nativa. Revisar contra la base de `f0666a0`, reconciliar parches y registrar qué archivos del runtime son propios y reproducibles. Conservar DQ56, StageLease, MemoryGuard, hashes y checkpoints congelados. |
-| Factorial y observador | Adaptador de sesión y observador del activo, junto con `factorial_execution.py` y dependencias confirmadas en PGX | Mantener el contrato frontend sin Codex y la separación del canal del observador. Conservar matriz, reanudación, sellos, procedencia de respuestas y exclusión de GT. |
-| Docs, schemas y pruebas | Consolidación manual de ambas bases siguiendo ROADMAP y los contratos activos | Solapamientos en DECISIONS, EXPERIMENTS, fases, `README.md`, schemas F3/F4/F5 y suites. La fecha de archivo por sí sola no determina la versión correcta. No abordar la memoria LaTeX en esta integración funcional. |
-
-## Artefactos y secuencia de PR 1
-
-- Conservar localmente los tres `source.osm`, índices regionales,
-  manifests de identidad, geometrías, rasters, embeddings, JPEG
-  Mapillary, rankings y hashes de E0–E3, intentos fallidos,
-  snapshots de API, SSE y Chromium, y recibos de recursos.
-- Mantener fuera de GitHub pesos y binarios de modelos, datasets,
-  corpus y metadatos de custodia, H38–H61, GT, fotos y coordenadas
-  de testigos, secretos y `.env`, logs y recibos privados, sockets,
-  venvs, ruedas, cachés, galerías, PMTiles grandes y árboles
-  `.runtime/` y `runtime/` de ejecución. Publicar manifests,
-  huellas y fixtures sanitizados que sean necesarios y tengan
-  licencia y procedencia revisadas.
-- Tras el cierre funcional y la reorganización autorizada, proteger
-  cada delta con inventario y copia local privada. Revisar y
-  actualizar la referencia remota con autorización. Partir de la
-  cabeza de `origin/main` verificada en ese momento, en una rama de
-  integración y un árbol aislado. Incorporar por componentes
-  los dos deltas locales y el código propio imprescindible del
-  runtime nativo. Resolver solapamientos con las pruebas que fijan
-  el comportamiento de cada consumidor.
-- Preparar PR 1 con el sistema reproducible, documentación de
-  seis fases, regresión offline, alcance de perfiles CUDA, auditoría
-  de archivos staged, custodia y calibración requeridas. La apertura
-  de PR 1 requiere autorización del titular. Congelar el commit y
-  los artefactos para las 400 ejecuciones solo después de ese paso.
-  PR 2 recogerá el análisis, las tablas y gráficas tras la campaña.
-
-Esta inspección usó referencias y estados de solo lectura. Los cambios
-locales se conservan, incluido el checkout PGX y la memoria LaTeX.
-
-## Calificación CT2L y candidatos offline
-
-| Activo | Custodia o estado para integración |
-|---|---|
-| Perfil CT2L independiente GB10 FP32, cuBLAS TF32 permitido | Calificado para E3. Conserva checkpoint original, alcance SHA-256, recibos, código sellado y guardas. Integración y dispositivos definitivos quedan para el cierre del bloque B. Perfil e inventario de huellas (evidencia local). |
-| Evidencia CT2L | Conservar el cotejo de 1.671 IDs, vectores observados de 768 componentes, rankings completos, distribuciones, monitor, traza, preflight, postflight y StageLease. El original del embedding histórico sigue ausente. Comparación íntegra (evidencia local). |
-| Admisión Qwen por proposiciones | Implementación y pruebas de la cobertura actual. Mantener el recibo E0–E3 en custodia local y calificar cobertura del contexto activo antes de activar la puerta compartida. [Comparador](../../../src/tfg_phase0/dialogue_propositions.py) · Recibo offline (evidencia local). |
-| DQ-Pilot v2/v4/v5 | Candidato offline común para los dos montajes. Conservar configuración, auditador y diffs privados. La robustez queda para calibración. [Configuración](../../../config/dq_prompt_configuration_candidate.json) · Cotejo (evidencia local). |
-| VLM conjunto y F5.3 condicionado v2 | Preservar el cotejo offline del VLM, los 16 veredictos y el análisis de H33. Conservar F5.3 determinista y su selector híbrido. La calificación real del VLM sucede después de DialogueVPR. [Evidencia](../../05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-vlm-independiente-y-refinamiento). |
-
-## Inventario operativo de los cinco modelos
-
-Montajes del perfil común de desarrollo del 8 de diciembre.
-
-| Componente | Dispositivo de desarrollo vigente | Entrada ligada al perfil |
-|---|---|---|
-| Qwen textual | Qwen3-8B BF16 en GB10 | Intérprete, worker ATS contextual, pesos y gramática. |
-| CrossText2Loc | CPU FP32 con cuatro hilos | Worker y límite de hilos, tokenización, catálogo de 1.671 candidatos y sus embeddings. |
-| DialogueVPR | DQ-Pilot BF16 secuencial en GB10 | Worker, política de admisión, historial literal y fotos asociadas por ronda. |
-| F5.3 | Reglas en CPU y selector en GB10 si aparece un menú elegible | Gramática y cobertura, literales ligados a sus turnos, menú y recibo de admisión. |
-| Verificador visual | Qwen3-VL-8B-Instruct BF16 en GB10 | Worker conjunto, lote de hasta cuatro fotos, claims, caché del encoder y guardas. |
-| OSM y etapas deterministas | CPU | Snapshot EPSG:25830 del área activa, procedencia de las geometrías y parámetros del gate. |
-
-El perfil, las fuentes y los recibos de las cuatro V08 acreditan
-esta configuración de desarrollo. Los manifiestos de aceptación
-instalada tienen su propia verificación de montajes.
-Perfil ejecutado en V08 (evidencia local) ·
-[Dependencias y comandos de revisión](../../04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-dependencias-y-montajes-de-la-revisión-local) ·
-[Intervención de Atlas](../../../docs/PGX_ACTIVACION_OPERATIVA.md#reanudación-del-carril-humano).
-
-## Inventario histórico de los cinco modelos del 1 de diciembre
+### Inventario histórico de los cinco modelos del 1 de diciembre
 
 Se distingue instalación y verificación offline, inferencia real
 calificada, integración, validación funcional y validación
@@ -762,7 +878,7 @@ reaparecen problemas de memoria, decidir según equivalencia,
 estabilidad, consumo medido, latencia y frecuencia. La memoria
 unificada se mide en cualquier combinación.
 
-## Integración local del 7 de diciembre
+### Integración local del 7 de diciembre
 
 Se incorporaron al candidato las versiones vigentes de admisión
 contextual y estabilidad, junto con la recuperación acotada de

@@ -401,6 +401,67 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
     assert len(dispatched) == len(set(dispatched)) == 11
     assert len(list((tmp_path/"questions").iterdir())) == 3
     assert len(list(state.glob("*.reserved.json"))) == 21
+    # El informe del emisor prueba cuántas posiciones se consumieron de verdad.
+    from importlib import import_module
+    from types import SimpleNamespace
+    pkg = "fases.04_integracion_ia.Infraestructura."
+    session = import_module(pkg + "sesion_exterior_pgx")
+    install = import_module(pkg + "instalar_supervisor_operativo")
+    test_install = SimpleNamespace(require=install.require, digest=install.digest,
+                                   protected=lambda p, directory: install.protected(p,uid=os.geteuid(),directory=directory),
+                                   read_root_json=lambda p: json.loads(p.read_bytes()))
+    write(tmp_path/"scope.json",doc)
+    write(tmp_path/"permission.json",auth)
+    write(tmp_path/"issuer.log",dict(status="SETTLED", slots=21))
+    slots = [r["id"] for r in doc["stage_order"] if (state/(r["id"]+".terminal.json")).exists()]
+    observed = dict(closed=slots, reservations=[], actors=dict(runner=0,operator=0,issuer=0),
+                    runner_metrics=dict(rankings=4,turns=3,panels=3,stop_code="MAX_ROUNDS",receipts=[
+                        dict(round=k,cached=False,generated=True,sha256=digest([k])) for k in (1,2,3)]))
+    quota = dict(attempt=3,quota=3,released=3)
+    session.check_dialogue_close(test_install,tmp_path,observed,quota)
+    for mutation in (dict(reservations=["dq-a2-q1"]), dict(closed=slots[:-1]),
+                     dict(runner_metrics=dict(observed["runner_metrics"],panels=2))):
+        with pytest.raises(ValueError):
+            session.check_dialogue_close(test_install,tmp_path,dict(observed,**mutation),quota)
+    with pytest.raises(ValueError):
+        session.check_dialogue_close(test_install,tmp_path,observed,dict(quota,released=2))
+    write(state/"dq-a2-q1.issued.json",{})
+    with pytest.raises(ValueError):
+        session.check_dialogue_close(test_install,tmp_path,observed,quota)
+
+
+def test_close_matches_all_legal_three_question_routes():
+    from importlib import import_module
+    from itertools import product
+    pkg = "fases.04_integracion_ia.Infraestructura."
+    session = import_module(pkg + "sesion_exterior_pgx")
+    install = import_module(pkg + "instalar_supervisor_operativo")
+    doc, _ = candidate()
+    # Antes de la admisión cabe rechazo de DQ, veto único de memoria o rechazo del revisor.
+    attempts = [v for k in range(3) for v in product(("dq","memory","review"),repeat=k)
+                if v.count("memory") <= 1]
+    lengths = set()
+    for orders in product(attempts, repeat=3):
+        def status(slot):
+            if slot.startswith(("dq-","review-")):
+                order = orders[int(slot[-1])-1]
+                pos = int(slot[-4])-1
+                if pos < len(order):
+                    if order[pos] == "memory":
+                        return flow.MEMORY
+                    if slot.startswith(order[pos]+"-"):
+                        return flow.REJECT
+            return flow.ADMIT
+        route = [row["id"] for row in flow.follows(doc,status)]
+        assert session.completed_route(install,{s:status(s) for s in route}) == route
+        lengths.add(len(route))
+    assert len(attempts)**3 == 1728 and lengths == set(range(21,34))
+    good = {s["id"]:flow.ADMIT for s in flow.follows(doc,lambda _:flow.ADMIT)}
+    for changes in ({"dq-a1-q1":flow.VETO}, {"review-a1-q2":flow.REJECT}, {"handoff":flow.VETO},
+                    {"dq-a2-q2":flow.ADMIT}, {"dq-a1-q1":flow.MEMORY, "dq-a2-q1":flow.MEMORY}):
+        with pytest.raises(ValueError):
+            session.completed_route(install,{**good,**changes})
+
 
 
 @pytest.mark.parametrize("outcome", ["SUCCEEDED", "FAILED", "STOPPED_MEMORY", "TIMED_OUT"])
