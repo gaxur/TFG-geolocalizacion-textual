@@ -237,6 +237,19 @@ printf 'Restauración verificada en %s\n' "$tmp"
 
 El recuento de las 20:18 CET (evidencia local) pasó de 380.930 entradas visibles al inicio a 367.646, contando también las altas posteriores. Los cuatro lotes de archivo han reducido por sí solos 13.350 entradas y 190.132.224 bytes asignados en archivos, descontados los índices de recuperación de cada lote. El resto del desarrollo, los expedientes y el checkpoint incremental tienen un coste adicional. El inventario sigue registrando un directorio inaccesible y 2.218 entradas sin resolver.
 
+#### Cachés históricas recuperables del 16 de diciembre
+
+A las 21:12 CET se retiraron únicamente 2.412 archivos `.cpython-312.pyc` de los cinco árboles de fuentes de `dq-flex-es-` con sufijos `concise-01`, `concise-stop-01`, `spatial-validator-01`, `stop-multivisual` y `stop-multivisual-c2`. Se comprobó la inactividad y se regeneraron dos veces en destinos nuevos comparando bytes y permisos. Se conservaron las fuentes, los recibos y 368 cachés sin equivalencia demostrada. De estas, 307 difirieron al recompilar, cinco carecían de fuente y 56 diferían en los metadatos.
+
+El balance del lote (evidencia local) descuenta el índice de regeneración. La reducción neta del lote es de 2.411 entradas y 30.236.672 bytes asignados. Los cinco lotes suman **15.761 entradas y 220.368.896 bytes** descontando sus índices. El recuento del árbol vivo incorpora además los informes, las ejecuciones y los nuevos puntos de recuperación.
+
+Para reproducir el bytecode con CPython 3.12.3, ejecutar desde la raíz con las fuentes históricas aún en su sitio. La herramienta compila sin importar los módulos, comprueba los hashes y exige un destino nuevo.
+
+```bash
+sha256sum --strict -c .runtime/integracion-1612/SHA256SUMS
+python3 -IB .runtime/integracion-1612/restaurar.py --cache-historica "$(mktemp -d)/cache"
+```
+
 #### Recuperación de los cambios posteriores a la reorganización
 
 La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 144 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.

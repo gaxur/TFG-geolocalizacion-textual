@@ -193,9 +193,42 @@ def local_ranking(state, modules, index, output, *, osm, vlm=None):
     return dict(output, top10=rows)
 
 
-def replay_empty_visual(state, operation, payload):
-    """Repite selección y puntuación sin adquisición, fotos, permisos ni cliente de inferencia."""
+def visual_pool(state, runner, profile, directory):
+    """Reconstruye el inventario cerrado que originó el UUID del plan de desarrollo."""
+    from scripts import pgx_development_session as entry
+    from src.tfg_phase0.interactive_mapillary import InteractiveMapillary
+    from src.tfg_phase0.private_photo_exclusion import PhotoExclusion
+
+    must(runner and runner["runner_uid"] == 994, END)
+    job = Path(runner["sessions"]).parent
+    root = job.parent / "runner"
+    must(root.is_absolute() and root.resolve(strict=True) == root and root.stat().st_uid == 0
+         and not root.stat().st_mode & 0o022 and job.name == "case", END)
+    settings = entry.load(root, "session.json")
+    channels = entry.load(root, "runtime.json")
+    manifest = decode(private_file(job / "plan.json", runner["runner_uid"], limit=2**20))
+    runtime = manifest["runtime"]
+    proposal = entry.runtime.propose_sessions(manifest)
+    limit = channels["vlm_assets"]["max_views"]
+    must(settings["work"] == str(job) and settings["namespace"] == proposal["namespace_sha256"]
+         and settings["session_id"] == state["id"] == proposal["sessions"][settings["variant"]]
+         and settings["catalogue"] == digest(list(profile.ids))
+         and runtime["pgx_runtime_config_sha256"] == digest(channels)
+         and runtime["pgx_session_config_sha256"] == entry.runtime.session_config_sha256(channels)
+         and type(limit) is int and 1 <= limit <= 4, END)
+    pool = bounded_file(root / "pool.json", 0, limit=2**21)
+    seal = runtime["photo_exclusion_sha256"]
+    must(decode(pool)["exclusion_sha256"] == seal
+         and all(entry.load(root, name+"-metadata.json") == [] for name in profile.manifests), END)
+    exclusions = PhotoExclusion.load(root / "exclusion.json", seal)
+    cache = entry.approved_cache(root, pool, runtime["closed_photo_pool_sha256"], directory / "cache")
+    return InteractiveMapillary(None, cache, {}, profile.cells, exclusions=exclusions), limit
+
+
+def replay_empty_visual(state, operation, payload, *, runner=None):
+    """Repite la selección de la aplicación sin cliente de inferencia ni red."""
     from dataclasses import asdict
+    from tempfile import TemporaryDirectory
     from threading import Event
     from types import SimpleNamespace
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
@@ -209,17 +242,29 @@ def replay_empty_visual(state, operation, payload):
     origin = state["refinement_handoff"]["provenance"]
     must(origin["catalog_identity"] == profile.area["catalog_identity"]
          and origin["refinement_text_policy"] == LITERAL_POLICY, END)
-    # La presencia de este puerto activa las mismas reglas de composición que en el lote GB10.
-    refiner = ExpansionRefinement(profile, None, SimpleNamespace(cuda_visual_batch=prohibit), None,
-                                  allow_network=False, joint_visual_worker=True)
-    result, telemetry = refiner.vlm(operation, payload, None, Event())
-    must(result.fallback == "no_admitted_visual_claim" and result.evidence["plan"]["claims"] == []
-         and telemetry["visual_workers"] == [], END)
+    with TemporaryDirectory() as work:
+        directory = Path(work)
+        acquisition, limit = (None, 1) if runner is None else visual_pool(state, runner, profile, directory)
+        refiner = ExpansionRefinement(profile, None, SimpleNamespace(cuda_visual_batch=prohibit), acquisition,
+                                     max_visual_views=limit, allow_network=False, joint_visual_worker=True)
+        result, telemetry = refiner.vlm(operation, payload, directory, Event())
+    must(telemetry["visual_workers"] == [] and not result.evidence["plan"]["physical"]["tasks"], END)
+    if runner is None:
+        must(result.fallback == "no_admitted_visual_claim" and result.evidence["plan"]["claims"] == [], END)
+    else:
+        report = result.evidence["photography"]
+        must(result.fallback == "no_quality_admitted_view" and result.evidence["plan"]["claims"]
+             and report["photo_exclusion_sha256"] == acquisition.exclusions.seal
+             and len(report["candidates"]) == 50 and report["local_pages"] == {}
+             and report["downloads"] == report["downloaded_bytes"] == report["image_metadata_requests"] == 0
+             and all(r["availability_reason"] != "acquisition_error"
+                     and all(a["status"] != "acquisition_error" for a in r["attempts"])
+                     for r in report["candidates"]), END)
     return asdict(result)
 
 
-def visual_transfer(state, modules, index, output, *, osm=None):
-    """Solo se omite la propuesta de lote si se demuestra que no había afirmaciones admisibles."""
+def visual_transfer(state, modules, index, output, *, osm=None, runner=None):
+    """Solo se omite la propuesta de lote si la selección compartida confirma el motivo."""
     from backend.atlas_api.dialogue_sessions import vlm_no_inference_fallback
 
     if state["status"] != "completed":
@@ -231,9 +276,19 @@ def visual_transfer(state, modules, index, output, *, osm=None):
          == (["osm", "vlm"] if osm is not None else ["vlm"]), END)
     payload = dict(handoff=state["refinement_handoff"], osm=osm)
     worker, actual = local_result(state, index, "vlm", payload)
-    must(worker == state["workers"][-1]
-         and vlm_no_inference_fallback(state, worker) == "no_admitted_visual_claim", END)
-    expected = replay_empty_visual(state, worker["operation"], payload)
+    reason = vlm_no_inference_fallback(state, worker)
+    must(worker == state["workers"][-1] and reason in {"no_admitted_visual_claim", "no_quality_admitted_view"}, END)
+    if reason == "no_quality_admitted_view":
+        from math import isfinite
+
+        must(runner is not None, END)
+        expected = replay_empty_visual(state, worker["operation"], payload, runner=runner)
+        # El reloj varía entre procesos. Conservar su lectura original en el recibo.
+        elapsed = actual["evidence"]["photography"]["elapsed_seconds"]
+        must(type(elapsed) in (float, int) and isfinite(elapsed) and 0 <= elapsed <= 3600, END)
+        expected["evidence"]["photography"]["elapsed_seconds"] = elapsed
+    else:
+        expected = replay_empty_visual(state, worker["operation"], payload)
     order = output.get("osm_order", [row["candidate_id"] for row in output["top50"]])
     must(digest(actual) == digest(expected) and list(actual["candidate_order"]) == order
          and actual["scores"].keys() == set(order), END)
@@ -242,7 +297,7 @@ def visual_transfer(state, modules, index, output, *, osm=None):
     return local_ranking(state, modules, index, result, osm=osm, vlm=actual)
 
 
-def literal_transfer(state, modules, index, output):
+def literal_transfer(state, modules, index, output, *, runner=None):
     """Verifica el paso OSM local antes del Top-10 o de un único lote visual."""
     must(modules["osm"] and state["refinement_text_policy"] == LITERAL_POLICY, END)
     worker, actual = local_result(state, index, "osm", dict(handoff=state["refinement_handoff"]))
@@ -260,7 +315,7 @@ def literal_transfer(state, modules, index, output):
                   osm_assets_sha256=pins, osm_model_calls=0, osm_order=order)
     if modules["vlm"]:
         must([r["operation"]["stage"] for r in state["workers"][-2:]] == ["osm", "vlm"], END)
-        return visual_transfer(state, modules, index, result, osm=actual)
+        return visual_transfer(state, modules, index, result, osm=actual, runner=runner)
     must(worker == state["workers"][-1] and not any(r["operation"]["stage"] == "vlm" for r in state["workers"]), END)
     return local_ranking(state, modules, index, result, osm=actual)
 
@@ -324,7 +379,7 @@ def checked_submission(worker, requests, uid, authority):
     return pending
 
 
-def completed_handoff(state, history, variant="V05"):
+def completed_handoff(state, history, variant="V05", *, runner=None):
     """Distingue el cierre en E3, el cálculo local y la petición de una etapa nativa."""
     must(variant in DIALOGUE_MODULES, END)
     modules = DIALOGUE_MODULES[variant]
@@ -362,9 +417,9 @@ def completed_handoff(state, history, variant="V05"):
     output = dict(session_id=state["id"], top50=reserve, refinement_sha256=digest(state["refinement_handoff"]),
                   turns_sha256=digest(state["turns"]))
     if literal:
-        return literal_transfer(state, modules, 3, dict(output, variant=variant))
+        return literal_transfer(state, modules, 3, dict(output, variant=variant), runner=runner)
     if modules["vlm"] and not modules["osm"]:
-        return visual_transfer(state, modules, 3, dict(output, variant=variant))
+        return visual_transfer(state, modules, 3, dict(output, variant=variant), runner=runner)
     if refining:
         return dict(output, variant=variant, **pending_refinement(state, modules, 3))
     final = state["final_ranking"]
@@ -375,7 +430,7 @@ def completed_handoff(state, history, variant="V05"):
     return dict(output, top10=final["results"])
 
 
-def control_handoff(state, history, variant):
+def control_handoff(state, history, variant, *, runner=None):
     """Controles E0 sin diálogo. Una derivación local verificada puede cerrar el Top-10."""
     modules = CONTROL_MODULES[variant]
     must(digest(state["interactive_modules"]) == digest(modules) and not state["turns"] and not state["panels"]
@@ -404,9 +459,9 @@ def control_handoff(state, history, variant):
         if state["status"] != target and not (modules["vlm"] and state["status"] == "completed"):
             must(state["status"] not in ("completed", "awaiting_authorization"), END)
             raise PendingEvidence
-        return literal_transfer(state, modules, 0, output)
+        return literal_transfer(state, modules, 0, output, runner=runner)
     if variant == "V03":
-        return visual_transfer(state, modules, 0, output)
+        return visual_transfer(state, modules, 0, output, runner=runner)
     if variant == "V01":
         if state["status"] != "completed":
             raise PendingEvidence
@@ -436,10 +491,10 @@ def cpu_entry(stage, history, ledger, runner, inbox):
     else:
         must(slot == "handoff" and stage["kind"] == "handoff", END)
         if ledger.document["contract"] == CONTROL_CONTRACT:
-            output = control_handoff(state, history, ledger.document["variant"])
+            output = control_handoff(state, history, ledger.document["variant"], runner=runner)
             source = digest(output)
         else:
-            output = completed_handoff(state, history, reviewed_variant(ledger.document))
+            output = completed_handoff(state, history, reviewed_variant(ledger.document), runner=runner)
             source = digest(output) if "variant" in output else digest({
                 "stop": state["stop_code"], "final": state["final_ranking"], "refinement": state["refinement"]})
         payload = state["refinement_handoff"]
@@ -489,7 +544,7 @@ def next_refinement(ledger, runner):
     history = ledger._history("handoff")
     must(issued["operation"] == ledger._child("handoff", history, issued["material"], expiry(reserved["reserved_at"])), END)
     check = control_handoff if control else completed_handoff
-    output = check(state, history, variant)
+    output = check(state, history, variant, runner=runner)
     evidence = closed["terminal"]
     release = decode(bounded_file(ledger.state / "handoff.cpu.json", os.geteuid()))
     target = ("e0.json" if control else "e3.json") if "pending_refinement" in output else "top10.json"
@@ -507,7 +562,7 @@ def next_refinement(ledger, runner):
             must(output["osm_model_calls"] == 0 and valid_sha(output["osm_terminal_sha256"]), END)
         if modules["vlm"]:
             must(output["vlm_model_calls"] == 0 and valid_sha(output["vlm_terminal_sha256"])
-                 and output["vlm_fallback"] == "no_admitted_visual_claim", END)
+                 and output["vlm_fallback"] in {"no_admitted_visual_claim", "no_quality_admitted_view"}, END)
         return None
     worker = state["workers"][-1]
     pending = checked_submission(worker,runner["requests"],runner["runner_uid"],digest(ledger.approval))

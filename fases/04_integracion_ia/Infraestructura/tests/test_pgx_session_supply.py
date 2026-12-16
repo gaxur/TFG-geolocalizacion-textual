@@ -343,8 +343,11 @@ def test_literal_port_binds_the_input_before_running_geometry(tmp_path,monkeypat
     assert run.call_count == 1
 
 
-@pytest.mark.parametrize("variant", ["V02", "V03", "V04", "V06", "V07", "V08"])
-def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant):
+@pytest.mark.parametrize("variant,no_coverage", [
+    ("V02", False), ("V03", False), ("V04", False), ("V06", False), ("V07", False), ("V08", False),
+    ("V03", True),
+])
+def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, no_coverage, monkeypatch):
     """Prueba opcional de geometría con XML público, orden sintético y cero inferencias."""
     from threading import Event, RLock
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
@@ -369,6 +372,13 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant):
     state.pop("refinement")
     state.pop("final_ranking")
     text = "Estoy aquí." if variant in ("V03","V07") else "Estoy dentro de un parque."
+    if no_coverage:
+        from shapely.geometry import shape
+
+        text = "Veo una fuente ornamental."
+        for row in rows[:50]:
+            point = shape(profile.cells[row["candidate_id"]]).representative_point()
+            row.update(latitude=point.y, longitude=point.x)
     state.update(workers=[],description=text,refinement_text_policy=flow.LITERAL_POLICY)
     sealed = {row["operation"]["slot_id"]:row["terminal"] for row in history}
     for index, latest in enumerate(state["rankings"]):
@@ -392,6 +402,22 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant):
     workers.root, workers.protected_dispatch = tmp_path,True
     workers.lease = workers.approval = None
     workers.acquisition = SimpleNamespace(client=None)
+    if no_coverage:
+        from src.tfg_phase0.interactive_mapillary import InteractiveMapillary
+        from src.tfg_phase0.interactive_photo_cache import InteractivePhotoCache
+        from src.tfg_phase0.private_photo_exclusion import CONTRACT, PhotoExclusion
+
+        policy = dict(contract=CONTRACT, asset_ids=[], sequence_ids=[], source_urls=[], sha256=[], fingerprints=[])
+        exclusion = tmp_path / "exclusion.json"
+        exclusion.write_text(json.dumps(policy))
+
+        def pool(state, runner, profile, directory):
+            cache = InteractivePhotoCache(directory / "empty")
+            exclusions = PhotoExclusion.load(exclusion, digest(policy))
+            return InteractiveMapillary(None, cache, {}, profile.cells, exclusions=exclusions), 1
+
+        workers.acquisition, _ = pool(state, None, profile, tmp_path)
+        monkeypatch.setattr(flow, "visual_pool", pool)
     if state["interactive_modules"]["osm"]:
         entry.attach_literal_osm(workers,profile)
     if state["interactive_modules"]["vlm"]:
@@ -411,15 +437,24 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant):
     store.build_final_ranking = lambda stage,items:ExpansionSessions.build_final_ranking(store,stage,items)
     ExpansionSessions.finish_ranking(store,state,Event(),state["stop_code"])
     check = flow.completed_handoff if dialogue else flow.control_handoff
-    result = check(json.loads(json.dumps(state)),history,variant)
+    snapshot = json.loads(json.dumps(state))
+    result = check(snapshot, history, variant, runner={} if no_coverage else None)
     if state["interactive_modules"]["osm"]:
         assert result["osm_assets_sha256"] == digest(assets) and result["osm_model_calls"] == 0
         assert result["osm_output_sha256"] == digest(state["refinement"]["osm"])
         assert result["osm_order"] != ids[:50] and set(result["osm_order"]) == set(ids[:50])
     if state["interactive_modules"]["vlm"]:
         inference.cuda_visual_batch.assert_not_called()
-        assert result["vlm_fallback"] == "no_admitted_visual_claim" and result["vlm_model_calls"] == 0
+        reason = "no_quality_admitted_view" if no_coverage else "no_admitted_visual_claim"
+        assert result["vlm_fallback"] == reason and result["vlm_model_calls"] == 0
         assert result["vlm_output_sha256"] == digest(state["refinement"]["vlm"])
+        if no_coverage:
+            with pytest.raises(Denied):
+                check(snapshot, history, variant)
+            for record in (snapshot["workers"][-1]["terminal"]["result"], snapshot["refinement"]["vlm"]):
+                record["evidence"]["photography"]["downloads"] = 1
+            with pytest.raises(Denied):
+                check(snapshot, history, variant, runner={})
     assert [row["candidate_id"] for row in result["top10"]] == result.get("osm_order",ids[:50])[:10]
 
 

@@ -316,13 +316,21 @@ def resume_visual(adapter, port, job, description, sid, marker):
     return adapter.resume(job, description)
 
 
+def approved_cache(root, pool, seal, directory):
+    """El emisor y la sesión materializan la misma selección privada sin red."""
+    from scripts.pgx_exterior import closed_cache
+
+    blobs = {x["sha256"]: root / (x["sha256"] + ".jpg") for x in decode(pool)["photos"] if valid_sha(x["sha256"])}
+    must(len(blobs) == 64, "PGX_PHOTO_POOL_DIVERGENT")
+    return closed_cache(pool, seal, root / "exclusion.json", blobs, directory)[0]
+
+
 def run(directory, work, *, check_only):
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
     from backend.atlas_api.dialogue_expansion_native import ExpansionWorkers
     from backend.atlas_api.dialogue_handoff import project_expanded_refinement
     from backend.atlas_api.dialogue_pgx import PGXQuestionBinding, build_pgx_worker
     from backend.atlas_api.factorial_adapter import ExecutionWindow, FactorialSessionAdapter
-    from scripts.pgx_exterior import closed_cache
     from src.tfg_phase0.expansion_profile import GALLERY
     from src.tfg_phase0.pgx_observer_session import SessionObserverClient
 
@@ -342,9 +350,7 @@ def run(directory, work, *, check_only):
          and (settings.get("socket") is None if observer is None else settings["socket"].startswith("/")), INVALID)
     window = ExecutionWindow(expiry(settings["expires_at"]), 360)
     must(window.admits_stage(), "PGX_TRAJECTORY_WINDOW_EXPIRED")
-    blobs = {x["sha256"]: root / (x["sha256"] + ".jpg") for x in decode(pool)["photos"] if valid_sha(x["sha256"])}
-    must(len(blobs) == 64, "PGX_PHOTO_POOL_DIVERGENT")
-    closed_cache(pool, sha256(pool).hexdigest(), root / "exclusion.json", blobs, work / "photos")
+    approved_cache(root, pool, manifest["runtime"]["closed_photo_pool_sha256"], work / "photos")
     port = build_pgx_worker(channels, profile, work / "submissions")
     port.capture_requests = True
     sessions = work / "sessions"

@@ -1,5 +1,13 @@
 # Registro de experimentos
 
+## Selección visual sin cobertura
+
+El 16 de diciembre se comprobó el [recorrido local](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py) de V03 con la cartografía pública y un ranking sintético. Se comparó una descripción sin afirmación admisible con otra que identifica una fuente ornamental y una caché temporal sin fotos. En la segunda se repitió la selección de los 50 candidatos sin red. Se conservó el Top-10, sin inferencias, y se rechazaron tanto la ausencia de la referencia al inventario como una descarga añadida al informe. La prueba utiliza una caché vacía en lugar del inventario de 64 fotos bajo custodia. Falta acreditar su lectura en el recorrido exterior con las identidades reales.
+
+La selección de 41 pruebas (evidencia local) de traspaso, refinamiento y reanudación pasó en 50,31 s. Se obtuvo dos veces el mismo paquete local. La proyección de 309 archivos cambió en el sello de configuración y las dos entradas del emisor y ejecutor. Huella del perfil `1b9482a63327ef38485ee6089d9a4b15e6fc379b530eae2c3915262ed3e6ecd2`. La revisión de V05 pendiente de autenticación permanece intacta.
+
+El [estimador por variante](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-reproducible-por-variante) reprodujo los seis totales anteriores para las tres cargas con los brazos separados o con ambos prefijos compartidos. La regresión dirigida (evidencia local) separó traspasos y llamadas. El [quinto lote de limpieza](../fases/06_analisis_documentacion/Reproducibilidad/README.md#cachés-históricas-recuperables-del-16-de-diciembre) retiró 2.412 cachés regenerables.
+
 ## Traslado de pruebas y procedencia de respuestas
 
 **16 de diciembre, 21:03 CET.** Se ensayaron 112 traslados en una restauración privada de 2.305 rutas. La recogida aislada de pytest encontró los mismos 1.034 casos antes y después, tras corregir cinco importaciones entre pruebas. Coinciden los diez módulos que requieren contexto adicional para su recogida, nueve con archivos ausentes y uno que requiere una operación restringida en la copia de solo lectura. Este recuento no equivale a superar 1.034 pruebas.

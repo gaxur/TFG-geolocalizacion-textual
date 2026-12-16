@@ -21,6 +21,8 @@ Cuando se requiere un lote y se concilia la publicación CPU, `refinement.propos
 
 En las cuatro variantes visuales el [cierre local probado](EXPERIMENTS.md#cierre-sin-afirmaciones-visuales-y-esquema-de-extracción) solo admite `no_admitted_visual_claim` si se reconstruye el plan vacío. Comprueba el historial admitido, el terminal local, las 50 puntuaciones y el orden previo completo. Si las huellas coinciden, publica `top10.json` con cero llamadas visuales. Rechaza los fallos de adquisición, la sustitución del plan o la existencia de una autorización. El recuento de inferencias físicas permanece en cero.
 
+Con una pista admisible y sin vistas, [V03 en local](EXPERIMENTS.md#selección-visual-sin-cobertura) conserva `no_quality_admitted_view`. Para cerrar por este motivo el emisor exige reproducir la selección del conjunto cerrado de la sesión, respetar las exclusiones y la geometría y comprobar que el plan carece de tareas. Solo el tiempo de selección puede variar. El expediente conserva la lectura original. Falta acreditar el acceso al inventario sellado en el despliegue.
+
 El suplemento de once archivos de OSM requiere también el esquema de extracción geográfica, incluido en el perfil a partir de la revisión `f03b7d72…`. El código de preparación de sesiones contempla V06 y comprueba su combinación de refinadores. Los accesos administrativos vigentes siguen limitados a la revisión anterior de V05. Ninguna prueba de esta sección sustituye el montaje real ni concede cuota al observador.
 
 ## Preparación del lote visual y reapertura

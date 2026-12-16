@@ -9,6 +9,23 @@ budget=importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(budget)
 
 
+def test_planning_separates_model_calls_from_transfers():
+    plan = budget.planning()
+    assert plan["included_quota_percent"] is None and not plan["launch_authorized"]
+    cases = plan["scenarios"]["central"]["policies"]
+    for key, pairs, answers, hours in (("separate", 1000, 600, 128.25), ("controls_only", 850, 600, 121.35),
+                                       ("dialogue_only", 400, 150, 46.59), ("both", 250, 150, 39.70)):
+        row = cases[key]
+        events = row["events_for_50_blocks"]
+        assert events["qwen"] == events["ct2l"] == pairs
+        assert events["observer"] == events["panels"] == answers
+        assert events["osm"] == events["vlm"] == 200
+        assert events["transfer"] + pairs - answers == 400
+        assert round(row["total_hours"], 2) == hours
+    arms = cases["both"]["incremental_seconds_by_arm"]
+    assert arms["V04"] == arms["V08"] == pytest.approx(5 + sum(plan["development_seconds"][k] for k in ("osm", "vlm")))
+
+
 def fixture():
     records={}
     for mask in range(8):

@@ -275,13 +275,59 @@ def interactive_budget(audited):
                 missing_delivery=missing, sequential_50_blocks=forecast)
 
 
+def planning():
+    """Costes por operación del 15 de diciembre. Solo aritmética, sin leer sesiones."""
+    # Agregados de prevision.json. Los tiempos incluyen la preparación y el cierre observados.
+    stage_s = dict(qwen=124.138018, ct2l=24.822413, dq=116.171361, review=27.47691518999636,
+                   three_panels=11.4828, osm=5.140709311002865, vlm=144.160931)
+    scenarios = {}
+    for label, attempts, reviews, answer_s, transfer_s, margin in (
+            ("favorable", 3, 3, 15, 2, .05), ("central", 8, 3, 30, 5, .15),
+            ("intensive", 9, 9, 120, 15, .30)):
+        prices = dict(stage_s, observer=answer_s, transfer=transfer_s)
+        policies = {}
+        for policy, share_e0, share_dialogue in (
+                ("separate", False, False), ("controls_only", True, False),
+                ("dialogue_only", False, True), ("both", True, True)):
+            totals, arms = Counter(), {}
+            for mask in range(8):
+                dialogue, osm, vlm = bool(mask & 4), bool(mask & 1), bool(mask & 2)
+                inherited = (share_dialogue if dialogue else share_e0) and (osm or vlm)
+                # Cada brazo conserva su refinamiento, incluso al compartir el prefijo.
+                ops = Counter(osm=int(osm), vlm=int(vlm))
+                if inherited:
+                    ops["transfer"] = 1
+                else:
+                    ops["qwen"] = ops["ct2l"] = 4 if dialogue else 1
+                    if dialogue:
+                        ops.update(dq=attempts, review=reviews, observer=3, three_panels=1)
+                totals.update(ops)
+                arms[f"V{mask+1:02d}"] = sum(prices[key]*count for key, count in ops.items())
+            hours = sum(arms.values()) * 50 / 3600
+            counts = {key: totals[key]*50 for key in prices}
+            counts["panels"] = 3*counts.pop("three_panels")
+            policies[policy] = dict(incremental_seconds_by_arm=arms, events_for_50_blocks=counts,
+                                    service_hours=hours, contingency_hours=margin*hours,
+                                    total_hours=hours*(1+margin))
+        scenarios[label] = dict(attempts=attempts, reviews=reviews, observer_seconds=answer_s,
+                                transfer_seconds=transfer_s, margin=margin, policies=policies)
+    return dict(launch_authorized=False, official_runs=0, protected_blocks=0, included_quota_percent=None,
+                source_sha256="c1243b3b7313d2c74fca61181e92b6a9a62407f85481538634a09c83be827010",
+                development_seconds=stage_s, scenarios=scenarios,
+                ordinary_session_storage_gib_for_50_blocks=dict(mean=15.92213308918714,
+                                                                 by_arm_maximum=20.95184326171875))
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--development", type=Path)
     inputs.add_argument("--interactive-audit", type=Path, help="Auditoría verificada del 8080 sin cancelaciones")
+    inputs.add_argument("--planning", action="store_true", help="Previsión por etapa sin activos privados")
     args = parser.parse_args()
-    if args.interactive_audit:
+    if args.planning:
+        data = planning()
+    elif args.interactive_audit:
         data = interactive_budget(read(args.interactive_audit))
     else:
         data = report(extract(args.development))

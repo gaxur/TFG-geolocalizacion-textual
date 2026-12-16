@@ -42,6 +42,31 @@ Los máximos muestreados no permiten inferir el pico real. El espacio asignado e
 
 Primera sesión (evidencia local) · Segunda sesión (evidencia local) · Controles de estabilidad (evidencia local)
 
+## Presupuesto reproducible por variante
+
+Desde la raíz se puede reconstruir el presupuesto con los agregados de desarrollo disponibles el 15 de diciembre. La opción `--planning` del [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) funciona sin expedientes, imágenes, credenciales ni modelos.
+
+```bash
+python3 -B fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py --planning
+```
+
+El coste incremental previsto en segundos excluye el margen. La columna con reutilización supone que V01 aporta el prefijo E0 de los controles y V05 aporta la trayectoria E0–E3 de los diálogos. Las ramas herederas incluyen 5 s de traspaso. Para reconstruir el tiempo desde la descripción en una rama heredera hay que sumar la duración del prefijo de origen.
+
+| Variante | Independiente (s) | Si se comparten los dos prefijos (s) |
+|---|---:|---:|
+| V01 | 148,96 | 148,96 |
+| V02 | 154,10 | 10,14 |
+| V03 | 293,12 | 149,16 |
+| V04 | 298,26 | 154,30 |
+| V05 | 1.709,13 | 1.709,13 |
+| V06 | 1.714,27 | 10,14 |
+| V07 | 1.853,29 | 149,16 |
+| V08 | 1.858,43 | 154,30 |
+
+En 50 bloques independientes se presupuestan 1.000 operaciones de Qwen y otras tantas de CT2L, 1.600 intentos DQ, 600 revisiones, 600 paneles y hasta 600 respuestas nuevas. Con los dos prefijos equivalentes serían 250, 250, 400, 150, 150 y 150, más 300 traspasos. Ambas hipótesis mantienen 200 verificaciones OSM literales en CPU y 200 posibles lotes de VLM si hay vistas. Un lote puede reunir varias tareas.
+
+Con ocho intentos y tres revisiones por diálogo y 30 s por respuesta, la reserva de recuperación del 15 % representa 16,73 h sobre 111,52 h o 5,18 h sobre 34,52 h. Se planifica con **128,25 h** hasta demostrar la equivalencia necesaria para **39,70 h**. Los tiempos de espera por cuota siguen sin medirse. Véanse los [supuestos por etapa y el espacio de trabajo](#qué-prefijo-explica-la-diferencia-de-tiempo) y el cálculo local (evidencia local).
+
 ## Sensibilidad a la latencia de Terra
 
 El 16 de diciembre se cronometró [una generación visual sintética](EXPERIMENTS.md#activación-de-terra-en-pgx) bajo UID 995. Fueron 9,392 s de llamada y 12,030 s entre las lecturas de cuota que la rodearon. La pregunta incluía un antecedente fijo. Faltan latencias de diálogo con fotografía real, revisión, coordinación entre servicios y recuperación.
