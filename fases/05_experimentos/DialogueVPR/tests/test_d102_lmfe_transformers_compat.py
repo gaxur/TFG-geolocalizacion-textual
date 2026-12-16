@@ -130,7 +130,7 @@ def test_compatibility_is_process_local():
 def test_profile_template_remains_non_authorizing_and_schema_valid():
     from jsonschema import Draft202012Validator
 
-    profile = json.loads((ROOT / "config/dialogue_visual_generative_profile.template.json").read_text())
+    profile = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/dialogue_visual_generative_profile.template.json").read_text())
     schema = json.loads((ROOT / "schemas/dialogue_visual_generative_profile_v1.schema.json").read_text())
     Draft202012Validator(schema).validate(profile)
     assert profile["approved"] is False

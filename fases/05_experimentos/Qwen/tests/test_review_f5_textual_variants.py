@@ -25,7 +25,7 @@ class ReviewF5TextualVariantsTests(unittest.TestCase):
     def run_review(self, source: Path, decisions: dict, output: Path):
         decision_path = output.parent / "decisions.json"
         decision_path.write_text(json.dumps(decisions))
-        return subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/review_f5_textual_variants.py"), "--sidecar", str(source), "--decisions", str(decision_path), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
+        return subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.Qwen.scripts.review_f5_textual_variants', "--sidecar", str(source), "--decisions", str(decision_path), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
 
     def test_review_requires_exact_coverage_and_applies_explicit_decisions(self):
         with tempfile.TemporaryDirectory() as temporary:

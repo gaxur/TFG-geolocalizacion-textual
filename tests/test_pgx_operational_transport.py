@@ -723,6 +723,16 @@ def test_factorial_configuration_binds_protected_ports_and_operational_observer(
         cpu_config, profile, tmp_path, tmp_path / "observer.sock", manifest,
     )
     assert cpu_worker.project.require_cpu
+    literal = dict(cpu_config, refinement_profiles=["vlm-batch"], vlm_assets={"max_views":4})
+    for changed, mode in ((manifest, True), (dict(manifest, partition="development_fixture"), False)):
+        with pytest.raises(ValueError):
+            run_factorial_runtime.pgx_ports(literal, profile, tmp_path, tmp_path / "observer.sock", changed,
+                                             literal_osm=mode)
+    _, visual_worker, _ = run_factorial_runtime.pgx_ports(
+        literal, profile, tmp_path, tmp_path / "observer.sock", dict(manifest, partition="development_fixture"),
+        literal_osm=True,
+    )
+    assert visual_worker.project.require_cpu and visual_worker.refinement_profiles == {"vlm-batch"}
     raw = json.dumps({**config, "retrieval_profile": {**cpu_profile, "device": "CUDA"}}).encode()
     with pytest.raises(ValueError, match="observador de sesión incompatible"):
         run_factorial_runtime.load_pgx_runtime(path, manifest)

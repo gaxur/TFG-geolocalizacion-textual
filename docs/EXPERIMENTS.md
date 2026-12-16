@@ -1,5 +1,23 @@
 # Registro de experimentos
 
+## Programas y configuraciones con pruebas asociadas
+
+**16 de diciembre, 22:13 CET.** El segundo lote de programas de la noche traslada 56 archivos y actualiza 41 archivos de pruebas. Un traslado corresponde al catálogo, dos a integración, 52 a experimentación y uno a métricas. El [índice](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva el origen. Se contrastaron referencias de las pruebas, entregas anteriores y procesos del servicio. Coincidieron 35 interfaces de ayuda y los bytes de las 21 configuraciones. Las copias históricas conservan sus rutas internas y la [revisión de partida](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b389c86add365f523d4d5d637bcbfda2b0c9fa27) permite recuperar las configuraciones.
+
+Con el objeto FreeText del historial se conservaron los 307 casos recogibles. La carga diferida de DQ-DEV 6.69 permite recoger ocho más. De 33 casos seleccionados se verificaron 28, incluidos cinco de formato. Para dos hizo falta aportar el informe de integración visual anterior, SHA-256 `075445e1a2451379f00fe5754269aba96f21dcf790d9a9e755102a2c65461fd1`. Tres se omitieron por falta del paquete DQ-DEV 6.68. Dos fallaron por falta de los archivos históricos de DQ-DEV 6.16 y del registro D11.4.7. La identidad de las interfaces de los dos validadores se verificó aparte. No se recrearon decisiones humanas ni se utilizaron fondos reservados.
+
+En la [revisión de panorámicas](../fases/05_experimentos/Calibraciones/README.md#panorámicas-de-calle) no se pudo acreditar una nueva posición de cámara. Se mantiene la propuesta de seis tomas delegadas.
+
+## Arranque del bloque literal y entrega tras el diálogo
+
+**16 de diciembre, 22:01 CET.** El cierre local de V07 y V08 incorpora la etapa visual después de E3. En los ensayos con vista ficticia y respuesta simulada se conservó la huella de los tres turnos y se reprodujo el Top-10 tras volver a leer la entrega. V08 incluye OSM regional con datos locales. Se verificaron los puestos originales de CT2L y el orden del refinamiento anterior al lote. El cierre rechaza una reserva abierta, la etapa equivocada y un cambio en el registro de respuestas.
+
+En una copia aislada se detectó una dependencia del área piloto ausente en la entrega. El [arranque](../backend/atlas_api/main.py) usa el área del perfil ampliado en ese modo. Con un catálogo de 1.671 candidatos se abrieron FastAPI, los tres puertos de texto, recuperación y preguntas, el cálculo OSM literal y la interfaz de lote de hasta cuatro vistas. Se fijó la raíz de datos al proyecto local para representar sus montajes. Los inventarios fotográficos del ensayo estaban vacíos. Se cotejaron las actas de exterior, exclusiones y archivos de entorno sin consultar imágenes. Los cambios de máximo de vistas y sello del entorno se rechazaron.
+
+El [ejecutor](../scripts/run_factorial_runtime.py) propuso ocho UUID distintos para una entrada de desarrollo con V05 primero. Al añadir una autoridad ficticia cambiaron las huellas de los planes y se conservaron los ocho UUID. Al sustituir el canal cambiaron los ocho UUID. Se usaron rutas temporales para los componentes inactivos. Sin autorizaciones reales ni reservas. Las dos generaciones locales de la entrega coinciden en 309 archivos y perfil `636b6a22f76751c0b579fe6e8ce20a05530ac4764a0c80071adfb95608de23cd`.
+
+Se superaron 15 comprobaciones de cierre, tres de configuración y cuatro de la API ordinaria. A las 22:00:52 CET seguían activos cinco servicios de sistema y el personal. Los cuatro accesos HTTP devolvieron 200 y los dos recursos coincidieron en 1.286.223 bytes. Esta revisión no se ha instalado. Faltan la ejecución protegida, los permisos de las ramas posteriores y el enlace del bloque a sus operaciones reales.
+
 ## Programas trasladados por componente
 
 **16 de diciembre, 21:48 CET.** Sobre el [inventario anterior](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) se cotejaron 240 entradas con el código, los consumidores locales conocidos, los servicios y los montajes. De las 146 sin referencia operativa directa detectada se aislaron 115 programas de Python. La opción `--help` coincidió byte a byte antes y después en 110. Se conservaron en su sitio tres con dependencias locales de cartografía, uno que necesita `mercantile` y una estación que intentó abrir en modo de escritura durante la comprobación restringida.

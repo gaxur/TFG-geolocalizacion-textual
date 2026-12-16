@@ -19,7 +19,7 @@ from research.visual_signal_infrastructure_d1131 import (
 
 
 ROOT=Path(__file__).resolve().parents[4]
-POLICY=json.loads((ROOT/'config/visual_signal_infrastructure_d1131_v1.json').read_text())
+POLICY=json.loads((ROOT/'fases/05_experimentos/VLM/config/visual_signal_infrastructure_d1131_v1.json').read_text())
 PREDICTION_SCHEMA=json.loads((ROOT/'schemas/visual_signal_prediction_d113.schema.json').read_text())
 BUNDLE_SCHEMA=json.loads((ROOT/'schemas/visual_signal_bundle_d113.schema.json').read_text())
 CACHE_SCHEMA=json.loads((ROOT/'schemas/visual_signal_cache_entry_d113.schema.json').read_text())

@@ -116,7 +116,7 @@ def test_2048_acquirer_refuses_pending_authorization_without_network(tmp_path):
     result = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "scripts/acquire_dq_dev671_mapillary_2048.py"),
+            '-m', 'fases.05_experimentos.DialogueVPR.scripts.acquire_dq_dev671_mapillary_2048',
             "--authorization",
             str(ROOT / "config/dq_dev671_mapillary_2048_authorization.request.json"),
             "--output-root",

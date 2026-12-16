@@ -9,7 +9,7 @@ from research.mapillary_evidence_selector_v2 import MapillaryEvidenceSelectorV2E
 
 
 ROOT=Path(__file__).resolve().parents[4]
-POLICY=json.loads((ROOT/'config/mapillary_evidence_selector_v2_d112.json').read_text())
+POLICY=json.loads((ROOT/'fases/03_catalogo/Mapillary/config/mapillary_evidence_selector_v2_d112.json').read_text())
 
 
 def candidate(value):return {'candidate_id':value}

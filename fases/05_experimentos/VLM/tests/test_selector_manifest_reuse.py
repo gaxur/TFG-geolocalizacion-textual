@@ -4,7 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.freeze_h16_h23_selector_manifests import task_fingerprint
+from importlib import import_module
+
+freeze_h16_h23_selector_manifests = import_module("fases.05_experimentos.VLM.scripts.freeze_h16_h23_selector_manifests")
+task_fingerprint = freeze_h16_h23_selector_manifests.task_fingerprint
 
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -24,7 +27,7 @@ class SelectorManifestReuseTests(unittest.TestCase):
         required=BASE/"metadata-selector-comparison-v1.json"
         if not required.exists():self.skipTest("artefactos locales ausentes")
         with tempfile.TemporaryDirectory() as temporary:
-            command=[str(ROOT/".venv-geo/bin/python"),str(ROOT/"scripts/freeze_h16_h23_selector_manifests.py"),"--comparison",str(required),"--fixture",str(BASE/"fixture.json"),"--inventory",str(ROOT/"results/generated/mapillary/d004-buffer100m/inventory.json"),"--adaptive-config",str(ROOT/"config/h16_h23_adaptive_visual_acquisition_v1.json"),"--partial-assets",str(BASE/"partial-existing-assets.json"),"--run-2b",str(BASE/"partial-qwen3-vl-2b-run-v4.json"),"--run-8b",str(BASE/"partial-qwen3-vl-8b-run-v4.json"),"--output-root",temporary]
+            command=[str(ROOT/".venv-geo/bin/python"),'-m', 'fases.05_experimentos.VLM.scripts.freeze_h16_h23_selector_manifests',"--comparison",str(required),"--fixture",str(BASE/"fixture.json"),"--inventory",str(ROOT/"results/generated/mapillary/d004-buffer100m/inventory.json"),"--adaptive-config",str(ROOT/"fases/05_experimentos/VLM/config/h16_h23_adaptive_visual_acquisition_v1.json"),"--partial-assets",str(BASE/"partial-existing-assets.json"),"--run-2b",str(BASE/"partial-qwen3-vl-2b-run-v4.json"),"--run-8b",str(BASE/"partial-qwen3-vl-8b-run-v4.json"),"--output-root",temporary]
             subprocess.run(command,cwd=ROOT,check=True,capture_output=True,text=True)
             frozen=ROOT/"results/generated/mapillary/h16-h23-selector-comparison-v1"
             for name in ("coverage_adaptive-manifest.json","geometric_adaptive-manifest.json","paired-reuse-plan.json"):

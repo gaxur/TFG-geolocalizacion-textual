@@ -3,7 +3,14 @@ from pathlib import Path
 import pytest
 from research.dialogue_transition_runner_dqdev2 import AuthorizedCall,DialogueTransitionError
 from research.qwen_compile_supervisor_v1 import run_once
-from scripts.run_dq_dev61_qwen_adapter import MANIFEST,MODEL_ID,REV,historical_artifact_id,project_compiled_call
+from importlib import import_module
+
+run_dq_dev61_qwen_adapter = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_dev61_qwen_adapter")
+MANIFEST = run_dq_dev61_qwen_adapter.MANIFEST
+MODEL_ID = run_dq_dev61_qwen_adapter.MODEL_ID
+REV = run_dq_dev61_qwen_adapter.REV
+historical_artifact_id = run_dq_dev61_qwen_adapter.historical_artifact_id
+project_compiled_call = run_dq_dev61_qwen_adapter.project_compiled_call
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 ROOT=Path('/tmp/opencode/dq-dev61-h27-qwen-v1');DRY=Path('/tmp/opencode/dq-dev61-h27-qwen-dry-run-v1')
 def call():return AuthorizedCall('call-1','transition','compile_en','A3','H27',0,'8e1a474dee0a6cb48af934f6eea5554d0e5abfffe5ef0b4764fcbc2f0c1e37ba','w'*64,MODEL_ID,REV,MANIFEST)

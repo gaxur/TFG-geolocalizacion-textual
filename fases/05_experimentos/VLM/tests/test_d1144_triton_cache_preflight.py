@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_d1144_policy_is_isolated_and_gpu_disabled():
-    policy = json.loads((ROOT / "config/d1144_triton_cache_policy.json").read_text())
+    policy = json.loads((ROOT / "fases/05_experimentos/VLM/config/d1144_triton_cache_policy.json").read_text())
     assert policy["root_filesystem_read_only"] is True
     assert policy["network_mode"] == "none"
     assert policy["environment"]["TRITON_CACHE_DIR"] == "/run/d1144-triton/cache"

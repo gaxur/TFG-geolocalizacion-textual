@@ -23,7 +23,7 @@ def load(path):
 
 
 def test_protocol_is_frozen_and_disabled():
-    config = load(ROOT / "config/dialogue_visual_questioner_pilot_d109_v1.json")
+    config = load(ROOT / "fases/05_experimentos/DialogueVPR/config/dialogue_visual_questioner_pilot_d109_v1.json")
     validate_protocol(config)
     assert config["arms"]["V0"]["source"] == "D106.1"
     assert config["arms"]["V1"]["role"] == "primary"
@@ -64,7 +64,7 @@ def test_package_rejects_outputs_before_authorization():
 
 
 def test_blind_review_template_and_schema_are_pending():
-    review = load(ROOT / "config/dialogue_visual_blind_review_d109.template.json")
+    review = load(ROOT / "fases/05_experimentos/DialogueVPR/config/dialogue_visual_blind_review_d109.template.json")
     schema = load(ROOT / "schemas/dialogue_visual_blind_review_d109.schema.json")
     Draft202012Validator(schema).validate(review)
     validate_blind_review(review)
@@ -108,5 +108,5 @@ def test_review_rejects_unsafe_acceptance_and_scored_fallback():
 
 
 def test_existing_runtime_trees_are_not_modified_by_d109():
-    changed = {"config/dialogue_visual_questioner_pilot_d109_v1.json", "research/dialogue_visual_pilot_d109.py", "scripts/prepare_d109_questioner_pilot.py"}
+    changed = {"fases/05_experimentos/DialogueVPR/config/dialogue_visual_questioner_pilot_d109_v1.json", "research/dialogue_visual_pilot_d109.py", "scripts/prepare_d109_questioner_pilot.py"}
     assert not any(path.startswith(("src/tfg_phase0/", "backend/atlas_api/")) for path in changed)

@@ -6,7 +6,10 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from research.mapillary_evidence_review_d111 import D111ReviewError, phase1_commitment, simulate, validate_phase1_review, validate_phase2_review
-from scripts.validate_d111_mapillary_review import validate_package
+from importlib import import_module
+
+validate_d111_mapillary_review = import_module("fases.05_experimentos.VLM.scripts.validate_d111_mapillary_review")
+validate_package = validate_d111_mapillary_review.validate_package
 
 
 ROOT = Path("/tmp/opencode/d111-mapillary-review-v1")

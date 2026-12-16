@@ -40,4 +40,4 @@ def test_rejects_absent_pending_or_consumed_authorization(status,approved,consum
 def test_rejects_consumed_predecessor_authorization_in_validate_only():
  old=Path('results/generated/dialogue-vpr-three-variants-three-lengths-reference-access-approved-v1.json')
  with tempfile.TemporaryDirectory() as tmp:
-  output=Path(tmp)/'out.json';result=subprocess.run([sys.executable,'scripts/materialize_three_variants_reference_sidecar_successor.py','--mode','validate-only','--authorization',str(old),'--materialized-root','results/generated/dialogue-vpr-three-variants-three-lengths-gt-materialization-v1','--output',str(output)],capture_output=True,text=True);assert result.returncode!=0 and not output.exists()
+  output=Path(tmp)/'out.json';result=subprocess.run([sys.executable, '-m', 'fases.05_experimentos.Evaluacion_factorial.scripts.materialize_three_variants_reference_sidecar_successor','--mode','validate-only','--authorization',str(old),'--materialized-root','results/generated/dialogue-vpr-three-variants-three-lengths-gt-materialization-v1','--output',str(output)],capture_output=True,text=True);assert result.returncode!=0 and not output.exists()

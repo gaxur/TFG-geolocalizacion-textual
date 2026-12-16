@@ -12,6 +12,6 @@ def test_authorization_request_is_pending_and_strict():
 def test_runner_is_sequential_one_call_and_stop_on_technical_failure():
  s=(ROOT/'scripts/run_dq_dev621_visual_campaign.py').read_text();assert "HOME=/tmp/dq66-home" in s and "HF_HOME=/tmp/dq66-huggingface" in s and "TORCHINDUCTOR_CACHE_DIR=/tmp/dq66-torchinductor" in s and "sys.path.insert(0,str(ROOT))" in s and 'for row in manifest' in s and "maximum_calls':1" in s and "if status=='TECHNICAL_FAILED':break" in s and '>240' in s
 def test_finalizer_keeps_denominator_and_perceptual_pending():
- s=(ROOT/'scripts/finalize_dq_dev621_visual_campaign.py').read_text();assert "'denominator':6" in s and "'not_executed'" in s and "PERCEPTUAL_REVIEW_PENDING" in s and "'perceptually_verified':0" in s and "'recall_claimed':False" in s
+ s=(ROOT/'fases/05_experimentos/DialogueVPR/scripts/finalize_dq_dev621_visual_campaign.py').read_text();assert "'denominator':6" in s and "'not_executed'" in s and "PERCEPTUAL_REVIEW_PENDING" in s and "'perceptually_verified':0" in s and "'recall_claimed':False" in s
 def test_supersession_only_before_any_run():
  s=(ROOT/'scripts/supersede_dq_dev621_authorization.py').read_text();assert "(a.campaign_root/'runs').exists()" in s and 'supersedes_unconsumed_authorization_sha256' in s and 'pre_execution_pythonpath_bootstrap_fix_no_attempt_created' in s

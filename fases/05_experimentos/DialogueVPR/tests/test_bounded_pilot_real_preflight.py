@@ -19,7 +19,7 @@ class BoundedPilotRealPreflightTests(unittest.TestCase):
     def setUp(self):
         if importlib.util.find_spec('xgrammar') is None:self.skipTest('xgrammar no instalado')
         self.temporary=tempfile.TemporaryDirectory(dir='/tmp/opencode');self.root=Path(self.temporary.name)/'pilot'
-        subprocess.run(['python',str(ROOT/'scripts/prepare_i20_v10_bounded_pilot.py'),'--source-plan',str(SOURCE),'--annotation-fixture',str(WORK/'annotation/fixture.json'),'--scene-fixture',str(WORK/'scene-review/fixture.json'),'--instructions',str(WORK/'annotation/INSTRUCTIONS_ES.md'),'--output-root',str(self.root)],check=True,capture_output=True,text=True)
+        subprocess.run(['python','-m', 'fases.05_experimentos.VLM.scripts.prepare_i20_v10_bounded_pilot','--source-plan',str(SOURCE),'--annotation-fixture',str(WORK/'annotation/fixture.json'),'--scene-fixture',str(WORK/'scene-review/fixture.json'),'--instructions',str(WORK/'annotation/INSTRUCTIONS_ES.md'),'--output-root',str(self.root)],check=True,capture_output=True,text=True)
     def tearDown(self):self.temporary.cleanup()
 
     def preflight(self,**kwargs):

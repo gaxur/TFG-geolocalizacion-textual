@@ -34,7 +34,7 @@ def test_d1143_annotation_schema_and_request_are_fail_closed():
 
 
 def test_d1143_builder_contains_no_model_execution_or_network_client():
-    source = (ROOT / "scripts/prepare_d1143_quality_validation.py").read_text()
+    source = (ROOT / "fases/05_experimentos/VLM/scripts/prepare_d1143_quality_validation.py").read_text()
     forbidden = ("from_pretrained", "torch", "requests", "httpx", "urllib", "docker")
     assert all(token not in source for token in forbidden)
     assert '"CACHE_ONLY_PENDING_HUMAN_ANNOTATION"' in source
@@ -116,7 +116,7 @@ def test_d1143_validator_creates_reproducible_commit(tmp_path):
 
 
 def test_d1143_delivery_script_avoids_reserved_and_implicit_dom_globals():
-    source = (ROOT / "scripts/prepare_d1143_annotation_delivery.py").read_text()
+    source = (ROOT / "fases/05_experimentos/VLM/scripts/prepare_d1143_annotation_delivery.py").read_text()
     assert "export.onclick" not in source
     assert "cards.innerHTML" not in source
     assert "status.textContent" not in source

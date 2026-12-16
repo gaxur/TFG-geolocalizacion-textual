@@ -18,8 +18,8 @@ from research.mapillary_visual_signals_d115 import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
-D115 = json.loads((ROOT / "config/d115_mapillary_visual_signals_s2a.json").read_text())
-D112 = json.loads((ROOT / "config/mapillary_evidence_selector_v2_d112.json").read_text())
+D115 = json.loads((ROOT / "fases/05_experimentos/VLM/config/d115_mapillary_visual_signals_s2a.json").read_text())
+D112 = json.loads((ROOT / "fases/03_catalogo/Mapillary/config/mapillary_evidence_selector_v2_d112.json").read_text())
 
 
 def opp(cid, iid, *, sha=None, sequence="s1", inside=True, distance=0, phash=None):

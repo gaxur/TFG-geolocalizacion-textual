@@ -810,6 +810,51 @@ def complete_visual(i, base, tree, data, home, commands, primary):
     return record
 
 
+def finish_stages(i, base, tree, data, home, commands, primary, *, projection=None):
+    """Conservar los canales hasta que concluyan las reservas de ambos libros."""
+    i.require(not primary["reservations"], "Reserva pendiente de conciliación")
+    try:
+        return complete_visual(i, base, tree, data, home, commands, primary)
+    finally:
+        state = home/"visual/state"
+        if all(p.with_name(p.name.replace(".reserved.", ".terminal.")).exists()
+               for p in state.glob("*.reserved.json")):
+            service_window(i, base, tree, data, home, enable=False, projection=projection)
+
+
+def verify_delivery(i, home, variant, primary, visual):
+    """Verificar el cierre de E0 o E3. El emisor ya ha reconstruido la puntuación."""
+    i.require(not primary["reservations"] and primary["closed"][-1:] == ["handoff"]
+              and primary["actors"] == {"issuer":0, "runner":0, "operator":0},
+              "Sesión sin cierre íntegro. Consultar el expediente de PGX")
+    state = home/"state"
+    scope = i.read_root_json(home/"scope.json")
+    dialogue = variant in DIALOGUE_VARIANTS
+    requested = os.path.lexists(state/"refinement.proposal.json")
+    i.require(matches_modules(i, scope, variant) and requested == (visual is not None)
+              and (not requested or variant in VISUAL_VARIANTS), "Entrega ajena a la variante")
+    metrics = primary["runner_metrics"]
+    if requested:
+        slot = "vlm-e3" if dialogue else "vlm-e0"
+        i.require(not visual["reservations"] and visual["closed"] == [slot]
+                  and visual["actors"] == {"issuer":0, "runner":0, "operator":0, "ranking":0},
+                  "El lote visual quedó sin acreditar. Consultar el expediente de PGX")
+        # La primera pasada pausa antes del VLM. Solo la reanudación tiene el código de parada final.
+        resumed = visual["runner_metrics"]
+        i.require(all(resumed[k] == metrics[k] for k in ("rankings","panels","turns","receipts")),
+                  "El refinamiento cambió las recuperaciones o las respuestas del diálogo")
+        metrics = resumed
+    final = i.read_root_json(state/"top10.json")
+    i.require(final["session_id"] == scope["session_id"] and final.get("variant","V05") == variant
+              and len(final["top10"]) == 10 and "pending_refinement" not in final
+              and (final.get("vlm_batches",0) == int(requested)), "Ranking incompleto o de otra sesión")
+    if not requested:
+        terminal = i.read_root_json(state/"handoff.terminal.json")["terminal"]
+        i.require(terminal["status"] == "ADMITTED_AND_RELEASED" and terminal["output_sha256"] == i.digest(final),
+                  "El ranking no coincide con la entrega liberada")
+    return dict(primary, runner_metrics=metrics)
+
+
 
 
 def follow(i, home, commands, *, ticket=None):
@@ -920,30 +965,9 @@ def execute(i, update, delta, data, *, previous=None):
     commands = prepare(i,update,base,tree,data,home,cutoff)
     service_window(i,base,tree,data,home,enable=True,retired=retired)
     result = follow(i,home,commands)
-    visual = None
-    if not result["reservations"]:
-        try:
-            visual = complete_visual(i, base, tree, data, home, commands, result)
-        finally:
-            # Una reserva viva conserva sus canales para la conciliación.
-            state = home/"visual/state"
-            if not any(not p.with_name(p.name.replace(".reserved.", ".terminal.")).exists()
-                       for p in state.glob("*.reserved.json")):
-                service_window(i,base,tree,data,home,enable=False)
-        i.require(visual is None or (not visual["reservations"] and visual["actors"].get("ranking") == 0
-                  and visual["actors"].get("runner") == 0 and not any(visual["actors"].values())),
-                  "El lote visual quedó sin acreditar. Consultar el expediente de PGX")
-        print("Atlas · Canales restituidos. Se conserva la revisión del supervisor.",flush=True)
-    else:
-        print("Atlas · Reserva que requiere conciliación. Se conserva el estado, sin autorizar otra sesión.",flush=True)
-    i.require(result["closed"][-1:] == ["handoff"] and not any(result["actors"].values()),
-              "Sesión sin cierre íntegro. Consultar el expediente de PGX")
-    if variant in ("V02","V03","V04"):
-        final = i.read_root_json(home/"state/top10.json")
-        i.require(final["variant"] == variant and len(final["top10"]) == 10
-                  and (visual is not None) == (home/"state/refinement.proposal.json").is_file()
-                  and (visual is None or final["vlm_batches"] == 1), "Entrega final E0 incompleta")
-        print("Atlas · E0 cerrado.", variant, "Top-10 verificado.", flush=True)
+    visual = finish_stages(i, base, tree, data, home, commands, result)
+    verify_delivery(i, home, variant, result, visual)
+    print("Atlas · Canales restituidos.", variant, "Top-10 verificado.", flush=True)
 
 
 def revocation_state(i, pgx, home, permission):
@@ -1424,18 +1448,21 @@ def check_dialogue_close(i, home, result, after):
 
 
 def finish_window(i,update,base,tree,data,home,owner,manifest,commands,cutoff,archived,lib):
-    print("Atlas · Montajes verificados. Autorización V05 hasta",cutoff.isoformat(),flush=True)
+    variant = data["variant"]
+    i.require(variant in DIALOGUE_VARIANTS, "Ventana de diálogo incompatible")
+    print("Atlas · Montajes verificados.",variant,"hasta",cutoff.isoformat(),flush=True)
     result = follow(i,home,commands)
+    visual = None
     if not result["reservations"]:
-        service_window(i,base,tree,data,home,enable=False,projection=lib)
+        visual = finish_stages(i,base,tree,data,home,commands,result,projection=lib)
     elif not result["closed"] and result["reservations"] == ["qwen-e0"] and result["actors"]["runner"] == 1:
         recover_unstarted(i,update,base,tree,data,home,archived,lib)
     else:
         raise ValueError("Reserva pendiente. Conservar expediente y conciliar antes de otro despacho")
-    print("Atlas · Canales restituidos",flush=True)
     after = account(i,update,base,owner,home,manifest,before=False)
+    result = verify_delivery(i,home,variant,result,visual)
     check_dialogue_close(i,home,result,after)
-    print("Atlas · V05 cerrada. Revisar la evidencia de B-11.",flush=True)
+    print("Atlas · Canales restituidos.",variant,"cerrada con tres intercambios y Top-10.",flush=True)
 
 
 def verify_e0(i, record, decision, release, *, release_sha, native, key, slot, admitted):

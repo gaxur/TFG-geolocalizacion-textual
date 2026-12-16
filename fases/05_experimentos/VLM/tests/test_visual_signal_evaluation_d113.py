@@ -13,7 +13,7 @@ def load(path):return json.loads(path.read_text(encoding='utf-8'))
 
 
 def test_d113_plan_is_design_only_and_forbids_expensive_execution():
- plan=load(ROOT/'config/visual_signal_evaluation_d113_v1.json');assert plan['status']=='frozen_design_no_model_execution';assert plan['primary_safety_metric']=='false_pass_count'
+ plan=load(ROOT/'fases/05_experimentos/VLM/config/visual_signal_evaluation_d113_v1.json');assert plan['status']=='frozen_design_no_model_execution';assert plan['primary_safety_metric']=='false_pass_count'
  assert all(plan['constraints'][key] is False for key in plan['constraints'])
  assert plan['fixture']=={'views':50,'candidates':18,'role':'reused_development_single_reviewer','independent_validation':False}
 
@@ -38,7 +38,7 @@ def test_quality_score_remains_descriptive_without_threshold():
 
 
 def test_d113_cpu_runner_has_no_model_or_network_imports():
- tree=ast.parse((ROOT/'scripts/evaluate_d113_cpu_signal_baselines.py').read_text());imports=set()
+ tree=ast.parse((ROOT/'fases/05_experimentos/VLM/scripts/evaluate_d113_cpu_signal_baselines.py').read_text());imports=set()
  for node in ast.walk(tree):
   if isinstance(node,ast.Import):imports.update(alias.name for alias in node.names)
   elif isinstance(node,ast.ImportFrom):imports.add(node.module or '')

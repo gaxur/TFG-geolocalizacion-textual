@@ -400,10 +400,37 @@ def validate_development_observer(manifest, cohort):
         raise ValueError("El texto de desarrollo no coincide con el expediente congelado")
 
 
-def pgx_ports(config, profile, directory, observer_socket, manifest):
+def development_refiners(config, profile, environment):
+    """Para el perfil exterior v11, OSM es literal y solo el lote visual usa el supervisor."""
+    from scripts import pgx_development_session as session
+
+    assets = config.get("vlm_assets")
+    runtime = environment.get("ATLAS_INTERACTIVE_VLM_RUNTIME")
+    if (set(config.get("refinement_profiles", ())) != {"vlm-batch"}
+            or "retrieval_profile" not in config or not isinstance(assets, dict)
+            or not Path(config.get("refinement_packets", "")).is_absolute()
+            or environment.get("ATLAS_DQ_RECOVERY_POLICY") != EXTERIOR_VERSION
+            or environment.get("ATLAS_INTERACTIVE_VLM_PROFILE") != "gb10_ats_joint"
+            or environment.get("ATLAS_INTERACTIVE_VLM_GATE_AND_CLAIMS") != "true"
+            or environment.get("ATLAS_INTERACTIVE_VLM_EXPLICIT_CUDA_CLOSE") != "true"
+            or environment.get("ATLAS_INTERACTIVE_VLM_MAX_VIEWS") != str(assets.get("max_views"))
+            or environment.get("ATLAS_INTERACTIVE_VLM_REFINER")
+            or environment.get("ATLAS_INTERACTIVE_F53_CONDITIONED") != "false"
+            or not runtime or checksum(Path(runtime)) != environment.get("ATLAS_INTERACTIVE_VLM_RUNTIME_SHA256")
+            or read(Path(runtime)) != assets.get("runtime")):
+        raise ValueError("El perfil exterior requiere OSM literal y el lote visual de la sesión")
+    session.verified_visual_assets(assets)
+    return digest(session.literal_osm_assets(profile))
+
+
+def pgx_ports(config, profile, directory, observer_socket, manifest, *, literal_osm=False):
     from backend.atlas_api.dialogue_pgx import PGXQuestionBinding, PGXWorkerPort, build_pgx_worker
     from src.tfg_phase0.pgx_observer_session import SessionObserverClient
-    if set(config.get("refinement_profiles", ())) != set(PGXWorkerPort.refinement_stages.values()):
+    if literal_osm:
+        if (manifest.get("partition") != "development_fixture" or "vlm_assets" not in config
+                or set(config.get("refinement_profiles", ())) != {"vlm-batch"}):
+            raise ValueError("Canales ajenos al desarrollo con OSM literal")
+    elif set(config.get("refinement_profiles", ())) != set(PGXWorkerPort.refinement_stages.values()):
         raise ValueError("El factorial requiere los puertos protegidos de F5.3 y VLM")
     worker = build_pgx_worker(config, profile, directory / "native" / "pgx-submissions")
     binding = PGXQuestionBinding(config["question_envelopes"], publisher_uid=config["question_publisher_uid"])
@@ -525,7 +552,7 @@ def check_protected_workers(workers, port):
 
 
 async def execute(args, manifest, cohort, profile, environment, observer, window, *,
-                  pgx_worker=None, pgx_observer_binding=None):
+                  pgx_worker=None, pgx_observer_binding=None, literal_channels=None):
     from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
     from backend.atlas_api.main import create_app
     from src.tfg_phase0.interactive_mapillary import VARIANT
@@ -559,7 +586,16 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
         raise ValueError("El perfil de diálogo cambió después de la autorización")
     if exterior:
         pgx_worker.capture_requests = True
-    app = create_app(poll_dialogue_approvals=False, pgx_worker=pgx_worker)
+    options = {}
+    if literal_channels is not None:
+        identity = manifest["runtime"]
+        if (exterior.get("dialogue_development_profile", {}).get("pgx_scope") != "development_only"
+                or session_config_sha256(literal_channels) != identity.get("pgx_session_config_sha256")
+                or literal_channels["authority_sha256"] != pgx_worker.authority_sha256
+                or development_refiners(literal_channels, profile, environment) != identity.get("literal_osm_sha256")):
+            raise ValueError("Perfil de refinamiento distinto del plan de desarrollo")
+        options["pgx_literal_assets"] = literal_channels["vlm_assets"]
+    app = create_app(poll_dialogue_approvals=False, pgx_worker=pgx_worker, **options)
     async with app.router.lifespan_context(app):
         store = app.state.dialogue.expanded
         acquisition = store.workers.acquisition
@@ -720,6 +756,7 @@ def main():
             pgx_config, runtime["pgx_runtime_config_sha256"] = load_pgx_runtime(args.pgx_runtime_config, observer_manifest)
         if runtime.get("dialogue_development_profile", {}).get("pgx_scope") == "development_only":
             runtime["pgx_session_config_sha256"] = session_config_sha256(pgx_config)
+            runtime["literal_osm_sha256"] = development_refiners(pgx_config, profile, environment)
         runtime["pgx_source_sha256"] = {name: checksum(ROOT / name) for name in (
             "scripts/run_pgx_session_observer.py", "scripts/run_development_scene_observer.py",
             "scripts/pgx_verify_observer_egress.py", "scripts/inspect_codex_observer_quota.py",
@@ -776,12 +813,15 @@ def main():
             return subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), *argv]).returncode
 
         return supervise_window(args, manifest, window, invoke)
+    literal_osm = "literal_osm_sha256" in runtime
     observer, pgx_worker, pgx_binding = pgx_ports(
         pgx_config, profile, args.directory, args.observer_socket, observer_manifest,
+        literal_osm=literal_osm,
     )
     with checkpoint_writer_lock(args.directory / "runtime"):
         print(asyncio.run(execute(args, manifest, cohort, profile, environment, observer, window,
-                                  pgx_worker=pgx_worker, pgx_observer_binding=pgx_binding)))
+                                  pgx_worker=pgx_worker, pgx_observer_binding=pgx_binding,
+                                  literal_channels=pgx_config if literal_osm else None)))
 
 
 if __name__ == "__main__":

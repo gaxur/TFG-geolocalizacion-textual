@@ -5,7 +5,7 @@ import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
 ROOT = Path(__file__).resolve().parents[4]
-PROTOCOL = json.loads((ROOT / "config/dq_pilot1_research_transfer_protocol.json").read_text())
+PROTOCOL = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/dq_pilot1_research_transfer_protocol.json").read_text())
 SCHEMA = json.loads((ROOT / "schemas/dq_pilot_host_outcome_v1.schema.json").read_text())
 
 

@@ -17,6 +17,10 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 
 **PENDIENTE DE VALIDACIÓN.** [Inyectar el puerto de Atlas al crear la aplicación](EXPERIMENTS.md#arranque-común-de-la-aplicación-y-el-ejecutor) permite mantener el historial protegido y evitar un segundo propietario de recursos durante el arranque. El supervisor conserva la admisión y StageLease. Las respuestas del usuario de 8080, los [registros asistidos del piloto](EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) y los recibos del observador automático tienen procedencias distintas. El validador recuperado solo sirve a los consumidores internos del piloto.
 
+## 2026-12-16 · Refinadores comunes para el bloque de desarrollo
+
+**Aplicado localmente, pendiente de acreditación.** En el bloque exterior v11, utilizar las mismas entradas y funciones que en la sesión individual. El perfil literal liga los archivos de OSM y el canal de lote visual al plan. Reanudar solo el refinamiento manteniendo los recibos de diálogo y el orden original de CT2L. El perfil con extracción mediante modelo sigue exigiendo su canal específico. El [ensayo](EXPERIMENTS.md#arranque-del-bloque-literal-y-entrega-tras-el-diálogo) no modifica los permisos publicados ni la política de la campaña.
+
 ## 2026-12-16 · Ejecución de programas trasladados
 
 **Aplicado en desarrollo, pendiente de integración.** Invocar los programas trasladados con `python -m` desde la raíz. Mantener el nombre del archivo y el código común en su paquete. La [comprobación de interfaces](EXPERIMENTS.md#programas-trasladados-por-componente) separa las rutas heredadas con dependencias sin resolver. Los perfiles desplegados y las referencias históricas conservan su revisión de origen.

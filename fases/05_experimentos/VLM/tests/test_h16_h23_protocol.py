@@ -14,7 +14,7 @@ class H16H23ProtocolTests(unittest.TestCase):
             self.skipTest("fixture local Top-50 ausente")
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "protocol.json"
-            subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/freeze_h16_h23_protocol.py"), "--output", str(output)], cwd=ROOT, check=True, capture_output=True, text=True)
+            subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.VLM.scripts.freeze_h16_h23_protocol', "--output", str(output)], cwd=ROOT, check=True, capture_output=True, text=True)
             document = json.loads(output.read_text())
             self.assertEqual(document["scope"]["candidate_depth_primary"], 50)
             self.assertEqual(document["scope"]["variant"], "en_cartographic")
@@ -25,14 +25,14 @@ class H16H23ProtocolTests(unittest.TestCase):
 
     def test_authorization_template_cannot_open_download(self):
         with tempfile.TemporaryDirectory() as temporary:
-            result = subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/acquire_h16_h23_assets.py"), "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--authorization", str(ROOT / "config/h16_h23_mapillary_authorization.template.json"), "--output", str(Path(temporary) / "manifest.json")], cwd=ROOT, capture_output=True, text=True)
+            result = subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.VLM.scripts.acquire_h16_h23_assets', "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--authorization", str(ROOT / "fases/05_experimentos/VLM/config/h16_h23_mapillary_authorization.template.json"), "--output", str(Path(temporary) / "manifest.json")], cwd=ROOT, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((Path(temporary) / "manifest.json").exists())
 
     def test_preflight_passes_identity_checks_but_blocks_execution(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "preflight.json"
-            result = subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/preflight_h16_h23_experiment.py"), "--protocol", str(ROOT / "config/h16_h23_top50_experiment.json"), "--fixture", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/fixture.json"), "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--authorization", str(ROOT / "config/h16_h23_mapillary_authorization.template.json"), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
+            result = subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.VLM.scripts.preflight_h16_h23_experiment', "--protocol", str(ROOT / "config/h16_h23_top50_experiment.json"), "--fixture", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/fixture.json"), "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--authorization", str(ROOT / "fases/05_experimentos/VLM/config/h16_h23_mapillary_authorization.template.json"), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0)
             document = json.loads(output.read_text())
             self.assertTrue(all(document["checks"].values()))
@@ -46,7 +46,7 @@ class H16H23ProtocolTests(unittest.TestCase):
             self.skipTest("revisión canónica local ausente")
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / "preflight.json"
-            subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/preflight_h16_h23_experiment.py"), "--protocol", str(ROOT / "config/h16_h23_top50_experiment.json"), "--fixture", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/fixture.json"), "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--claim-review", str(review), "--authorization", str(ROOT / "config/h16_h23_mapillary_authorization.template.json"), "--output", str(output)], cwd=ROOT, check=True, capture_output=True, text=True)
+            subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.VLM.scripts.preflight_h16_h23_experiment', "--protocol", str(ROOT / "config/h16_h23_top50_experiment.json"), "--fixture", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/fixture.json"), "--plan", str(ROOT / "results/generated/mapillary/h16-h23-multicandidate-top50-v1/acquisition-plan.json"), "--claim-review", str(review), "--authorization", str(ROOT / "fases/05_experimentos/VLM/config/h16_h23_mapillary_authorization.template.json"), "--output", str(output)], cwd=ROOT, check=True, capture_output=True, text=True)
             document = json.loads(output.read_text())
             self.assertFalse(document["gates"]["claims_review"])
 

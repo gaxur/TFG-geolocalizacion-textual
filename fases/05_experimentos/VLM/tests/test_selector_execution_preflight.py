@@ -12,7 +12,7 @@ MANIFEST_ROOT = ROOT / "results/generated/mapillary/h16-h23-selector-comparison-
 
 class SelectorExecutionPreflightTests(unittest.TestCase):
     def command(self, report, execute=False):
-        command = [str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/run_h16_h23_selector_comparison.py"), "--coverage-manifest", str(MANIFEST_ROOT / "coverage_adaptive-manifest.json"), "--geometric-manifest", str(MANIFEST_ROOT / "geometric_adaptive-manifest.json"), "--paired-plan", str(MANIFEST_ROOT / "paired-reuse-plan.json"), "--authorization", str(ROOT / "config/h16_h23_selector_comparison_authorization.request.json"), "--dry-run-report", str(report)]
+        command = [str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.VLM.scripts.run_h16_h23_selector_comparison', "--coverage-manifest", str(MANIFEST_ROOT / "coverage_adaptive-manifest.json"), "--geometric-manifest", str(MANIFEST_ROOT / "geometric_adaptive-manifest.json"), "--paired-plan", str(MANIFEST_ROOT / "paired-reuse-plan.json"), "--authorization", str(ROOT / "fases/05_experimentos/VLM/config/h16_h23_selector_comparison_authorization.request.json"), "--dry-run-report", str(report)]
         if execute: command.append("--execute")
         return command
 

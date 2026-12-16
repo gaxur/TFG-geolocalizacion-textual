@@ -62,7 +62,7 @@ class H16H23ClaimReviewTests(unittest.TestCase):
 
     def test_v1_review_is_rejected_by_v2_fixture_and_protocol(self):
         fixture_path=ROOT/"results/generated/mapillary/h16-h23-multicandidate-top50-v2/fixture.json"
-        protocol_path=ROOT/"config/h16_h23_top50_experiment_v2.json"
+        protocol_path=ROOT/"fases/05_experimentos/VLM/config/h16_h23_top50_experiment_v2.json"
         if not fixture_path.exists() or not protocol_path.exists():self.skipTest("artefactos v2 ausentes")
         fixture=json.loads(fixture_path.read_text());protocol=json.loads(protocol_path.read_text());document=pending_review(self.fixture,self.protocol,fixture_sha256=self.fixture_sha,protocol_sha256=self.protocol_sha)
         with self.assertRaisesRegex(ClaimReviewError,"otro fixture o protocolo"):

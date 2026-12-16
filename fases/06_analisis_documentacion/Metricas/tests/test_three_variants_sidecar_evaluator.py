@@ -40,7 +40,7 @@ def test_duplicate_or_h38_rejected(monkeypatch,mutation):
 def test_authorization_pending_unapproved_consumed_rejected(status,approved,consumed):
  with pytest.raises(ValueError):validate_authorization(auth(status,approved,consumed))
 def test_cli_is_sidecar_native_and_rejects_campaign_selection():
- result=subprocess.run([sys.executable,'scripts/evaluate_three_variants_geographic_sidecar_successor.py','--help'],capture_output=True,text=True);assert result.returncode==0 and '--references ' in result.stdout and '--campaign' not in result.stdout and '--selection' not in result.stdout
- result=subprocess.run([sys.executable,'scripts/evaluate_three_variants_geographic_sidecar_successor.py','--campaign','x'],capture_output=True,text=True);assert result.returncode!=0
+ result=subprocess.run([sys.executable, '-m', 'fases.06_analisis_documentacion.Metricas.scripts.evaluate_three_variants_geographic_sidecar_successor','--help'],capture_output=True,text=True);assert result.returncode==0 and '--references ' in result.stdout and '--campaign' not in result.stdout and '--selection' not in result.stdout
+ result=subprocess.run([sys.executable, '-m', 'fases.06_analisis_documentacion.Metricas.scripts.evaluate_three_variants_geographic_sidecar_successor','--campaign','x'],capture_output=True,text=True);assert result.returncode!=0
 def test_schedule_has_nine_terminal_combinations_57_pairs_72_transitions(calendario_tres_variantes):
  schedule=json.loads(calendario_tres_variantes.read_text());tasks=schedule['tasks'];terminal={(x['arm'],x['length']) for x in tasks};assert terminal=={(arm,length) for arm in ('baseline_en_cartographic','freetext_v1','freetext_v2') for length in ('short','medium','long')};assert sum(x['arm']=='freetext_v1' for x in tasks)==57 and sum(bool(x['dependencies']) for x in tasks)==72

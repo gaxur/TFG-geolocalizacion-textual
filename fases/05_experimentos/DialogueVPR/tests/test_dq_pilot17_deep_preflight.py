@@ -64,7 +64,7 @@ def test_validate_only_is_non_repeating_and_does_not_create_output():
 def test_rebuild_same_package_fails_before_writing_or_repeating_operations(tmp_path):
  before=sha(PACKAGE/"package-manifest.json")
  env=dict(os.environ);env["CUDA_VISIBLE_DEVICES"]=""
- completed=subprocess.run([sys.executable,str(ROOT/"scripts/prepare_dq_pilot17_phase_a.py"),"--package-root",str(PACKAGE),"--future-output-root",str(FUTURE)],cwd=ROOT,env=env,capture_output=True,text=True)
+ completed=subprocess.run([sys.executable,'-m', 'fases.05_experimentos.DialogueVPR.scripts.prepare_dq_pilot17_phase_a',"--package-root",str(PACKAGE),"--future-output-root",str(FUTURE)],cwd=ROOT,env=env,capture_output=True,text=True)
  assert completed.returncode!=0 and "preexistente" in completed.stderr+completed.stdout
  assert sha(PACKAGE/"package-manifest.json")==before
  if FUTURE.exists():assert json.loads((FUTURE/"final-manifest.json").read_text())["additional_execution_authorized"] is False

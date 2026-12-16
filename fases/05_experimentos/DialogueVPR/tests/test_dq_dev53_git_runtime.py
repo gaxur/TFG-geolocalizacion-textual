@@ -1,6 +1,11 @@
 import json,subprocess
 from pathlib import Path
-from scripts.preflight_dq_dev53_cvg_git import EXPECTED,SAFE,run_preflight
+from importlib import import_module
+
+preflight_dq_dev53_cvg_git = import_module("fases.05_experimentos.DialogueVPR.scripts.preflight_dq_dev53_cvg_git")
+EXPECTED = preflight_dq_dev53_cvg_git.EXPECTED
+SAFE = preflight_dq_dev53_cvg_git.SAFE
+run_preflight = preflight_dq_dev53_cvg_git.run_preflight
 from scripts.run_dq_dev53_ct2l_adapter import docker_command,git_environment
 
 ROOT=Path(__file__).resolve().parents[4]

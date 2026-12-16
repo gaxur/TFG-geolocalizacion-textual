@@ -114,7 +114,7 @@ def context_fixture(tmp_path: Path, image_count: int = 8):
 def test_policy_and_profile_are_disabled_and_schemas_valid():
     root = Path(__file__).resolve().parents[4]
     policy = json.loads((root / "config/dialogue_visual_generative_offline_v1.json").read_text())
-    profile = json.loads((root / "config/dialogue_visual_generative_profile.template.json").read_text())
+    profile = json.loads((root / "fases/05_experimentos/DialogueVPR/config/dialogue_visual_generative_profile.template.json").read_text())
     assert policy["enabled"] is False
     assert policy["serve_via_api"] is False
     assert policy["attach_to_d098_sessions"] is False
@@ -256,7 +256,7 @@ def test_worker_template_blocks_before_context_model_or_output(tmp_path):
             sys.executable,
             str(root / "scripts/qwen3_vl_visual_question_worker.py"),
             "--profile",
-            str(root / "config/dialogue_visual_generative_profile.template.json"),
+            str(root / "fases/05_experimentos/DialogueVPR/config/dialogue_visual_generative_profile.template.json"),
             "--policy",
             str(root / "config/dialogue_visual_generative_offline_v1.json"),
             "--inventory",

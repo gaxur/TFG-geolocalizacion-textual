@@ -82,7 +82,7 @@ def test_deadline_exposes_stage_and_rejects_zero():
 
 
 def test_d098_exact_sentinel_and_visual_isolation():
-    approval=ROOT/'config/freetext_application_approval_d098.json';assert hashlib.sha256(approval.read_bytes()).hexdigest()=='f7cc6df8d8225ca83c3be26538d0bcb869e8d01d75328a0a13cd679d914ab5f1';doc=json.loads(approval.read_text());assert doc['constraints']['vlm_permitted'] is False and doc['constraints']['h38_h61_permitted'] is False;policy=json.loads((ROOT/'config/dialogue_visual_question_latency_d104.json').read_text());assert policy['constraints']['gpu_inference_permitted'] is False and policy['constraints']['ground_truth_permitted'] is False
+    approval=ROOT/'config/freetext_application_approval_d098.json';assert hashlib.sha256(approval.read_bytes()).hexdigest()=='f7cc6df8d8225ca83c3be26538d0bcb869e8d01d75328a0a13cd679d914ab5f1';doc=json.loads(approval.read_text());assert doc['constraints']['vlm_permitted'] is False and doc['constraints']['h38_h61_permitted'] is False;policy=json.loads((ROOT/'fases/05_experimentos/Rendimiento/config/dialogue_visual_question_latency_d104.json').read_text());assert policy['constraints']['gpu_inference_permitted'] is False and policy['constraints']['ground_truth_permitted'] is False
 
 
 def test_import_worker_does_not_import_backend_or_torch():

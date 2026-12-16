@@ -114,7 +114,7 @@ No se materializaron packages reales porque faltan descripciones/rankings elegib
 El comando preparado por caso es:
 
 ```bash
-python scripts/prepare_dq_dev643_v9b_pilot.py \
+python -m fases.05_experimentos.DialogueVPR.scripts.prepare_dq_dev643_v9b_pilot \
   --query-id NDEV-001 \
   --description "<DESCRIPCIÓN HUMANA LITERAL APROBADA>" \
   --ranking <cohort>/NDEV-001/ranking.json \

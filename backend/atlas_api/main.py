@@ -34,11 +34,13 @@ from .settings import ROOT, Settings
 def create_app(*, settings: Settings | None = None, retriever_factory: Callable | None = None, transformer_factory: Callable | None = None, visual_factory: Callable | None = None, dialogue_workers=None, interactive_store_factory=None,
                poll_dialogue_approvals: bool = True, expanded_store_factory=None,
                visual_views_per_candidate=1, visual_grounding_reference=None,
-               automatic_visual_grounding=False, pgx_worker=None) -> FastAPI:
+               automatic_visual_grounding=False, pgx_worker=None, pgx_literal_assets=None) -> FastAPI:
     settings = settings or Settings.from_env()
     expansion_path = os.getenv("ATLAS_EXPANSION_PROFILE") if settings.dialogue_real else None
     pgx_runtime_path = os.getenv("ATLAS_INTERACTIVE_PGX_RUNTIME_CONFIG") or None
     protected = pgx_runtime_path is not None or pgx_worker is not None
+    if pgx_literal_assets is not None and pgx_worker is None:
+        raise ValueError("El perfil literal de desarrollo requiere el puerto del ejecutor PGX")
     if pgx_runtime_path and pgx_worker is not None:
         raise ValueError("El arranque protegido requiere una sola configuración de Atlas")
     if protected and not expansion_path:
@@ -46,7 +48,15 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
     factory = retriever_factory or default_retriever_factory
     qwen_factory = transformer_factory or default_transformer_factory
     from .lifespan import default_visual_factory
-    area = {"region_id": "madrid_pilot", "crs": "EPSG:4326", "bbox": settings.region_bbox()}
+    block_profile = None
+    if pgx_literal_assets is not None:
+        # La entrega de desarrollo solo monta el catálogo ampliado, sin el piloto anterior.
+        from src.tfg_phase0.expansion_profile import ExpansionProfile
+
+        block_profile = ExpansionProfile(ROOT, Path(expansion_path), os.environ["ATLAS_EXPANSION_PROFILE_SHA256"])
+        area = block_profile.area
+    else:
+        area = {"region_id": "madrid_pilot", "crs": "EPSG:4326", "bbox": settings.region_bbox()}
 
     @asynccontextmanager
     async def dialogue_lifespan(app):
@@ -91,7 +101,7 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
             from .dialogue_native import independent_runtime
 
             try:
-                profile = ExpansionProfile(ROOT, Path(expansion_path), os.environ["ATLAS_EXPANSION_PROFILE_SHA256"])
+                profile = block_profile or ExpansionProfile(ROOT, Path(expansion_path), os.environ["ATLAS_EXPANSION_PROFILE_SHA256"])
                 expanded_root = Path(os.environ["ATLAS_EXPANSION_RUNTIME"]).resolve()
                 minimum = 9
                 if pgx_worker is not None:
@@ -131,7 +141,15 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
                 if not companion.is_dir() and (ROOT / "scripts/run_osm_extraction_supervised.py").is_file():
                     default_source = ROOT
                 source_root = Path(os.getenv("ATLAS_INTERACTIVE_REFINEMENT_SOURCE") or default_source).resolve()
-                if source_root.is_dir():
+                if pgx_literal_assets is not None:
+                    from scripts.pgx_development_session import attach_literal_osm, attach_visual_batch
+
+                    if minimum != 0 or port.refinement_profiles != {"vlm-batch"}:
+                        raise ValueError("El perfil exterior exige el canal visual de desarrollo")
+                    attach_literal_osm(expanded_workers, profile)
+                    attach_visual_batch(expanded_workers, profile, port, pgx_literal_assets)
+                    refinement_handoff = partial(project_expanded_refinement, profile=profile)
+                elif source_root.is_dir():
                     import src.tfg_phase0 as phase0
 
                     modules = str(source_root / "src/tfg_phase0")
@@ -214,7 +232,7 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
                     )),
                     reserve_size=50, refinement_handoff=refinement_handoff,
                     dialogue_available=os.getenv("ATLAS_INTERACTIVE_DIALOGUE_PAUSED", "true").casefold() == "false",
-                    **({"literal_refinement": True} if bound_refiner else {}),
+                    **({"literal_refinement": True} if bound_refiner or pgx_literal_assets is not None else {}),
                     **options,
                 )
                 app.state.dialogue = DialogueCatalogs(history, expanded, expanded_root / "active-gallery",

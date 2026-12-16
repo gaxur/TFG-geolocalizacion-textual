@@ -40,7 +40,7 @@ def test_d1147_custodial_validator_with_synthetic_mechanics(tmp_path):
     }
     submission_path, output_path = tmp_path / "submission.json", tmp_path / "validated.json"
     submission_path.write_text(json.dumps(submission) + "\n")
-    subprocess.run([sys.executable, str(ROOT / "scripts/validate_d1147_human_review.py"), "--submission", str(submission_path), "--ledger", str(CUSTODIAL / "ledger.json"), "--delivery-root", str(DELIVERY), "--output", str(output_path)], check=True, capture_output=True, text=True)
+    subprocess.run([sys.executable, '-m', 'fases.05_experimentos.VLM.scripts.validate_d1147_human_review', "--submission", str(submission_path), "--ledger", str(CUSTODIAL / "ledger.json"), "--delivery-root", str(DELIVERY), "--output", str(output_path)], check=True, capture_output=True, text=True)
     validated = json.loads(output_path.read_text())
     assert len(validated["records"]) == 26
     assert {row["image_sha256"] for row in validated["records"]} == {row["image_sha256"] for row in ledger["records"]}

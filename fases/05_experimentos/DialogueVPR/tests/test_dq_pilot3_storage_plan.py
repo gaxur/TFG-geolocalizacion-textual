@@ -7,8 +7,8 @@ from pathlib import Path
 from scripts.download_dq_pilot_shards import FINAL_RESERVE_BYTES, SHARDS, verify_shard
 
 ROOT = Path(__file__).resolve().parents[4]
-AUDIT = json.loads((ROOT / "config/dq_pilot3_storage_audit.json").read_text())
-AUTH = json.loads((ROOT / "config/dq_pilot3_shard_download_authorization.template.json").read_text())
+AUDIT = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/dq_pilot3_storage_audit.json").read_text())
+AUTH = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/dq_pilot3_shard_download_authorization.template.json").read_text())
 
 
 def test_storage_audit_rejects_all_current_destinations():
@@ -80,7 +80,7 @@ def test_execute_cannot_start_without_approved_authorization(tmp_path):
             "--destination",
             str(destination),
             "--authorization",
-            str(ROOT / "config/dq_pilot3_shard_download_authorization.template.json"),
+            str(ROOT / "fases/05_experimentos/DialogueVPR/config/dq_pilot3_shard_download_authorization.template.json"),
             "--execute",
         ],
         cwd=ROOT,

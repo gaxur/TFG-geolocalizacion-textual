@@ -383,9 +383,18 @@ def simulated_batch(folder, batch):
     return simulate
 
 
+def delivery_records():
+    from importlib import import_module
+    package = "fases.04_integracion_ia.Infraestructura."
+    install = import_module(package + "instalar_supervisor_operativo")
+    reader = SimpleNamespace(require=install.require, digest=install.digest,
+                             read_root_json=lambda p: json.loads(p.read_bytes()))
+    return import_module(package + "sesion_exterior_pgx"), reader
+
+
 @pytest.mark.parametrize("variant,coverage", [
     ("V02", None), ("V03", None), ("V04", None), ("V06", None), ("V07", None), ("V08", None),
-    ("V03", "missing"), ("V03", "released"),
+    ("V03", "missing"), ("V03", "released"), ("V07", "released"), ("V08", "released"),
 ])
 def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, coverage, monkeypatch):
     """Prueba opcional de geometría con XML público, orden sintético y cero inferencias."""
@@ -415,7 +424,7 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
     if coverage:
         from shapely.geometry import shape
 
-        text = "Veo una fuente ornamental."
+        text = ("Estoy dentro de un parque. " if state["interactive_modules"]["osm"] else "") + "Veo una fuente ornamental."
         for row in rows[:50]:
             point = shape(profile.cells[row["candidate_id"]]).representative_point()
             row.update(latitude=point.y, longitude=point.x)
@@ -461,12 +470,12 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
 
                 def select(items, **kwargs):
                     _, report = acquire(items, **kwargs)
-                    cid = ids[1]
+                    cid = items[1]["candidate_id"]
                     report["candidates"][1].update(available=True, availability_reason="available")
                     dummy = directory / "synthetic.bin"
                     dummy.write_bytes(b"synthetic fixture")
-                    meta = dict(image_id="1", sequence_id="A", latitude=rows[1]["latitude"],
-                                longitude=rows[1]["longitude"], camera_type="perspective")
+                    meta = dict(image_id="1", sequence_id="A", latitude=items[1]["lat"],
+                                longitude=items[1]["lon"], camera_type="perspective")
                     return {cid:dict(candidate_id=cid, classification="camera_inside_candidate",
                                      provenance=meta, global_record_id="1", path=str(dummy),
                                      rank=2, surface_distance_m=0)}, report
@@ -517,8 +526,31 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
         final = finish()
         assert final == finish() and final["vlm_batches"] == final["vlm_views"] == 1
         assert final["top10"] == snapshot["final_ranking"]["results"]
-        assert final["top10"][0]["candidate_id"] == ids[1]
-        assert final["top10"][0]["ct2l_rank"] == 2
+        previous = result.get("osm_order", ids[:50])
+        assert final["top10"][0]["candidate_id"] == previous[1]
+        assert final["top10"][0]["ct2l_rank"] == 1 + ids.index(previous[1])
+        if dialogue:
+            assert final["turns_sha256"] == digest(state["turns"]) and len(state["turns"]) == 3
+        # Conservar los contadores de la pasada inicial y tomar la parada del último proceso.
+        session, reader = delivery_records()
+        (tmp_path/"state").mkdir()
+        fixed = dict(refinement_modules=digest(state["interactive_modules"])) if dialogue else {}
+        flow.put(tmp_path/"scope.json", dict(variant=variant, session_id=state["id"], fixed_inputs=fixed))
+        flow.put(tmp_path/"state/top10.json", final)
+        flow.put(tmp_path/"state/refinement.proposal.json", {})
+        counts = dict(rankings=len(state["rankings"]), panels=len(state["panels"]), turns=len(state["turns"]),
+                      receipts=[dict(sha256=digest(t)) for t in state["turns"]])
+        actors = dict(issuer=0, runner=0, operator=0)
+        primary = dict(closed=["handoff"], reservations=[], actors=actors, runner_metrics=counts)
+        visual = dict(closed=["vlm-e3" if dialogue else "vlm-e0"], reservations=[], actors=dict(actors, ranking=0),
+                      runner_metrics=dict(counts,stop_code=state["stop_code"]))
+        def verify(record):
+            return session.verify_delivery(reader, tmp_path, variant, primary, record)
+        assert verify(visual)["runner_metrics"]["stop_code"] == ("MAX_ROUNDS" if dialogue else "DIALOGUE_DISABLED")
+        for invalid in (None, dict(visual, reservations=visual["closed"]), dict(visual, closed=["vlm-e1"]),
+                        dict(visual, runner_metrics=dict(counts,receipts=[{"sha256":digest("changed")}]))):
+            with pytest.raises(ValueError):
+                verify(invalid)
         inference.cuda_visual_batch.assert_called_once()
         (tmp_path/"out"/(digest("dispatch")+".json")).write_bytes(b"{}")
         with pytest.raises(Denied):
@@ -945,6 +977,11 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
     proof = json.loads((tmp_path/"state/handoff.cpu.json").read_bytes())
     check = flow.completed_handoff if dialogue else flow.control_handoff
     assert result == check(data,parents,variant) and proof["output_sha256"] == digest(result)
+    if not stage:
+        session, reader = delivery_records()
+        flow.put(tmp_path/"scope.json", doc)
+        primary = dict(closed=calls, reservations=[], actors=dict(issuer=0, runner=0, operator=0), runner_metrics={})
+        assert session.verify_delivery(reader, tmp_path, variant, primary, None) == primary
     if not dialogue:
         assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
     if literal and not stage:
