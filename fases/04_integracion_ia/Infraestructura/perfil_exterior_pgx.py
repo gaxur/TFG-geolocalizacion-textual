@@ -34,6 +34,9 @@ SESSION = ("scripts/pgx_development_session.py", "scripts/pgx_materialize_operat
            "scripts/prepare_pgx_text_scope.py", "backend/atlas_api/dialogue_pgx.py",
            "src/tfg_phase0/pgx_trajectory_scope.py", "src/tfg_phase0/pgx_operational_registry.py",
            "src/tfg_phase0/pgx_derived_ledger.py")
+OSM_FILES = {
+    "schemas/f5_geographic_extraction_set.schema.json": "b08a129c845a602ca139e09adabbcefab108f23e92db1ba03ca28d8cbd6c66f5",
+}
 DQ_FILES = {
     "schemas/dq_pilot_runtime_manifest_v2.schema.json": "a3434d2d313a4d79897ae6ba08aaf233f3a3aa7fbb9ba07512c965f20bf48c9a",
     "config/dq_pilot14_gb10_runtime.json": "bffe0d9b7d5b54db56e45a24feacc3138308346004223affc10242a135eb37c0",
@@ -131,10 +134,10 @@ def build(base, parent, reference):
     require(set(CURRENT) <= edits.keys(), "Actualización de las fuentes del perfil incompleta")
     files = {**original, **{name:sha256(text.encode()).hexdigest() for name,text in edits.items()}}
     require(set(ref["files"]) <= files.keys(), "Faltan dependencias")
-    for path, seal in DQ_FILES.items():
-        require(file_sha(ROOT / path) == seal, "Documento DQ divergente")
+    for path, seal in {**DQ_FILES, **OSM_FILES}.items():
+        require(file_sha(ROOT / path) == seal, "Documento DQ u OSM divergente")
         edits[path] = (ROOT / path).read_text()
-    profile.update(files=files, pgx_dq_files=DQ_FILES, pgx_base_sha256=BASE, pgx_source_sha256=PARENT,
+    profile.update(files=files, pgx_dq_files=DQ_FILES, pgx_osm_files=OSM_FILES, pgx_base_sha256=BASE, pgx_source_sha256=PARENT,
                    pgx_reference_sha256=REFERENCE, pgx_scope="development_only")
     edits[PROFILE] = json.dumps(profile, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     return dict(base=BASE, files=edits)

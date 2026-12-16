@@ -12,6 +12,9 @@ BASE = "117071e24bc95fa763a6ed90b4b923681e0e4e6b254f19e1c77060fa26ebc08b"
 MANIFEST = "8e9d010eca8beed972d9c13cf13ae103de944d8da64019eca5fc6d7be983956b"
 EXPIRY = "2026-12-16T14:52:11.687015+00:00"
 FOLDERS = ("src", "scripts", "backend", "research", "config")
+OSM_FILES = {
+    "schemas/f5_geographic_extraction_set.schema.json": "b08a129c845a602ca139e09adabbcefab108f23e92db1ba03ca28d8cbd6c66f5",
+}
 DQ_FILES = {
     "schemas/dq_pilot_runtime_manifest_v2.schema.json": "a3434d2d313a4d79897ae6ba08aaf233f3a3aa7fbb9ba07512c965f20bf48c9a",
     "config/dq_pilot14_gb10_runtime.json": "bffe0d9b7d5b54db56e45a24feacc3138308346004223affc10242a135eb37c0",
@@ -66,10 +69,14 @@ def contents(base, data):
         files[relative] = path.read_bytes()
     for name, value in data["files"].items():
         path = Path(name)
-        require(name == PROFILE or name in DQ_FILES or (path.parts[0] in FOLDERS[:-1] and ".." not in path.parts
+        require(name == PROFILE or name in DQ_FILES or name in OSM_FILES or (path.parts[0] in FOLDERS[:-1] and ".." not in path.parts
                 and path.as_posix() == name and path.suffix == ".py"), "Ruta no admitida")
         files[name] = value.encode()
     profile = json.loads(files[PROFILE])
+    if "pgx_osm_files" in profile or files.keys() & OSM_FILES.keys():
+        require(profile.get("pgx_osm_files") == OSM_FILES and OSM_FILES.keys() <= files.keys()
+                and all(sha256(files[k]).hexdigest() == v for k,v in OSM_FILES.items())
+                and "pgx_dq_files" in profile, "Perfil de ejecución OSM incompleto")
     if "pgx_dq_files" in profile or files.keys() & DQ_FILES.keys():
         require(profile["pgx_dq_files"] == DQ_FILES and all(sha256(files[k]).hexdigest() == v
                 for k,v in DQ_FILES.items()), "Perfil de ejecución DQ incompleto")

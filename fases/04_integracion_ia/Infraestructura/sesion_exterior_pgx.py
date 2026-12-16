@@ -31,6 +31,56 @@ def safe(path):
     return str(path)
 
 
+# SHA-256 del mapa canónico ruta relativa -> huella calculado por literal_osm_assets.
+LITERAL_MADRID = "ed844985752996e0718fca6081511e4e8754ca570a2902d2b0228773d5652d77"
+OSM_VARIANTS = {"V02", "V04", "V06", "V08"}
+DIALOGUE_VARIANTS = {"V05", "V06", "V07", "V08"}
+
+
+def literal_sources(base, data):
+    """El único origen permitido es el árbol de las 29 piezas de la misma galería."""
+    pins = data.get("literal_osm")
+    if data.get("variant", "V05") not in OSM_VARIANTS:
+        if "literal_osm" in data:
+            raise ValueError("Suplemento OSM fuera de variante")
+        return {}
+    if (type(pins) is not dict or len(pins) != 11
+            or sha256(encoded(pins).removesuffix(b"\n")).hexdigest() != LITERAL_MADRID):
+        raise ValueError("Suplemento OSM distinto de Madrid")
+    gallery = data["gallery"]
+    roots, targets = set(), set()
+    for row in gallery:
+        dest, src = Path(row["target"]), Path(row["source"])
+        safe(dest)
+        safe(src)
+        rel = dest.relative_to(base)
+        if not rel.is_relative_to("data/processed") or len(src.parts) <= len(rel.parts):
+            raise ValueError("Galería ajena a Madrid")
+        root = src.parents[len(rel.parts)-1]
+        if root / rel != src or root == Path("/") or row["type"] != "file":
+            raise ValueError("Origen de galería divergente")
+        roots.add(root)
+        targets.add(rel.as_posix())
+    if len(roots) != 1 or len(targets) != len(gallery) or len(targets) != 29 or targets & pins.keys():
+        raise ValueError("La galería no determina un origen único")
+    root, = roots
+    return {name:dict(source=safe(root/name),sha256=pin) for name,pin in sorted(pins.items())}
+
+
+def stage_literal(i, base, data, runner):
+    """Conservar cada origen intacto y fijar una sola vista de lectura para las tres identidades."""
+    sources = literal_sources(base, data)
+    if not sources:
+        return
+    directory = folder(runner/"osm", group=979, mode=0o2750)
+    for item in sources.values():
+        raw = input_bytes(item, limit=24*2**20)
+        target = directory / item["sha256"]
+        if not target.exists():
+            i.save(target, raw, 0o640, gid=979)
+        i.require(i.file_hash(target) == item["sha256"], "Error de copia cartográfica")
+
+
 def bindings(base, tree, assets, actor):
     """En cada rol se ve solo su conjunto de recursos. El intérprete privilegiado siempre pertenece a Atlas."""
     result = []
@@ -84,6 +134,11 @@ def preview(install, update, delta, data):
         row["type"] == "file" and Path(row["source"]).resolve(strict=True) == Path(row["source"])
         and "/data/processed/" in row["source"] and "/.runtime/" not in row["source"] for row in gallery),
         "El montaje de la galería no conserva la promoción")
+    if data.get("variant") in OSM_VARIANTS:
+        install.require(json.loads(files[PROFILE]).get("pgx_osm_files") == update.OSM_FILES,
+                        "Falta el esquema de extracción OSM")
+    for item in literal_sources(base, data).values():
+        input_bytes(item, limit=24*2**20)
     required = {"scene.json", "exclusion.json", "pool.json", "actas-exterior-1412.json"}
     install.require(len(data["inputs"]) == 68 and {name for name in data["inputs"]
                     if not re.fullmatch("[0-9a-f]{64}\\.jpg", name)} == required, "Entradas imprevistas")
@@ -126,7 +181,7 @@ def role(base, tree, data, home, actor, args, *, writable=(), environment=()):
                 "ProtectHome=tmpfs", "UMask=0077", "RestrictAddressFamilies=AF_UNIX", "LimitCORE=0",
                 "CapabilityBoundingSet=" + ("CAP_DAC_OVERRIDE" if uid == 0 else ""),
                 "InaccessiblePaths=/srv/atlas-tfg/atlas-custody -/run/systemd/private -/run/dbus"]
-    if actor != "issuer" or data.get("variant", "V05") != "V05":
+    if actor != "issuer" or data.get("variant", "V05") not in DIALOGUE_VARIANTS:
         settings.append("InaccessiblePaths=/srv/atlas-tfg/atlas-observer")
     if actor != "operator":
         settings.append("InaccessiblePaths=-/run/docker.sock")
@@ -137,6 +192,10 @@ def role(base, tree, data, home, actor, args, *, writable=(), environment=()):
         if actor == "runner" and source in data["private"]:
             item = safe(home/"runner"/data["private"][source]) + sep + target
         settings.append("BindReadOnlyPaths="+item)
+    if actor in {"draft", "issuer", "runner"}:
+        for name, row in literal_sources(base, data).items():
+            staged = home/"runner"/"osm"/row["sha256"]
+            settings.append("BindReadOnlyPaths="+safe(staged)+":"+safe(base/name))
     settings.extend(("BindPaths=" if path.is_relative_to("/home") else "ReadWritePaths=")+safe(path)
                     for path in writable)
     return list(map(str, ["/usr/bin/systemd-run","--pipe","--quiet","--collect","--wait","--uid="+str(uid),
@@ -332,8 +391,8 @@ def service_window(i, base, tree, data, home, *, enable, retired=None, projectio
 
 def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     variant = data.get("variant", "V05")
-    i.require(variant in ("V01","V02","V03","V04","V05"), "Rama fuera del perfil")
-    dialogue = variant == "V05"
+    i.require(variant in ("V01","V02","V03","V04","V05","V06"), "Rama fuera del perfil")
+    dialogue = variant in DIALOGUE_VARIANTS
     assets = data["assets"] if dialogue else {k:data["assets"][k] for k in ("qwen","ct2l")}
     pgx = base/"pgx"
     supervisor = i.read_root_json(pgx/"supervisor.json")
@@ -376,6 +435,7 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
         raw = input_bytes(dict(source=source, sha256=seal), limit=4*2**20)
         if not (runner/seal).exists():
             i.save(runner/seal, raw, 0o640, gid=979)
+    stage_literal(i,base,data,runner)
     channels = dict(contract="atlas-factorial-pgx-runtime/v1", supervisor_uid=1000, question_publisher_uid=0,
                     dispatch_publisher_uid=0, supervisor_socket=supervisor["socket"], supervisor_outbox=supervisor["outbox"],
                     dispatch_bindings=str(tickets), question_envelopes=str(envelopes), timeout_seconds=540,
@@ -389,6 +449,8 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
                     purpose="development_"+variant.lower(), mounts=data["mounts_sha256"],
                     budget=budget["sha256"] if dialogue else None,
                     custody=custody, assets=i.digest(assets), inputs=i.digest(data["inputs"]))
+    if variant in OSM_VARIANTS:
+        identity["literal_osm_sha256"] = i.digest(data["literal_osm"])
     authority = i.digest(identity)
     write(home/"issuer.json", identity)
     params = dict(issuer=authority, custody=custody, mounts=data["mounts_sha256"], work=str(work),
@@ -400,6 +462,9 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     i.require(doc["status"] == "DRAFT" and doc["campaign_authorized"] is False and doc["development_only"] is True
               and fixed["dialogue_profile"] == tree.name[9:] and fixed["custody_receipt"] == custody
               and doc["limits"]["retries"] == 0 and doc["limits"]["observer_calls"] == (3 if dialogue else 0)
+              and doc.get("variant", "V05") == variant
+              and (fixed.get("refinement_modules") == i.digest(dict(dialogue=True,osm=True,vlm=False))
+                   if variant == "V06" else "refinement_modules" not in fixed)
               and (len(doc["stage_order"]) == 33 and fixed["observer_budget"] == budget["sha256"] if dialogue else
                    doc["contract"] == "atlas-development-text-control/v1" and doc["variant"] == variant
                    and [x["id"] for x in doc["stage_order"]] == ["qwen-e0","ct2l-e0","handoff"]
@@ -440,7 +505,7 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     check = json.loads(update.check_role("runner", *role(base,tree,data,home,"runner",
                         [SESSION, home, "--check-runner", job], writable=[job])))
     i.require(check == dict(session_id=sid, checked=True, model_calls=0), "El runner no reconoce la sesión")
-    print("Atlas · Sesión verificada en UID 994.", "V05" if dialogue else "Control E0 "+variant, flush=True)
+    print("Atlas · Sesión verificada en UID 994.", variant if dialogue else "Control E0 "+variant, flush=True)
     env = ["ATLAS_QWEN_MODEL_PATH="+data["assets"]["qwen"]["checkpoint"],"ATLAS_QWEN_TEXT_PREFILL_MLP_TOKENS=256",
            "ATLAS_QWEN_TEXT_RUNTIME="+str(home/"qwen.json"),"ATLAS_QWEN_TEXT_RUNTIME_SHA256="+i.file_hash(home/"qwen.json"),
            "ATLAS_DQ_RECOVERY_POLICY=dq-flexible-admission-v11-variable-panel"]

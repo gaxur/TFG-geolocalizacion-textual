@@ -343,7 +343,8 @@ def test_literal_port_binds_the_input_before_running_geometry(tmp_path,monkeypat
     assert run.call_count == 1
 
 
-def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path):
+@pytest.mark.parametrize("variant", ["V02", "V03", "V04", "V06", "V07", "V08"])
+def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant):
     """Prueba opcional de geometría con XML público, orden sintético y cero inferencias."""
     from threading import Event, RLock
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
@@ -355,29 +356,49 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path):
     profile = ExpansionProfile(entry.ROOT,entry.ROOT/"fases/03_catalogo/perfil-madrid-20261014.json",
                                MADRID_PROFILE_SHA256)
     assets = entry.literal_osm_assets(profile)
+    from importlib import import_module
+    session = import_module("fases.04_integracion_ia.Infraestructura.sesion_exterior_pgx")
+    assert digest(assets) == session.LITERAL_MADRID
     ids = sorted(profile.ids,key=digest)
     assert len({profile.candidate_regions[k] for k in ids[:50]}) == 2
     rows = [dict(candidate_id=k,rank=i+1,cosine_similarity=0.6-0.00015*i) for i,k in enumerate(ids)]
-    state,history = example_control("V02",None)
+    dialogue = variant in entry.DIALOGUE_MODULES
+    state,history = example_dialogue() if dialogue else example_control(variant,None)
+    if dialogue:
+        state["interactive_modules"] = entry.DIALOGUE_MODULES[variant]
     state.pop("refinement")
     state.pop("final_ranking")
-    text = "Estoy dentro de un parque."
+    text = "Estoy aquí." if variant in ("V03","V07") else "Estoy dentro de un parque."
     state.update(workers=[],description=text,refinement_text_policy=flow.LITERAL_POLICY)
-    latest = state["rankings"][0]
-    latest["reserve"] = rows[:50]
-    latest["ranking"].update(results=rows,native_ranking=dict(ranking=rows,ground_truth_used=False))
-    history[1]["terminal"]["output_sha256"] = digest(latest)
+    sealed = {row["operation"]["slot_id"]:row["terminal"] for row in history}
+    for index, latest in enumerate(state["rankings"]):
+        latest["reserve"] = rows[:50]
+        latest["ranking"].update(results=rows,native_ranking=dict(ranking=rows,ground_truth_used=False))
+        sealed[f"ct2l-e{index}"]["output_sha256"] = digest(latest)
+    transcript = ["[DESCRIPCIÓN ORIGINAL]", text]
+    for index, turn in enumerate(state["turns"],1):
+        turn.update(question="¿Dónde te encuentras?",answer="Estoy aquí.")
+        transcript.extend([f"[TURNO {index} — PREGUNTA]",turn["question"],
+                           f"[TURNO {index} — RESPUESTA LITERAL]",turn["answer"]])
+        sealed[f"observer-q{index}"]["output_sha256"] = digest(turn)
     handoff = state["refinement_handoff"]
     handoff["provenance"].update(catalog_identity=profile.area["catalog_identity"],refinement_text_policy=flow.LITERAL_POLICY)
     ranking = dict(results=rows,ground_truth_used=False)
-    handoff["refinement_result"].update(original_description=text,accumulated_description=text,
+    handoff["refinement_result"].update(original_description=text,accumulated_description="\n".join(transcript),
+        human_questions=[t["question"] for t in state["turns"]],human_answers=[t["answer"] for t in state["turns"]],
         contract_version="refinement_result/v1",last_valid_ranking=ranking,original_ct2l_ranking=ranking,
         reserve_top_n=ids[:50])
     workers = SequentialWorkers("supervised",{},None)
     workers.root, workers.protected_dispatch = tmp_path,True
     workers.lease = workers.approval = None
     workers.acquisition = SimpleNamespace(client=None)
-    entry.attach_literal_osm(workers,profile)
+    if state["interactive_modules"]["osm"]:
+        entry.attach_literal_osm(workers,profile)
+    if state["interactive_modules"]["vlm"]:
+        from backend.atlas_api.dialogue_refinement import ExpansionRefinement
+        inference = SimpleNamespace(cuda_visual_batch=Mock(side_effect=AssertionError("Lote inesperado")))
+        refiner = ExpansionRefinement(profile,tmp_path,inference,workers.acquisition,allow_network=False)
+        workers.ports["vlm"] = refiner.run
 
     def invoke(session,event,stage,payload):
         op = operation_for(session["id"],stage,session["round"],"supervised",payload)
@@ -388,12 +409,18 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path):
     store = SimpleNamespace(refinement_handoff=handoff,execute=invoke,lock=RLock(),spatial_consensus=lambda row:None,
                             transition=lambda data,status,stop:data.update(status=status,stop_code=stop))
     store.build_final_ranking = lambda stage,items:ExpansionSessions.build_final_ranking(store,stage,items)
-    ExpansionSessions.finish_ranking(store,state,Event(),"DIALOGUE_DISABLED")
-    result = flow.control_handoff(json.loads(json.dumps(state)),history,"V02")
-    assert result["osm_assets_sha256"] == digest(assets) and result["osm_model_calls"] == 0
-    assert result["osm_output_sha256"] == digest(state["refinement"]["osm"])
-    assert result["osm_order"] != ids[:50] and set(result["osm_order"]) == set(ids[:50])
-    assert [row["candidate_id"] for row in result["top10"]] == result["osm_order"][:10]
+    ExpansionSessions.finish_ranking(store,state,Event(),state["stop_code"])
+    check = flow.completed_handoff if dialogue else flow.control_handoff
+    result = check(json.loads(json.dumps(state)),history,variant)
+    if state["interactive_modules"]["osm"]:
+        assert result["osm_assets_sha256"] == digest(assets) and result["osm_model_calls"] == 0
+        assert result["osm_output_sha256"] == digest(state["refinement"]["osm"])
+        assert result["osm_order"] != ids[:50] and set(result["osm_order"]) == set(ids[:50])
+    if state["interactive_modules"]["vlm"]:
+        inference.cuda_visual_batch.assert_not_called()
+        assert result["vlm_fallback"] == "no_admitted_visual_claim" and result["vlm_model_calls"] == 0
+        assert result["vlm_output_sha256"] == digest(state["refinement"]["vlm"])
+    assert [row["candidate_id"] for row in result["top10"]] == result.get("osm_order",ids[:50])[:10]
 
 
 def text_scope(variant):
@@ -589,6 +616,97 @@ def test_literal_transfer_denies_substitution_and_inference(monkeypatch,variant)
             check(altered,history,variant)
 
 
+def visual_without_claim(data, monkeypatch):
+    from backend.atlas_api.dialogue_workers import operation_for
+
+    modules = data["interactive_modules"]
+    handoff = data["refinement_handoff"]
+    data["refinement_text_policy"] = handoff["provenance"]["refinement_text_policy"] = flow.LITERAL_POLICY
+    rows = {r["candidate_id"]:r for r in data["rankings"][-1]["reserve"]}
+    data["workers"] = []
+    osm = None
+    if modules["osm"]:
+        literal_example(data,monkeypatch)
+        data["workers"].pop()
+        data.pop("pending")
+        osm = data["workers"][0]["terminal"]["result"]
+    op = operation_for(data["id"], "vlm", data["round"], "supervised", dict(handoff=handoff,osm=osm))
+    order = list(rows) if osm is None else list(osm["candidate_order"])
+    expected = dict(candidate_order=order, scores={k:dict(visual_score=0) for k in order},
+                    fallback="no_admitted_visual_claim", evidence=dict(physical_results={},photography={},quality={},
+                    plan=dict(claims=[],physical=dict(tasks=[]))))
+    result = deepcopy(expected)
+    terminal = dict(op, status="SUCCEEDED", released=True, result=result, telemetry=dict(visual_workers=[]))
+    data["workers"].append(dict(status="SUCCEEDED",operation=op,terminal=terminal))
+    data["refinement"] = dict(modules=modules,osm=osm,vlm=result,execution_states=dict(vlm="fallback"),
+                              final_order=order,visible_top10=order[:10])
+    top = [dict(rows[cid],rank=i,ct2l_rank=rows[cid]["rank"],visual_score=0) for i,cid in enumerate(order[:10],1)]
+    if osm:
+        for row in top:
+            row["osm_score"] = osm["scores"][row["candidate_id"]]["osm_score"]
+    latest = data["rankings"][-1]
+    data.update(status="completed",stop_code=handoff["provenance"]["stop_code"],
+                final_ranking=dict(text=latest["query"]["text"],round=data["round"],final=True,
+                                   gallery_id=latest["ranking"]["gallery_id"],results=top))
+    monkeypatch.setattr(flow, "replay_empty_visual", lambda state, operation, payload: deepcopy(expected))
+
+
+@pytest.mark.parametrize("variant", ["V03","V04","V07","V08"])
+def test_visual_omission_requires_an_empty_plan_and_exact_previous_order(monkeypatch,variant):
+    dialogue = variant in entry.DIALOGUE_MODULES
+    state,history = example_dialogue() if dialogue else example_control(variant,None)
+    check = flow.completed_handoff if dialogue else flow.control_handoff
+    state["interactive_modules"] = (entry.DIALOGUE_MODULES if dialogue else entry.CONTROL_MODULES)[variant]
+    visual_without_claim(state,monkeypatch)
+    expected = check(state,history,variant)
+    assert expected["vlm_model_calls"] == 0 and expected["vlm_fallback"] == "no_admitted_visual_claim"
+    order = expected.get("osm_order", [row["candidate_id"] for row in expected["top50"]])
+    assert [row["candidate_id"] for row in expected["top10"]] == order[:10] and "pending_refinement" not in expected
+    for change in ("release","call","approval","receipt","view","claim","quality","technical","score",
+                   "order","prior","rank","duplicate","operation","pending","task"):
+        altered = deepcopy(state)
+        worker = altered["workers"][-1]
+        terminal = worker["terminal"]
+        result = terminal["result"]
+        evidence = result["evidence"]
+        if change == "release":
+            terminal["released"] = False
+        elif change == "call":
+            terminal["telemetry"]["visual_workers"].append(dict(status="SUCCEEDED"))
+        elif change == "approval":
+            worker["approval_scope"] = {}
+        elif change == "receipt":
+            terminal["telemetry"]["supervisor_terminal"] = {}
+        elif change == "view":
+            evidence["photography"]["candidates"] = [dict(availability_reason="acquisition_error")]
+        elif change == "claim":
+            evidence["plan"]["claims"].append(dict(id="claim"))
+        elif change == "quality":
+            result["fallback"] = "no_quality_admitted_view"
+            evidence["plan"]["claims"].append(dict(id="claim"))
+            evidence["photography"]["candidates"] = [dict(available=False)]
+        elif change == "technical":
+            altered["refinement"]["execution_states"]["vlm"] = "technical_failure"
+        elif change == "score":
+            result["scores"][order[-1]]["visual_score"] = 1
+        elif change == "order":
+            result["candidate_order"][-2:] = reversed(result["candidate_order"][-2:])
+        elif change == "prior":
+            altered["refinement"]["final_order"][-2:] = reversed(order[-2:])
+        elif change == "rank":
+            altered["final_ranking"]["results"][0]["visual_score"] = 100
+        elif change == "duplicate":
+            altered["workers"].append(deepcopy(worker))
+        elif change == "operation":
+            worker["operation"]["input_sha256"] = terminal["input_sha256"] = digest("other")
+        elif change == "pending":
+            altered["pending"] = {"stage":"vlm"}
+        else:
+            evidence["plan"]["physical"]["tasks"].append(dict(task_id="task"))
+        with pytest.raises(Denied,match=flow.END):
+            check(altered,history,variant)
+
+
 def local_issuer(tmp_path, doc, materialize, verify, *, auth=None):
     from src.tfg_phase0.pgx_derived_ledger import DerivedLedger
     from src.tfg_phase0.pgx_operational_registry import SessionIssuer
@@ -632,7 +750,8 @@ def synthetic_release(issued, output):
 @pytest.mark.parametrize("variant,stage,literal",[
     ("V01",None,False),("V02","osm",False),("V03","vlm",False),("V04","osm",False),
     ("V05",None,False),("V06","osm",False),("V07","vlm",False),("V08","osm",False),
-    ("V02",None,True),("V04","vlm",True),("V06",None,True),("V08","vlm",True)])
+    ("V02",None,True),("V04","vlm",True),("V06",None,True),("V08","vlm",True),
+    ("V03",None,True),("V04",None,True),("V07",None,True),("V08",None,True)])
 def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage,literal):
     """Solo se sustituyen los resultados físicos y la lectura del directorio del ejecutor."""
     dialogue = variant in entry.DIALOGUE_MODULES
@@ -648,7 +767,9 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
         data,parents = example_control(variant,stage)
         doc = text_scope(variant)
         doc["session_id"] = data["id"]
-    if literal:
+    if literal and stage is None and data["interactive_modules"]["vlm"]:
+        visual_without_claim(data,monkeypatch)
+    elif literal:
         pending = literal_example(data,monkeypatch)
     elif stage:
         pending = await_refinement(data,stage)
@@ -712,6 +833,11 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
         assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
     if literal and not stage:
         assert flow.next_refinement(issuer.ledger,{}) is None
+        if data["interactive_modules"]["vlm"]:
+            assert result["vlm_model_calls"] == 0 and "top10" in result
+            data["workers"][-1]["terminal"]["telemetry"]["visual_workers"].append({})
+            with pytest.raises(Denied,match=flow.END):
+                flow.next_refinement(issuer.ledger,{})
         assert not (tmp_path/"state/refinement.proposal.json").exists()
     if stage:
         from backend.atlas_api import dialogue_pgx as pgx
@@ -874,6 +1000,56 @@ def test_native_catalog_rejects_stale_code_before_another_reservation(tmp_path):
     bindings.pop(0)
     with pytest.raises(ValueError, match="Falta la entrada"):
         check()
+
+
+@pytest.mark.parametrize("variant", [f"V{k:02d}" for k in range(1,9)])
+def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
+    from importlib import import_module
+
+    session = import_module("fases.04_integracion_ia.Infraestructura.sesion_exterior_pgx")
+    base, tree, project, home = (tmp_path / name for name in ("base","release","project","home"))
+    gallery = [dict(type="file",source=str(project/f"data/processed/{k}"),target=str(base/f"data/processed/{k}"))
+               for k in range(29)]
+    pins = {f"data/processed/cartografia/{k}": digest(k) for k in range(11)}
+    monkeypatch.setattr(session,"LITERAL_MADRID",digest(pins))
+    data = dict(gallery=gallery,variant=variant,private={},clip=str(tmp_path/"clip"),
+                runtime={"issuer":[],"supervisor":[],"operator":[]})
+    osm = variant in ("V02","V04","V06","V08")
+    if osm:
+        with pytest.raises(ValueError):
+            session.literal_sources(base,data)
+        data["literal_osm"] = pins
+        assert session.literal_sources(base,data) == {
+            k:dict(source=str(project/k),sha256=h) for k,h in pins.items()}
+        for cause in ("pin","target","source","duplicate","traversal","missing"):
+            other = deepcopy(data)
+            row = other["gallery"][0]
+            if cause == "pin":
+                other["literal_osm"][next(iter(pins))] = digest("otro")
+            if cause == "target":
+                row["target"] = str(base/"data/raw/0")
+            if cause == "source":
+                row["source"] = str(tmp_path/"otro/data/processed/0")
+            if cause == "duplicate":
+                other["gallery"][1] = row
+            if cause == "traversal":
+                row["target"] = str(base/"data/processed/../processed/0")
+            if cause == "missing":
+                other["gallery"].pop()
+            with pytest.raises(ValueError):
+                session.literal_sources(base,other)
+    else:
+        with pytest.raises(ValueError):
+            session.literal_sources(base,dict(data,literal_osm=pins))
+    for role in session.ACTORS:
+        argv = session.role(base,tree,data,home,role,["script.py"])
+        mounted = [a for a in argv if "/runner/osm/" in a]
+        expected = [f"--property=BindReadOnlyPaths={home}/runner/osm/{pin}:{base}/{name}"
+                    for name,pin in sorted(pins.items())]
+        assert mounted == (expected if osm and role in {"draft","issuer","runner"} else [])
+        assert any("InaccessiblePaths=/srv/atlas-tfg/atlas-observer" in a for a in argv) == (
+            role != "issuer" or variant in entry.CONTROL_MODULES)
+    assert not any("/runner/osm/" in item for item in session.bindings(base,tree,data,"supervisor"))
 
 
 def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp_path, monkeypatch):

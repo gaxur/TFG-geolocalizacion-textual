@@ -202,6 +202,35 @@ printf 'Recuperación verificada en %s\n' "$tmp"
 
 El procedimiento se probó en un directorio vacío. Comprueba contenido y recupera el modo 0664. Se omiten propietario anterior y tiempos de acceso. El ahorro de este lote, descontado el índice, fue de 24.662.016 bytes asignados en archivos. El recuento posterior de toda la zona privada incluyó la actividad nueva y alcanzó 369.699 entradas visibles a las 19:41 CET. Persisten un directorio sin permiso de lectura y 2.218 entradas sin clasificación. No deducir de la categoría de un archivo que se puede borrar.
 
+#### Copias factoriales del 12 y 13 de diciembre
+
+Las tres copias de simulación tenían 692 programas idénticos por ruta y contenido, también presentes en el archivo y la copia completa de `cierre-1212`. Se mantuvieron los módulos del perfil, las configuraciones, los módulos cargados durante las pruebas, las entradas de reproducción y sus dependencias. Se preservó la copia completa de referencia.
+
+La lista privada (evidencia local) y el paquete anterior permiten reconstruir las 2.076 rutas en un directorio nuevo. Las rutas se recomponen con sus permisos 0600. Antes de ejecutar un ensayo que necesite el árbol completo, combinar allí los originales conservados y estas copias verificadas.
+
+```bash
+set -eu
+umask 077
+tmp=$(mktemp -d)
+idx=.runtime/integracion-1612/factorial-1312.sha256.gz
+tarball=.runtime/mvp-general-development/cierre-1212/checkpoint-cierre-1212.tgz
+printf '%s  %s\n' 0b9688ac66d6ee2d1465156d2c89329b382100885bdae20481f3ed394e415ce8 "$idx" abe11d45f73aa3a1cb3917e6e56e79775727145871711d20adc99107d0f88e9b "$tarball" | sha256sum --strict -c -
+gzip -dc "$idx" > "$tmp/lista"
+test "$(wc -l < "$tmp/lista")" -eq 692
+cut -c67- "$tmp/lista" | sed 's@^@.runtime/mvp-general-development/cierre-1212/atlas-exterior/@' > "$tmp/nombres"
+for k in 0600-1312 1400-1312 0030-1213
+do
+  d="$tmp/.runtime/mvp-general-development/ventana-$k/factorial"
+  mkdir -p "$d"
+  tar -xzf "$tarball" --strip-components=4 --no-recursion --keep-old-files \
+    --no-same-owner --verbatim-files-from -C "$d" -T "$tmp/nombres"
+  (cd "$d" && sha256sum --strict --quiet -c "$tmp/lista" && cut -c67- "$tmp/lista" | xargs -r chmod 0600 --)
+done
+printf 'Restauración verificada en %s\n' "$tmp"
+```
+
+El recuento de las 20:18 CET (evidencia local) pasó de 380.930 entradas visibles al inicio a 367.646, contando también las altas posteriores. Los cuatro lotes de archivo han reducido por sí solos 13.350 entradas y 190.132.224 bytes asignados en archivos, descontados los índices de recuperación de cada lote. El resto del desarrollo, los expedientes y el checkpoint incremental tienen un coste adicional. El inventario sigue registrando un directorio inaccesible y 2.218 entradas sin resolver.
+
 #### Recuperación de los cambios posteriores a la reorganización
 
 La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 32 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.

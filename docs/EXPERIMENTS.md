@@ -1,5 +1,26 @@
 # Registro de experimentos
 
+## Cierre sin afirmaciones visuales y esquema de extracción
+
+**16 de diciembre, 20:18–20:28 CET.** Para el cálculo literal del [ejecutor](../scripts/pgx_development_session.py) se construyó una vista aislada con las 29 piezas de la galería y las once de cartografía regional. Nueve solo permiten lectura al propietario y tres superan los 4 MiB del procedimiento anterior. La nueva [preparación](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) verifica el origen, los 40.453.651 bytes del suplemento por huella y un máximo individual de 24 MiB. Se comprobó la lista de argumentos solicitados a systemd. En este ensayo se sustituyeron el propietario y el montaje por una copia bajo el usuario de desarrollo en un directorio temporal privado.
+
+La primera prueba aislada con 308 archivos de programa y configuración pasó V03 y falló V02 y V04. La traza identificó el [esquema F5](../schemas/f5_geographic_extraction_set.schema.json) disponible en el repositorio y ausente en la entrega. Se incorporó su ruta y su SHA-256 al compositor y al verificador. Se reprodujo dos veces el perfil `f03b7d72dbd37b25f2517ce3a878d6f2bd7af7eafaad0920d885fd17e2c43eff` con 309 archivos y se rechazaron seis alteraciones de ruta, contenido o huella. Los 307 archivos del paquete administrativo anterior de V05 siguen verificándose.
+
+| Vista de prueba | Alcance del cierre local | Tiempo |
+|---|---|---:|
+| E0 (evidencia local) | V02, V03 y V04 | 21,35 s |
+| E3 (evidencia local) | V06, V07 y V08 con tres respuestas sintéticas | 22,01 s |
+
+Los seis casos usan un orden sintético sobre los identificadores de Madrid. La reserva de 50 incluye las dos regiones. En los cuatro casos OSM se recalculó la geometría y cambió el orden. En los cuatro casos con VLM el testimonio carecía de afirmaciones visuales admisibles. Se preservó el orden de entrada a esa etapa, incluidos los cambios de OSM. No hubo inferencia, adquisición de fotos, autorización, alta de observador ni red. Son tiempos de pruebas, excluidos de la proyección de campaña.
+
+Pasaron los 20 casos de cierre y reapertura (evidencia local), incluidos 16 intentos de sustitución por cada variante visual, y nueve casos de aislamiento de roles y recuperación de montajes (evidencia local). Las solicitudes de VLM con vistas requieren todavía su propio permiso y cierre acreditado. Falta ejecutar el perfil en la vista real de los servicios.
+
+## Conservación de tres simulaciones factoriales
+
+El 16 de diciembre a las 20:17 CET se verificaron las tres ampliaciones de desarrollo del 12 y 13 de diciembre. Las tres prohibían despachos y conservaban cero autorizaciones. Cada una tenía 692 copias de Python recuperables del mismo archivo previo. Se excluyeron los perfiles con 96, 96 y 94 ficheros, las listas de 161, 161 y 140 módulos cargados, las fuentes empaquetadas en los ensayos y las referencias de los programas conservados. Se revisaron las unidades de servicio, el contenedor del 8080, los procesos propios y los montajes.
+
+Se hicieron dos restauraciones por serie y un ensayo separado de la [receta de recuperación](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-factoriales-del-12-y-13-de-diciembre). La recogida de 311, 311 y 16 pruebas conservó los nombres y el orden en la copia original, la versión reducida aislada y el árbol resultante. Se normalizaron solo los dos parámetros de `session_id` generados con `uuid4()` en la prueba de sustitución de recibos. Se comprobó la selección de los casos sin ejecutar sus modelos ni atribuirles resultados nuevos. El balance (evidencia local) descontando la lista comprimida asciende a 18.579.456 bytes asignados y 2.075 entradas menos.
+
 ## Verificación de las herramientas históricas de la fase 5
 
 **16 de diciembre de 2026, 20:03–20:08 CET.** A partir de las 279 entradas de `scripts` pendientes de recalificación, se estudiaron 31 utilidades. Se dejaron en su ruta dos ligadas a la ejecución de modelos. Para las demás se cotejaron las referencias actuales, los manifiestos de las entregas accesibles, las unidades de Atlas y los montajes del 8080. También se revisaron las entradas de automatización históricas accesibles de desarrollo. Las referencias de cinco programas en la auditoría de PR se conservaron como identificadores históricos. No se abrió la entrega restringida V04 ni se cambiaron sus archivos.
