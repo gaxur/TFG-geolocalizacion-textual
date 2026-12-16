@@ -3,7 +3,9 @@ from __future__ import annotations
 from io import BytesIO
 import unittest
 
-from scripts.audit_madrid_osm_buildings import summarize_osm_xml
+from importlib import import_module
+
+summarize_osm_xml = import_module("fases.02_cartografia_osm.Preparacion.scripts.audit_madrid_osm_buildings").summarize_osm_xml
 
 
 FIXTURE = b'''<?xml version="1.0" encoding="UTF-8"?>

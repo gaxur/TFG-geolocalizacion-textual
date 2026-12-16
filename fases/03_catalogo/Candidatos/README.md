@@ -1,6 +1,6 @@
 # Fase 1: modelo geográfico y manifest de Madrid
 
-[Generación](../generate_madrid_catalog.py) · [Pruebas de candidatos](tests/) · [Galería y activos de Madrid](../README.md).
+[Generación](scripts/generate_madrid_catalog.py) · [Pruebas de candidatos](tests/) · [Galería y activos de Madrid](../README.md).
 
 ## 1. Objetivo
 
@@ -169,7 +169,7 @@ procedencia. No se inicia como parte de esta implementación.
 Manifest de 25 m:
 
 ```bash
-python3 fases/03_catalogo/generate_madrid_catalog.py \
+python3 -m fases.03_catalogo.Candidatos.scripts.generate_madrid_catalog \
   --spacing-m 25 \
   --output data/processed/catalog/manifest-25m.json
 ```
@@ -177,7 +177,7 @@ python3 fases/03_catalogo/generate_madrid_catalog.py \
 Manifest de 50 m:
 
 ```bash
-python3 fases/03_catalogo/generate_madrid_catalog.py \
+python3 -m fases.03_catalogo.Candidatos.scripts.generate_madrid_catalog \
   --spacing-m 50 \
   --output data/processed/catalog/manifest-50m.json
 ```

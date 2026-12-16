@@ -1,1 +1,0 @@
-../fases/02_cartografia_osm/verify_madrid_expansion_options.py

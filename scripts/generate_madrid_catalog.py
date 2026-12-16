@@ -1,1 +1,0 @@
-../fases/03_catalogo/generate_madrid_catalog.py

@@ -1,1 +1,0 @@
-../fases/05_experimentos/Calibraciones/calibrate_spatial_top10.py

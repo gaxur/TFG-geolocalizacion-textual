@@ -1,1 +1,0 @@
-../fases/02_cartografia_osm/audit_expansion_osm.sh

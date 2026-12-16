@@ -103,7 +103,7 @@ contextuales externas siguen en la procedencia. La materialización
 identifica objetos por tipo e ID, preserva orden y roles de miembros y
 audita por separado los anillos admitidos. Los recortes conservan su
 linaje regional aunque el cierre de vías o relaciones traiga miembros
-de fuera de la bbox. [Materialización](../../../scripts/close_expansion_osm_references.py) ·
+de fuera de la bbox. [Materialización](scripts/close_expansion_osm_references.py) ·
 Auditoría de multipolígonos (evidencia local).
 
 La cadena de recuperación usa **PBF Geofabrik → importación local
@@ -314,7 +314,7 @@ D007 permanece pendiente y no se modifica.
 - `src/tfg_phase0/osm_snapshot.py` genera la consulta, valida OSM XML, aplica la
   política de reintentos, construye la provenance y publica snapshots
   inmutables.
-- [Adquisición de snapshots](../acquire_osm_snapshot.py) validó una
+- [Adquisición de snapshots](scripts/acquire_osm_snapshot.py) validó una
   adquisición real autorizada y un cache hit exclusivamente local.
 - `tests/fixtures/osm/valid.osm` y `fases/02_cartografia_osm/Preparacion/tests/test_phase2_osm_snapshot.py` validan el
   flujo sin Internet mediante transporte inyectado.

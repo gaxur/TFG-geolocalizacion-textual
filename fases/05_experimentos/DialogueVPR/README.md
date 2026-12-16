@@ -793,7 +793,7 @@ también lo importa el stopper. El segundo y el tercero contienen
 funciones activas del modo Flexible y requieren separar utilidades
 antes de retirar sus ramas históricas. Los puntos de entrada históricos
 de esa copia incluyen `scripts/audit_dq_multivisual_10x4.py`,
-`scripts/prepare_dq_multivisual_profiles.py`,
+[`prepare_dq_multivisual_profiles.py`](scripts/prepare_dq_multivisual_profiles.py),
 `scripts/run_dq_e1_multivisual.py`,
 `scripts/simulate_dq_pilot12_iterative_cpu.py` y
 `scripts/simulate_dq_pilot23_iterative_cpu.py` junto a

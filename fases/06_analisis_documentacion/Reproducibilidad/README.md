@@ -98,13 +98,13 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 540 | 234 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 477 | 281 programas pasan a los componentes y se retiran 41 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.078** | **690 entradas menos, un 39,0 %**. |
-| `fases` | 238 | 906 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.305** | 684 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.015** | **753 entradas menos, un 42,6 %**. |
+| `fases` | 238 | 953 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.289** | 743 traslados, una integración, 48 enlaces retirados y doce incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -115,6 +115,12 @@ El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinc
 Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas por fase y componente
+
+La [traslación de la fase 2](../../../docs/EXPERIMENTS.md#preparación-cartográfica-en-su-componente) conserva la relación de seis fuentes (evidencia local) y el registro de diez enlaces retirados (evidencia local). Los otros cuatro programas ya estaban en su componente. Los siete alias de programas que permanecen corresponden a scripts de evaluación con referencias de pruebas, análisis o preparación de una revisión anterior.
+
+La [reubicación de herramientas de Madrid](../../../docs/EXPERIMENTS.md#cuadrículas-de-madrid-y-herramientas-de-catálogo) conserva en el CSV el origen bajo `scripts/`. De los diez programas, cuatro estaban ubicados allí y seis residían en la raíz de la fase 3 con enlace de compatibilidad. El registro de orígenes físicos (evidencia local) se complementa con la tabla de enlaces retirados (evidencia local).
+
+A las 22:35 se trasladaron [43 programas de experimentos históricos](../../../docs/EXPERIMENTS.md#herramientas-de-experimentos-históricos). Los índices `AUDITORIA_INVESTIGACION_PR1.csv` y `AUDITORIA_PR1_272.csv` conservan la ruta original que identificaba la revisión que se auditó. Consultar la columna `destino` de [rutas.csv](rutas.csv) para ejecutar las herramientas actuales por módulo.
 
 A las 22:13 se trasladaron [35 programas y 21 configuraciones](../../../docs/EXPERIMENTS.md#programas-y-configuraciones-con-pruebas-asociadas). El paquete de fotografías de la revisión DQ-DEV 6.69 se conserva fuera del código. Para probar su interfaz con los originales, `TFG_DQ_DEV668_BLIND` puede indicar el directorio de las dos vistas en el entorno de custodia. Las pruebas de formato son independientes de las fotografías.
 
@@ -271,7 +277,7 @@ El archivo local (evidencia local) de 900 programas se verificó en dos destinos
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 310 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 385 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu
@@ -489,7 +495,7 @@ El balance actual figura en el apartado 8. Para interpretar los recuentos anteri
 | Backend y frontend | 74 y 76 | Validación de importaciones, pruebas y compilación en copia efímera. |
 | Otras rutas | 170 | Contratos compartidos, configuración de herramientas, contenedores y ficheros auxiliares. |
 
-**Traslados físicos.** La prueba de ida y vuelta (evidencia local) reconstruyó las fuentes, cotejó los tres archivos con Git y el archivo de diciembre y comparó dos XML, áreas y cuadrantes. Se comprobó la ayuda de los cinco comandos implicados antes, después y tras revertir. Aplicación en el proyecto (evidencia local) con las entradas antiguas enlazadas al mismo archivo. La fase 2 recibe la [auditoría de edificios](../../02_cartografia_osm/audit_madrid_osm_buildings.py). La fase 3 recibe [ampliación de Madrid](../../03_catalogo/audit_madrid_expansion_offline.py) y [metadatos de Mapillary](../../03_catalogo/audit_madrid_mapillary_metadata.py). La comprobación no produjo solicitudes de red.
+**Traslados físicos.** La prueba de ida y vuelta (evidencia local) reconstruyó las fuentes, cotejó los tres archivos con Git y el archivo de diciembre y comparó dos XML, áreas y cuadrantes. Se comprobó la ayuda de los cinco comandos implicados antes, después y tras revertir. Aplicación en el proyecto (evidencia local) con las entradas antiguas enlazadas al mismo archivo. La fase 2 recibe la [auditoría de edificios](../../02_cartografia_osm/Preparacion/scripts/audit_madrid_osm_buildings.py). La fase 3 recibe [ampliación de Madrid](../../03_catalogo/Candidatos/scripts/audit_madrid_expansion_offline.py) y [metadatos de Mapillary](../../03_catalogo/Mapillary/scripts/audit_madrid_mapillary_metadata.py). La comprobación no produjo solicitudes de red.
 
 **Consolidación.** El publicador atómico de los trabajadores nativos es compartido. Se preservan las implementaciones históricas que necesitan sus propios manifiestos. Los 47 grupos de funciones coincidentes incluyen adaptadores de versiones distintas, serialización, diagnósticos y comandos que se instalan de forma independiente. La posible reutilización depende de las dependencias y de los montajes de cada uno. La falta de un import estático no demuestra que haya terminado el uso de una CLI.
 

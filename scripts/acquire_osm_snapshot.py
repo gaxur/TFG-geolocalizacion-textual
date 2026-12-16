@@ -1,1 +1,0 @@
-../fases/02_cartografia_osm/acquire_osm_snapshot.py

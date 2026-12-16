@@ -1,5 +1,21 @@
 # Registro de experimentos
 
+## Preparación cartográfica en su componente
+
+16 de diciembre, 22:43 CET. Se trasladaron las seis herramientas de la [fase 2](../fases/02_cartografia_osm/README.md) al componente de preparación. Se retiraron sus enlaces y otros cuatro que apuntaban a dos auditorías de expansión, la calibración espacial y la cualificación del decodificador F5.3. Coincidieron nueve ayudas Python y el mensaje de uso del script de recorte, salvo el nombre de invocación. Se comprobó su sintaxis con `bash -n`. Las dos pruebas de edificios XML pasaron y el resultado de verificar las tres opciones de ampliación coincidió antes y después (`b8ab2cfbb2bbd0ae004ae99eaaff385c84ef1ac314d747d79931799fb5518d31`). No se descargó ni alteró cartografía.
+
+## Cuadrículas de Madrid y herramientas de catálogo
+
+16 de diciembre, 22:40 CET. Diez herramientas de la [fase 3](../fases/03_catalogo/README.md) pasan a Candidatos, Mapillary y Asociaciones. Se verificaron las diez ayudas y se sustituyeron las importaciones entre scripts por importaciones relativas de paquete. Los seis enlaces retirados apuntaban al nivel de fase anterior. Las copias históricas que importaban aquellos módulos conservan sus propios originales.
+
+Con `config/madrid.yaml` y dos destinos temporales por resolución se obtuvo identidad byte a byte antes y después del traslado. La cuadrícula del área inicial contiene 1.115 celdas a 25 m (`a23d3f3b54958661db76914dff9ff40a3f01a133ee86499fb9e4ddf706a49f11`) y 253 a 50 m (`ad35d5cb3b602a9ce313e06e10f913f169430d62a948c0f5e77b396bc810f2aa`). Se mantienen sin cambios el perfil ampliado de 1.671 candidatos, sus datos y los montajes de la aplicación.
+
+## Herramientas de experimentos históricos
+
+16 de diciembre, 22:35 CET. Se trasladaron 34 programas de DialogueVPR, siete de VLM, uno de CT2L y uno de rendimiento a la fase 5. Se comprobaron los consumidores, los perfiles y los índices de auditoría. Los [43 programas](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) conservaron sus funciones y la misma salida de `--help` al invocarlos por módulo. Seis herramientas de los pilotos DQ resuelven los modelos desde `Path.home()`. Se comprobó la misma ruta efectiva en PGX y se conservaron los identificadores, las revisiones y las huellas. Para la herramienta de auditoría flexible se usó Jinja2 3.1.2 con Pillow 12.2.0 y Tokenizers 0.22.2 en un entorno temporal sin red. Sin ejecución de pilotos, modelos ni acciones de autorización.
+
+El servicio ordinario del puerto 8080 siguió activo. El índice y los dos recursos de la aplicación coincidieron con la compilación servida. Las cuatro comprobaciones HTTP devolvieron 200. No se promovió la revisión del cliente de campaña ni se reemplazó el backend que atendía las consultas.
+
 ## Permisos por sesión en el cliente factorial
 
 16 de diciembre, 22:30 CET. La [propuesta de sesiones](FACTORIAL_SIMULATED_OBSERVER.md#permisos-individuales-en-un-bloque) mantiene el UUID al añadir los permisos y conserva la huella de todos ellos en el plan definitivo. El cliente rechazó permisos repetidos, ausentes y de otra sesión. El traspaso de preguntas comprobó también una respuesta recuperada sin el sobre efímero. Cinco pruebas de asignación y 26 de transporte, revisión y reanudación superadas.
@@ -8397,7 +8413,7 @@ filas ficticias, el agrupamiento GeoJSON del Top-10 y las
 protecciones de las sesiones y de su caché. El agrupamiento se
 mantuvo offline con un radio de prueba de 75 m. No se lanzaron
 brazos experimentales ni se amplió la región activa.
-[Código de auditoría](../scripts/audit_madrid_expansion_offline.py) ·
+[Código de auditoría](../fases/03_catalogo/Candidatos/scripts/audit_madrid_expansion_offline.py) ·
 Cifras y huellas (evidencia local).
 
 ## 2026-11-28 — Extracción híbrida, par visual y auditoría de ampliación
@@ -8484,7 +8500,7 @@ de proximidad son cotas inferiores de observación. La orientación
 frente a la celda, la separación interior/exterior, la calidad de
 píxeles y la duplicación perceptual requieren validación específica.
 La cobertura efectiva de DialogueVPR y VLM sigue pendiente.
-[Auditoría reproducible](../scripts/audit_madrid_mapillary_metadata.py) ·
+[Auditoría reproducible](../fases/03_catalogo/Mapillary/scripts/audit_madrid_mapillary_metadata.py) ·
 Resultados de metadatos (evidencia local).
 
 Los recortes locales del PBF Geofabrik y su margen exportaron
@@ -8501,7 +8517,7 @@ a sus galerías D004. El cálculo de 1.671 candidatos de 50 m
 proyecta 345 MB de PNG, 5,3 MB de embeddings, 39 min de render
 y 1,8 min de embeddings. Queda pendiente regenerar esos activos
 tras cerrar la auditoría, con las dos regiones en un espacio
-lógico común. [Recorte OSM](../scripts/audit_expansion_osm.sh) ·
+lógico común. [Recorte OSM](../fases/02_cartografia_osm/Preparacion/scripts/audit_expansion_osm.sh) ·
 PMTiles (evidencia local).
 
 ### Perfil interactivo, agrupamiento y B-11

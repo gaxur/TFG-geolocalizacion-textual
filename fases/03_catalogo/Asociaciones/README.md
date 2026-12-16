@@ -608,7 +608,7 @@ región. Los activos de Centro y Retiro se validan por separado y
 mantienen sus propios manifiestos. El bbox conjunto facilita presentación
 y validación de cobertura sin rellenar el espacio entre las regiones.
 Catálogo lógico (evidencia local) ·
-[Preparación](../../../scripts/materialize_madrid_expansion.py) ·
+[Preparación](../Candidatos/scripts/materialize_madrid_expansion.py) ·
 [Carga y verificación](../../../src/tfg_phase0/expansion_profile.py).
 
 | Consumidor | Dato leído y efecto |
@@ -639,7 +639,7 @@ queda sin evidencia utilizable. Las relaciones entre geometrías
 ligadas requieren que ambas estén disponibles en ese índice.
 [Enrutamiento del verificador](../../../backend/atlas_api/dialogue_refinement.py) ·
 [Cotejo de F1 y F2](../../../src/tfg_phase0/expansion_f3.py) ·
-[Cierre de miembros OSM](../../../scripts/close_expansion_osm_references.py).
+[Cierre de miembros OSM](../../02_cartografia_osm/Preparacion/scripts/close_expansion_osm_references.py).
 
 La adquisición ordinaria recibe hasta diez celdas distintas. Combina el
 inventario regional y la caché local por ID, consulta una página acotada

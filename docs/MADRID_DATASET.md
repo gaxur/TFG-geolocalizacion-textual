@@ -141,7 +141,7 @@ celda cuadrada estable de la cuadrícula y contiene:
 - referencias futuras a imágenes, embeddings y scenes, inicialmente `null`.
 
 El manifest se materializa mediante
-[`generate_madrid_catalog.py`](../fases/03_catalogo/generate_madrid_catalog.py). La
+[`generate_madrid_catalog.py`](../fases/03_catalogo/Candidatos/scripts/generate_madrid_catalog.py). La
 configuración base no fija 25 m frente a 50 m porque D003 continúa pendiente;
 cada alternativa genera un manifest diferente. Los manifests F1 v2 de 25 m y
 50 m están persistidos localmente en `data/processed/catalog/`; D003 mantiene

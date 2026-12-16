@@ -1,1 +1,0 @@
-../fases/03_catalogo/audit_madrid_mapillary_metadata.py

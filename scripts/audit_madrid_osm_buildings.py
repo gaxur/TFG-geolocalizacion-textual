@@ -1,1 +1,0 @@
-../fases/02_cartografia_osm/audit_madrid_osm_buildings.py

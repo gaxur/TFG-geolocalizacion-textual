@@ -10,7 +10,7 @@
 
 El índice fija las dos cuadrículas de 50 m, ocho derivados de asociación e índice, selectores, manifiestos de imagen, filas y matrices. Las 1.120 y 551 filas de 768 componentes FP32 conservan el orden del catálogo. Los PNG se resuelven desde sus manifiestos. Los 24 ejemplares Mapillary de preparación permiten contrastar procedencia, sin representar la selección futura de paneles.
 
-Ejecutar desde la raíz `python3 -B fases/03_catalogo/verificar_activos_madrid.py` con los datos locales. Una discrepancia detiene el cotejo. El indicador `compared` distingue una comparación con huella de referencia de una medición de integridad inicial. La vista personal intenta Retiro Este además de los diez archivos de activación. Esta capa amplía la visualización y deja intacta la galería. [Construcción F3](materialize_expansion_f3.py) · [Preparación de mapas](prepare_expansion_map_profile.py) · [Auditoría de paneles](audit_expansion_panels.py).
+Ejecutar desde la raíz `python3 -B fases/03_catalogo/verificar_activos_madrid.py` con los datos locales. Una discrepancia detiene el cotejo. El indicador `compared` distingue una comparación con huella de referencia de una medición de integridad inicial. La vista personal intenta Retiro Este además de los diez archivos de activación. Esta capa amplía la visualización y deja intacta la galería. [Construcción F3](Asociaciones/scripts/materialize_expansion_f3.py) · [Preparación de mapas](Candidatos/scripts/prepare_expansion_map_profile.py) · [Auditoría de paneles](Mapillary/scripts/audit_expansion_panels.py).
 
 Los destinos del índice están materializados. El [inventario de fase 6](../06_analisis_documentacion/Reproducibilidad/README.md) detalla el cotejo mediante el cargador real y la transición protegida pendiente. La aplicación continúa leyendo los orígenes.
 
@@ -20,7 +20,7 @@ En la prueba de la entrega (evidencia local) se verificaron 38 entradas estátic
 
 | Etapa | Entrada y resultado | Referencia |
 |---|---|---|
-| Cuadrícula | Configuración de Madrid, CRS y resolución; catálogo con IDs estables y reglas de borde. | [Contrato](Candidatos/README.md) · [Generador](generate_madrid_catalog.py) · [Ruta histórica](../../scripts/generate_madrid_catalog.py) |
+| Cuadrícula | Configuración de Madrid, CRS y resolución; catálogo con IDs estables y reglas de borde. | [Contrato](Candidatos/README.md) · [Generador](Candidatos/scripts/generate_madrid_catalog.py) |
 | Asociaciones OSM | Catálogo y snapshot; relaciones espaciales por candidato con procedencia y huellas. | [Contrato](Asociaciones/README.md) · [Política de geometrías](Asociaciones/PHASE3_WAY_GEOMETRY_POLICY.md) · [Cierre](Asociaciones/PHASE3_CLOSURE.md) |
 | Galería de CrossText2Loc | Render cartográfico y manifiesto por celda; imágenes, embeddings y selección compatibles. | [Contratos visuales y reproducción](Renderizado/README.md) · [Modelo](../04_integracion_ia/CT2L/README.md) |
 | Fotografías de calle | Inventario de cobertura y evidencia elegible conforme a los permisos y las exclusiones. | [Cobertura Mapillary](Mapillary/README.md) · [Verificación visual](../04_integracion_ia/Refinamiento/VLM/README.md) |
@@ -33,7 +33,9 @@ documentan en las guías de integración.
 [Perfil común](../04_integracion_ia/Infraestructura/README.md) ·
 [Evaluación y custodia](../05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md).
 
-La [estimación de ampliación](audit_madrid_expansion_offline.py) trabaja con el inventario local y calcula áreas y cobertura. La [auditoría de metadatos de Mapillary](audit_madrid_mapillary_metadata.py) consulta páginas por cuadrante cuando se autoriza el acceso. El ensayo de traslado solo comprobó sus funciones locales y la ayuda. No adquirió fotografías.
+Las herramientas se ejecutan desde la raíz, por ejemplo con `python3 -m fases.03_catalogo.Candidatos.scripts.stage_madrid_expansion --help`. [Preparación de la ampliación](Candidatos/scripts/stage_madrid_expansion.py) · [Materialización](Candidatos/scripts/materialize_madrid_expansion.py) · [Entradas de la construcción](Candidatos/scripts/prepare_expansion_assets.py) · [Idoneidad fotográfica](Mapillary/scripts/audit_expansion_photo_fitness.py). La [regresión de cuadrículas](../../docs/EXPERIMENTS.md#cuadrículas-de-madrid-y-herramientas-de-catálogo) usa las resoluciones históricas del área inicial.
+
+La [estimación de ampliación](Candidatos/scripts/audit_madrid_expansion_offline.py) trabaja con el inventario local y calcula áreas y cobertura. La [auditoría de metadatos de Mapillary](Mapillary/scripts/audit_madrid_mapillary_metadata.py) consulta páginas por cuadrante cuando se autoriza el acceso. El ensayo de traslado solo comprobó sus funciones locales y la ayuda. No adquirió fotografías.
 
 ## Datos locales sin activación
 
