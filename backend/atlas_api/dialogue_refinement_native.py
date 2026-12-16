@@ -591,19 +591,12 @@ class NativeRefinement:
         require(checksum(image) == photo["sha256"], "Entrada fotográfica divergente")
         return documents, image
 
-    def visual_batch(self, operation, views, claims, directory, cancelled, *, handoff_sha256=None):
+    def prepare_visual_batch(self, operation, views, claims, directory, *, handoff_sha256, packet_target):
+        """Genera entradas y plan sin crear un puerto de ejecución ni abrir el modelo."""
         from scripts import qwen_vl_gb10_supervised as cuda
 
-        if cancelled.is_set():
-            raise StageStopped("CANCELLED")
         protected = getattr(self.workers, "protected_dispatch", False)
-        if protected:
-            from src.tfg_phase0.pgx_supervisor_dispatch import valid_sha
-
-            require(valid_sha(handoff_sha256), "El lote protegido requiere un handoff sellado")
-            pgx = getattr(getattr(self.workers, "protected_refinement_dispatch", None), "__self__", None)
-            if pgx is None or "vlm-batch" not in pgx.refinement_profiles:
-                raise StageStopped("PGX_REFINEMENT_NOT_QUALIFIED")
+        require(protected == callable(packet_target), "El destino del paquete no corresponde al modo de ejecución")
         require(1 <= len(claims) <= 4 and all(not claim["requires_orientation"] for claim in claims),
                 "El worker conjunto requiere claims ejecutables")
         model = (self.visual_checkpoint if protected and getattr(self, "visual_checkpoint", None) is not None
@@ -646,10 +639,32 @@ class NativeRefinement:
             })
 
         def live_files():
-            target = pgx.visual_packet_target(expected) if protected else None
+            target = packet_target(expected) if protected else None
             return cuda.assets(packet, expected, decoder_files, packet_target=target)
 
         plan = cuda.build(expected, files=live_files(), image_id=None)
+
+        return operation, expected, plan, packet, fixtures, live_files
+
+    def visual_batch(self, operation, views, claims, directory, cancelled, *, handoff_sha256=None):
+        from scripts import qwen_vl_gb10_supervised as cuda
+
+        if cancelled.is_set():
+            raise StageStopped("CANCELLED")
+        protected = getattr(self.workers, "protected_dispatch", False)
+        if protected:
+            from src.tfg_phase0.pgx_supervisor_dispatch import valid_sha
+
+            require(valid_sha(handoff_sha256), "El lote protegido requiere un handoff sellado")
+            pgx = getattr(getattr(self.workers, "protected_refinement_dispatch", None), "__self__", None)
+            if pgx is None or "vlm-batch" not in pgx.refinement_profiles:
+                raise StageStopped("PGX_REFINEMENT_NOT_QUALIFIED")
+        operation, expected, plan, packet, fixtures, live_files = self.prepare_visual_batch(
+            operation, views, claims, directory, handoff_sha256=handoff_sha256,
+            packet_target=pgx.visual_packet_target if protected else None)
+        names = expected["input"]["views"]
+        inputs = [packet / "views" / name for name in names]
+        independent = self.visual_independent_runtime
 
         class Supervisor(cuda.VisualSupervisor):
             modes = ("real",)

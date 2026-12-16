@@ -293,7 +293,7 @@ def receive_native_packet(mounts, inbox, stage, *, session, permission, operatio
 
     uid, slot = mounts.publisher_uid, stage["id"]
     code = "PGX_MOUNT_PACKET_DIVERGENT"
-    must(os.geteuid() == mounts.packet_uid != uid and re.fullmatch(r"(?:qwen|ct2l)-e[0-3]", slot)
+    must(os.geteuid() == mounts.packet_uid != uid and re.fullmatch(r"(?:qwen|ct2l|vlm)-e[0-3]", slot)
          and stage["kind"] == slot.split("-")[0] and valid_sha(permission), code)
     source = protected_directory(inbox, uid)
     record = decode(bounded_file(source / f"{slot}.native.json", uid))
@@ -301,7 +301,8 @@ def receive_native_packet(mounts, inbox, stage, *, session, permission, operatio
     packet = decode(raw)
     expected, plan = packet["expected"], packet["plan"]
     key = digest(expected)
-    profile = stage["kind"] + "-text"
+    visual = stage["kind"] == "vlm"
+    profile = "vlm-batch" if visual else stage["kind"] + "-text"
     bound_native_session(profile, expected, session)
     must(record["sha256"] == digest({k:v for k,v in record.items() if k != "sha256"})
          and record["permission_sha256"] == permission and record["configuration_sha256"] == mounts.configuration_sha256
@@ -318,6 +319,23 @@ def receive_native_packet(mounts, inbox, stage, *, session, permission, operatio
     folder.mkdir(mode=0o700, exist_ok=True)
     must(folder.resolve(strict=True) == folder and folder.stat().st_uid == mounts.packet_uid
          and stat.S_IMODE(folder.stat().st_mode) == 0o700, code)
+    if visual:
+        views = expected["input"]["views"]
+        must(1 <= len(views) <= 4 and views == [f"{i:02d}" for i in range(len(views))]
+             and expected["input"].get("explicit_cuda_close") is True
+             and expected["ground_truth_used"] is False, code)
+        for directory in [folder/"views", *(folder/"views"/view for view in views)]:
+            directory.mkdir(mode=0o700, exist_ok=True)
+            must(directory.resolve(strict=True) == directory and directory.stat().st_uid == mounts.packet_uid
+                 and stat.S_IMODE(directory.stat().st_mode) == 0o700, code)
+        for view in views:
+            for name in VISUAL_FILES:
+                target = folder / "views" / view / name
+                pin = plan["files"].get(str(target))
+                must(valid_sha(pin) and not target.is_symlink(), code)
+                content = packet_file(source / f"{slot}.{view}.{name}", uid, expected_sha256=pin)
+                fixed_file(target, content, limit=MOUNT_LIMIT)
+    # El emisor solo avanza si ya está disponible el paquete completo.
     fixed_file(folder / "pending.json", raw, limit=1024**2)
 
 

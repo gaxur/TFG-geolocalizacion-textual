@@ -777,11 +777,11 @@ Los archivos del inventario siguen disponibles para contrastar sus
 referencias y acreditar conservación antes de una eliminación.
 
 El inventario físico de Commons incluye
-`scripts/acquire_h26_h37_commons_metadata.py`,
-`scripts/acquire_h26_h37_commons_pilot.py`,
-`scripts/plan_h26_h37_commons_pilot.py`,
+[`acquire_h26_h37_commons_metadata.py`](../VLM/scripts/acquire_h26_h37_commons_metadata.py),
+[`acquire_h26_h37_commons_pilot.py`](../VLM/scripts/acquire_h26_h37_commons_pilot.py),
+[`plan_h26_h37_commons_pilot.py`](../VLM/scripts/plan_h26_h37_commons_pilot.py),
 [`review_h26_h37_commons_metadata.py`](../VLM/scripts/review_h26_h37_commons_metadata.py),
-`scripts/run_h26_h37_commons_semantic_8b.py` y
+[`run_h26_h37_commons_semantic_8b.py`](../VLM/scripts/run_h26_h37_commons_semantic_8b.py) y
 `schemas/commons_image_metadata.schema.json`. Conservar el schema
 mientras se use para leer manifiestos archivados. Los dos
 `config/h26_h37_commons_*_authorization.request.json` conservan la

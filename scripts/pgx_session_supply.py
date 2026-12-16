@@ -174,7 +174,9 @@ def local_ranking(state, modules, index, output, *, osm, vlm=None):
     final, stored = state["final_ranking"], state["refinement"]
     last = state["rankings"][-1]
     reserve = {row["candidate_id"]:row for row in output["top50"]}
-    order = list(osm["candidate_order"]) if osm is not None else list(reserve)
+    last_stage = vlm if vlm is not None else osm
+    order = list(last_stage["candidate_order"]) if last_stage is not None else list(reserve)
+    must(len(order) == len(set(order)) == len(reserve) == 50 and set(order) == reserve.keys(), END)
     rows = []
     for rank, cid in enumerate(order[:10], 1):
         row = dict(reserve[cid], rank=rank, ct2l_rank=reserve[cid]["rank"])
@@ -225,18 +227,63 @@ def visual_pool(state, runner, profile, directory):
     return InteractiveMapillary(None, cache, {}, profile.cells, exclusions=exclusions), limit
 
 
-def replay_empty_visual(state, operation, payload, *, runner=None):
-    """Repite la selección de la aplicación sin cliente de inferencia ni red."""
+def stage_visual_views(directory, parent, views, claims, handoff, *, channels, pending, inbox):
+    """El emisor reconstruye los cinco archivos por vista antes de proponer el lote."""
+    from types import SimpleNamespace
+    from backend.atlas_api.dialogue_native import NativeWorkers
+    from scripts import pgx_development_session as entry
+    from scripts.pgx_materialize_operation_mount import VISUAL_FILES
+
+    native = entry.native_visual(SimpleNamespace(protected_dispatch=True, expected=NativeWorkers.expected),
+                                 channels["vlm_assets"])
+    destination = Path(channels["refinement_packets"])
+    _, expected, plan, packet, _, _ = native.prepare_visual_batch(
+        parent, views, claims, directory, handoff_sha256=handoff,
+        packet_target=lambda op: destination / digest(op))
+    must(expected["ground_truth_used"] is False
+         and digest(pending) == digest(dict(expected=expected, plan=plan))
+         and 1 <= len(views) <= channels["vlm_assets"]["max_views"] <= 4, END)
+    slot = f"vlm-e{parent['round']}"
+    for name in expected["input"]["views"]:
+        for filename in VISUAL_FILES:
+            raw = bounded_file(packet / "views" / name / filename, os.geteuid(), limit=MOUNT_LIMIT)
+            target = destination / digest(expected) / "views" / name / filename
+            must(sha256(raw).hexdigest() == plan["files"][str(target)], END)
+            fixed_file(inbox / f"{slot}.{name}.{filename}", raw, limit=MOUNT_LIMIT)
+    put(inbox / f"{slot}.packet.json", pending, limit=1024**2)
+
+
+def replay_visual(state, operation, payload, *, runner=None, batch=None, prepare=None):
+    """Repite selección y puntuación sin red. Solo acepta un lote previamente liberado."""
     from dataclasses import asdict
     from tempfile import TemporaryDirectory
     from threading import Event
     from types import SimpleNamespace
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
-    from scripts.pgx_development_session import ROOT
+    from backend.atlas_api.dialogue_workers import StagePending
+    from scripts.pgx_development_session import ROOT, load
     from src.tfg_phase0.expansion_profile import ExpansionProfile, MADRID_PROFILE_SHA256
 
-    def prohibit(*args, **kwargs):
-        must(False, END)
+    def released(parent, views, claims, directory, cancelled, *, handoff_sha256):
+        from backend.atlas_api.dialogue_refinement_native import NativeRefinement
+
+        must(runner is not None and not cancelled.is_set(), END)
+        if prepare is not None:
+            inbox, pending = prepare
+            channels = load(Path(runner["sessions"]).parent.parent / "runner", "runtime.json")
+            stage_visual_views(directory, parent, views, claims, handoff_sha256,
+                               channels=channels, pending=pending, inbox=inbox)
+            raise StagePending("awaiting_authorization", None, stage="vlm", approval_scope=worker_scope)
+        must(batch is not None, END)
+        inputs, responses, receipt = batch
+        fixtures = [NativeRefinement.visual_fixture(cid, photo, claims)[0]["fixture_id"]
+                    for cid, photo in views.items()]
+        must(inputs["parent_operation_id"] == parent["operation_id"] and inputs["profile"] == "gb10_ats_joint"
+             and inputs["batch_sha256"] == digest([parent["operation_id"], inputs["profile"], fixtures])
+             and inputs["handoff_sha256"] == handoff_sha256 and "view_identity" not in inputs
+             and inputs["views"] == [f"{i:02d}" for i in range(len(views))]
+             and 1 <= len(views) <= limit and views.keys() == responses.keys(), END)
+        return responses, receipt
 
     profile = ExpansionProfile(ROOT, ROOT / "fases/03_catalogo/perfil-madrid-20261014.json", MADRID_PROFILE_SHA256)
     origin = state["refinement_handoff"]["provenance"]
@@ -245,15 +292,27 @@ def replay_empty_visual(state, operation, payload, *, runner=None):
     with TemporaryDirectory() as work:
         directory = Path(work)
         acquisition, limit = (None, 1) if runner is None else visual_pool(state, runner, profile, directory)
-        refiner = ExpansionRefinement(profile, None, SimpleNamespace(cuda_visual_batch=prohibit), acquisition,
+        refiner = ExpansionRefinement(profile, None, SimpleNamespace(cuda_visual_batch=released), acquisition,
                                      max_visual_views=limit, allow_network=False, joint_visual_worker=True)
+        if prepare is not None:
+            must(batch is None, END)
+            worker_scope = state["workers"][-1]["approval_scope"]
+            try:
+                refiner.vlm(operation, payload, directory, Event())
+            except StagePending as pause:
+                must(pause.approval_scope is worker_scope and pause.stage == "vlm", END)
+                return
+            must(False, END)
         result, telemetry = refiner.vlm(operation, payload, directory, Event())
-    must(telemetry["visual_workers"] == [] and not result.evidence["plan"]["physical"]["tasks"], END)
+    if batch is None:
+        must(telemetry["visual_workers"] == [] and not result.evidence["plan"]["physical"]["tasks"], END)
+    else:
+        must(telemetry["visual_workers"] == [batch[2]], END)
     if runner is None:
         must(result.fallback == "no_admitted_visual_claim" and result.evidence["plan"]["claims"] == [], END)
     else:
         report = result.evidence["photography"]
-        must(result.fallback == "no_quality_admitted_view" and result.evidence["plan"]["claims"]
+        must((batch is not None or result.fallback == "no_quality_admitted_view") and result.evidence["plan"]["claims"]
              and report["photo_exclusion_sha256"] == acquisition.exclusions.seal
              and len(report["candidates"]) == 50 and report["local_pages"] == {}
              and report["downloads"] == report["downloaded_bytes"] == report["image_metadata_requests"] == 0
@@ -263,12 +322,26 @@ def replay_empty_visual(state, operation, payload, *, runner=None):
     return asdict(result)
 
 
+def keep_selection_time(actual, expected):
+    from math import isfinite
+
+    # Los relojes del emisor y del ejecutor son independientes.
+    elapsed = actual["evidence"]["photography"]["elapsed_seconds"]
+    must(type(elapsed) in (float, int) and isfinite(elapsed) and 0 <= elapsed <= 3600, END)
+    expected["evidence"]["photography"]["elapsed_seconds"] = elapsed
+
+
 def visual_transfer(state, modules, index, output, *, osm=None, runner=None):
     """Solo se omite la propuesta de lote si la selección compartida confirma el motivo."""
     from backend.atlas_api.dialogue_sessions import vlm_no_inference_fallback
 
     if state["status"] != "completed":
         return dict(output, **pending_refinement(state, modules, index, osm=osm))
+    if runner is not None and "approval_scope" in state["workers"][-1]:
+        # Al reabrir, el sello de E0/E3 sigue representando la petición original.
+        # Su resultado se publica por separado tras cotejar el terminal del supervisor.
+        scope = bound_refinement(state, "vlm", index, osm=osm)
+        return dict(output, pending_refinement="vlm", request_sha256=digest(scope))
     must(modules["vlm"] and modules["osm"] == (osm is not None)
          and state.get("refinement_text_policy") == LITERAL_POLICY
          and state["refinement"].get("execution_states", {}).get("vlm") == "fallback"
@@ -279,16 +352,11 @@ def visual_transfer(state, modules, index, output, *, osm=None, runner=None):
     reason = vlm_no_inference_fallback(state, worker)
     must(worker == state["workers"][-1] and reason in {"no_admitted_visual_claim", "no_quality_admitted_view"}, END)
     if reason == "no_quality_admitted_view":
-        from math import isfinite
-
         must(runner is not None, END)
-        expected = replay_empty_visual(state, worker["operation"], payload, runner=runner)
-        # El reloj varía entre procesos. Conservar su lectura original en el recibo.
-        elapsed = actual["evidence"]["photography"]["elapsed_seconds"]
-        must(type(elapsed) in (float, int) and isfinite(elapsed) and 0 <= elapsed <= 3600, END)
-        expected["evidence"]["photography"]["elapsed_seconds"] = elapsed
+        expected = replay_visual(state, worker["operation"], payload, runner=runner)
+        keep_selection_time(actual, expected)
     else:
-        expected = replay_empty_visual(state, worker["operation"], payload)
+        expected = replay_visual(state, worker["operation"], payload)
     order = output.get("osm_order", [row["candidate_id"] for row in output["top50"]])
     must(digest(actual) == digest(expected) and list(actual["candidate_order"]) == order
          and actual["scores"].keys() == set(order), END)
@@ -497,6 +565,7 @@ def cpu_entry(stage, history, ledger, runner, inbox):
             output = completed_handoff(state, history, reviewed_variant(ledger.document), runner=runner)
             source = digest(output) if "variant" in output else digest({
                 "stop": state["stop_code"], "final": state["final_ranking"], "refinement": state["refinement"]})
+        must("pending_refinement" not in output or state["status"] == "awaiting_authorization", END)
         payload = state["refinement_handoff"]
     plan = dict(slot=slot, worker_uid=runner["runner_uid"], profile=ledger.document["fixed_inputs"]["dialogue_profile"],
                 input_sha256=digest(payload), budget=ledger.document["operation_types"][stage["kind"]])
@@ -529,8 +598,71 @@ def finish_cpu(issued, reserved, delivery, stage, history, ledger, runner, inbox
                 release_sha256=digest(release), validated_decision_sha256=digest([current, ready, release])), None
 
 
-def next_refinement(ledger, runner):
-    """Reconstruye una propuesta de una etapa tras conciliar E0 o E3. Sin expedir permisos."""
+def visual_release(supervisor, request, inner, key):
+    """El estado y la salida se leen del operador. El runner no certifica el lote."""
+    from types import SimpleNamespace
+    from backend.atlas_api.dialogue_pgx import project_refinement
+    from src.tfg_phase0.pgx_supervisor_client import SupervisorClient, verify_terminal
+
+    uid = supervisor["supervisor_uid"]
+    must(valid_sha(key) and request["stage"] == "vlm" and inner["operation_id"] == request["operation_id"], END)
+    proof = decode(private_file(Path(supervisor["state"]) / (key+".terminal.json"), uid, limit=65536))
+    verify_terminal(proof, key)
+    if proof["status"] != "SUCCEEDED":
+        return proof, None
+    reader = SimpleNamespace(outbox=Path(supervisor["outbox"]), supervisor_uid=uid)
+    projection = SupervisorClient.read_released(reader, proof, operation_sha256=key, session_id=request["session_id"])
+    return proof, project_refinement(request, inner, projection)
+
+
+def released_visual(state, output, pending, *, runner, supervisor, bindings, authority):
+    """Reconstruye el Top-10 a partir de la proyección del supervisor, sin repetir la llamada."""
+    from backend.atlas_api.dialogue_pgx import published_document
+    from backend.atlas_api.dialogue_sessions import refinement_condition
+    from backend.atlas_api.dialogue_workers import SequentialWorkers
+
+    worker = state["workers"][-1]
+    scope, inner = worker["approval_scope"], pending["expected"]
+    request = scope["operation"]
+    ticket = published_document(bindings, request["operation_id"]+".json", os.geteuid())
+    key, grant = ticket["operation_sha256"], ticket["authority_sha256"]
+    must(valid_sha(key) and valid_sha(grant) and grant != authority
+         and inner["ground_truth_used"] is False and inner["input"].get("explicit_cuda_close") is True
+         and ticket == signed(dict(operation=request, authority_sha256=grant, operation_sha256=key,
+                                  native_binding=scope["native_binding"])), END)
+    proof, projected = visual_release(supervisor, request, inner, key)
+    must(projected is not None, END)
+    replies = projected["views"]
+    terminal = worker["terminal"]
+    actual = SequentialWorkers.validate(worker["operation"], terminal)
+    receipt = dict(operation_sha256=digest(inner), status="SUCCEEDED", terminal_sha256=proof["terminal_sha256"],
+                   release_sha256=proof["release_sha256"], protected_dispatch=True, supervisor_terminal=proof,
+                   pgx_authority_sha256=grant)
+    telemetry = terminal["telemetry"]
+    modules = state["interactive_modules"]
+    expected_stages = ["osm", "vlm"] if modules["osm"] else ["vlm"]
+    must(worker["status"] == "SUCCEEDED" and telemetry["visual_workers"] == [receipt]
+         and telemetry["supervisor_terminal"] == proof and telemetry["pgx_authority_sha256"] == grant
+         and [r["operation"]["stage"] for r in state["workers"] if r["operation"]["stage"] in ("osm", "vlm")]
+         == expected_stages and refinement_condition("vlm", actual, worker) != "technical_failure"
+         and state["refinement"]["execution_states"]["vlm"] == ("fallback" if actual["fallback"] else "completed"), END)
+
+    osm = state["workers"][-2]["terminal"]["result"] if modules["osm"] else None
+    payload = dict(handoff=state["refinement_handoff"], osm=osm)
+    expected = replay_visual(state, worker["operation"], payload, runner=runner, batch=(inner["input"], replies, receipt))
+    keep_selection_time(actual, expected)
+    prior = output.get("osm_order", [row["candidate_id"] for row in output["top50"]])
+    must(digest(actual) == digest(expected) and actual["scores"].keys() == set(prior)
+         and (actual["fallback"] is None or list(actual["candidate_order"]) == prior), END)
+    result = {k:v for k,v in output.items() if k != "pending_refinement"}
+    result.update(vlm_batches=1, vlm_views=len(replies), vlm_output_sha256=digest(actual),
+                  vlm_terminal_sha256=digest(terminal), vlm_release_sha256=proof["release_sha256"],
+                  vlm_dispatch_sha256=key, vlm_fallback=actual["fallback"])
+    return local_ranking(state, modules, state["round"], result, osm=osm, vlm=actual)
+
+
+def next_refinement(ledger, runner, *, supervisor=None, bindings=None, inbox=None):
+    """Recupera la propuesta de E0 o E3 y, si ya se ejecutó, su resultado. No expide permisos."""
     from src.tfg_phase0.pgx_trajectory_scope import refinement_scope
 
     doc = ledger.document
@@ -566,7 +698,21 @@ def next_refinement(ledger, runner):
         return None
     worker = state["workers"][-1]
     pending = checked_submission(worker,runner["requests"],runner["runner_uid"],digest(ledger.approval))
-    return refinement_scope(worker["approval_scope"], pending, custody_receipt_sha256=ledger.custody_sha256)
+    proposal = refinement_scope(worker["approval_scope"], pending, custody_receipt_sha256=ledger.custody_sha256)
+    if state["status"] == "completed":
+        existing = decode(bounded_file(ledger.state / "refinement.proposal.json", os.geteuid()))
+        must(existing == proposal and supervisor is not None and bindings is not None
+             and output["pending_refinement"] == "vlm", END)
+        final = released_visual(state, output, pending, runner=runner, supervisor=supervisor,
+                                bindings=bindings, authority=digest(ledger.approval))
+        put(ledger.state / "top10.json", final, limit=MOUNT_LIMIT)
+    elif inbox is not None and output["pending_refinement"] == "vlm":
+        osm = state["workers"][-2]["terminal"]["result"] if state["interactive_modules"]["osm"] else None
+        payload = dict(handoff=state["refinement_handoff"], osm=osm)
+        replay_visual(state, worker["operation"], payload, runner=runner, prepare=(inbox, pending))
+        slot = proposal["stage_order"][0]["id"]
+        put(inbox / f"{slot}.request.json", worker["approval_scope"])
+    return proposal
 
 
 def stage_proposal(stage, history, ledger, runner, inbox, mounts, work_root):

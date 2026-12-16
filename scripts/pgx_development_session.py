@@ -89,21 +89,26 @@ def verified_visual_assets(binding):
     return checkpoint, rt
 
 
+def native_visual(workers, binding):
+    from backend.atlas_api.dialogue_refinement_native import NativeRefinement
+
+    checkpoint, rt = verified_visual_assets(binding)
+    return NativeRefinement(workers, ROOT, None, visual_profile="gb10_ats_joint",
+                                 visual_independent_runtime=rt, visual_prefill_mlp_tokens=256,
+                                 visual_checkpoint=checkpoint, visual_explicit_cuda_close=True,
+                                 strict_worker_status=True)
+
+
 def attach_visual_batch(workers, profile, port, binding):
     """Selecciona un solo lote en el puerto protegido. No hay adquisición externa."""
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
-    from backend.atlas_api.dialogue_refinement_native import NativeRefinement
 
     code = "PGX_REFINEMENT_NOT_QUALIFIED"
     must(workers.protected_dispatch and workers.approval is None and workers.lease is None
          and workers.acquisition is not None and workers.acquisition.client is None
          and "vlm-batch" in port.refinement_profiles and port.refinement_packets is not None
          and getattr(workers, "protected_refinement_dispatch", None) == port.refinement, code)
-    checkpoint, rt = verified_visual_assets(binding)
-    inference = NativeRefinement(workers, ROOT, None, visual_profile="gb10_ats_joint",
-                                 visual_independent_runtime=rt, visual_prefill_mlp_tokens=256,
-                                 visual_checkpoint=checkpoint, visual_explicit_cuda_close=True,
-                                 strict_worker_status=True)
+    inference = native_visual(workers, binding)
     refiner = ExpansionRefinement(profile, workers.root, inference, workers.acquisition, allow_network=False,
                                   max_visual_views=binding["max_views"], joint_visual_worker=True)
     must(callable(refiner.cuda_visual_batch), code)

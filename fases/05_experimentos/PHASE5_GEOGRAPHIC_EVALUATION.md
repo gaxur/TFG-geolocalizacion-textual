@@ -556,14 +556,14 @@ frente a simplificaciones únicamente cuando haya pares revisados suficientes.
 Materializar la plantilla actual:
 
 ```bash
-.venv-geo/bin/python scripts/prepare_f54_ground_truth_template.py \
+.venv-geo/bin/python -m fases.05_experimentos.CT2L.scripts.prepare_f54_ground_truth_template \
   --output results/generated/f5/f54/ground-truth-template.json
 ```
 
 Validar tras incorporar observaciones reales en F4.3 y F5.4:
 
 ```bash
-.venv-geo/bin/python scripts/validate_f54_ground_truth.py \
+.venv-geo/bin/python -m fases.05_experimentos.CT2L.scripts.validate_f54_ground_truth \
   --dataset <ground-truth-f54.json> \
   --source-query-dataset <query-dataset-f43.json>
 ```

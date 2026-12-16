@@ -35,7 +35,7 @@ Fuentes oficiales consultadas:
 | Componente | Función |
 |---|---|
 | `src/tfg_phase0/mapillary_coverage.py` | Cliente API v4, normalización, hashes, cobertura y validadores |
-| `scripts/acquire_mapillary_d004_inventory.py` | Único comando con red; exige token y adquiere solo metadatos D004 |
+| [`acquire_mapillary_d004_inventory.py`](scripts/acquire_mapillary_d004_inventory.py) | Único comando con red; exige token y adquiere solo metadatos D004 |
 | `fases/05_experimentos/VLM/Analisis/evaluate_mapillary_d004_coverage.py` | Evaluación local sobre inventario congelado; no usa red ni GT |
 | `tests/test_mapillary_coverage.py` | Respuestas simuladas, errores, distancias, conteos e integridad |
 
@@ -298,7 +298,7 @@ Tras revisar y documentar los términos, la descarga controlada requerirá una
 confirmación explícita:
 
 ```bash
-python scripts/acquire_mapillary_pilot_images.py \
+python -m fases.03_catalogo.Mapillary.scripts.acquire_mapillary_pilot_images \
   --selection results/generated/mapillary/visual-pilot-v1/selection.json \
   --image-plan results/generated/mapillary/visual-pilot-v1/image-plan.json \
   --output-root results/generated/mapillary/visual-pilot-v1 \
@@ -402,7 +402,7 @@ hashes y manipulación de artefactos. No necesitan cuenta ni acceso a Mapillary.
 Tras la autorización explícita y con la variable ya presente en el entorno:
 
 ```bash
-python scripts/acquire_mapillary_d004_inventory.py \
+python -m fases.03_catalogo.Mapillary.scripts.acquire_mapillary_d004_inventory \
   --output results/generated/mapillary/d004/inventory.json
 ```
 

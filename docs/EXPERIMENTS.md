@@ -1,5 +1,21 @@
 # Registro de experimentos
 
+## Programas trasladados por componente
+
+**16 de diciembre, 21:48 CET.** Sobre el [inventario anterior](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) se cotejaron 240 entradas con el código, los consumidores locales conocidos, los servicios y los montajes. De las 146 sin referencia operativa directa detectada se aislaron 115 programas de Python. La opción `--help` coincidió byte a byte antes y después en 110. Se conservaron en su sitio tres con dependencias locales de cartografía, uno que necesita `mercantile` y una estación que intentó abrir en modo de escritura durante la comprobación restringida.
+
+Los 110 traslados incluyen uno de cartografía, siete del catálogo, cinco de integración y 97 de experimentos. Se conservaron 17 programas sin cambiar bytes. Los otros 93 ajustan el directorio raíz o retiran la manipulación de rutas de importación y sus importaciones auxiliares. Se contrastaron los cuerpos de las funciones normalizando el directorio raíz. Se actualizaron los comandos y enlaces. El ensayo solo demuestra la interfaz de entrada. No se realizaron inferencias, descargas ni escrituras en las sesiones. Se conserva localmente el registro de las huellas en `.runtime/integracion-1612/programasO.json`.
+
+## Transferencia y recuperación del lote visual
+
+El 16 de diciembre se separó la preparación del lote del despacho en [la misma clase que usa la aplicación](../backend/atlas_api/dialogue_refinement_native.py). El [emisor](../scripts/pgx_session_supply.py) puede construir las entradas a partir de la selección cerrada y cotejar el plan. El [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) enlaza el permiso de una sola etapa con la entrega de texto de la rama visual. La orden de V05 mantiene su alcance previo.
+
+La comprobación local de entrega (evidencia local) usó cuatro archivos de bytes sintéticos, identidades simuladas y una proyección ficticia del supervisor. Se reconstruyeron 20 entradas para un plan de 194 archivos y una vista de 3.212 enlaces de montaje previstos. La validación rechazó la raíz temporal del sistema. Con el árbol de código en un temporal privado del proyecto, se interrumpió la copia antes del último archivo y se rechazó su sustitución. Al restituirlo se verificaron el mismo paquete y la orden de prueba. En el recorrido de E3, el registro llegó a `SETTLED` con una reserva visual y conservó el mismo archivo terminal al reabrir. No se montó la vista, no se inició ningún proceso de inferencia y no se emitieron permisos reales.
+
+En [V03 con proyección simulada](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py), una pista positiva elevó al segundo candidato hasta la primera posición. Se comprobó `ct2l_rank=2`, se obtuvo el mismo Top-10 dos veces con una sola respuesta de prueba y se rechazó alterar la proyección tras el cierre. La selección de regresión (evidencia local) pasó 38 pruebas y nueve subpruebas. A las 21:40 CET los cinco servicios del sistema y la unidad del 8080 estaban activos. Las cuatro rutas HTTP respondían 200, con el índice, el JS y el CSS idénticos a la compilación servida.
+
+Huella de la proyección local de 309 archivos `84216b186b91779938590d0b348418a3f521d796bcbf0783a4f77cf7630b1d1c`. Faltan la instalación y la verificación física. El contraste informó de cero llamadas al observador, cero sesiones protegidas nuevas y cero observaciones oficiales.
+
 ## Selección visual sin cobertura
 
 El 16 de diciembre se comprobó el [recorrido local](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py) de V03 con la cartografía pública y un ranking sintético. Se comparó una descripción sin afirmación admisible con otra que identifica una fuente ornamental y una caché temporal sin fotos. En la segunda se repitió la selección de los 50 candidatos sin red. Se conservó el Top-10, sin inferencias, y se rechazaron tanto la ausencia de la referencia al inventario como una descarga añadida al informe. La prueba utiliza una caché vacía en lugar del inventario de 64 fotos bajo custodia. Falta acreditar su lectura en el recorrido exterior con las identidades reales.
@@ -4952,7 +4968,7 @@ ni se publicaron Recall/error de Madrid.
 Se materializó la plantilla F5.4 contra los catálogos reales:
 
 ```bash
-.venv-geo/bin/python scripts/prepare_f54_ground_truth_template.py \
+.venv-geo/bin/python -m fases.05_experimentos.CT2L.scripts.prepare_f54_ground_truth_template \
   --output results/generated/f5/f54/ground-truth-template.json
 ```
 

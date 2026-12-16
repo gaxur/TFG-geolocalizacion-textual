@@ -343,11 +343,51 @@ def test_literal_port_binds_the_input_before_running_geometry(tmp_path,monkeypat
     assert run.call_count == 1
 
 
-@pytest.mark.parametrize("variant,no_coverage", [
-    ("V02", False), ("V03", False), ("V04", False), ("V06", False), ("V07", False), ("V08", False),
-    ("V03", True),
+def simulated_batch(folder, batch):
+    """Una vista de prueba con un veredicto favorable sobre el segundo candidato."""
+    from backend.atlas_api.dialogue_refinement_native import NativeRefinement
+    from src.tfg_phase0.pgx_native_session import visual_operation_id
+
+    for name in ("bindings", "out", "proof"):
+        (folder/name).mkdir(mode=0o700)
+
+    def simulate(parent, views, claims, directory, cancelled, *, handoff_sha256):
+        (cid, photo), = views.items()
+        fixture, _ = NativeRefinement.visual_fixture(cid, photo, claims)
+        key, grant = digest("dispatch"), digest("visual")
+        seal = digest([parent["operation_id"], "gb10_ats_joint", [fixture["fixture_id"]]])
+        inputs = dict(parent_operation_id=parent["operation_id"], profile="gb10_ats_joint", batch_sha256=seal,
+                      operation_input_sha256=parent["input_sha256"], views=["00"], explicit_cuda_close=True,
+                      handoff_sha256=handoff_sha256)
+        op = dict(parent, operation_id=visual_operation_id(seal))
+        expected = dict(input=inputs, ground_truth_used=False, operation_id=op["operation_id"])
+        plan = dict(operation_sha256=digest(expected), image_id=None)
+        binding = dict(operation_sha256=digest(expected), plan_sha256=digest(plan))
+        batch.update(pending=dict(expected=expected, plan=plan),scope=dict(
+            contract="atlas-pgx-protected-dispatch-request/v1", operation=op, handoff_sha256=handoff_sha256,
+            native_binding=binding))
+        flow.put(folder/"bindings"/(op["operation_id"]+".json"), flow.signed(dict(
+            operation=op, authority_sha256=grant, operation_sha256=key, native_binding=binding)))
+        replies = {cid:dict(record=dict(quality_decision="ACCEPT"), records=[
+            dict(claim_id=claim["claim_id"], status="valid", verdict="supported") for claim in claims])}
+        file = folder/"out"/(key+".json")
+        flow.put(file, dict(views=replies, resources={}, session_id=parent["session_id"], operation_sha256=key,
+                           native_terminal_sha256=digest("done"), release_sha256=digest("release")))
+        proof = flow.signed(dict(operation_sha256=key, status="SUCCEEDED", reservation_sha256=digest("reserved"),
+                                 terminal_sha256=digest("done"), release_sha256=digest("release"),
+                                 output_sha256=sha256(file.read_bytes()).hexdigest()))
+        flow.put(folder/"proof"/(key+".terminal.json"), proof)
+        return replies, dict(operation_sha256=digest(expected), status="SUCCEEDED", terminal_sha256=digest("done"),
+                             release_sha256=digest("release"), protected_dispatch=True, supervisor_terminal=proof,
+                             pgx_authority_sha256=grant)
+    return simulate
+
+
+@pytest.mark.parametrize("variant,coverage", [
+    ("V02", None), ("V03", None), ("V04", None), ("V06", None), ("V07", None), ("V08", None),
+    ("V03", "missing"), ("V03", "released"),
 ])
-def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, no_coverage, monkeypatch):
+def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, coverage, monkeypatch):
     """Prueba opcional de geometría con XML público, orden sintético y cero inferencias."""
     from threading import Event, RLock
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
@@ -372,7 +412,7 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
     state.pop("refinement")
     state.pop("final_ranking")
     text = "Estoy aquí." if variant in ("V03","V07") else "Estoy dentro de un parque."
-    if no_coverage:
+    if coverage:
         from shapely.geometry import shape
 
         text = "Veo una fuente ornamental."
@@ -402,7 +442,8 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
     workers.root, workers.protected_dispatch = tmp_path,True
     workers.lease = workers.approval = None
     workers.acquisition = SimpleNamespace(client=None)
-    if no_coverage:
+    batch = {}
+    if coverage:
         from src.tfg_phase0.interactive_mapillary import InteractiveMapillary
         from src.tfg_phase0.interactive_photo_cache import InteractivePhotoCache
         from src.tfg_phase0.private_photo_exclusion import CONTRACT, PhotoExclusion
@@ -414,7 +455,24 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
         def pool(state, runner, profile, directory):
             cache = InteractivePhotoCache(directory / "empty")
             exclusions = PhotoExclusion.load(exclusion, digest(policy))
-            return InteractiveMapillary(None, cache, {}, profile.cells, exclusions=exclusions), 1
+            acquisition = InteractiveMapillary(None, cache, {}, profile.cells, exclusions=exclusions)
+            if coverage == "released":
+                acquire = acquisition.acquire
+
+                def select(items, **kwargs):
+                    _, report = acquire(items, **kwargs)
+                    cid = ids[1]
+                    report["candidates"][1].update(available=True, availability_reason="available")
+                    dummy = directory / "synthetic.bin"
+                    dummy.write_bytes(b"synthetic fixture")
+                    meta = dict(image_id="1", sequence_id="A", latitude=rows[1]["latitude"],
+                                longitude=rows[1]["longitude"], camera_type="perspective")
+                    return {cid:dict(candidate_id=cid, classification="camera_inside_candidate",
+                                     provenance=meta, global_record_id="1", path=str(dummy),
+                                     rank=2, surface_distance_m=0)}, report
+
+                acquisition.acquire = select
+            return acquisition, 1
 
         workers.acquisition, _ = pool(state, None, profile, tmp_path)
         monkeypatch.setattr(flow, "visual_pool", pool)
@@ -423,6 +481,8 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
     if state["interactive_modules"]["vlm"]:
         from backend.atlas_api.dialogue_refinement import ExpansionRefinement
         inference = SimpleNamespace(cuda_visual_batch=Mock(side_effect=AssertionError("Lote inesperado")))
+        if coverage == "released":
+            inference.cuda_visual_batch = Mock(side_effect=simulated_batch(tmp_path, batch))
         refiner = ExpansionRefinement(profile,tmp_path,inference,workers.acquisition,allow_network=False)
         workers.ports["vlm"] = refiner.run
 
@@ -437,18 +497,39 @@ def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path, variant, 
     store.build_final_ranking = lambda stage,items:ExpansionSessions.build_final_ranking(store,stage,items)
     ExpansionSessions.finish_ranking(store,state,Event(),state["stop_code"])
     check = flow.completed_handoff if dialogue else flow.control_handoff
+    if coverage == "released":
+        state["workers"][-1]["approval_scope"] = batch["scope"]
     snapshot = json.loads(json.dumps(state))
-    result = check(snapshot, history, variant, runner={} if no_coverage else None)
+    result = check(snapshot, history, variant, runner={} if coverage else None)
     if state["interactive_modules"]["osm"]:
         assert result["osm_assets_sha256"] == digest(assets) and result["osm_model_calls"] == 0
         assert result["osm_output_sha256"] == digest(state["refinement"]["osm"])
         assert result["osm_order"] != ids[:50] and set(result["osm_order"]) == set(ids[:50])
+    if coverage == "released":
+        assert result["pending_refinement"] == "vlm" and "top10" not in result
+        path = tmp_path / "bindings"
+        supervisor = dict(outbox=str(tmp_path/"out"), state=str(tmp_path/"proof"), supervisor_uid=os.geteuid())
+
+        def finish():
+            return flow.released_visual(snapshot, result, batch["pending"], runner={}, supervisor=supervisor,
+                                        bindings=path, authority=digest("text"))
+
+        final = finish()
+        assert final == finish() and final["vlm_batches"] == final["vlm_views"] == 1
+        assert final["top10"] == snapshot["final_ranking"]["results"]
+        assert final["top10"][0]["candidate_id"] == ids[1]
+        assert final["top10"][0]["ct2l_rank"] == 2
+        inference.cuda_visual_batch.assert_called_once()
+        (tmp_path/"out"/(digest("dispatch")+".json")).write_bytes(b"{}")
+        with pytest.raises(Denied):
+            finish()
+        return
     if state["interactive_modules"]["vlm"]:
         inference.cuda_visual_batch.assert_not_called()
-        reason = "no_quality_admitted_view" if no_coverage else "no_admitted_visual_claim"
+        reason = "no_quality_admitted_view" if coverage else "no_admitted_visual_claim"
         assert result["vlm_fallback"] == reason and result["vlm_model_calls"] == 0
         assert result["vlm_output_sha256"] == digest(state["refinement"]["vlm"])
-        if no_coverage:
+        if coverage:
             with pytest.raises(Denied):
                 check(snapshot, history, variant)
             for record in (snapshot["workers"][-1]["terminal"]["result"], snapshot["refinement"]["vlm"]):
@@ -683,7 +764,7 @@ def visual_without_claim(data, monkeypatch):
     data.update(status="completed",stop_code=handoff["provenance"]["stop_code"],
                 final_ranking=dict(text=latest["query"]["text"],round=data["round"],final=True,
                                    gallery_id=latest["ranking"]["gallery_id"],results=top))
-    monkeypatch.setattr(flow, "replay_empty_visual", lambda state, operation, payload: deepcopy(expected))
+    monkeypatch.setattr(flow, "replay_visual", lambda state, operation, payload: deepcopy(expected))
 
 
 @pytest.mark.parametrize("variant", ["V03","V04","V07","V08"])
@@ -1201,7 +1282,7 @@ def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
         extra = 1 if role == "runner" else 0
         if role in {"draft","issuer","runner"}:
             extra += 29 + (11 if osm else 0)
-        if visual and role in {"draft","runner"}:
+        if visual and role in {"draft","issuer","runner"}:
             extra += 14
             assert len([a for a in files if str(model) in a]) == 10
             assert all(not a.endswith(".safetensors") for a in files)

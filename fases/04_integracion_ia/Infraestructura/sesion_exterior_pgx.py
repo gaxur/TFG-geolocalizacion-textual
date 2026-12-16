@@ -2,7 +2,7 @@
 
 El administrador verifica el paquete antes de importar este módulo. Las ramas
 de diálogo requieren el presupuesto de UID 995. Las ventanas de relevo siguen
-limitadas a V05. Este proceso no recibe claves ni autoriza el lote visual.
+limitadas a V05. El lote visual de desarrollo requiere una entrega sellada y su propio permiso.
 """
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -335,7 +335,7 @@ def role(base, tree, data, home, actor, args, *, writable=(), environment=()):
         for name, row in literal_sources(base, data).items():
             staged = home/"runner"/"osm"/row["sha256"]
             settings.append("BindReadOnlyPaths="+safe(staged)+":"+safe(base/name))
-    if actor in {"draft","runner"} and data.get("variant") in VISUAL_VARIANTS:
+    if actor in {"draft","issuer","runner"} and data.get("variant") in VISUAL_VARIANTS:
         for src, dst, private in visual_readers(data["mounts"]["profiles"]["qwen-text"], data["vlm_assets"]):
             source = home/"runner"/private if private else Path(src)
             settings.append("BindReadOnlyPaths="+safe(source)+":"+safe(Path(dst)))
@@ -633,6 +633,12 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
           socket=str(i.OBSERVER_IPC) if dialogue else None), 979)
     gpu = dict(policy=output["policy"], scope_sha256=permission, purpose="atlas_development",
                starts_at=datetime.now(timezone.utc).isoformat(), expires_at=stop.isoformat())
+    if variant in VISUAL_VARIANTS:
+        gate = Path("src/tfg_phase0/visual_quality_gate.py")
+        i.protected(tree/gate)
+        supervisor["refinement"] = dict(profiles=["vlm-batch"], quality_gate=str(base/gate),
+                                        quality_gate_sha256=i.file_hash(tree/gate))
+        launcher["refinement_profiles"] = ["vlm-batch"]
     write(home/"supervisor.json",dict(supervisor, derivation_authority_sha256=permission,development_gpu_window=gpu),1000)
     write(home/"launcher.json",dict(launcher,derivation_authority_sha256=permission))
     spec = dict(contract="atlas-custodian-reviewed-session/v1", issuer_sha256=authority, inputs=str(inbox),
@@ -720,7 +726,93 @@ def metrics(i, home, sid):
     return result
 
 
-def follow(i, home, commands):
+def visual_commands(i, base, tree, data, home, commands):
+    """Deriva un único lote del perfil visual de desarrollo seleccionado en esta ventana."""
+    variant = data["variant"]
+    spec = i.read_root_json(home/"supply.json")
+    config = spec["config"]
+    identity = i.read_root_json(home/"issuer.json")
+    grant = i.read_root_json(home/"permission.json")
+    previous = i.read_root_json(home/"scope.json")
+    proposal = i.read_root_json(home/"state/refinement.proposal.json")
+    fixed = proposal["fixed_inputs"]
+    session = previous["session_id"]
+    slot = "vlm-e3" if variant in DIALOGUE_VARIANTS else "vlm-e0"
+    inbox = home/"inbox"
+    request = i.read_root_json(inbox/(slot+".request.json"))
+    batch = request["operation"]["operation_id"]
+    prefix = i.read_root_json(home/("state/e3.json" if slot == "vlm-e3" else "state/e0.json"))
+    terminal = i.read_root_json(home/"state/handoff.terminal.json")["terminal"]
+    i.require(variant in VISUAL_VARIANTS and identity["purpose"] == "development_"+variant.lower()
+              and identity["vlm_assets_sha256"] == i.digest(data["vlm_assets"])
+              and identity["deployment"] == tree.name and identity["nonce"] == home.name
+              and identity["mounts"] == data["mounts_sha256"] == spec["native_mounts"]["sha256"]
+              and i.digest(identity) == grant["authority_sha256"] == spec["issuer_sha256"]
+              and i.digest(grant) == config["approved_permission"] and grant["approved"] is True
+              and grant["session_id"] == session and grant["expires_at"] == identity["expires_at"]
+              and grant["manifest_sha256"] == config["approved_manifest"] == i.digest(previous)
+              and previous["development_only"] is True and previous["campaign_authorized"] is False
+              and matches_modules(i, previous, variant), "Rama visual fuera del permiso de desarrollo")
+    i.require(terminal["status"] == "ADMITTED_AND_RELEASED" and terminal["output_sha256"] == i.digest(prefix)
+              and prefix["pending_refinement"] == "vlm" and prefix["request_sha256"] == i.digest(request)
+              and prefix["variant"] == variant and prefix["session_id"] == session
+              and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", batch)
+              and proposal["contract"] == "atlas-pgx-refinement-stage/v1"
+              and proposal["status"] == "SEALED_FOR_APPROVAL" and proposal["session_id"] == session
+              and [s["id"] for s in proposal["stage_order"]] == [slot]
+              and proposal["stage_order"][0]["kind"] == request["operation"]["stage"] == "vlm"
+              and proposal["limits"]["operations"] == proposal["limits"]["total_model_calls"] == 1
+              and fixed["handoff"] == request["handoff_sha256"] == prefix["refinement_sha256"]
+              and fixed["stage_input"] == request["operation"]["input_sha256"]
+              and fixed["native_plan"] == request["native_binding"]["plan_sha256"]
+              and fixed["custody_receipt"] == config["custody_sha256"] == identity["custody"]
+              and not os.path.lexists(home/"state/top10.json"), "Falta la entrega sellada al VLM")
+    ticket = home/"bindings"/(batch+".json")
+    i.require(not os.path.lexists(ticket) and datetime.now(timezone.utc)+timedelta(seconds=540)
+              < datetime.fromisoformat(grant["expires_at"]), "No se puede reservar el lote en la ventana actual")
+    target = folder(home/"visual", mode=0o711)
+    state = folder(target/"state")
+    permission = dict(grant, manifest_sha256=i.digest(proposal))
+    i.require(i.digest(permission) != i.digest(grant), "Permisos de texto y lote coincidentes")
+    i.save(target/"scope.json", encoded(proposal), 0o640, gid=1000)
+    i.save(target/"permission.json", encoded(permission), 0o640, gid=1000)
+    settings = dict(config, document=str(target/"scope.json"), permission=str(target/"permission.json"),
+                    approved_manifest=i.digest(proposal), approved_permission=i.digest(permission), state=str(state))
+    visual = dict(contract="atlas-custodian-session/v1", config=settings, issuer_sha256=i.digest(identity),
+                  inputs=str(inbox), observer=None, native_mounts=spec["native_mounts"], review_client=spec["review_client"])
+    i.save(target/"supply.json", encoded(visual), 0o600)
+    supervisor = i.read_root_json(home/"supervisor.json")
+    args = {
+        "issuer":role(base,tree,data,home,"issuer",["pgx_publish_reserved_operation.py",target/"supply.json",
+                 "--session-sha256",i.digest(visual)],writable=[state,inbox,home/"bindings",Path(config["operations"])]),
+        "operator":role(base,tree,data,home,"operator",["pgx_review_producer.py","--config",home/"supervisor.json",
+                  "--native-config",home/"mounts.json","--consume",target/"scope.json",target/"permission.json",inbox,home/"work"],
+                  writable=[Path(supervisor[k]) for k in ("outbox","state","lease_root","packets")]+[home/"work"]),
+        "runner":commands["runner"],
+    }
+    return target, args, ticket, slot
+
+
+def complete_visual(i, base, tree, data, home, commands, primary):
+    """No se solicita un segundo trabajo textual ni una respuesta del observador."""
+    if (data.get("variant") not in VISUAL_VARIANTS or primary["reservations"]
+            or primary["closed"][-1:] != ["handoff"] or any(primary["actors"].values())
+            or not os.path.lexists(home/"state/refinement.proposal.json")):
+        return None
+    target, args, ticket, slot = visual_commands(i, base, tree, data, home, commands)
+    record = follow(i, target, args, ticket=ticket)
+    if record["reservations"] or record["closed"] != [slot] or any(record["actors"].values()):
+        return record
+    # El libro de texto ya está cerrado. Solo se reconcilian el trabajo y la salida visual.
+    with (target/"ranking.log").open("xb") as log:
+        last = subprocess.run(commands["issuer"], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+    record["actors"]["ranking"] = last.returncode
+    return record
+
+
+
+
+def follow(i, home, commands, *, ticket=None):
     """Solo exporta contadores, etapa y códigos de diagnóstico. Los datos quedan bajo sus roles."""
     processes = {}
     descriptor = i.read_root_json(home/"scope.json")
@@ -734,9 +826,9 @@ def follow(i, home, commands):
         pending = [s for s in stages if present(s, "reserved") and s not in closed]
         status = {name: p.poll() for name,p in processes.items()}
         codes = {name:errors(i,home,name) for name, result in status.items() if result}
-        if status["runner"] is not None and not captured:
+        if status.get("runner") is not None and not captured:
             try:
-                captured["runner_metrics"] = metrics(i,home,descriptor["session_id"])
+                captured["runner_metrics"] = metrics(i,home if ticket is None else home.parent,descriptor["session_id"])
             except (OSError,ValueError,TypeError,KeyError,OverflowError,RecursionError):
                 captured["runner_metrics"] = {"unverified":True}
         return dict(closed=closed, reservations=pending, actors=status, errors=codes, **captured,
@@ -745,11 +837,15 @@ def follow(i, home, commands):
         record = report()
         i.save(home/"progress.json",encoded(record),0o640,gid=1000,replace=(home/"progress.json").exists())
         return record
-    for name in ("operator","issuer","runner"):
+    def start(name):
         with (home/(name+".log")).open("xb") as log:
             processes[name] = subprocess.Popen(commands[name],stdin=subprocess.DEVNULL,stdout=log,stderr=log)
+    start("operator")
+    start("issuer")
     old = None
     while True:
+        if "runner" not in processes and (ticket is None or ticket.is_file()):
+            start("runner")
         record = publish()
         check = record["closed"], record["reservations"], record["actors"]
         if check != old:
@@ -824,20 +920,30 @@ def execute(i, update, delta, data, *, previous=None):
     commands = prepare(i,update,base,tree,data,home,cutoff)
     service_window(i,base,tree,data,home,enable=True,retired=retired)
     result = follow(i,home,commands)
+    visual = None
     if not result["reservations"]:
-        service_window(i,base,tree,data,home,enable=False)
+        try:
+            visual = complete_visual(i, base, tree, data, home, commands, result)
+        finally:
+            # Una reserva viva conserva sus canales para la conciliación.
+            state = home/"visual/state"
+            if not any(not p.with_name(p.name.replace(".reserved.", ".terminal.")).exists()
+                       for p in state.glob("*.reserved.json")):
+                service_window(i,base,tree,data,home,enable=False)
+        i.require(visual is None or (not visual["reservations"] and visual["actors"].get("ranking") == 0
+                  and visual["actors"].get("runner") == 0 and not any(visual["actors"].values())),
+                  "El lote visual quedó sin acreditar. Consultar el expediente de PGX")
         print("Atlas · Canales restituidos. Se conserva la revisión del supervisor.",flush=True)
     else:
         print("Atlas · Reserva que requiere conciliación. Se conserva el estado, sin autorizar otra sesión.",flush=True)
     i.require(result["closed"][-1:] == ["handoff"] and not any(result["actors"].values()),
               "Sesión sin cierre íntegro. Consultar el expediente de PGX")
     if variant in ("V02","V03","V04"):
-        pending = home/"state/refinement.proposal.json"
-        final = home/"state/top10.json"
-        i.require(final.is_file() != pending.is_file() and (variant != "V02" or final.is_file()),
-                  "La entrega E0 no distingue ranking y solicitud visual")
-        print("Atlas · E0 cerrado.", variant, "Solo solicitud visual." if pending.is_file()
-              else "Top-10 local verificado.", flush=True)
+        final = i.read_root_json(home/"state/top10.json")
+        i.require(final["variant"] == variant and len(final["top10"]) == 10
+                  and (visual is not None) == (home/"state/refinement.proposal.json").is_file()
+                  and (visual is None or final["vlm_batches"] == 1), "Entrega final E0 incompleta")
+        print("Atlas · E0 cerrado.", variant, "Top-10 verificado.", flush=True)
 
 
 def revocation_state(i, pgx, home, permission):

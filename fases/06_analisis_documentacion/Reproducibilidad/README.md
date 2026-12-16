@@ -98,13 +98,13 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 685 | 89 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 575 | 199 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 117 | Quince plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.244** | **524 entradas menos, un 29,6 %**. |
-| `fases` | 238 | 740 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.305** | 518 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.134** | **634 entradas menos, un 35,9 %**. |
+| `fases` | 238 | 850 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.305** | 628 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -114,9 +114,13 @@ El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinc
 
 Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
+#### Programas por fase y componente
+
+El [lote de las 21:48](../../../docs/EXPERIMENTS.md#programas-trasladados-por-componente) distribuye otros 110 programas. De ellos, 97 corresponden a experimentos y 13 a cartografía, catálogo o integración. El CSV conserva el origen. Para una ruta trasladada acabada en `.py`, quitar esa extensión y separar las carpetas con puntos al invocarla como módulo desde la raíz. Por ejemplo, `python3 -B -m fases.03_catalogo.Renderizado.scripts.preflight_f4_visual --help`.
+
 #### Programas de experimentos de la fase 5
 
-El último lote traslada 29 programas con el mismo nombre de archivo. El [índice](rutas.csv) relaciona cada ruta histórica con su componente. Los programas que importan el paquete común se ejecutan como módulos desde la raíz. Para consultar las opciones de la revisión de metadatos sin recoger datos ni abrir imágenes, usar `python -B -m fases.05_experimentos.VLM.scripts.review_h26_h37_commons_metadata --help`.
+El lote inicial de esta sección traslada 29 programas con el mismo nombre de archivo. El [índice](rutas.csv) relaciona cada ruta histórica con su componente. Los programas que importan el paquete común se ejecutan como módulos desde la raíz. Para consultar las opciones de la revisión de metadatos sin recoger datos ni abrir imágenes, usar `python -B -m fases.05_experimentos.VLM.scripts.review_h26_h37_commons_metadata --help`.
 
 | Componente | Traslados | Alcance |
 |---|---:|---|

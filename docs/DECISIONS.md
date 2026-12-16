@@ -17,6 +17,14 @@ apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada
 
 **PENDIENTE DE VALIDACIÓN.** [Inyectar el puerto de Atlas al crear la aplicación](EXPERIMENTS.md#arranque-común-de-la-aplicación-y-el-ejecutor) permite mantener el historial protegido y evitar un segundo propietario de recursos durante el arranque. El supervisor conserva la admisión y StageLease. Las respuestas del usuario de 8080, los [registros asistidos del piloto](EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) y los recibos del observador automático tienen procedencias distintas. El validador recuperado solo sirve a los consumidores internos del piloto.
 
+## 2026-12-16 · Ejecución de programas trasladados
+
+**Aplicado en desarrollo, pendiente de integración.** Invocar los programas trasladados con `python -m` desde la raíz. Mantener el nombre del archivo y el código común en su paquete. La [comprobación de interfaces](EXPERIMENTS.md#programas-trasladados-por-componente) separa las rutas heredadas con dependencias sin resolver. Los perfiles desplegados y las referencias históricas conservan su revisión de origen.
+
+## 2026-12-16 · Entrega visual dentro de una sesión de desarrollo
+
+**Estado pendiente de validación en PGX.** Usar la misma preparación de entradas y puntuación que la aplicación. En una rama visual autorizada, acotar el permiso adicional al plan exacto y al vencimiento original. Conservar la propuesta y el resultado por separado. El emisor reconstruye las entradas a partir del inventario permitido y concilia la proyección liberada con el Top-10, incluso si se reabre la sesión. El [ensayo](EXPERIMENTS.md#transferencia-y-recuperación-del-lote-visual) cuenta lotes y vistas por separado. Una llamada al lote no determina el número de pasadas internas. La admisión de una sola rama no acredita la campaña.
+
 ## 2026-12-16 · Falta de cobertura antes de la inferencia visual
 
 **Estado pendiente de validación en PGX.** Conservar el criterio de la aplicación cuando una observación admisible carece de vistas utilizables. El emisor reconstruye la selección con la identidad del catálogo, el plan, los canales, el inventario cerrado y la exclusión fotográfica de la sesión. Si hay tarea, descarga, fallo de adquisición o divergencia, impedir el cierre por falta de cobertura. Registrar por separado la ausencia de observación y la de vistas. En ambos casos conservar las 50 puntuaciones y el orden recibido, sin atribuir llamadas al VLM. Ver la [prueba de V03](EXPERIMENTS.md#selección-visual-sin-cobertura).
@@ -1467,7 +1475,7 @@ y aprobación posterior.
 Qwen y CrossText2Loc deben cargarse una vez en el lifespan de un solo worker y
 ejecutarse secuencialmente bajo el mismo lock. El modo Con LLM solo se anuncia
 disponible si Qwen cargó. La coexistencia GPU en la imagen unificada debe superar
-`scripts/smoke_f511_joint_runtime.py`; no se recargan modelos por petición.
+[`smoke_f511_joint_runtime.py`](../fases/05_experimentos/Evaluacion_factorial/scripts/smoke_f511_joint_runtime.py); no se recargan modelos por petición.
 
 La condición se verificó en la GB10 con la imagen `crosstext2loc-gb10:f511`: el
 smoke conjunto completó transformación y Top-10 con ambos modelos residentes, y
@@ -1661,7 +1669,7 @@ Madrid ni activación del VLM en el MVP.
 - `fases/05_experimentos/Evaluacion_humana/INDEPENDENT_H26_COLLECTION_PROTOCOL.md`
 - `schemas/remote_mapillary_observation.schema.json`
 - `src/tfg_phase0/remote_mapillary_campaign.py`
-- `scripts/build_remote_annotation_package.py`
+- [`build_remote_annotation_package.py`](../fases/05_experimentos/Evaluacion_humana/scripts/build_remote_annotation_package.py)
 
 ## D085 — Resultado geográfico VLM sobre H01-H25
 

@@ -68,7 +68,7 @@ inventario y los paquetes locales están en
 
 ## Anotación remota
 
-`scripts/build_remote_annotation_package.py` genera tres paquetes estáticos:
+[`build_remote_annotation_package.py`](scripts/build_remote_annotation_package.py) genera tres paquetes estáticos:
 
 - `human`: descripción, claims, orientación, incertidumbres y decisión humana.
 - `codex`: añade instrucciones para propuestas locales `AI-proposed`.
@@ -133,7 +133,7 @@ Estimación basada en las 24 miniaturas del piloto: 8.750.231 bytes. Máximo dur
 - Schema canónico: `schemas/remote_mapillary_observation.schema.json`.
 - Plantilla: `config/remote_h26_h61_campaign_template.json`.
 - Selector: `src/tfg_phase0/remote_mapillary_campaign.py`.
-- Preparación: `scripts/prepare_remote_mapillary_campaign.py`.
-- Plan offline: `scripts/plan_remote_mapillary_acquisition.py`.
-- Anotación: `scripts/build_remote_annotation_package.py`.
-- Validación: `scripts/validate_remote_campaign.py`.
+- Preparación: [`prepare_remote_mapillary_campaign.py`](../../03_catalogo/Mapillary/scripts/prepare_remote_mapillary_campaign.py).
+- Plan offline: [`plan_remote_mapillary_acquisition.py`](../../03_catalogo/Mapillary/scripts/plan_remote_mapillary_acquisition.py).
+- Anotación: [`build_remote_annotation_package.py`](scripts/build_remote_annotation_package.py).
+- Validación: [`validate_remote_campaign.py`](../Evaluacion_factorial/scripts/validate_remote_campaign.py).

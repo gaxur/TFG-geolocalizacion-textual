@@ -142,7 +142,7 @@ La [recuperación](../../04_integracion_ia/CT2L/README.md) verifica las correspo
 texto y ground truth. El preflight de solo lectura se ejecuta con:
 
 ```bash
-python scripts/preflight_f4_visual.py \
+python -m fases.03_catalogo.Renderizado.scripts.preflight_f4_visual \
   --manifest data/processed/catalog/manifest-50m.json \
   --snapshot-dir data/raw/osm/snapshots/<osm_snapshot_id>
 ```

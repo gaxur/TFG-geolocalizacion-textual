@@ -132,6 +132,10 @@ def delegated_order(ledger, stage, history, checked, configuration_sha256):
     must(operation["session_id"] == checked["envelope"]["session_id"]
          and now + timedelta(seconds=seconds) <= expiry(permission["expires_at"]),
          "PGX_TRAJECTORY_WINDOW_EXPIRED")
+    return grant_order(checked, permission, pin, plan)
+
+
+def grant_order(checked, permission, pin, plan):
     # La caducidad procede del permiso. Una reapertura conserva exactamente los mismos bytes.
     grant = dict(contract_version="atlas-dq53-operator-approval-v1", mode="real",
                  operation_sha256=pin, plan_sha256=plan, maximum_launches=1,
@@ -307,6 +311,67 @@ def derive_packet(stage, ledger, runner, supervisor, identity, mounts, inbox, hi
     must(pending == canonical_bytes(packet)+b"\n", code)
 
 
+def approved_visual_order(stage, ledger, mounts, inbox):
+    """Solo un permiso de refinamiento independiente puede liberar el plan visual ya fijado."""
+    from src.tfg_phase0.pgx_trajectory_scope import refinement_scope
+    from src.tfg_phase0.pgx_supervisor_dispatch import valid_session
+
+    code = "PGX_REFINEMENT_INPUT_DIVERGENT"
+    doc, permission = ledger.document, ledger.approval
+    slot = stage["id"]
+    must(doc["contract"] == REFINEMENT_CONTRACT and doc["stage_order"] == [stage]
+         and stage["kind"] == "vlm" and slot in {"vlm-e0","vlm-e3"}
+         and permission["approved"] is True and permission["session_id"] == doc["session_id"]
+         and permission["manifest_sha256"] == digest(doc) and valid_session(doc["session_id"]), code)
+    scope = decode(bounded_file(inbox / f"{slot}.request.json", os.geteuid()))
+    raw = bounded_file(inbox / f"{slot}.packet.json", os.geteuid(), limit=1024**2)
+    pending = decode(raw)
+    expected, plan = pending["expected"], pending["plan"]
+    key = digest(expected)
+    must(raw == canonical_bytes(pending)+b"\n" and expected["ground_truth_used"] is False
+         and expected["input"].get("explicit_cuda_close") is True
+         and digest(refinement_scope(scope, pending, custody_receipt_sha256=ledger.custody_sha256)) == digest(doc),
+         code)
+    request = dict(slot=slot, permission_sha256=digest(permission), history_sha256=digest([]),
+                   profile="vlm-batch", envelope=scope["operation"], configuration_sha256=mounts.configuration_sha256,
+                   native_operation_sha256=key, plan_sha256=digest(plan))
+    fixed_file(inbox / f"{slot}.native.json", canonical_bytes({**request,"sha256":digest(request)})+b"\n")
+    folder = mounts.packets / key
+    try:
+        must(bounded_file(folder / "pending.json", mounts.packet_uid, limit=1024**2) == raw, code)
+    except FileNotFoundError:
+        raise PendingEvidence from None
+    return grant_order(request, permission, key, digest(plan))
+
+
+def verify_visual_order(issued, reserved, delivery, inbox, supervisor):
+    """Concilia una reserva VLM sin solicitar ni repetir el despacho."""
+    from scripts.pgx_session_supply import visual_release
+    from src.tfg_phase0.pgx_reviewed_trajectory import ADMIT, VETO
+
+    operation, dispatch, material = issued["operation"], issued["dispatch"], issued["material"]
+    key = digest(dispatch["scope"])
+    slot = operation["slot_id"]
+    request = delivery["envelope"]
+    raw = bounded_file(inbox / f"{slot}.packet.json", os.geteuid(), limit=1024**2)
+    pending = decode(raw)
+    must(reserved["issued_sha256"] == issued["sha256"] and material["profile"] == "vlm-batch"
+         and dispatch["approval"]["operation_sha256"] == key
+         and dispatch["approval"]["authority_sha256"] == operation["authorization_sha256"]
+         and dispatch["scope"]["session_id"] == operation["session_id"] == request["session_id"]
+         and delivery["material"] == material and delivery["slot"] == slot
+         and delivery["permission_sha256"] == operation["authorization_sha256"]
+         and delivery["history_sha256"] == digest([]) and request["input_sha256"] == operation["input_sha256"]
+         and material["native_operation_sha256"] == digest(pending["expected"])
+         and material["plan_sha256"] == digest(pending["plan"]), "PGX_DERIVATION_RELEASE_UNVERIFIED")
+    receipt, projected = visual_release(supervisor, request, pending["expected"], key)
+    decision = dict(status=ADMIT if projected is not None else VETO, output_sha256=digest(projected),
+                    native_terminal_sha256=receipt["terminal_sha256"], release_sha256=receipt["release_sha256"])
+    seal = digest(dict(issued=issued["sha256"], reservation=reserved["sha256"], receipt=receipt["sha256"],
+                       operation=digest(request), decision=decision))
+    return {**decision, "validated_decision_sha256":seal}, receipt
+
+
 def check_question_packet(state, capture, envelope, expected, history, *, slot, permission, profile):
     """Coteja la pregunta preparada con la reserva, los turnos y los píxeles de la ronda."""
     from backend.atlas_api.dialogue_sessions import DialogueSessions
@@ -398,6 +463,12 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
     control = spec["contract"] == "atlas-custodian-text-control/v1"
     fields = {"contract", "issuer_sha256", "config", "inputs", "observer"}
     runner = spec.get("runner_evidence")
+    visual = spec["contract"] == "atlas-custodian-session/v1" and "review_client" in spec
+    if visual:
+        must(custodian_uid == 0 and spec["observer"] is None and runner is None and "native_mounts" in spec
+             and spec["review_client"].keys() == {"state","outbox","supervisor_uid"}
+             and spec["review_client"]["supervisor_uid"] == 1000, "PGX_INVALID_PEER")
+        fields.add("review_client")
     continuous = runner is not None and ("operator_work" in spec or control)
     if continuous:
         from scripts import pgx_session_supply as flow
@@ -457,9 +528,13 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             derive_packet(stage, ledger, runner, spec["review_client"], project.identity, mounts, inbox, history)
         if continuous and stage["kind"] == "dq_pilot":
             flow.stage_proposal(stage, history, ledger, runner, inbox, mounts, Path(spec["operator_work"]))
-        order = trusted(slot, "native")
-        if "authorization" not in order:
-            order = delegated_order(ledger, stage, history, order, mounts.configuration_sha256)
+        if visual and stage["kind"] == "vlm":
+            must(not history, "PGX_MISSING_PARENTS")
+            order = approved_visual_order(stage, ledger, mounts, inbox)
+        else:
+            order = trusted(slot, "native")
+            if "authorization" not in order:
+                order = delegated_order(ledger, stage, history, order, mounts.configuration_sha256)
         folder, approval, args = checked_native_order(
             order, stage, session=ledger.document["session_id"], permission=permission,
             deadline=expiry(ledger.approval["expires_at"]), history_sha256=digest(history), mounts=mounts)
@@ -574,6 +649,9 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         return request
 
     def verify(issued, reserved):
+        if visual:
+            delivery = trusted(issued["operation"]["slot_id"], "input")
+            return verify_visual_order(issued, reserved, delivery, inbox, spec["review_client"])
         if runner is not None and issued["dispatch"] is not None:
             slot = issued["operation"]["slot_id"]
             delivery = trusted(slot, "input")
@@ -651,6 +729,9 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
              and spec["review_client"].keys() == {"state", "outbox", "supervisor_uid"}, "PGX_PROFILE_DISABLED")
     elif control:
         must(ledger.document["contract"] == CONTROL_CONTRACT, "PGX_PROFILE_DISABLED")
+    elif visual:
+        must(ledger.document["contract"] == REFINEMENT_CONTRACT
+             and ledger.document["stage_order"][0]["kind"] == "vlm", "PGX_PROFILE_DISABLED")
     else:
         must(ledger.document["contract"] in {"atlas-development-trajectory-scope-candidate/v2", REFINEMENT_CONTRACT},
              "PGX_PROFILE_DISABLED")
@@ -745,7 +826,8 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
     result = issuer.supply(send)
     if continuous and result["status"] == "SETTLED" and ledger.document.get("variant", "V05") not in ("V01","V05"):
         # La propuesta necesita un permiso de una sola etapa emitido por separado.
-        proposal = flow.next_refinement(ledger, runner)
+        proposal = flow.next_refinement(ledger, runner, supervisor=spec["review_client"],
+                                        bindings=Path(config["bindings"]), inbox=inbox)
         target = ledger.state / "refinement.proposal.json"
         if proposal is not None:
             flow.put(target, proposal)
