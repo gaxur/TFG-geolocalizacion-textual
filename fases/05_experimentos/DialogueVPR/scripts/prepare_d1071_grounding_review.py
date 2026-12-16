@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 from jsonschema import Draft202012Validator
 from research.dialogue_visual_generative_v1 import file_sha256
-from research.dialogue_visual_reference_d107 import canonical
+from ..research.dialogue_visual_reference_d107 import canonical
 def load(path):return json.loads(path.read_text())
 def write(path,value):path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2)+'\n')
 def main():

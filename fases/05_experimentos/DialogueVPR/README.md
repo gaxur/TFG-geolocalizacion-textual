@@ -48,6 +48,10 @@ En H31 Q1, DQ-Pilot conservó el referente que constaba en la descripción al pr
 
 El contraste posterior separó Q1, Q2 y Q3 sobre tres estados reales archivados. La única admisión nativa de las cinco generaciones fue H27 Q3, en el segundo intento. H34 Q1 contenía una interrogativa B recuperable literalmente sin otra inferencia. H36 Q2 agotó sus dos intentos. Se conserva el máximo de dos generaciones en la sesión personal. [Resultados por ronda y fallo](../../../docs/EXPERIMENTS.md#2026-12-10--preguntas-de-dq-pilot-ancladas-a-observaciones-admitidas) · Cinco terminales enlazados con sus revisiones (evidencia local).
 
+Los [módulos experimentales](research/) conservan los selectores de vistas, el contraste de referencias visuales y los contratos de sesión anteriores. En [configuración](config/) se preservan la política inactiva de D10.7 y tres documentos históricos bloqueados de DQ-Pilot 25. Las rutas que figuran en las peticiones antiguas forman parte del artefacto original. No habilitan ejecución. [Recuperación y comprobaciones](../../../docs/EXPERIMENTS.md#módulos-de-investigación-y-plantillas-recuperadas).
+
+Para reproducir el contraste visual archivado de D10.9, `TFG_DQ_ARCHIVE` puede señalar el directorio de custodia que contiene `d109-questioner-pilot-v1` y `dq-dev55-a0-recovery-v1`. Sin esos expedientes se puede comprobar la importación sin consultar imágenes. No sustituir las evidencias del contraste.
+
 ## 9. Entradas y salidas
 
 Conservar por turno el literal de la pregunta y la respuesta, los intentos descartados, la decisión del revisor y las huellas del estado previo y posterior.

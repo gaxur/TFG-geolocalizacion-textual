@@ -17,7 +17,9 @@ from src.tfg_phase0.factorial_observer import (
 )
 from src.tfg_phase0.pgx_observer_session import SessionBoundArchive
 
-from scripts.run_pgx_session_observer import check_included_quota, check_operational_context, forbidden_generation
+from scripts.run_pgx_session_observer import (
+    PhotoSession, check_included_quota, check_operational_context, forbidden_generation,
+)
 
 PROJECTION = "atlas-observer-text-projection/v1"
 
@@ -111,7 +113,13 @@ class CampaignTextArchive(ObservationArchive):
         needed = remaining if required is None else required
         if needed > remaining or remaining < 0:
             raise ObserverFailure("OBSERVER_BUDGET_EXHAUSTED")
-        check_included_quota(self, live=bool(needed))
+        reading = check_included_quota(self, live=bool(needed))
+        if required == 1:
+            self.before_generation = reading
+
+    def session(self):
+        # La misma conciliación por operación sirve para fotos y para enunciados ya contrastados.
+        return PhotoSession(self, self.grants, self.publisher_uid, custody_only=False)
 
 
 def main():
@@ -143,10 +151,11 @@ def main():
             parser.error("Se requiere la proyección de custodia y concesiones por sesión")
         archive = CampaignTextArchive(args.archive, config, args.projection_sha256,
                                      args.session_grants, args.grant_publisher_uid)
+        endpoint = archive.session()
     else:
         archive = ObservationArchive(args.archive, config, forbidden_generation)
-    endpoint = (SessionBoundArchive(archive, args.session_grants, args.grant_publisher_uid, custody_only=False)
-                if args.session_grants is not None else archive)
+        endpoint = (SessionBoundArchive(archive, args.session_grants, args.grant_publisher_uid, custody_only=False)
+                    if args.session_grants is not None else archive)
     if args.action == "freeze":
         identity = {key: value for key, value in endpoint.manifest.items() if key != "sha256"}
         manifest = private_write(args.manifest, identity)

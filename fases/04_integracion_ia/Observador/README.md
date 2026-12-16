@@ -44,6 +44,10 @@ Se persiste la respuesta antes de pasarla al intérprete. El revisor automático
 
 El caso de desarrollo exige un permiso de sesión por pregunta. El archivo registra el intento antes del despacho. Al reabrir, valida la cadena de respuestas y recupera un resultado ya grabado sin invocar de nuevo a Codex. Si solo existe el intento se conserva la interrupción para conciliación. No se repite una llamada de consumo incierto.
 
+La [entrega textual de campaña](../../../scripts/run_factorial_observer.py) comparte con el [servicio de desarrollo](../../../scripts/run_pgx_session_observer.py) el registro privado de cuota por intento y de liberación por operación. La sesión solo coteja los intercambios. El archivo textual conserva enunciados verificados y sus fechas. Los originales con posición de cámara quedan en custodia.
+
+El [emisor de desarrollo](../../../src/tfg_phase0/pgx_observer_dispatch.py) deriva el código de la variante del documento autorizado y coteja su sesión, huella y recibo. V05 sigue siendo el origen de una proyección legítima del diálogo. En las ejecuciones propias, V06, V07 y V08 conservan cada una su identidad.
+
 ## 11. Configuración
 
 Limitar el diálogo a tres intercambios y validar cuota y vigencia en cada consumo.

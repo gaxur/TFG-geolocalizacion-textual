@@ -40,6 +40,20 @@ El [evaluador exploratorio](evaluate_f59_experimental.py) y las [pruebas](tests/
 
 Conservar orden, identificadores, tamaño de galería, versión de retícula, elegibilidad y motivo de cualquier valor no disponible. El resultado debe incluir numerador y denominador.
 
+### Contabilidad de operaciones al reabrir el cierre
+
+[El informe de latencia](../latencia_factorial.py) lee una ubicación cada vez. En `complete_block_accounting` se incluyen los ocho brazos de cada bloque completo con trazas verificables. `traced_blocks`, `incomplete_blocks` y `untraced_blocks` suman el número de ubicaciones. Si `all_blocks_traced` es falso, los recuentos de trabajo son parciales. Las tablas de latencia y fallos conservan todas las filas.
+
+| Campo | Qué representa |
+|---|---|
+| `owned` y `projected` | Operaciones propias y operaciones heredadas por etapa. Panel, OSM literal y retorno conservador visual no equivalen a llamadas de modelo. |
+| `question_attempts` | Intentos de DQ, incluidos los rechazados. Ya incluye los admitidos de `question`. |
+| `answers` | Intercambios declarados nuevos, procedentes de caché, sin modelo o proyectados. Cotejar con los cargos y recibos del observador para comunicar consumo. |
+| `refinement_fallbacks` y `released_visual_vetoes` | Retornos conservadores por etapa y vetos liberados antes del reintento visual correcto. |
+| `untimed_owned` | Terminales propios cuya duración individual no se pudo medir. Conservar su operación sin imputar un tiempo de cero. |
+
+Cada proyección requiere coincidir con la sesión original del mismo bloque, sus terminales, rankings y recibos. Rechazar operaciones repetidas entre ubicaciones. No se exportan descripciones, identificadores de sesión, fotografías ni respuestas. El análisis no autoriza compartir trabajo.
+
 ## 10. Integración
 
 El [diseño factorial](../../05_experimentos/Evaluacion_factorial/README.md) cruza diálogo, OSM y VLM. Comparar cada factor manteniendo constantes los otros y la descripción.

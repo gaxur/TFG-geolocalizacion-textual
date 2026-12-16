@@ -1,5 +1,32 @@
 # Registro de experimentos
 
+## Módulos de investigación y plantillas recuperadas
+
+**16 de diciembre de 2026, 23:03–23:11 CET.** Se trasladaron nueve módulos sin cambiar su contenido. Siete corresponden a evaluación de DialogueVPR y VLM, uno a las proyecciones de Mapillary y otro al control de Qwen. Las 14 interfaces de línea de órdenes conservaron la ayuda. De los doce archivos de pruebas afectados, 72 casos pasaron inicialmente, cinco requirieron el paquete visual D10.9 y el ranking DQ-DEV 5.5, y 18 contrastes dependientes de archivos anteriores quedaron fuera de la selección. La lectura del paquete se hace al usarlo. La prueba de importación se puede ejecutar por separado.
+
+Se reprodujo la ausencia de [la política D10.7](../fases/05_experimentos/DialogueVPR/config/dialogue_visual_reference_d107_v1.json) en las fuentes. Se recuperó la misma política inactiva de cuatro copias de desarrollo. Huellas `a0942fa64fa69db5fb7eb3203fedecb5e7563171f241cb53481132bafaa7d0ce` de configuración y `4221b3040c9d2502bf346c83b1a2e490b26198aa18a196d5c1ada92d35ade16b` de implementación en las cuatro. La prueba restante pasó con ese original.
+
+Las cuatro copias también coinciden en tres plantillas de DQ-Pilot 25. La [comprobación](../fases/05_experimentos/DialogueVPR/tests/test_dq_pilot25_translation_validation_runner.py) cotejó la condición bloqueada y la petición pendiente. La autorización sin aprobar enlaza las huellas ya presentes del programa de traducción y de su corpus de doce casos. Las tres pruebas pasaron con `--validate-only`, sin cargar pesos ni ejecutar inferencia. Las copias proceden de `mvp-native`, `dq-flex-batch-development/source` y las fuentes de `dq-flex-es-stop-multivisual-c2` y `dq-flex-es-spatial-validator-01`. No son mediciones independientes.
+
+## Recibos del diálogo por variante
+
+**16 de diciembre de 2026, 22:58–22:59 CET.** El emisor esperaba siempre el código de V05 al cotejar la entrega. Con el ejemplo de V06, la verificación alcanzaba una discrepancia de antecedentes al presentar un recibo cruzado. El [cambio](../src/tfg_phase0/pgx_observer_dispatch.py) vincula el origen a la trayectoria autorizada. Siete [recorridos del emisor](../tests/test_pgx_reviewed_trajectory.py) pasaron. Para los cuatro brazos con diálogo se comprobó el rechazo de un recibo de otra variante aun con su sello recalculado, la conciliación de tres intercambios y la reapertura del cierre de 21 posiciones sin nuevos despachos. Son datos artificiales.
+
+En el [transporte de campaña](../tests/test_pgx_operational_transport.py) se comprobó la ausencia de respuesta sin concesión, el registro de un intento con lectura anterior y posterior de cuota y su relectura desde caché con una sola liberación. Este caso y otros seis de revocación, cuota y recuperación pasaron con identidades y ventanas simuladas. El archivo de evaluación permanece sin abrir.
+
+La proyección local de 309 archivos dio dos veces `fc8ce3df4130fdfde041acfe336ea8c6bb7e30a649f991f1834bc5d7d8078618`. Difieren del candidato anterior el emisor, el cotejo y su manifiesto. El [observador de campaña](../scripts/run_factorial_observer.py) se distribuye aparte. No se instaló ningún perfil. La ventana ya empaquetada para V05 se conserva y no habilita otros brazos. Ningún gasto ni inferencia en estas comprobaciones.
+
+## Contabilidad del bloque tras la reapertura
+
+**16 de diciembre de 2026, 22:53–22:54 CET.** La [comparación de desarrollo](../fases/05_experimentos/Evaluacion_factorial/tests/factorial_exterior_simulation.py) persistió los terminales simulados de ambos recorridos. Al volver a entrar en cada bloque había ocho cierres y cero inicios nuevos. Los dos [informes](../fases/06_analisis_documentacion/Metricas/README.md#contabilidad-de-operaciones-al-reabrir-el-cierre) reprodujeron la contabilidad en memoria. Coincidieron 20 rankings y ocho órdenes finales. Cero modelos, autorizaciones o llamadas externas. El primer intento rechazó el identificador de prueba genérico. Se usó el identificador de desarrollo H31 solo como etiqueta sintética del ejemplo, sin su GT.
+
+| Recorrido simulado | Texto y recuperación, por etapa | Paneles | Intentos de pregunta | Respuestas nuevas declaradas | Heredadas | OSM | VLM con retorno conservador |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Independiente | 20 | 12 | 16 | 12 | 0 | 4 | 4 |
+| Con prefijos | 5 | 3 | 4 | 3 | 9 | 2 | 4 |
+
+Los dos informes conservaron cuatro retornos conservadores visuales. Una alteración en memoria confirmó el recuento separado de un veto liberado y el rechazo de otro sin liberación. Un terminal sin reloj conservó la operación. Las nueve pruebas del módulo de tiempos incluyeron el tratamiento de bloques incompletos y antiguos sin trazas. No se infiere ahorro de cuota ni equivalencia de inferencias reales.
+
 ## Preparación cartográfica en su componente
 
 16 de diciembre, 22:43 CET. Se trasladaron las seis herramientas de la [fase 2](../fases/02_cartografia_osm/README.md) al componente de preparación. Se retiraron sus enlaces y otros cuatro que apuntaban a dos auditorías de expansión, la calibración espacial y la cualificación del decodificador F5.3. Coincidieron nueve ayudas Python y el mensaje de uso del script de recorte, salvo el nombre de invocación. Se comprobó su sintaxis con `bash -n`. Las dos pruebas de edificios XML pasaron y el resultado de verificar las tres opciones de ampliación coincidió antes y después (`b8ab2cfbb2bbd0ae004ae99eaaff385c84ef1ac314d747d79931799fb5518d31`). No se descargó ni alteró cartografía.

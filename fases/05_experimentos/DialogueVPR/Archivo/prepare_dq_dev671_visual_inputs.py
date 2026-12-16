@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 from research.dialoguevpr_visual_direct_v3 import build_request, review_schema  # noqa: E402
-from research.dialoguevpr_visual_input_v3 import CONFIGURATIONS, select_views  # noqa: E402
+from ..research.dialoguevpr_visual_input_v3 import CONFIGURATIONS, select_views  # noqa: E402
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic  # noqa: E402
 
 

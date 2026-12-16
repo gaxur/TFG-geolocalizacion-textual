@@ -76,12 +76,18 @@ def _role_receipt(folder, name, uid):
     return read_observer_json(raw)
 
 
-def observation_closure(inbox, observer, operation, history, request):
+def observation_closure(inbox, observer, operation, history, request, *, trajectory):
     """Cotejar la entrega de UID 995 con la respuesta persistida por UID 994."""
     from .factorial_observer_receipts import verify_persisted
     from .observer_custody_review import _verify_grant_projection
     from .pgx_operational_registry import protected_directory
+    from .pgx_trajectory_scope import DIALOGUE_MODULES, reviewed_variant
 
+    # Solo la trayectoria autorizada puede determinar el brazo, nunca el recibo del runner.
+    modules = DIALOGUE_MODULES[reviewed_variant(trajectory)]
+    origin = f"D1-O{int(modules['osm'])}-V{int(modules['vlm'])}"
+    must(operation["trajectory_sha256"] == digest(trajectory)
+         and trajectory["session_id"] == operation["session_id"], "PGX_OBSERVER_RECEIPT_DIVERGENT")
     manifest = read_observer_json(bounded_file(inbox / "observer.manifest.json", os.geteuid()))
     must(manifest["sha256"] == observer["sha256"] and manifest["runner_uid"] == 994
          and manifest["observer_uid"] == 995 and manifest["grant_publisher_uid"] == os.geteuid()
@@ -99,7 +105,7 @@ def observation_closure(inbox, observer, operation, history, request):
     release = _role_receipt(cache, key + ".released.json", manifest["observer_uid"])
     try:
         result = receipt["result"]
-        verify_persisted(receipt, envelope, manifest, origin_variant="D1-O0-V0", answer=result["answer"])
+        verify_persisted(receipt, envelope, manifest, origin_variant=origin, answer=result["answer"])
         expected = dict(operation_sha256=key, observer_sha256=manifest["sha256"],
                         response_sha256=digest({k:v for k,v in result.items() if k != "cached"}))
         must(release == {**expected, "sha256":digest(expected)}, "PGX_OBSERVER_RECEIPT_DIVERGENT")

@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot25-first-real-interaction-plan-v1",
+  "status": "BLOCKED_NOT_AUTHORIZED",
+  "objective": "browser description -> Qwen E0 -> CT2L E0/253 -> DQ-Pilot question -> validated EN-ES -> human answer -> Qwen E1 -> CT2L E1/253",
+  "execution_device": "NVIDIA GB10",
+  "orchestration": "strictly sequential, one model family per process, process exit and postflight before next load",
+  "stages": [
+    {"id":"qwen_e0","model":"Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218","maximum_loads":1,"maximum_calls":1,"timeout_seconds":360,"authorization":"future_hash_bound"},
+    {"id":"ct2l_e0","model":"CrossText2Loc@d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d","maximum_loads":1,"maximum_calls":1,"candidate_count":253,"timeout_seconds":300,"authorization":"future_after_qwen_e0"},
+    {"id":"dq_pilot_round0","model":"graysonggg/dlgpr@cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40","maximum_loads":1,"maximum_calls":1,"images":4,"timeout_seconds":600,"authorization":"future_after_panel_review"},
+    {"id":"translation_round0","model":"pending_promoted_qwen3_8b_or_marian","maximum_loads":1,"maximum_calls":1,"authorization":"blocked_until_bilingual_validation"},
+    {"id":"human_answer","source":"browser","synthetic":false,"authorization":"human_presence_required"},
+    {"id":"qwen_e1","model":"Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218","maximum_loads":1,"maximum_calls":1,"timeout_seconds":360,"authorization":"future_after_literal_answer"},
+    {"id":"ct2l_e1","model":"CrossText2Loc@d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d","maximum_loads":1,"maximum_calls":1,"candidate_count":253,"timeout_seconds":300,"authorization":"future_after_qwen_e1"}
+  ],
+  "measured_evidence": {
+    "qwen3_8b": {"load_ms_range":[82035.84,89282.41],"cuda_after_load_bytes":16381490176,"cuda_peak_allocated_bytes":16425854976,"release_allocated_bytes":8519680,"release_reserved_bytes":20971520},
+    "ct2l": {"observed_wall_seconds":7.91,"internal_text_encoding_ms":293.583,"internal_ranking_ms":0.734,"internal_total_retrieval_ms":295.040,"candidate_count":253},
+    "dq_pilot": {"resident_load_ms":94209.745,"generation_ms":42202.883,"ttft_ms":2657.253,"peak_allocated_bytes":17489911296,"peak_reserved_bytes":18211667968,"release_allocated_bytes":9568256,"release_reserved_bytes":39845888,"exit_required":true}
+  },
+  "global_resource_gate": {"minimum_host_available_bytes":42949672960,"maximum_available_spread_bytes":1073741824,"maximum_memory_psi_avg10_exclusive":0.10,"foreign_cuda_processes_permitted":0,"automatic_retries":0},
+  "communication": {"fastapi":"durable session and SSE","orchestrator":"host CPU supervisor with global flock","dq_pilot":"private filesystem spool with terminal commit","runtime_network_permitted":false},
+  "blockers": ["Qwen EN-ES dimensional user supplement and second independent bilingual review not completed","four-image development panel not selected and approved","stage-specific GPU authorizations absent","human respondent has not yet submitted the real pilot description/answer"],
+  "verified_local_resources": {"ct2l_catalog_candidates":253,"ct2l_catalog_manifest_sha256":"ad35d5cb3b602a9ce313e06e10f913f169430d62a948c0f5e77b396bc810f2aa","ct2l_visual_manifest_sha256":"a31724ab8a5f8f9beb30f81fe50a36489214f898ec25ac8ad93f839871b90996","ct2l_embedding_manifest_sha256":"836fe1b23ce3a4809114a885b2e6e89cd58918af5012c23e47cde1afd6587a35","ct2l_checkpoint_sha256":"d0c2f684ec838fa22dc7e607f0f1dc790468aef6df050cf472720756c26da47d","clip_sha256":"3035c92b350959924f9f00213499208652fc7ea050643e8b385c2dac08641f02","mapillary_jpeg_count":683,"qwen_local":true,"dq_pilot_local":true},
+  "constraints": {"ground_truth_permitted":false,"h33_permitted":false,"h38_h61_permitted":false,"simultaneous_model_residency_assumed":false,"real_dialoguevpr_working_claimed":false}
+}

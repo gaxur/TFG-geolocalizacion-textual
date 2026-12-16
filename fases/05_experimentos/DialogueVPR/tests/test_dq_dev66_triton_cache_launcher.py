@@ -20,7 +20,7 @@ def command(tmp_path, mode="validate"):
         (tmp_path / name).mkdir()
     auth = tmp_path / "authorization.json"
     auth.write_text("{}")
-    site = Path("/home/dataai/Projects/vllm-docker/.venv/lib/python3.12/site-packages")
+    site = tmp_path / "site-packages"
     return launch.docker_command(mode=mode, pilot=tmp_path / "pilot", authorization=auth,
                                  images=tmp_path / "images", model=tmp_path / "model",
                                  xgrammar_site=site, run_root=tmp_path / "run")
@@ -50,11 +50,11 @@ def test_validate_has_no_gpu_and_execute_only_adds_gpu(tmp_path):
     execute_root = tmp_path / "second"
     execute_root.mkdir()
     launch = module()
-    site = Path("/home/dataai/Projects/vllm-docker/.venv/lib/python3.12/site-packages")
+    site = tmp_path / "site-packages"
     execute = launch.docker_command(mode="execute", pilot=tmp_path / "pilot", authorization=tmp_path / "authorization.json",
                                     images=tmp_path / "images", model=tmp_path / "model", xgrammar_site=site, run_root=execute_root)
     assert "--gpus" not in validate and execute[3:5] == ["--gpus", "all"]
-    assert all(not value.startswith("/home/dataai/Projects/.venv/bin/python") for value in execute)
+    assert all(not value.endswith("/.venv/bin/python") for value in execute)
 
 
 def test_container_checks_exec_mount_and_shared_object_before_worker():
@@ -76,7 +76,7 @@ def test_frozen_scientific_inputs_remain_unchanged():
     expected = {
         "research/dialoguevpr_qwen3_vl_visual_questions_v1.py": "34127846d8e08dc2bbd66c15af0ff8c79fa27065c272fb280baa5bf6589f02bd",
         "research/dialoguevpr_visual_evidence_v1.py": "789d54c2fe36e308e158d5de45a0991ec85cba65eba798a7ee2cfc32955e03a1",
-        "research/dialoguevpr_visual_iterative_v1.py": "9cf41cd287a579375e56731a1c30484790dded2d7533c9c0537c6881eccaf986",
+        "fases/05_experimentos/DialogueVPR/research/dialoguevpr_visual_iterative_v1.py": "9cf41cd287a579375e56731a1c30484790dded2d7533c9c0537c6881eccaf986",
         "scripts/qwen3_vl_visual_question_worker_v1.py": "77cb7538f55192326554fdf1c189a3e97d512dfc7149b07731f6f5abce4332a2",
     }
     assert {name: hashlib.sha256((PROJECT / name).read_bytes()).hexdigest() for name in expected} == expected

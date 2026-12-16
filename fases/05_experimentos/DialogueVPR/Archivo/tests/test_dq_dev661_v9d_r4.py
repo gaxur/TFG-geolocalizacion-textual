@@ -2,7 +2,14 @@ import json
 from pathlib import Path
 import pytest
 from research.dialoguevpr_visual_v9d import VisualV9dError
-from research.dialoguevpr_visual_v9d_r4 import assess_contrast,build_request,filter_contrasts,schema,validate
+from importlib import import_module
+
+dialoguevpr_visual_v9d_r4 = import_module("fases.05_experimentos.DialogueVPR.research.dialoguevpr_visual_v9d_r4")
+assess_contrast = dialoguevpr_visual_v9d_r4.assess_contrast
+build_request = dialoguevpr_visual_v9d_r4.build_request
+filter_contrasts = dialoguevpr_visual_v9d_r4.filter_contrasts
+schema = dialoguevpr_visual_v9d_r4.schema
+validate = dialoguevpr_visual_v9d_r4.validate
 CAT=Path('/tmp/opencode/dq-dev658-h27-v9d-r2-preparation-v1/contrast-catalogue.json')
 def original():return json.loads(CAT.read_text())
 def test_k1_is_ambiguous_because_properties_can_coexist():

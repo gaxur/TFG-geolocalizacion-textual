@@ -13,6 +13,14 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Origen del diálogo y cierre del observador
+
+**PENDIENTE DE VALIDACIÓN.** Vincular cada recibo al [documento de trayectoria](../src/tfg_phase0/pgx_trajectory_scope.py) y comprobar el origen antes de aceptar la respuesta. Compartir la conciliación de cuota y liberación entre las dos entregas del observador. Mantener el archivo de evaluación independiente de las vistas de desarrollo. [Comprobaciones](EXPERIMENTS.md#recibos-del-diálogo-por-variante).
+
+## 2026-12-16 · Trabajo observado en el cierre factorial
+
+**PENDIENTE DE VALIDACIÓN.** [Separar el trabajo propio del heredado](../fases/06_analisis_documentacion/Metricas/README.md#contabilidad-de-operaciones-al-reabrir-el-cierre) en el informe posterior a la ejecución. Mantener el contrato de terminales y el informe de operaciones originales. Declarar la cobertura de las trazas y conservar los fallos en sus denominadores. Solo una conciliación con el observador acredita consumo. La reutilización real sigue pendiente de equivalencia y autorización.
+
 ## 2026-12-16 · Una autorización por sesión factorial
 
 **PENDIENTE DE VALIDACIÓN.** [Seleccionar la huella de cada permiso por UUID](FACTORIAL_SIMULATED_OBSERVER.md#permisos-individuales-en-un-bloque) en el cliente común. Fijar primero los canales y después las autorizaciones evita hacer depender el UUID de una firma que ya lo contiene. Cada despacho, revisión y respuesta conserva su vínculo individual. El resumen de permisos identifica la configuración del cliente y nunca se presenta como autorización de una operación. La referencia de una sola sesión sigue siendo válida para el ensayo aislado de V05.

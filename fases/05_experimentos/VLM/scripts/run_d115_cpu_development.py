@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 
 
-from research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
+from ..research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
 from research.mapillary_evidence_selector_v2 import digest
-from research.mapillary_visual_signals_d115 import association_representativeness_prediction, metadata_relevance_prediction, run_s2a_offline
+from ..research.mapillary_visual_signals_d115 import association_representativeness_prediction, metadata_relevance_prediction, run_s2a_offline
 
 
 def sha(path: Path) -> str:

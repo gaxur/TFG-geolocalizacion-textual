@@ -1,0 +1,6 @@
+{
+  "schema_version":"1.0","contract_version":"dialogue-visual-reference-policy-v1","policy_id":"dialogue_visual_reference_policy_d107_v1","version":"1.0.0","status":"cpu_validated_not_runtime_active",
+  "categories":["ACCEPT","TRANSFORM","REJECT"],"safe_transformation":"single_exact_media_locative_deletion","maximum_transformations":1,
+  "human_review":{"required":true,"publishable_before_review":false,"ground_truth_permitted":false,"ranking_scores_visible":false,"candidate_real_ids_visible":false},
+  "constraints":{"runtime_integration_permitted":false,"gpu_permitted":false,"automatic_retries":0}
+}

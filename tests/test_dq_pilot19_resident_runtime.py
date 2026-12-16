@@ -4,7 +4,11 @@ import pytest
 from research.dq_pilot_gb10_runtime_v1 import DQPilotRuntime,DQPilotRuntimeError,GENERATION,RuntimePolicy
 from research.dq_pilot_iterative_controller_v1 import canonical
 from research.dq_pilot_resident_monitor_v1 import MonitorPolicy,ResidentMonitor,ResidentMonitorError,RuntimeMonitorSink,classify_growth
-from research.dq_pilot_resident_session_v1 import ResidentSession,ResidentSessionError
+from importlib import import_module
+
+dq_pilot_resident_session_v1 = import_module("fases.05_experimentos.DialogueVPR.research.dq_pilot_resident_session_v1")
+ResidentSession = dq_pilot_resident_session_v1.ResidentSession
+ResidentSessionError = dq_pilot_resident_session_v1.ResidentSessionError
 from research.dq_pilot_zero_shot_v1 import build_native_messages
 
 ROOT=Path(__file__).resolve().parents[1];SCHEMA=json.loads((ROOT/"schemas/dq_pilot_host_outcome_v1.schema.json").read_text())

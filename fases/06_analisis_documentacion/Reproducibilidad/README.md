@@ -99,14 +99,16 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 477 | 281 programas pasan a los componentes y se retiran 41 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
-| `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
+| `research` | 82 | 71 | Once módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 46 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.015** | **753 entradas menos, un 42,6 %**. |
-| `fases` | 238 | 953 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.289** | 743 traslados, una integración, 48 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.006** | **762 entradas menos, un 43,1 %**. |
+| `fases` | 238 | 963 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.293** | 752 traslados, una integración, 48 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+
+Los [nueve módulos de investigación y cuatro plantillas históricas](../../../docs/EXPERIMENTS.md#módulos-de-investigación-y-plantillas-recuperadas) se contrastaron con sus huellas anteriores (evidencia local) y el registro de las cuatro recuperaciones (evidencia local). Se conservaron los hashes de las funciones experimentales. El plan antiguo de traducción identifica el corpus de `config` por su ruta y la solicitud identifica el programa de `scripts` por su contenido.
 
 #### Pruebas trasladadas por componente
 

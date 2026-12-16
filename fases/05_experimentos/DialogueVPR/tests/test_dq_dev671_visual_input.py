@@ -9,7 +9,11 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from research.dialoguevpr_visual_direct_v3 import DirectV3Error, build_request, review_schema, schema, validate
-from research.dialoguevpr_visual_input_v3 import VisualInputError, select_views
+from importlib import import_module
+
+dialoguevpr_visual_input_v3 = import_module("fases.05_experimentos.DialogueVPR.research.dialoguevpr_visual_input_v3")
+VisualInputError = dialoguevpr_visual_input_v3.VisualInputError
+select_views = dialoguevpr_visual_input_v3.select_views
 
 ROOT = Path(__file__).resolve().parents[4]
 ART = Path("/tmp/opencode/dq-dev671-h37-visual-input-v1")
@@ -134,4 +138,4 @@ def test_2048_acquirer_refuses_pending_authorization_without_network(tmp_path):
 
 def test_historical_variants_are_unchanged():
     assert hashlib.sha256((ROOT / "research/dialoguevpr_visual_direct_v2.py").read_bytes()).hexdigest() == "e497605088c96ab1a2d8da598ecb5ac969285e307df0ec6512172f1f24d58114"
-    assert hashlib.sha256((ROOT / "research/dialoguevpr_visual_v9d_r4.py").read_bytes()).hexdigest() == "6b86c9f3f46633769e5b6663023f1cc79c8ef9bf597e35fee8da28f39e074bc0"
+    assert hashlib.sha256((ROOT / "fases/05_experimentos/DialogueVPR/research/dialoguevpr_visual_v9d_r4.py").read_bytes()).hexdigest() == "6b86c9f3f46633769e5b6663023f1cc79c8ef9bf597e35fee8da28f39e074bc0"

@@ -6,15 +6,16 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from research.mapillary_evidence_selector_v2 import digest
-from research.mapillary_visual_signals_d115 import (
-    D115SignalError,
-    association_representativeness_prediction,
-    duplicate_diversity_screen,
-    metadata_relevance_prediction,
-    reserve_order,
-    run_s2a_offline,
-    validate_policy,
-)
+from importlib import import_module
+
+mapillary_visual_signals_d115 = import_module("fases.05_experimentos.VLM.research.mapillary_visual_signals_d115")
+D115SignalError = mapillary_visual_signals_d115.D115SignalError
+association_representativeness_prediction = mapillary_visual_signals_d115.association_representativeness_prediction
+duplicate_diversity_screen = mapillary_visual_signals_d115.duplicate_diversity_screen
+metadata_relevance_prediction = mapillary_visual_signals_d115.metadata_relevance_prediction
+reserve_order = mapillary_visual_signals_d115.reserve_order
+run_s2a_offline = mapillary_visual_signals_d115.run_s2a_offline
+validate_policy = mapillary_visual_signals_d115.validate_policy
 
 
 ROOT = Path(__file__).resolve().parents[4]

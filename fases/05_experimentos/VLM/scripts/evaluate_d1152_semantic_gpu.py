@@ -7,8 +7,8 @@ from collections import Counter
 from pathlib import Path
 
 from research.mapillary_evidence_selector_v2 import digest
-from research.mapillary_visual_signals_d115 import run_s2a_offline
-from research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
+from ..research.mapillary_visual_signals_d115 import run_s2a_offline
+from ..research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
 
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

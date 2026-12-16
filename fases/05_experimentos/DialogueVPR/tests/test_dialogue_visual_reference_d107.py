@@ -3,7 +3,13 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 from research.dialogue_visual_compact_d105 import build_alias_map
-from research.dialogue_visual_reference_d107 import POLICY_ID,ReferencePolicyError,apply_policy,validate_human_review
+from importlib import import_module
+
+dialogue_visual_reference_d107 = import_module("fases.05_experimentos.DialogueVPR.research.dialogue_visual_reference_d107")
+POLICY_ID = dialogue_visual_reference_d107.POLICY_ID
+ReferencePolicyError = dialogue_visual_reference_d107.ReferencePolicyError
+apply_policy = dialogue_visual_reference_d107.apply_policy
+validate_human_review = dialogue_visual_reference_d107.validate_human_review
 from research.dialogue_visual_uncertainty_d106 import UNCERTAINTY_SUFFIX,materialize
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -45,10 +51,10 @@ def test_repetition_after_transform_is_rejected():
  with pytest.raises(Exception):apply_policy(source_decision=source,context=ctx,alias_map=build_alias_map(ctx),source_identity={},policy_sha256='b'*64)
 
 def test_policy_file_is_inactive_and_versioned():
- policy=json.loads((ROOT/'config/dialogue_visual_reference_d107_v1.json').read_text());assert policy['policy_id']==POLICY_ID;assert policy['status']=='cpu_validated_not_runtime_active';assert policy['constraints']['gpu_permitted'] is False;assert policy['human_review']['publishable_before_review'] is False
+ policy=json.loads((ROOT/'fases/05_experimentos/DialogueVPR/config/dialogue_visual_reference_d107_v1.json').read_text());assert policy['policy_id']==POLICY_ID;assert policy['status']=='cpu_validated_not_runtime_active';assert policy['constraints']['gpu_permitted'] is False;assert policy['human_review']['publishable_before_review'] is False
 
 def test_human_review_package_is_pending_and_byte_exact(tmp_path):
- source=Path('/tmp/opencode/d1061-uncertainty-worker-final-v1');cache=Path('/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/data/cache/mapillary')
+ source=Path('/tmp/opencode/d1061-uncertainty-worker-final-v1');cache=ROOT/'data/cache/mapillary'
  if not (source/'run/commit.json').is_file():pytest.skip('resultado D106.1 ausente')
  subprocess.run([sys.executable,'-m', 'fases.05_experimentos.DialogueVPR.scripts.prepare_d107_grounding_review','--d106-root',str(source),'--cache-root',str(cache),'--output-root',str(tmp_path)],cwd=ROOT,check=True,capture_output=True,text=True);manifest=json.loads((tmp_path/'manifest.json').read_text());review=json.loads((tmp_path/'review.json').read_text());validation=json.loads((tmp_path/'validation.json').read_text());assert manifest['status']=='pending_human_review';assert validation['category']=='TRANSFORM';assert review['status']=='pending' and review['decision']=='pending';assert review['ground_truth_used'] is False;assert manifest['protocol']['model_review_used'] is False
  for row in manifest['media']:assert hashlib.sha256((tmp_path/row['logical_path']).read_bytes()).hexdigest()==row['sha256']

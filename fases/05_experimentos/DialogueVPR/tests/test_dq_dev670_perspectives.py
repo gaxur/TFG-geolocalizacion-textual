@@ -2,7 +2,11 @@ import hashlib,json,subprocess,sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from research.equirectangular_projection_v1 import project_rectilinear,sampling_coordinates
+from importlib import import_module
+
+equirectangular_projection_v1 = import_module("fases.03_catalogo.Mapillary.research.equirectangular_projection_v1")
+project_rectilinear = equirectangular_projection_v1.project_rectilinear
+sampling_coordinates = equirectangular_projection_v1.sampling_coordinates
 ROOT=Path(__file__).resolve().parents[4];ART=Path('/tmp/opencode/dq-dev670-h37-perspectives-v1')
 def synthetic():
  w,h=720,360;x=np.arange(w,dtype=np.uint32)[None,:];y=np.arange(h,dtype=np.uint32)[:,None];rgb=np.zeros((h,w,3),dtype=np.uint8);rgb[...,0]=(x*255//(w-1));rgb[...,1]=(y*255//(h-1));return Image.fromarray(rgb,'RGB')
@@ -27,4 +31,4 @@ def test_blind_package_has_no_real_ids_or_private_metadata():
  for row in private['records']:assert row['image_id'] not in blind
  assert all(x not in blind for x in ('latitude','longitude','candidate_id','ground_truth','mapillary'))
 def test_fail_closed_if_inventory_projection_not_confirmed(tmp_path):
- inventory=json.loads(Path('/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/results/generated/mapillary/d004-buffer100m/inventory.json').read_text());next(x for x in inventory['images'] if x['image_id']=='164032475645528')['camera_type']='perspective';path=tmp_path/'inventory.json';path.write_text(json.dumps(inventory));result=subprocess.run([sys.executable,'-m', 'fases.05_experimentos.DialogueVPR.scripts.prepare_dq_dev670_h37_perspectives','--blind-root','/tmp/opencode/dq-dev668-h37-review-v1/blind','--cache-root','/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/data/cache/mapillary','--inventory',str(path),'--output-root',str(tmp_path/'out')],capture_output=True,text=True);assert result.returncode!=0 and not (tmp_path/'out/manifest.json').exists()
+ inventory=json.loads((ROOT/'results/generated/mapillary/d004-buffer100m/inventory.json').read_text());next(x for x in inventory['images'] if x['image_id']=='164032475645528')['camera_type']='perspective';path=tmp_path/'inventory.json';path.write_text(json.dumps(inventory));result=subprocess.run([sys.executable,'-m', 'fases.05_experimentos.DialogueVPR.scripts.prepare_dq_dev670_h37_perspectives','--blind-root','/tmp/opencode/dq-dev668-h37-review-v1/blind','--cache-root',str(ROOT/'data/cache/mapillary'),'--inventory',str(path),'--output-root',str(tmp_path/'out')],capture_output=True,text=True);assert result.returncode!=0 and not (tmp_path/'out/manifest.json').exists()

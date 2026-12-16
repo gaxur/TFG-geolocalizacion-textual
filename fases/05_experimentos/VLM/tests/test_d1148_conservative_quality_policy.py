@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
+from importlib import import_module
+
+conservative_quality_policy_d1148 = import_module("fases.05_experimentos.VLM.research.conservative_quality_policy_d1148")
+apply_conservative_quality_policy = conservative_quality_policy_d1148.apply_conservative_quality_policy
 
 
 ROOT = Path(__file__).resolve().parents[4]

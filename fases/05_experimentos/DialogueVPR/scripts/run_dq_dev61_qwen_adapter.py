@@ -5,7 +5,10 @@ import argparse,hashlib,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 from research.dialogue_transition_runner_dqdev2 import DialogueTransitionError,expected_call,validate_authorization,validate_plan
-from research.qwen_compile_supervisor_v1 import run_once
+from importlib import import_module
+
+qwen_compile_supervisor_v1 = import_module("fases.04_integracion_ia.Qwen.research.qwen_compile_supervisor_v1")
+run_once = qwen_compile_supervisor_v1.run_once
 from research.ct2l_supervisor_v3 import sha
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 IMAGE='crosstext2loc-gb10:f511';IMAGE_ID='sha256:0775ff6757f13f28c9950eff2d2ee6a2bf9f8f6bb465e2946453dce8f1caff72';MODEL_ID='Qwen/Qwen3-8B';REV='b968826d9c46dd6066d109eabc6255188de91218';MANIFEST='d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570'

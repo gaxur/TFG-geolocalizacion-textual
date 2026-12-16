@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse,hashlib,json
 from pathlib import Path
-from research.dialoguevpr_visual_v9d_r4 import filter_contrasts
+from ..research.dialoguevpr_visual_v9d_r4 import filter_contrasts
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,doc):finalize_public_json_atomic(output_path=path,document=doc)

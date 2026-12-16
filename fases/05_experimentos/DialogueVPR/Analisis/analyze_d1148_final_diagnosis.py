@@ -5,13 +5,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT))
-from research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
+
+from ...VLM.research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
 
 
 def sha(path: Path) -> str:

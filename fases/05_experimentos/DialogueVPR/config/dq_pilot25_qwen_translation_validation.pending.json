@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "dq-pilot25-qwen-translation-validation-request-v1",
+  "status": "PENDING_OPERATOR_AUTHORIZATION",
+  "approved": false,
+  "gpu_authorized": false,
+  "model": {
+    "model_id": "Qwen/Qwen3-8B",
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "artifact_manifest_sha256": "d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570"
+  },
+  "corpus": "config/dq_pilot24_translation_corpus_v1.json",
+  "maximum_model_loads": 1,
+  "maximum_inferences": 12,
+  "outputs_per_case": 1,
+  "prompt": "Translate the following visual question from English to Spanish. Preserve exactly the meaning, negation, alternatives, spatial relations, uncertainty, numbers, and proper names. Do not answer the question, explain it, repair it, or add visual facts. Output only one Spanish question.",
+  "generation": {"do_sample":false,"temperature":null,"maximum_new_tokens":128,"automatic_retries":0,"fallbacks":0},
+  "estimated_time": "One model load plus at most 12 short generations; wall time must be measured, not assumed.",
+  "memory": "Qwen3-8B BF16 resident footprint must be measured on GB10; no simultaneous DQ-Pilot or CT2L model residency is authorized.",
+  "outputs": ["one immutable result per corpus case", "latency and memory telemetry", "model/prompt/runtime manifest", "blind bilingual review package"],
+  "stop_conditions": ["foreign CUDA process", "memory pressure gate", "OOM or direct reclaim", "identity/hash mismatch", "first runtime failure", "unexpected network access"],
+  "constraints": {"network_permitted":false,"downloads_permitted":false,"training_permitted":false,"semantic_repair_permitted":false,"human_review_required":true,"h33_permitted":false,"h38_h61_permitted":false}
+}

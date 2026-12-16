@@ -36,6 +36,9 @@ def test_paired_costs(tmp_path):
     block(tmp_path)
     report = latency.analyze(tmp_path)
     fx.verify(report)
+    accounting = report["complete_block_accounting"]
+    assert accounting["untraced_blocks"] == 1 and not accounting["all_blocks_traced"]
+    assert not accounting["owned"] and not accounting["answers"]
     assert report["locations"] == 1
     assert len(report["variants"]) == 8 and len(report["paired_complete"]) == 28
     assert report["paired_complete"]["V03-V02"]["observed_s"]["mean"] == 5
@@ -51,6 +54,9 @@ def test_paired_costs(tmp_path):
 def test_costs_separate_reuse_and_missing(tmp_path):
     block(tmp_path, shared=True, failed=True)
     data = latency.analyze(tmp_path)
+    accounting = data["complete_block_accounting"]
+    assert accounting["incomplete_blocks"] == 1 and not accounting["all_blocks_traced"]
+    assert accounting["traced_blocks"] == accounting["untraced_blocks"] == 0
     assert data["variants"]["V08"]["all"]["missing_elapsed"] == 1
     assert data["variants"]["V08"]["all"]["top10_s"]["median"] is None
     assert data["variants"]["V04"]["shared_prefix"]["rows"] == 1

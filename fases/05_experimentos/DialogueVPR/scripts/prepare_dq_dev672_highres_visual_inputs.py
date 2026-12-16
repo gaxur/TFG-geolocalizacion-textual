@@ -12,7 +12,12 @@ from PIL import Image, ImageDraw
 
 
 from research.dialoguevpr_visual_direct_v3 import build_request, review_schema  # noqa: E402
-from research.equirectangular_projection_v1 import ALGORITHM_ID, project_rectilinear, provenance  # noqa: E402
+from importlib import import_module
+
+equirectangular_projection_v1 = import_module("fases.03_catalogo.Mapillary.research.equirectangular_projection_v1")
+ALGORITHM_ID = equirectangular_projection_v1.ALGORITHM_ID
+project_rectilinear = equirectangular_projection_v1.project_rectilinear
+provenance = equirectangular_projection_v1.provenance
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic  # noqa: E402
 
 IDS = {

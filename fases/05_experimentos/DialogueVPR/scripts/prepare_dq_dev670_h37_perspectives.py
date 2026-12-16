@@ -4,7 +4,12 @@ from __future__ import annotations
 import argparse,hashlib,json,shutil
 from pathlib import Path
 from PIL import Image
-from research.equirectangular_projection_v1 import ALGORITHM_ID,project_rectilinear,provenance
+from importlib import import_module
+
+equirectangular_projection_v1 = import_module("fases.03_catalogo.Mapillary.research.equirectangular_projection_v1")
+ALGORITHM_ID = equirectangular_projection_v1.ALGORITHM_ID
+project_rectilinear = equirectangular_projection_v1.project_rectilinear
+provenance = equirectangular_projection_v1.provenance
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 IDS={'VIEW-A':('164032475645528','f4b126b126b9bf14d37862bc9c93726b12f67154ec459798881364c92b001862'),'VIEW-B':('1103156960095151','8f68c78817a4074ce52ed006a3fedaf662812c17095d12c6fd7a8c577821eae7')}
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -25,7 +30,7 @@ def main():
   blind_views.append({'view_alias':view_alias,'original':{'logical_path':f'media/{view_alias}-ORIGINAL.jpg','sha256':expected_sha,'resolution':[1024,512]},'perspectives':derived})
   private.append({'view_alias':view_alias,'image_id':image_id,'original_sha256':expected_sha,'source_resolution':[inv['width_px'],inv['height_px']],'downloaded_resolution':meta['downloaded_resolution'],'camera_type':inv['camera_type'],'inventory_source_sha256':sha(a.inventory),'metadata_source_sha256':sha(a.cache_root/'metadata'/f'{image_id}.json'),'embedded_metadata':embedded,'classification':'A_EQUIRECTANGULAR_360_CONFIRMED','evidence':['mapillary_inventory_camera_type_equirectangular','source_resolution_2_to_1','downloaded_thumbnail_2_to_1'],'aspect_ratio_alone_sufficient':False,'acquisition':'official_thumb_1024_url_cached_bytes_no_tfg_content_edit'})
  blind={'schema_version':'1.0','contract_version':'dq-dev670-blind-perspective-comparison-v1','status':'PENDING_HUMAN_COMPARISON','contents':['original_pixels','derived_pixels','projection_parameters','review_fields'],'views':blind_views,'common_parameters':{'algorithm_id':ALGORITHM_ID,'yaw_degrees':[0,90,180,270],'pitch_deg':0,'roll_deg':0,'horizontal_fov_deg':90,'output_resolution':[1024,1024],'interpolation':'bilinear_horizontal_wrap_vertical_clamp'},'instructions':['Compara original y perspectivas sin consultar contexto externo.','La orientación no implica dirección del usuario ni favorece un candidato.','Registra distorsión, detalle visible, pérdida de contexto y comparabilidad.','No conviertas esta revisión exploratoria en anotación aprobada.']};write(a.output_root/'blind/package.json',blind)
- private_doc={'schema_version':'1.0','contract_version':'dq-dev670-private-panorama-lineage-v1','records':private,'algorithm_source_sha256':sha(Path(__file__).resolve().parents[4]/'research/equirectangular_projection_v1.py'),'ground_truth_used':False};write(a.output_root/'private-lineage.json',private_doc)
+ private_doc={'schema_version':'1.0','contract_version':'dq-dev670-private-panorama-lineage-v1','records':private,'algorithm_source_sha256':sha(Path(__file__).resolve().parents[4]/'fases/03_catalogo/Mapillary/research/equirectangular_projection_v1.py'),'ground_truth_used':False};write(a.output_root/'private-lineage.json',private_doc)
  review={'schema_version':'1.0','contract_version':'dq-dev670-perspective-review-template-v1','reviewer':None,'reviewed_at_utc':None,'per_view':{x:{'preferred_yaws':[],'original_distortion':None,'perspective_improves_detail':None,'lost_relevant_context':None,'notes_es':None} for x in IDS},'cross_candidate_comparability':None,'recommended_for_future_experiment':None,'notes_es':None,'automatic_promotion':False};write(a.output_root/'blind/review.template.json',review)
  manifest={'schema_version':'1.0','contract_version':'dq-dev670-h37-perspective-preparation-v1','status':'PERSPECTIVES_GENERATED_PENDING_HUMAN_REVIEW','classification':{'VIEW-A':'A_EQUIRECTANGULAR_360_CONFIRMED','VIEW-B':'A_EQUIRECTANGULAR_360_CONFIRMED'},'blind_package_sha256':sha(a.output_root/'blind/package.json'),'private_lineage_sha256':sha(a.output_root/'private-lineage.json'),'review_template_sha256':sha(a.output_root/'blind/review.template.json'),'derived_count':8,'originals_modified':False,'gpu_used':False,'ground_truth_used':False};write(a.output_root/'manifest.json',manifest);print(json.dumps({'status':manifest['status'],'sha256':sha(a.output_root/'manifest.json'),'derived':8},sort_keys=True));return 0
 if __name__=='__main__':raise SystemExit(main())

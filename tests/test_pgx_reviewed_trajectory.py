@@ -83,8 +83,11 @@ def test_v3_blocks_overruns_bypasses_and_legacy_permission():
         scope.validate_budget(doc)
 
 
-@pytest.mark.parametrize(("reject", "paired"), [(False, False), (False, True), (True, False), ("veto", False)])
-def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
+@pytest.mark.parametrize(("reject", "variant"), [
+    (False, None), (True, None), ("veto", None),
+    (False, "V05"), (False, "V06"), (False, "V07"), (False, "V08"),
+])
+def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, variant):
     from hashlib import sha256
     from importlib import import_module
     SyntheticSupervisor = import_module(
@@ -97,6 +100,11 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
     from src.tfg_phase0 import pgx_observer_dispatch as confirmations
 
     doc, auth = candidate()
+    paired = variant is not None
+    if paired and variant != "V05":
+        doc["variant"] = variant
+        doc["fixed_inputs"]["refinement_modules"] = digest(scope.DIALOGUE_MODULES[variant])
+    labels = {"V05":"D1-O0-V0", "V06":"D1-O1-V0", "V07":"D1-O0-V1", "V08":"D1-O1-V1"}
     sid = doc["session_id"]
     state, inbox = tmp_path/"state", tmp_path/"inbox"
     for folder in ("operations","bindings","grants","inbox","questions","state"):
@@ -292,7 +300,7 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
                 from src.tfg_phase0.factorial_observer import private_write
                 result = extra["observer_result"]
                 runner = private_write(runners/f"Q{slot[-1]}.json", dict(
-                    source=manifest["protocol"], session_id=sid, variant="D1-O0-V0", request=envelope["request"],
+                    source=manifest["protocol"], session_id=sid, variant=labels[variant], request=envelope["request"],
                     request_sha256=result["request_sha256"], pgx_envelope_sha256=digest(envelope),
                     result=result, exchange_seconds=1.5))
                 key = result["operation_sha256"]
@@ -385,6 +393,16 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
                 with pytest.raises(Denied, match="PGX_OBSERVER_RECEIPT_DIVERGENT"):
                     run(stop)
                 marker.write_bytes(raw)
+                saved = runners / "Q1.json"
+                original_receipt = saved.read_bytes()
+                other = json.loads(original_receipt)
+                other["variant"] = labels["V05" if variant != "V05" else "V06"]
+                other["sha256"] = digest({k:v for k,v in other.items() if k != "sha256"})
+                write(saved, other)
+                with pytest.raises(Denied, match="PGX_OBSERVER_RECEIPT_DIVERGENT"):
+                    run(stop)
+                assert not (state / f"{name}.terminal.json").exists()
+                saved.write_bytes(original_receipt)
             continue
         verified = json.loads(path.read_bytes())
         if index == 1:

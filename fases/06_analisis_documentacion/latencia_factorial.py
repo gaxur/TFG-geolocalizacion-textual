@@ -41,7 +41,7 @@ def read_sealed(path):
     return doc
 
 
-def load_block(directory):
+def load_block(directory, *, accounting=None):
     manifest = read_sealed(directory / "manifest.json")
     completion = read_sealed(directory / "completion.json")
     report = read_sealed(directory / "operations.json")
@@ -53,8 +53,13 @@ def load_block(directory):
         raise ValueError("Cierre incompatible")
     jobs = manifest["jobs"]
     blocks = fx._factorial_blocks(jobs, locations=1 if contract == fx.DEVELOPMENT_BLOCK else fx.FACTORIAL_LOCATION_COUNT)
-    rows = []
-    for i, (job, row, seal) in enumerate(zip(jobs, report["rows"], completion["terminal_sha256"], strict=True)):
+    records = list(zip(jobs, report["rows"], completion["terminal_sha256"], strict=True))
+    rows = [None] * len(records)
+    # Leer una ubicación cada vez, también si las filas del manifiesto se intercalan.
+    arms = {}
+    seen = set()
+    for i in (index for block in blocks for index in block):
+        job, row, seal = records[i]
         start_path, terminal_path = fx._paths(directory, i)
         start = read_sealed(start_path)
         fx._verify_start(start, fx._run_identity(manifest, i))
@@ -75,15 +80,31 @@ def load_block(directory):
                                    or prefix["contract"] != fx.PREFIX_REUSE
                                    or prefix["campaign_sha256"] != manifest["sha256"]):
             raise ValueError("Reutilización de otro manifiesto")
-        if row["final_top10_available"] != (row["status"] in fx.VALID_STATES):
+        if (row["final_top10_available"] != (row["status"] in fx.VALID_STATES)
+                or row["final_top10_available"] and runtime.get("outcome", "succeeded") != row["status"]):
             raise ValueError("Estado y resultado incoherentes")
         complete = row["final_top10_available"] and row["status"] != fx.PARTIAL_OUTCOME
-        rows.append(dict(variant=row["variant"], outcome=row["outcome_class"], total=total,
-                         top10=total if row["final_top10_available"] else None,
-                         complete=total if complete else None, wait=wait, reused=prefix is not None,
-                         recovered=bool(row["recovery_used"]),
-                         fallback=any(s["status"] == "fallback" for s in row["stages"]),
-                         stages={s["name"]: seconds(s["elapsed_seconds"]) for s in row["stages"]}))
+        rows[i] = dict(variant=row["variant"], outcome=row["outcome_class"], total=total,
+                       top10=total if row["final_top10_available"] else None,
+                       complete=total if complete else None, wait=wait, reused=prefix is not None,
+                       recovered=bool(row["recovery_used"]),
+                       fallback=any(s["status"] == "fallback" for s in row["stages"]),
+                       stages={s["name"]: seconds(s["elapsed_seconds"]) for s in row["stages"]})
+        if accounting is not None:
+            arms[LABELS[row["variant"]]] = terminal["result"] if complete else None
+            if len(arms) == len(LABELS):
+                if any(result is None for result in arms.values()):
+                    accounting["incomplete_blocks"] += 1
+                elif any("workers" not in (result.get("runtime") or {}) for result in arms.values()):
+                    accounting["untraced_blocks"] += 1
+                else:
+                    trace = trace_block(arms, seen=seen)
+                    for key in ("owned", "projected", "question_attempts", "answers", "refinement_fallbacks"):
+                        accounting[key].update(trace[key])
+                    accounting["released_visual_vetoes"] += trace["released_visual_vetoes"]
+                    accounting["untimed_owned"] += trace["untimed_owned"]
+                    accounting["traced_blocks"] += 1
+                arms.clear()
     return report, blocks, rows
 
 
@@ -99,7 +120,12 @@ def summary(group):
 
 
 def analyze(directory):
-    report, blocks, rows = load_block(directory)
+    accounting = dict(traced_blocks=0, incomplete_blocks=0, untraced_blocks=0, released_visual_vetoes=0, untimed_owned=0,
+                      owned=Counter(), projected=Counter(), question_attempts=Counter(), answers=Counter(),
+                      refinement_fallbacks=Counter())
+    report, blocks, rows = load_block(directory, accounting=accounting)
+    # Los totales de trabajo solo representan bloques completos con procedencia comprobada.
+    accounting["all_blocks_traced"] = accounting["traced_blocks"] == len(blocks)
     labels = LABELS
     by_variant = {}
     for key, code in labels.items():
@@ -129,6 +155,7 @@ def analyze(directory):
     return fx.sealed(dict(contract="factorial-latency/v1", campaign_contract=report["campaign_contract"],
                           operations_sha256=report["sha256"], completion_sha256=report["completion_sha256"],
                           locations=len(blocks), variants=by_variant, paired_complete=pairs,
+                          complete_block_accounting=accounting,
                           effects_complete_s=effects(False), effects_complete_no_shared_prefix_s=effects(True)))
 
 
@@ -204,7 +231,7 @@ def contrast_e0(first, second):
 
 
 
-def trace_block(arms):
+def trace_block(arms, *, seen=None):
     """Cotejar ocho terminales completos en memoria. Nunca habilita una ejecución."""
     if set(arms) != set(LABELS.values()):
         raise ValueError("Se requieren los ocho brazos del mismo bloque")
@@ -213,6 +240,9 @@ def trace_block(arms):
     counts = {kind: Counter() for kind in ("owned", "projected")}
     answers = Counter()
     projections = []
+    fallbacks = Counter()
+    vetoes = set()
+    untimed = 0
     attempts = Counter()
     attempted = set()
     campaign = None
@@ -255,16 +285,32 @@ def trace_block(arms):
                     or rt.get("observer_receipt_sha256") != origin.get("observer_receipt_sha256")):
                 raise ValueError("El prefijo o su ranking difiere del origen")
             projections.append(elapsed)
-        operations = rt["workers"]
-        stage_count = Counter(w["stage"] for w in operations)
-        expected = Counter(text=1+3*dialogue, retrieval=1+3*dialogue, panel=3*dialogue,
-                           question=3*dialogue, osm=int(osm), vlm=int(vlm))
-        if stage_count != expected:
+        fallbacks.update(s["name"] for s in result["stages"] if s["status"] == "fallback")
+        operations = []
+        last_round = 3 if dialogue else 0
+        # Un reintento visual puede haber conservado un veto liberado antes del éxito final.
+        for work in rt["workers"]:
+            if vlm and work["stage"] == "vlm" and work["status"] in {"STOPPED_MEMORY", "PREFLIGHT_FAILED"}:
+                last = rt["workers"][-1]
+                key = work["operation_id"]
+                if (not key or key in vetoes or not work["terminal_sha256"] or work["released"] is not True
+                        or last["stage"] != "vlm" or work["round"] != last_round
+                        or work["input_sha256"] != last["input_sha256"]
+                        or len(operations) != 2 + 4*last_round + int(osm)):
+                    raise ValueError("Veto visual incompatible con el reintento")
+                vetoes.add(key)
+            else:
+                operations.append(work)
+        expected = [(n, stage) for n in range(last_round)
+                    for stage in ("text", "retrieval", "panel", "question")]
+        expected.extend((last_round, stage) for stage in ("text", "retrieval", "osm", "vlm")
+                        if stage in ("text", "retrieval") or modules[stage])
+        if [(w["round"], w["stage"]) for w in operations] != expected:
             raise ValueError("Recorrido incompleto o con etapas adicionales")
         for pos, work in enumerate(operations):
             key, stage = work["operation_id"], work["stage"]
             if (work["released"] is not True or not work["terminal_sha256"] or not key
-                    or work["status"] != "SUCCEEDED" or seconds(work["elapsed_seconds"]) is None):
+                    or work["status"] != "SUCCEEDED"):
                 raise ValueError("Operación sin liberación comprobable")
             if pos < len(inherited):
                 if (workers.get(key) != inherited[pos] or stage == "vlm"
@@ -275,11 +321,9 @@ def trace_block(arms):
             else:
                 if key in workers:
                     raise ValueError("Una operación aparece como nueva dos veces")
+                untimed += seconds(work["elapsed_seconds"]) is None
                 workers[key] = work
                 counts["owned"][stage] += 1
-        refiners = [w["stage"] for w in operations if w["stage"] in ("osm","vlm") and w["status"] == "SUCCEEDED"]
-        if refiners != ["osm"]*osm+["vlm"]*vlm:
-            raise ValueError("Refinadores de otra variante")
         questions = rt.get("question_attempts", [])
         if (bool(questions) != dialogue or len({q["operation_id"] for q in questions}) != len(questions)
                 or [q["operation_id"] for q in questions if q["code"] == "SUCCEEDED"]
@@ -318,7 +362,15 @@ def trace_block(arms):
                 answers["declared_new" if reply["new_codex_inference"] else "no_model"] += 1
             else:
                 raise ValueError("Uso del observador contradictorio")
+    if vetoes.intersection(workers.keys() | attempted):
+        raise ValueError("Veto visual ya contabilizado como otra operación")
+    if seen is not None:
+        identities = workers.keys() | attempted | vetoes | sessions.keys()
+        if seen.intersection(identities):
+            raise ValueError("Identidad de sesión u operación repetida entre ubicaciones")
+        seen.update(identities)
     return fx.sealed(dict(contract="factorial-block-accounting/v1", sessions=len(sessions),
+                          refinement_fallbacks=dict(fallbacks), released_visual_vetoes=len(vetoes), untimed_owned=untimed,
                           input_sha256=fx.digest(arms),
                           **{k:dict(v) for k,v in counts.items()}, answers=dict(answers), question_attempts=dict(attempts),
                           projection_s=stats(projections), dispatch_allowed=False))

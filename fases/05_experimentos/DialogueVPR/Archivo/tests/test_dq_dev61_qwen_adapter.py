@@ -2,9 +2,10 @@ import copy,hashlib,json,stat,subprocess
 from pathlib import Path
 import pytest
 from research.dialogue_transition_runner_dqdev2 import AuthorizedCall,DialogueTransitionError
-from research.qwen_compile_supervisor_v1 import run_once
 from importlib import import_module
 
+qwen_compile_supervisor_v1 = import_module("fases.04_integracion_ia.Qwen.research.qwen_compile_supervisor_v1")
+run_once = qwen_compile_supervisor_v1.run_once
 run_dq_dev61_qwen_adapter = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_dev61_qwen_adapter")
 MANIFEST = run_dq_dev61_qwen_adapter.MANIFEST
 MODEL_ID = run_dq_dev61_qwen_adapter.MODEL_ID

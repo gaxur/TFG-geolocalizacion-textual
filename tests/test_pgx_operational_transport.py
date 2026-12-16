@@ -886,8 +886,23 @@ def test_campaign_text_only_projection_and_included_budget(tmp_path, monkeypatch
     for private in (b"latitude", b"observer_reference", b"40.41001", b"record.txt", b"persona autora",
                     (original / "record.txt").read_bytes()):
         assert private not in files
+    from src.tfg_phase0.factorial_observer import digest, private_read
+    from src.tfg_phase0.pgx_observer_session import operation_sha256
+
+    # Solo se simulan las identidades de la entrega local. El lector comprueba los ficheros del UID de prueba.
+    archive.manifest["observer_uid"] = uid + 2
+    archive.manifest["sha256"] = digest({k:v for k,v in archive.manifest.items() if k != "sha256"})
+    grants.chmod(0o750)
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "geteuid", lambda: uid + 2)
+        endpoint = archive.session()
     checks = []
-    monkeypatch.setattr("scripts.run_pgx_session_observer.check_live_windows", lambda: checks.append(True))
+
+    def windows():
+        checks.append(True)
+        return {"codex/primary": {"remaining_percent": 70}}
+
+    monkeypatch.setattr("scripts.run_pgx_session_observer.read_account_windows", windows)
     with pytest.raises(ObserverFailure, match="UNVERIFIED"):
         archive.check_budget()
     now = datetime.now(timezone.utc)
@@ -916,8 +931,26 @@ def test_campaign_text_only_projection_and_included_budget(tmp_path, monkeypatch
     archive.generate = respond
     request = dict(query_id=key, description=sample["description"], prior_turns=[],
                    question=dict(round=1, question="¿De qué color es la puerta?", clarifications=[]))
-    assert archive.answer(request)["answer"] == "Veo una puerta verde."
-    assert archive.answer(request)["cached"] and len(calls) == 1 and len(checks) == 2
+    envelope = dict(request=request, session_id=str(uuid4()), authorization_sha256="1"*64,
+                    question_terminal_sha256="2"*64)
+    operation = operation_sha256(envelope)
+    with pytest.raises(ObserverFailure, match="NOT_AUTHORIZED"):
+        endpoint.answer(envelope)
+    assert not calls and not list(archive.cache.glob("*.released.json"))
+    grant = grants / (operation + ".json")
+    private_write(grant, dict(operation_sha256=operation, observer_sha256=endpoint.manifest["sha256"],
+                              expires_at=body["expires_at"]))
+    grant.chmod(0o600)
+    result = endpoint.answer(envelope)
+    assert result["answer"] == "Veo una puerta verde." and result["cached"] is False
+    assert endpoint.answer(envelope) == dict(result, cached=True) and len(calls) == 1 and len(checks) == 3
+    quota = private_read(archive.cache / (operation + ".quota.json"))
+    marker = private_read(archive.cache / (operation + ".released.json"))
+    assert quota["status"] == "measured" and quota["before"]["remaining"] == quota["after"]["remaining"]
+    assert set(marker) == {"operation_sha256", "observer_sha256", "response_sha256", "sha256"}
+    assert marker["operation_sha256"] == operation and marker["observer_sha256"] == endpoint.manifest["sha256"]
+    assert marker["response_sha256"] == digest({k:v for k,v in result.items() if k != "cached"})
+    assert len(list(archive.cache.glob("*.quota.json"))) == len(list(archive.cache.glob("*.attempt.json"))) == 1
     for i in range(config["max_calls"] - 1):
         (archive.cache / f"{i}.attempt.json").touch()
     with pytest.raises(ObserverFailure, match="EXHAUSTED"):

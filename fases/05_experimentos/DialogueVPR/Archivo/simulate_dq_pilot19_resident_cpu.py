@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Simulación durable CPU de una sesión DQ-Pilot residente de dos requests."""
 from __future__ import annotations
-import argparse,hashlib,json,os,sys
+import argparse,hashlib,json,os
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from research.dq_pilot_gb10_runtime_v1 import DQPilotRuntime,GENERATION,RuntimePolicy  # noqa:E402
 from research.dq_pilot_iterative_controller_v1 import canonical  # noqa:E402
 from research.dq_pilot_resident_monitor_v1 import MonitorPolicy,ResidentMonitor,RuntimeMonitorSink  # noqa:E402
-from research.dq_pilot_resident_session_v1 import ResidentSession  # noqa:E402
+from ..research.dq_pilot_resident_session_v1 import ResidentSession  # noqa:E402
 SCHEMA=json.loads((ROOT/"schemas/dq_pilot_host_outcome_v1.schema.json").read_text())
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def write(path,doc):

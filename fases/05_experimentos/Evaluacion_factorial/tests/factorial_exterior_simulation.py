@@ -87,8 +87,9 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
         saved["turns"][2]["question"] = choices[2][-1]
     desc=saved['description']
     desc_sha=sha256(desc.encode()).hexdigest()
+    location="H31" if capture is not None else "fixture"
     observer=dict(protocol=PROTOCOL,runner_uid=994,observer_uid=995,custody_only=False,model="fixture-only",
-                  document_bindings={'fixture':desc_sha})
+                  document_bindings={location:desc_sha})
     observer['sha256']=digest(observer)
     if private_fixture is not None:
         assert not reject_color and not long_recovery
@@ -170,6 +171,13 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
                     telemetry=dict(supervisor_terminal=receipt,pgx_authority_sha256=digest(["synthetic"])))
     st.workers.ports.update(panel=panel,question=scripted,text=scripted)
     campaign=digest(["software-fixture",seal] if share else ["separate-software-fixture",seal])
+    if capture is not None:
+        from src.tfg_phase0 import factorial_execution as fx
+        cohort=[dict(location_id=location, region="centro", description_length="short", description=desc)]
+        runtime={"simulation_only":True, "profile":seal, **({"prefix_reuse":fx.PREFIX_REUSE} if share else {})}
+        plan=dict(cohort=cohort, catalog=profile.ids, runtime=runtime, development=True)
+        campaign=fx.plan_campaign(**plan)[0]["sha256"]
+        closed={}
     client=SyntheticClient(None,observer)
     def adapter():
         return FactorialSessionAdapter(st,profile,campaign_sha=campaign,observer=client,observer_binding=SyntheticLink(),
@@ -179,6 +187,7 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
     try:
         for index in range(8):
             row=job(bool(index&4),bool(index&1),bool(index&2))
+            row["location_id"]=location
             row["description_sha256"]=desc_sha
             sid=session_id_for(campaign,row)
             execute=adapter().execute
@@ -270,8 +279,16 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
             assert replay['final_order']==final['final_order'] and calls==count
             if capture is not None:
                 capture(index,st.load(sid),replay)
+                closed[row["variant"]]=replay
             arms["V%02d"%(index+1)]=dict(modules=state["interactive_modules"],rounds=state["round"],
                             prefix=bool(state.get('prefix_reuse')),top10=10,reserve=50,reopened=True)
+        if capture is not None:
+            # Persistir los terminales obtenidos. Ningún trabajador vuelve a ejecutarse.
+            def write(row, text):
+                assert text == desc
+                return closed[row["variant"]]
+            assert fx.run_campaign(tmp_path/"closed", **plan, execute=write)["new"]==8
+            assert fx.run_campaign(tmp_path/"closed", **plan, execute=write)["new"]==0 and calls==count
         if not share:
             assert calls==dict(answers=12,answer_requests=12,panel=12,text=20,question=16,reviews=12)
             assert restarts=={"review_pending":12,"review_written":12,"completed":8}
@@ -282,7 +299,7 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
         receipts=[load(tmp_path/"answers"/states[0]["id"]/f"Q{i}.json") for i in [1,2,3]]
         def audit():
             return audit_dialogue_branches(states, receipts=receipts, observer=observer,
-                         location="fixture", variant=variant, profile_sha256=seal)
+                         location=location, variant=variant, profile_sha256=seal)
         assert restarts=={"review_pending":review_count, "review_written":review_count, "completed":8}
         b11=audit()
         if private_fixture is not None:
@@ -387,7 +404,14 @@ def compare_arms(tmp_path, monkeypatch):
             change(damaged)
             with pytest.raises(ValueError):
                 latency.contrast_e0(initial["V01"],damaged)
-        counts=latency.trace_block(results)
+        trail=set()
+        counts=latency.trace_block(results, seen=trail)
+        with pytest.raises(ValueError, match="entre ubicaciones"):
+            latency.trace_block(results, seen=trail)
+        persisted=latency.analyze(folder/"closed")["complete_block_accounting"]
+        assert persisted["all_blocks_traced"] and persisted["traced_blocks"]==1
+        for key in ("owned","projected","answers","question_attempts","refinement_fallbacks","released_visual_vetoes"):
+            assert counts[key]==persisted[key]
         assert counts["owned"]["text"]==counts["owned"]["retrieval"]==observed["calls"]["text"]
         assert counts["answers"]["declared_new"]==observed["calls"]["answers"]
         assert counts["owned"]["vlm"]==4 and not counts["projected"].get("vlm")
@@ -403,8 +427,17 @@ def compare_arms(tmp_path, monkeypatch):
             assert value==rows["projected"][code][key],(code,key)
     # Alteraciones de recibos en memoria, sin ninguna nueva ejecución.
     projected=results["V08"]["runtime"]
+    retry=deepcopy(projected["workers"][-1])
+    retry.update(operation_id="simulated-veto",status="PREFLIGHT_FAILED",result_sha256=None)
+    projected["workers"].insert(-1,retry)
+    assert latency.trace_block(results)["released_visual_vetoes"]==1
+    retry["released"]=False
+    with pytest.raises(ValueError,match="Veto visual"):
+        latency.trace_block(results)
+    projected["workers"].pop(-2)
     for row,key,value in (
         (projected["workers"][0],"elapsed_seconds",0.5),
+        (projected["workers"][-1],"round",1),
         (projected["question_attempts"][0],"attempt",0),
         (results["V05"]["ct2l_e0"][0],"cosine_similarity",2.0),
         (results["V02"],"final_order",results["V02"]["final_order"][:49]),

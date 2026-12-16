@@ -701,7 +701,7 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
                  "PGX_QUESTION_SCOPE_DIVERGENT")
             if paired:
                 paired_result = observation_closure(inbox, spec["observer"], issued["operation"],
-                                                    history, delivery["request"])
+                                                    history, delivery["request"], trajectory=ledger.document)
                 if not os.path.lexists(inbox / f"{slot}.verified.json"):
                     verify_observation(inbox, issued["operation"], history, delivery["request"], paired_result,
                                        observer_sha256=ledger.document["fixed_inputs"]["observer_manifest"])
