@@ -746,7 +746,11 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
     if continuous and result["status"] == "SETTLED" and ledger.document.get("variant", "V05") not in ("V01","V05"):
         # La propuesta necesita un permiso de una sola etapa emitido por separado.
         proposal = flow.next_refinement(ledger, runner)
-        flow.put(ledger.state / "refinement.proposal.json", proposal)
+        target = ledger.state / "refinement.proposal.json"
+        if proposal is not None:
+            flow.put(target, proposal)
+        else:
+            must(not os.path.lexists(target), "PGX_HANDOFF_DIVERGENT")
     if result["status"] == "TERMINAL_VETO" and (reviewed or control):
         # supply ha cotejado operación, reserva, terminal y liberación. El
         # productor solo necesita saber que no habrá un siguiente despacho.

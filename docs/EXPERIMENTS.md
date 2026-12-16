@@ -1,5 +1,21 @@
 # Registro de experimentos
 
+## Geometría literal y preparación del lote visual
+
+**16 de diciembre de 2026, 19:45–20:01 CET.** Al recorrer el código efectivo se comprobó que la sesión literal usa [reglas de extracción](../backend/atlas_api/dialogue_literal_refinement.py) sin invocar F5.3. También faltaba conectar los puertos de refinamiento del [ejecutor de sesiones](../scripts/pgx_development_session.py). La primera preparación de un lote señaló que faltaba `qwen_vl_gb10_ats_gate.py` en la entrega. Se incluyó en el perfil. Se preservó el paquete anterior de V05.
+
+| Prueba | Resultado y alcance |
+|---|---|
+| Geometría regional (evidencia local) | Orden inicial obtenido clasificando los 1.671 identificadores por su huella. La reserva sintética de 50 incluyó Centro y Retiro. Con la frase «Estoy dentro de un parque.» cambiaron 48 posiciones. Cálculo de 4,929 s y reconstrucción de 5,057 s con las mismas puntuaciones y Top-10. Cero llamadas a modelos. |
+| Comprobación de activos (evidencia local) | Los 11 archivos suplementarios de OSM ocuparon 40.453.651 bytes. El índice de Qwen3-VL conservó la huella `520b2e05…`. De los cinco archivos del entorno visual independiente coincidieron tres con el antecedente H33. Cambiaron el auxiliar y el intérprete. La instalación de Ubuntu 3.12.3-1ubuntu0.18 pasó `dpkg -V python3.12-minimal`. Conservar el sello anterior y comprobar el nuevo en destino. |
+| Paquete visual (evidencia local) | Se alimentó el empaquetador con cuatro secuencias de bytes sintéticas. Los 20 archivos de vista quedaron ligados al plan de 194 archivos. Dos aperturas produjeron la misma propuesta privada de una etapa antes del permiso. Sin fotografías, pesos, inferencia ni prueba de calidad visual. |
+| Reaperturas (evidencia local) | Dos composiciones idénticas del perfil `5c4d165793819eb7617fd5c0e2932aaf90f0d43fa38f33ab45a5defdec2921eb` de 308 archivos. Con los puertos conectados, V02, V04, V06 y V08 llegaron de nuevo a la espera de Qwen y conservaron su plan al reabrir. No se instaló el perfil. |
+| [Pruebas dirigidas](../tests/test_pgx_session_supply.py) | 107 casos y nueve subpruebas de suministro, transporte, registro y montajes. Incluyen 36 sustituciones rechazadas en cuatro variantes. Después se añadió un caso de 10,87 s que recorre el adaptador de sesiones y la reconstrucción en CPU sobre la cartografía local. |
+
+Para repetir la prueba geométrica en el entorno de CPU con los activos de octubre, ejecutar `python -B -m pytest -q -p no:cacheprovider tests/test_pgx_session_supply.py -k local_literal_osm_end_to_end`. Se omite si la cartografía está ausente. El caso usa una descripción y una clasificación artificiales. No clasifica escenas del piloto ni estima precisión.
+
+A las 19:58 CET, cinco servicios (evidencia local) de sistema de Atlas en ejecución, cero ajustes transitorios de sesión y servicio personal activo. Portada, salud, disponibilidad y preparación en el 8080 respondieron HTTP 200. Dos recursos estáticos (evidencia local), 1.286.223 bytes en total, coincidieron por contenido. Sin nuevas llamadas del observador acreditadas en este tramo.
+
 ## Regresión de la integración y costes de los cierres de E0
 
 **16 de diciembre de 2026, 19:27–19:42 CET.** Restauración del incremento de 2.305 fuentes en un directorio nuevo, comprobación estructural y creación sin red del entorno de 44 paquetes. [Procedimiento](../fases/06_analisis_documentacion/Reproducibilidad/README.md#instalación-y-regresión-dirigida). Se contrastaron los identificadores de prueba en los tres informes XML.

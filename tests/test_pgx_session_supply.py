@@ -175,12 +175,12 @@ def test_closure_requires_three_turns_and_four_whole_rankings():
         flow.completed_handoff(state,history)
 
 
-def await_refinement(state, stage):
+def await_refinement(state, stage, *, osm=None):
     from backend.atlas_api.dialogue_workers import operation_for
 
     payload = {"handoff": state["refinement_handoff"]}
     if stage == "vlm":
-        payload["osm"] = None
+        payload["osm"] = osm
     op = operation_for(state["id"], stage, state["round"], "supervised", payload)
     from src.tfg_phase0.pgx_native_session import visual_operation_id
     inputs = dict(handoff_sha256=digest(payload["handoff"]))
@@ -198,7 +198,8 @@ def await_refinement(state, stage):
                  handoff_sha256=digest(payload["handoff"]),
                  native_binding=dict(operation_sha256=digest(native),plan_sha256=digest(plan)))
     state.update(status="awaiting_authorization",pending=dict(stage=stage),
-                 workers=[dict(status="awaiting_authorization",operation=op,approval_scope=scope)])
+                 workers=[*(state["workers"] if osm is not None else []),
+                          dict(status="awaiting_authorization",operation=op,approval_scope=scope)])
     for key in ("final_ranking","refinement","stop_code"):
         state.pop(key,None)
     return dict(expected=native,plan=plan)
@@ -260,6 +261,139 @@ def test_development_channels_check_every_needed_profile_before_admission(number
     if vlm:
         with pytest.raises(Denied,match="NOT_QUALIFIED"):
             entry.require_refiners(dict(channels,refinement_packets="relative"),variant)
+
+
+def test_literal_profile_covers_the_two_regions_before_omitting_the_model_port(monkeypatch):
+    assets = Mock(return_value={"inventory":"checked"})
+    monkeypatch.setattr(entry,"literal_osm_assets",assets)
+    profile = object()
+    for variant in ("V02","V06"):
+        entry.require_refiners({},variant,literal_profile=profile)
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.require_refiners({},variant)
+    assert assets.call_args_list == [call(profile),call(profile)]
+    assets.side_effect = ValueError("Huella de una región divergente")
+    with pytest.raises(ValueError,match="Huella"):
+        entry.require_refiners(dict(refinement_profiles=["f53-extraction"]),"V02",literal_profile=profile)
+
+
+def test_lot_uses_only_bound_metadata_and_a_protected_port(tmp_path,monkeypatch):
+    from backend.atlas_api import dialogue_refinement_native as native
+    from scripts import qwen_vl_gb10_supervised as cuda
+
+    pin = "520b2e05079402e9468a8701d03d1154d14b2599593afb6effa7fb60c1bff070"
+    index = tmp_path / "model.safetensors.index.json"
+    index.write_text("{}")
+    monkeypatch.setattr(entry,"file_sha",lambda path: pin if path == index else pytest.fail("peso no autorizado"))
+    assets = {"python":digest("interpreter")}
+    installed = Mock(return_value=assets)
+    monkeypatch.setattr(cuda,"independent_helper",lambda:SimpleNamespace(installed_assets=installed))
+    rt = dict(python="/mock/bin/python",artifact_lock="/mock/lock",decoder_seal="/mock/seal",
+              decoder_seal_sha256=digest("seal"))
+    binding = dict(checkpoint=str(tmp_path),runtime=rt,max_views=4,index_sha256=pin,assets_sha256=digest(assets))
+    channels = dict(refinement_profiles=["vlm-batch"],refinement_packets=str(tmp_path))
+    for variant in ("V03","V07"):
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.require_refiners(channels,variant,literal_profile=object())
+        entry.require_refiners(dict(channels,vlm_assets=binding),variant,literal_profile=object())
+    assert installed.call_args_list == [call(rt),call(rt)]
+    for patch in (dict(runtime=dict(rt,python="relative")),dict(checkpoint="relative"),
+                  dict(index_sha256=digest("another")),dict(max_views=True),dict(max_views=0),dict(max_views=5),
+                  dict(assets_sha256=digest("unrecognized")),dict(extra=True)):
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.verified_visual_assets(dict(binding,**patch))
+    port = SimpleNamespace(refinement_profiles=["vlm-batch"],refinement_packets=tmp_path,refinement=Mock())
+    workers = SimpleNamespace(root=tmp_path,ports={},protected_dispatch=True,lease=None,approval=None,
+                              acquisition=SimpleNamespace(client=None),protected_refinement_dispatch=port.refinement)
+    factory = Mock(return_value=SimpleNamespace(cuda_visual_batch=Mock()))
+    monkeypatch.setattr(native,"NativeRefinement",factory)
+    entry.attach_visual_batch(workers,object(),port,binding)
+    refiner = workers.ports["vlm"].__self__
+    assert not refiner.allow_network and refiner.joint_visual_worker and refiner.max_visual_views == 4
+    options = factory.call_args.kwargs
+    assert options["strict_worker_status"] and options["visual_explicit_cuda_close"]
+    assert options["visual_profile"] == "gb10_ats_joint" and options["visual_checkpoint"] == tmp_path
+    assert options["visual_independent_runtime"] == rt
+    for patch in (dict(protected_dispatch=False),dict(lease=object()),dict(approval=object()),
+                  dict(acquisition=SimpleNamespace(client=object())),dict(protected_refinement_dispatch=Mock())):
+        with pytest.raises(Denied,match="NOT_QUALIFIED"):
+            entry.attach_visual_batch(SimpleNamespace(**{**vars(workers),**patch}),object(),port,binding)
+    assert factory.call_count == 1 and not port.refinement.mock_calls
+
+
+def test_literal_port_binds_the_input_before_running_geometry(tmp_path,monkeypatch):
+    from backend.atlas_api.dialogue_refinement import ExpansionRefinement
+    from backend.atlas_api.dialogue_workers import operation_for
+    from threading import Event
+
+    workers = SimpleNamespace(root=tmp_path,ports={},protected_dispatch=True,lease=None,approval=None,
+                              acquisition=SimpleNamespace(client=None))
+    run = Mock()
+    monkeypatch.setattr(ExpansionRefinement,"run",run)
+    entry.attach_literal_osm(workers,object())
+    payload = dict(handoff=dict(provenance=dict(refinement_text_policy=flow.LITERAL_POLICY)))
+    op = operation_for(str(uuid4()), "osm",0,"supervised",payload)
+    workers.ports["osm"](op,payload,Event())
+    for change in (dict(input_sha256=digest("wrong")),dict(stage="vlm"),dict(source="simulation")):
+        with pytest.raises(Denied):
+            workers.ports["osm"](dict(op,**change),payload,Event())
+    payload["handoff"]["provenance"].clear()
+    with pytest.raises(Denied):
+        workers.ports["osm"](dict(op,input_sha256=digest(payload)),payload,Event())
+    assert run.call_count == 1
+
+
+def test_local_literal_osm_end_to_end_before_visual_dispatch(tmp_path):
+    """Prueba opcional de geometría con XML público, orden sintético y cero inferencias."""
+    from threading import Event, RLock
+    from backend.atlas_api.dialogue_catalogs import ExpansionSessions
+    from backend.atlas_api.dialogue_workers import operation_for, SequentialWorkers
+    from src.tfg_phase0.expansion_profile import ExpansionProfile, MADRID_PROFILE_SHA256, OSM_PHASE
+
+    if not (entry.ROOT / OSM_PHASE).is_dir():
+        pytest.skip("Cartografía local de octubre sin materializar")
+    profile = ExpansionProfile(entry.ROOT,entry.ROOT/"fases/03_catalogo/perfil-madrid-20261014.json",
+                               MADRID_PROFILE_SHA256)
+    assets = entry.literal_osm_assets(profile)
+    ids = sorted(profile.ids,key=digest)
+    assert len({profile.candidate_regions[k] for k in ids[:50]}) == 2
+    rows = [dict(candidate_id=k,rank=i+1,cosine_similarity=0.6-0.00015*i) for i,k in enumerate(ids)]
+    state,history = example_control("V02",None)
+    state.pop("refinement")
+    state.pop("final_ranking")
+    text = "Estoy dentro de un parque."
+    state.update(workers=[],description=text,refinement_text_policy=flow.LITERAL_POLICY)
+    latest = state["rankings"][0]
+    latest["reserve"] = rows[:50]
+    latest["ranking"].update(results=rows,native_ranking=dict(ranking=rows,ground_truth_used=False))
+    history[1]["terminal"]["output_sha256"] = digest(latest)
+    handoff = state["refinement_handoff"]
+    handoff["provenance"].update(catalog_identity=profile.area["catalog_identity"],refinement_text_policy=flow.LITERAL_POLICY)
+    ranking = dict(results=rows,ground_truth_used=False)
+    handoff["refinement_result"].update(original_description=text,accumulated_description=text,
+        contract_version="refinement_result/v1",last_valid_ranking=ranking,original_ct2l_ranking=ranking,
+        reserve_top_n=ids[:50])
+    workers = SequentialWorkers("supervised",{},None)
+    workers.root, workers.protected_dispatch = tmp_path,True
+    workers.lease = workers.approval = None
+    workers.acquisition = SimpleNamespace(client=None)
+    entry.attach_literal_osm(workers,profile)
+
+    def invoke(session,event,stage,payload):
+        op = operation_for(session["id"],stage,session["round"],"supervised",payload)
+        terminal = workers.execute(op,payload,event)
+        session["workers"].append(dict(operation=op,status=terminal["status"],terminal=terminal))
+        return workers.validate(op,terminal)
+
+    store = SimpleNamespace(refinement_handoff=handoff,execute=invoke,lock=RLock(),spatial_consensus=lambda row:None,
+                            transition=lambda data,status,stop:data.update(status=status,stop_code=stop))
+    store.build_final_ranking = lambda stage,items:ExpansionSessions.build_final_ranking(store,stage,items)
+    ExpansionSessions.finish_ranking(store,state,Event(),"DIALOGUE_DISABLED")
+    result = flow.control_handoff(json.loads(json.dumps(state)),history,"V02")
+    assert result["osm_assets_sha256"] == digest(assets) and result["osm_model_calls"] == 0
+    assert result["osm_output_sha256"] == digest(state["refinement"]["osm"])
+    assert result["osm_order"] != ids[:50] and set(result["osm_order"]) == set(ids[:50])
+    assert [row["candidate_id"] for row in result["top10"]] == result["osm_order"][:10]
 
 
 def text_scope(variant):
@@ -393,6 +527,68 @@ def test_e0_handoff_distinguishes_final_ranking_from_pending_refinement(variant,
         flow.control_handoff(state,history,variant)
 
 
+def literal_example(data, monkeypatch):
+    from backend.atlas_api.dialogue_workers import operation_for
+
+    handoff = data["refinement_handoff"]
+    data["refinement_text_policy"] = handoff["provenance"]["refinement_text_policy"] = flow.LITERAL_POLICY
+    op = operation_for(data["id"], "osm", data["round"], "supervised", dict(handoff=handoff))
+    reserve = data["rankings"][-1]["reserve"]
+    order = [row["candidate_id"] for row in reversed(reserve)]
+    scores = {cid:dict(osm_score=1/(i+1)) for i,cid in enumerate(order)}
+    result = dict(candidate_order=order, scores=scores, fallback=None, evidence=dict(source_policy=flow.LITERAL_POLICY))
+    terminal = dict(op, status="SUCCEEDED", released=True, result=deepcopy(result), telemetry=dict(f53_model_calls=0))
+    data["workers"] = [dict(operation=op, status="SUCCEEDED",terminal=terminal)]
+    monkeypatch.setattr(flow, "replay_literal_osm", lambda state, operation: (result, digest("assets")))
+    if data["interactive_modules"]["vlm"]:
+        return await_refinement(data, "vlm", osm=result)
+    data["final_ranking"]["results"] = [
+        dict(row,rank=i,ct2l_rank=row["rank"],osm_score=scores[row["candidate_id"]]["osm_score"])
+        for i,row in enumerate(list(reversed(reserve))[:10],1)]
+    data["refinement"].update(modules=data["interactive_modules"], osm=deepcopy(result), vlm=None,
+                              visible_top10=order[:10], final_order=order)
+
+
+@pytest.mark.parametrize("variant", ["V02","V04","V06","V08"])
+def test_literal_transfer_denies_substitution_and_inference(monkeypatch,variant):
+    dialogue = variant in entry.DIALOGUE_MODULES
+    state,history = example_dialogue() if dialogue else example_control(variant,None)
+    check = flow.completed_handoff if dialogue else flow.control_handoff
+    state["interactive_modules"] = (entry.DIALOGUE_MODULES if dialogue else entry.CONTROL_MODULES)[variant]
+    literal_example(state,monkeypatch)
+    expected = check(state,history,variant)
+    assert expected["osm_model_calls"] == 0 and expected["osm_assets_sha256"] == digest("assets")
+    assert len(expected["osm_order"]) == 50 and expected["osm_order"][0] == expected["top50"][-1]["candidate_id"]
+    for change in ("release","call","bool","authority","rank","score","operation","duplicate","destination"):
+        altered = deepcopy(state)
+        worker = altered["workers"][0]
+        terminal = worker["terminal"]
+        if change == "release":
+            terminal["released"] = False
+        elif change in ("call","bool"):
+            terminal["telemetry"]["f53_model_calls"] = 1 if change=="call" else False
+        elif change == "authority":
+            terminal["telemetry"]["pgx_authority_sha256"] = digest("unsigned")
+        elif change == "rank":
+            terminal["result"]["candidate_order"].reverse()
+        elif change == "score":
+            terminal["result"]["scores"][expected["osm_order"][0]]["osm_score"] = 4
+        elif change == "operation":
+            worker["operation"]["input_sha256"] = terminal["input_sha256"] = digest("different")
+        elif change == "duplicate":
+            altered["workers"].insert(0,deepcopy(worker))
+        elif "pending_refinement" in expected:
+            assert expected["pending_refinement"] == "vlm"
+            row = altered["workers"][-1]
+            wrong = digest(dict(handoff=altered["refinement_handoff"],osm=None))
+            row["operation"]["input_sha256"] = row["approval_scope"]["operation"]["input_sha256"] = wrong
+        else:
+            assert len(expected["top10"]) == 10
+            altered["final_ranking"]["results"][0]["ct2l_rank"] = -1
+        with pytest.raises(Denied,match=flow.END):
+            check(altered,history,variant)
+
+
 def local_issuer(tmp_path, doc, materialize, verify, *, auth=None):
     from src.tfg_phase0.pgx_derived_ledger import DerivedLedger
     from src.tfg_phase0.pgx_operational_registry import SessionIssuer
@@ -433,9 +629,11 @@ def synthetic_release(issued, output):
     return decision,flow.signed(receipt)
 
 
-@pytest.mark.parametrize("variant,stage",[("V01",None),("V02","osm"),("V03","vlm"),("V04","osm"),
-                                          ("V05",None),("V06","osm"),("V07","vlm"),("V08","osm")])
-def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage):
+@pytest.mark.parametrize("variant,stage,literal",[
+    ("V01",None,False),("V02","osm",False),("V03","vlm",False),("V04","osm",False),
+    ("V05",None,False),("V06","osm",False),("V07","vlm",False),("V08","osm",False),
+    ("V02",None,True),("V04","vlm",True),("V06",None,True),("V08","vlm",True)])
+def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage,literal):
     """Solo se sustituyen los resultados físicos y la lectura del directorio del ejecutor."""
     dialogue = variant in entry.DIALOGUE_MODULES
     if dialogue:
@@ -450,7 +648,9 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
         data,parents = example_control(variant,stage)
         doc = text_scope(variant)
         doc["session_id"] = data["id"]
-    if stage:
+    if literal:
+        pending = literal_example(data,monkeypatch)
+    elif stage:
         pending = await_refinement(data,stage)
     from scripts.pgx_publish_reserved_operation import native_scope
     doc["fixed_inputs"]["native_scope"] = digest(native_scope(doc,digest("issuer"),digest("mounts")))
@@ -510,6 +710,9 @@ def test_local_session_reopens_after_reserved_handoff(tmp_path,monkeypatch,varia
     assert result == check(data,parents,variant) and proof["output_sha256"] == digest(result)
     if not dialogue:
         assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
+    if literal and not stage:
+        assert flow.next_refinement(issuer.ledger,{}) is None
+        assert not (tmp_path/"state/refinement.proposal.json").exists()
     if stage:
         from backend.atlas_api import dialogue_pgx as pgx
         from threading import Event

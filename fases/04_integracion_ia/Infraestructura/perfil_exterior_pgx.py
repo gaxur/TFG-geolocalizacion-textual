@@ -21,6 +21,7 @@ REFERENCE = "8aa4676abcb20537ac60986faa48787e1e437f29b08d1e113938fc4c45d0b2e6"
 APP = "521b2b1337e6c43b58d27676973825eac87b6551d878ad702633d4a77e1c59eb"
 PROFILE = "config/dialogue-exterior-development.json"
 CURRENT = (
+    "backend/atlas_api/dialogue_refinement_native.py", "backend/atlas_api/dialogue_literal_refinement.py",
     "backend/atlas_api/factorial_adapter.py", "scripts/pgx_publish_question_review.py",
     "scripts/pgx_publish_reserved_operation.py", "scripts/run_factorial_runtime.py",
     "scripts/run_pgx_session_observer.py", "src/tfg_phase0/factorial_execution.py",
@@ -29,7 +30,7 @@ CURRENT = (
     "src/tfg_phase0/question_policy.py", "src/tfg_phase0/question_policy_outcome_v2.py",
 )
 SESSION = ("scripts/pgx_development_session.py", "scripts/pgx_materialize_operation_mount.py", "scripts/pgx_review_producer.py", "scripts/pgx_session_supply.py",
-           "scripts/pgx_native_qwen.py", "scripts/pgx_native_ct2l.py",
+           "scripts/pgx_native_qwen.py", "scripts/pgx_native_ct2l.py", "scripts/qwen_vl_gb10_ats_gate.py",
            "scripts/prepare_pgx_text_scope.py", "backend/atlas_api/dialogue_pgx.py",
            "src/tfg_phase0/pgx_trajectory_scope.py", "src/tfg_phase0/pgx_operational_registry.py",
            "src/tfg_phase0/pgx_derived_ledger.py")
@@ -122,17 +123,12 @@ def build(base, parent, reference):
         'or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 9)',
         'or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 0 if pgx_worker is not None else 9)')
     sources[name] = source.encode()
-    name = "backend/atlas_api/dialogue_refinement_native.py"
-    sources[name] = pc.substitute_once((base/name).read_text(),
-        'self.approval = InteractiveAdmission(workers.lease, frozenset(approvals))',
-        'self.approval = (None if getattr(workers, "protected_dispatch", False) else\n'
-        '                         InteractiveAdmission(workers.lease, frozenset(approvals)))').encode()
     edits = {}
     for name, raw in sorted(sources.items()):
         compile(raw, name, "exec")
         if sha256(raw).hexdigest() != original.get(name):
             edits[name] = raw.decode()
-    require(set(CURRENT) <= edits.keys(), "Actualización de las nueve fuentes incompleta")
+    require(set(CURRENT) <= edits.keys(), "Actualización de las fuentes del perfil incompleta")
     files = {**original, **{name:sha256(text.encode()).hexdigest() for name,text in edits.items()}}
     require(set(ref["files"]) <= files.keys(), "Faltan dependencias")
     for path, seal in DQ_FILES.items():

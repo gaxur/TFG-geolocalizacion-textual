@@ -2,19 +2,22 @@
 
 ## Traspaso al primer refinador
 
-El [candidato de desarrollo](EXPERIMENTS.md#apertura-y-traspaso-de-las-ocho-variantes) requiere que los canales declaren todas las etapas de la variante antes de admitir E0. Para VLM comprueba también el directorio de paquetes. La calificación efectiva de los puertos y el permiso independiente de una sola etapa siguen siendo necesarios. El [orquestador administrativo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) activo para el relevo solo contempla V05. No usarlo para conceder refinamientos.
+El [primer ensayo de apertura](EXPERIMENTS.md#apertura-y-traspaso-de-las-ocho-variantes) contemplaba una solicitud de F5.3 para cada variante OSM. El [perfil literal revisado](EXPERIMENTS.md#geometría-literal-y-preparación-del-lote-visual) conserva el testimonio y ejecuta el cálculo regional por reglas. Solo una operación que requiera un modelo necesita su permiso nativo. El orquestador administrativo de la ventana V05 sigue limitado a esa variante.
 
-| Variantes | Registro al cerrar el prefijo | Primer paso pendiente |
+| Variantes | Operación tras CT2L en el perfil literal | Entrega que debe validar custodia |
 |---|---|---|
-| V01 y V05 | `top10.json`, E0 o E3 | Ningún refinador |
-| V02 y V04 | `e0.json` | OSM |
-| V03 | `e0.json` | VLM |
-| V06 y V08 | `e3.json` con los turnos enlazados | OSM |
-| V07 | `e3.json` con los turnos enlazados | VLM |
+| V01 y V05 | Cierre directo | `top10.json`, E0 o E3 |
+| V02 y V06 | Verificación regional en CPU | `top10.json` con los rangos CT2L, las puntuaciones OSM y la ordenación comprobada |
+| V03 y V07 | Lote visual sobre la reserva original | `e0.json` o `e3.json` y propuesta VLM si hay lote |
+| V04 y V08 | Verificación regional en CPU y preparación del lote visual | `e0.json` o `e3.json` con el resultado OSM ligado a la entrada de VLM |
 
-Al cerrar el [suministro](../scripts/pgx_session_supply.py), el emisor contrasta aprobación, sesión, reserva, terminal y publicación de CPU. Recalcula la entrega desde los registros de la trayectoria. El puerto del ejecutor conserva de forma privada la misma operación y el plan nativo. Una diferencia de plan, posición de turno o huella interrumpe el traspaso. El lote visual enlaza el identificador de la operación padre. La salida `refinement.proposal.json` se conserva en el libro privado con estado `SEALED_FOR_APPROVAL`. El observador no recibe estos documentos.
+El [ejecutor exterior](../scripts/pgx_development_session.py) coteja los dos XML, dos sumas de comprobación, dos semillas, la procedencia común, las reglas de polígonos, la auditoría y dos exportaciones de parques. Estas once entradas complementan los montajes cartográficos existentes de CT2L. Antes de promover el perfil hay que proyectarlas en solo lectura para los roles que calculan o comprueban la variante. Se conservan las rutas de los datos. El perfil de V05 ya empaquetado no consume este suplemento.
 
-V04 y V08 necesitan el resultado validado de OSM antes de poder ligar una nueva solicitud al lote VLM. Las pruebas actuales terminan en la primera propuesta. No equivalen a completar las ramas ni habilitan una campaña.
+El [emisor](../scripts/pgx_session_supply.py) comprueba el recibo de E0 o E3, el historial y la operación OSM. Reproduce el cálculo sin publicar archivos en el directorio del ejecutor. Exige coincidencia de las 50 puntuaciones, evidencia, orden y terminal liberado con cero llamadas de modelo. En V02 y V06 coteja la salida completa del Top-10. En V04 y V08 rechaza un lote construido sin ese resultado. Los perfiles históricos que realmente solicitan una extracción F5.3 conservan su propio permiso de una sola etapa.
+
+En V03, V04, V07 y V08, `vlm_assets` pertenece a la configuración de los canales de desarrollo. Vincula el directorio del modelo y la huella de su índice, el entorno independiente, la huella de sus archivos y el número de vistas entre una y cuatro. La identidad de la sesión incorpora la configuración y las rutas de la proyección efectiva. El lote requiere `vlm-batch` y un directorio de paquetes verificado. Seleccionar solo material del conjunto cerrado y desactivar la adquisición por red. El perfil usa el cierre explícito de CUDA. El [puerto del ejecutor](../backend/atlas_api/dialogue_pgx.py) conserva la solicitud en privado. El observador no recibe estos documentos.
+
+Una vez conciliada la publicación CPU, `refinement.proposal.json` queda en el libro privado con estado `SEALED_FOR_APPROVAL`. La propuesta no autoriza el lote. Faltan la calificación en la vista instalada, el suministro de esa autorización, la ejecución, la comprobación de la salida contra su terminal y el cierre final de VLM. Las ramas sin vistas o sin afirmaciones ejecutables requieren acreditar el motivo de la ausencia de lote. Nunca registrar ese caso como inferencia física.
 
 ## Comprobación de la trayectoria y vigencia
 

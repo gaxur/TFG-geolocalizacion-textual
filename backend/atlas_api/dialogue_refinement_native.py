@@ -208,10 +208,11 @@ class NativeRefinement:
                  reuse_vision_features=True, quality_policy=None, strict_worker_status=False, visual_profile="cpu",
                  f53_profile="cpu", f53_independent_runtime=None, visual_independent_runtime=None,
                  visual_prefill_mlp_tokens=None, conditioned_f53=False, visual_explicit_cuda_close=False,
-                 f53_selector_runtime=None):
+                 f53_selector_runtime=None, visual_checkpoint=None):
         self.workers = workers
         self.strict_worker_status = strict_worker_status
         self.visual_profile = visual_profile
+        self.visual_checkpoint = visual_checkpoint
         self.visual_independent_runtime = visual_independent_runtime
         self.visual_prefill_mlp_tokens = visual_prefill_mlp_tokens
         self.visual_explicit_cuda_close = visual_explicit_cuda_close
@@ -279,7 +280,8 @@ class NativeRefinement:
             raise ValueError("Perfil de VLM desconocido")
         approvals.add(ApprovedStage("qwen", qwen.QWEN_IDENTITY["revision"], cuda_text.F53_CONFIGURATION,
                                     cuda_text.POLICY_SHA256))
-        self.approval = InteractiveAdmission(workers.lease, frozenset(approvals))
+        self.approval = (None if getattr(workers, "protected_dispatch", False) else
+                         InteractiveAdmission(workers.lease, frozenset(approvals)))
 
     def supervised(self, operation, expected, plan, port, supervisor, directory, cancelled, *, build):
         if getattr(self.workers, "protected_dispatch", False):
@@ -604,7 +606,8 @@ class NativeRefinement:
                 raise StageStopped("PGX_REFINEMENT_NOT_QUALIFIED")
         require(1 <= len(claims) <= 4 and all(not claim["requires_orientation"] for claim in claims),
                 "El worker conjunto requiere claims ejecutables")
-        model = local_path("ATLAS_INTERACTIVE_VLM_MODEL", Path.home() / "models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8")
+        model = (self.visual_checkpoint if protected and getattr(self, "visual_checkpoint", None) is not None
+                 else local_path("ATLAS_INTERACTIVE_VLM_MODEL", Path.home() / "models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8"))
         fixtures = [self.visual_fixture(photo.get("candidate_id", key), photo, claims)
                     for key, photo in views.items()]
         keyed_views = any(key != selection["candidate_id"]

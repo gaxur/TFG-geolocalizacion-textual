@@ -42,6 +42,9 @@ def load_pgx_worker_config(path, *, allow_human_answers=False):
         if "vlm-batch" in profiles:
             required.add("refinement_packets")
             paths.add("refinement_packets")
+            if not human and "vlm_assets" in config:
+                # Queda dentro del hash de canales. El ejecutor coteja los archivos antes de E0.
+                required.add("vlm_assets")
     allowed_fields = (required | {"retrieval_profile"},) if human else (required, required | {"retrieval_profile"})
     if (set(config) not in allowed_fields
             or not (allow_human_answers if human else config["contract"] == "atlas-factorial-pgx-runtime/v1")

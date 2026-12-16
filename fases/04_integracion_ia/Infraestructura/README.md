@@ -47,6 +47,8 @@ Para reconstruir el [paquete del supervisor con v14](../../../docs/PGX_ACTIVACIO
 
 La ventana nativa contrasta también dispersión, MemAvailable, PSI avg10, reloj, lease, procesos, GPU y cgroups. [development_dq_headroom.py](../../../scripts/development_dq_headroom.py) · [dialogue_passive_window.py](../../../backend/atlas_api/dialogue_passive_window.py) · [development_round_trial.py](../../../src/tfg_phase0/development_round_trial.py).
 
+El [perfil exterior de desarrollo](perfil_exterior_pgx.py) incluye el control de calidad de las vistas y solo permite el despacho del lote por el supervisor. En el [traspaso](../../../docs/PGX_ACTIVACION_OPERATIVA.md#traspaso-al-primer-refinador), custodia reconstruye la geometría literal del [verificador OSM](../Refinamiento/Verificador_OSM/README.md). La entrega conserva por separado los costes de CPU y las llamadas a modelos. El lote requiere una nueva autorización, incluso al reabrir una sesión que ya terminó la parte textual y aún no tenía permiso visual.
+
 ## 9. Entradas y salidas
 
 Entran telemetría y límites. Salen motivos de veto o recibos de operación y descarga. Una lectura favorable carece de autoridad de emisión.

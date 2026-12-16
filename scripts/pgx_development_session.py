@@ -20,7 +20,97 @@ from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256, pgx_
 INVALID = "PGX_DERIVATION_AUTHORITY_DIVERGENT"
 
 
-def require_refiners(channels, variant):
+def literal_osm_assets(profile):
+    """Coteja los insumos adicionales de ambas regiones antes del primer despacho."""
+    from src.tfg_phase0.expansion_profile import MADRID_PROFILE_SHA256, OSM_PHASE, PARK_AUDIT_SHA256
+    from src.tfg_phase0.f3_inputs import D049_RULES_SHA256
+
+    code = "PGX_REFINEMENT_NOT_QUALIFIED"
+    must(profile.seal == MADRID_PROFILE_SHA256, code)
+    parks = profile.madrid_park_exports()
+    root = profile.root
+    paths = {root / OSM_PHASE / "madrid-expansion-final/multipolygons/audit.json": PARK_AUDIT_SHA256,
+             root / "third_party/osm-polygon-features/v0.9.2/polygon-features.json": D049_RULES_SHA256}
+    source = root / "data/raw/osm/f4_sources/madrid-geofabrik-20261014/provenance.json"
+    for region, parts in profile.manifests.items():
+        f2 = parts["f2"]
+        provenance = json.loads(f2.read_bytes())
+        path, pin = parks[region]
+        paths[path] = pin
+        paths[profile.seed_directory / f"{region}-source.osm.pbf"] = provenance["source_seed_sha256"]
+        paths[f2.parent / "source.osm"] = provenance["raw_sha256"]
+        paths[f2.parent / "sha256.txt"] = file_sha(f2.parent / "sha256.txt")
+        must((f2.parent / "sha256.txt").read_text(encoding="ascii").strip() == provenance["raw_sha256"]
+             and paths.setdefault(source, provenance["source_provenance_sha256"]) == provenance["source_provenance_sha256"], code)
+    must(len(paths) == 11 and all(p.resolve(strict=True) == p and p.is_relative_to(root)
+         and p.is_file() and file_sha(p) == pin for p, pin in paths.items()), code)
+    return {str(p.relative_to(root)): pin for p, pin in sorted(paths.items())}
+
+
+def attach_literal_osm(workers, profile):
+    """El cálculo regional no tiene cliente de modelo, aprobación automática ni red."""
+    from backend.atlas_api.dialogue_refinement import ExpansionRefinement
+    from src.tfg_phase0.literal_refinement_evidence import POLICY
+
+    must(workers.protected_dispatch and workers.approval is None and workers.lease is None
+         and workers.acquisition.client is None, INVALID)
+    refiner = ExpansionRefinement(profile, workers.root, None, None, allow_network=False)
+
+    def evaluate(operation, payload, cancelled):
+        must(operation["stage"] == "osm" and operation["source"] == "supervised"
+             and operation["input_sha256"] == digest(payload) and set(payload) == {"handoff"}
+             and payload["handoff"]["provenance"].get("refinement_text_policy") == POLICY, INVALID)
+        return refiner.run(operation, payload, cancelled)
+
+    workers.ports["osm"] = evaluate
+
+
+def verified_visual_assets(binding):
+    """Metadatos y entorno del lote. La apertura de los pesos sigue en el worker autorizado."""
+    from scripts import qwen_vl_gb10_supervised as cuda
+
+    code = "PGX_REFINEMENT_NOT_QUALIFIED"
+    must(isinstance(binding, dict) and binding.keys() == {
+         "checkpoint", "index_sha256", "runtime", "max_views", "assets_sha256"}
+         and type(binding["max_views"]) is int and 1 <= binding["max_views"] <= 4
+         and isinstance(binding["checkpoint"], str) and valid_sha(binding["assets_sha256"])
+         and binding["index_sha256"] == "520b2e05079402e9468a8701d03d1154d14b2599593afb6effa7fb60c1bff070", code)
+    rt = binding["runtime"]
+    must(isinstance(rt, dict) and rt.keys() == {"python", "artifact_lock", "decoder_seal", "decoder_seal_sha256"}
+         and valid_sha(rt["decoder_seal_sha256"]) and all(isinstance(rt[key], str)
+         and Path(rt[key]).is_absolute() and ".." not in Path(rt[key]).parts
+         for key in ("python", "artifact_lock", "decoder_seal")), code)
+    checkpoint = Path(binding["checkpoint"])
+    index = checkpoint / "model.safetensors.index.json"
+    must(checkpoint.is_absolute() and ".." not in checkpoint.parts and index.is_file()
+         and index.resolve(strict=True) == index and file_sha(index) == binding["index_sha256"], code)
+    files = cuda.independent_helper().installed_assets(rt)
+    must(digest(files) == binding["assets_sha256"], code)
+    return checkpoint, rt
+
+
+def attach_visual_batch(workers, profile, port, binding):
+    """Selecciona un solo lote en el puerto protegido. No hay adquisición externa."""
+    from backend.atlas_api.dialogue_refinement import ExpansionRefinement
+    from backend.atlas_api.dialogue_refinement_native import NativeRefinement
+
+    code = "PGX_REFINEMENT_NOT_QUALIFIED"
+    must(workers.protected_dispatch and workers.approval is None and workers.lease is None
+         and workers.acquisition is not None and workers.acquisition.client is None
+         and "vlm-batch" in port.refinement_profiles and port.refinement_packets is not None
+         and getattr(workers, "protected_refinement_dispatch", None) == port.refinement, code)
+    checkpoint, rt = verified_visual_assets(binding)
+    inference = NativeRefinement(workers, ROOT, None, visual_profile="gb10_ats_joint",
+                                 visual_independent_runtime=rt, visual_prefill_mlp_tokens=256,
+                                 visual_checkpoint=checkpoint, visual_explicit_cuda_close=True,
+                                 strict_worker_status=True)
+    refiner = ExpansionRefinement(profile, workers.root, inference, workers.acquisition, allow_network=False,
+                                  max_visual_views=binding["max_views"], joint_visual_worker=True)
+    must(callable(refiner.cuda_visual_batch), code)
+    workers.ports["vlm"] = refiner.run
+
+
+def require_refiners(channels, variant, *, literal_profile=None):
     """Detecta perfiles ausentes antes de consumir una reserva E0 o presupuesto de observación."""
     from src.tfg_phase0.pgx_supervisor_dispatch import checked_refinement_profiles
     from src.tfg_phase0.pgx_trajectory_scope import REFINEMENT_STAGES
@@ -28,9 +118,15 @@ def require_refiners(channels, variant):
     modules = {**CONTROL_MODULES, **DIALOGUE_MODULES}
     must(variant in modules, INVALID)
     required = {profile for stage, (_, profile) in REFINEMENT_STAGES.items() if modules[variant][stage]}
+    if modules[variant]["osm"] and literal_profile is not None:
+        # El testimonio literal se evalúa con reglas. No hay un worker F5.3 que autorizar.
+        literal_osm_assets(literal_profile)
+        required.remove("f53-extraction")
     profiles = checked_refinement_profiles(channels.get("refinement_profiles", []))
     must(required <= profiles and ("vlm-batch" not in required
          or Path(channels.get("refinement_packets", "")).is_absolute()), "PGX_REFINEMENT_NOT_QUALIFIED")
+    if modules[variant]["vlm"] and literal_profile is not None:
+        verified_visual_assets(channels.get("vlm_assets"))
 
 
 def plan(scene, profile, config, *, observer, pool_sha256, exclusion_sha256, release, variant="V05"):
@@ -39,7 +135,7 @@ def plan(scene, profile, config, *, observer, pool_sha256, exclusion_sha256, rel
          and sha256(scene["description"].encode()).hexdigest() == PGX_DEVELOPMENT_TEXT_SHA256
          and all(valid_sha(x) for x in (pool_sha256, exclusion_sha256, release))
          and len(profile.ids) == 1671 and config["contract"] == "atlas-factorial-pgx-runtime/v1", INVALID)
-    require_refiners(config, variant)
+    require_refiners(config, variant, literal_profile=profile)
     if variant in CONTROL_MODULES:
         must(observer is None, INVALID)
     else:
@@ -205,6 +301,10 @@ def run(directory, work, *, check_only):
     must(workers.approval is None and workers.lease is None and workers.acquisition.client is None
          and workers.protected_dispatch and all(workers.ports[k] is port for k in ("text","retrieval","question")),
          "PGX_PROFILE_DISABLED")
+    if job["modules"]["osm"]:
+        attach_literal_osm(workers, profile)
+    if job["modules"]["vlm"]:
+        attach_visual_batch(workers, profile, port, channels["vlm_assets"])
     store = ExpansionSessions(sessions, workers, profile.area, experimental_root=work / "archive",
                               consensus_geometry={GALLERY:profile.cells}, consensus_radius_m=0, reserve_size=50,
                               visual_profile="B_adaptive", visual_minimum=0, admission_policy="general",
@@ -232,7 +332,7 @@ def run(directory, work, *, check_only):
             result = adapter.execute(job, case["description"])
         except CampaignPaused as pause:
             if (variant in ("V01", "V05") or pause.detail.get("session_id") != sid or pause.detail["status"] != "awaiting_authorization"
-                    or pause.detail["stage"] != ("osm" if job["modules"]["osm"] else "vlm")):
+                    or not job["modules"]["vlm"] or pause.detail["stage"] != "vlm"):
                 raise
             put(work / "pending-refinement.json", pause.detail)
             return dict(session_id=sid, pending_refinement=pause.detail["stage"], variant=variant)

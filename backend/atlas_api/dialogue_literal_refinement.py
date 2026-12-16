@@ -121,7 +121,9 @@ def score_literal_osm(refiner, source, operation, directory, cancelled):
     if getattr(refiner,"park_exports",None):
         evidence["geometry_policy"] = verified.geometry_policy
         evidence["park_exports"] = {region:binding[1] for region,binding in refiner.park_exports.items()}
-    atomic(directory / "extraction-admission.json", evidence)
+    # La comprobación de custodia repite el cálculo sin publicar archivos en el runner.
+    if directory is not None:
+        atomic(directory / "extraction-admission.json", evidence)
     scores = {row.candidate_id: asdict(row) for row in scored.candidate_scores}
     order = tuple(cid for cid in scored.candidate_order if cid in scores)
     return OptionalStage(order, scores, evidence, scored.fallback_reason), {
