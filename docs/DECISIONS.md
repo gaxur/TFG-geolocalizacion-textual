@@ -13,6 +13,22 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Conservar el rechazo de estructura dentro del límite de intentos
+
+**PENDIENTE DE VALIDACIÓN.** [Reproducir el filtro de la revisión dirigida](EXPERIMENTS.md#generación-protegida-y-veto-previo-a-la-revisión) al conciliar una pregunta nativa liberada y archivada por el controlador. Si coinciden literal, huellas, motivo, procedencia y nivel C, continuar por el siguiente intento disponible de esa ronda. Conservar el límite de tres, el rechazo y la autoría. Ningún rechazo da acceso al observador. Si la trayectoria se cierra con veto, comunicarlo también al ejecutor por el canal de permisos existente.
+
+## 2026-12-16 · Vincular el perfil de Atlas al ejecutor DQ17 secuencial
+
+**PENDIENTE DE VALIDACIÓN.** [Reproducir la versión secuencial](EXPERIMENTS.md#retirada-de-dq1-sin-inicio-nativo) aplicando únicamente la sección de DQ17 del parche de desarrollo a una copia temporal del origen. Verificar la huella y compilar la proyección del montaje al componer la entrega. Conservar la obligatoriedad de las cuatro sustituciones, el control de StageLease y la traza de recursos. Antes de retirar una reserva publicada sin despacho, comprobar la ausencia de inicio físico y de autorización en uso y conservar el asiento, el acta y los terminales anteriores.
+
+## 2026-12-16 · Conservar la salida admitida de E0 al cambiar de sesión
+
+**PENDIENTE DE VALIDACIÓN.** Vincular cada fichero del buzón a un despacho admitido, sus bytes exactos, el terminal nativo, la liberación y la sesión anterior. La [conciliación de E0](EXPERIMENTS.md#conciliación-del-buzón-de-qwen-e0) solo contempla una salida de Qwen seguida de veto de CT2L, o un veto inicial sin salida. Conservar el original dentro del expediente que lo produjo. Exigir el buzón vacío al activar el perfil. Una reserva pendiente, una salida adicional, una discrepancia o un consumidor sin cierre impiden el relevo. El traslado no concede autorización de inferencia.
+
+## 2026-12-16 · Reanudar desde el cierre del emisor
+
+**PENDIENTE DE VALIDACIÓN.** [Cotejar los permisos y terminales externos](EXPERIMENTS.md#cierre-del-emisor-y-recuperación-del-bloque) antes de entregar a custodia el compromiso de los tres intercambios. Comprobar de nuevo el literal, la identidad y los módulos de cada origen al reanudar la reutilización. Distinguir una pausa del cierre al invocar el ejecutor. Conservar los errores y la ausencia de cobertura en los denominadores. Sigue vigente la decisión de exigir equivalencia experimental antes de compartir resultados reales.
+
 ## 2026-12-16 · Origen del diálogo y cierre del observador
 
 **PENDIENTE DE VALIDACIÓN.** Vincular cada recibo al [documento de trayectoria](../src/tfg_phase0/pgx_trajectory_scope.py) y comprobar el origen antes de aceptar la respuesta. Compartir la conciliación de cuota y liberación entre las dos entregas del observador. Mantener el archivo de evaluación independiente de las vistas de desarrollo. [Comprobaciones](EXPERIMENTS.md#recibos-del-diálogo-por-variante).

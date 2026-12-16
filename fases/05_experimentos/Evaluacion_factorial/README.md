@@ -67,6 +67,8 @@ CPU para el ensayo aislado. Cada modelo conserva su dispositivo propio cuando ex
 
 Compartir únicamente prefijos con equivalencia comprobada de caso, activos, texto, política y resultado. Conservar el vínculo al origen.
 
+Para reabrir un prefijo se recalculan los identificadores del control o diálogo base y, en su caso, del origen OSM para esa ubicación. Comprobar el literal, la configuración, los terminales y la procedencia de la respuesta en cada [reanudación](../../../docs/EXPERIMENTS.md#cierre-del-emisor-y-recuperación-del-bloque). Una pausa conserva el expediente y sale con código 3. Un cierre completo permite recuperar el informe sin volver a iniciar el observador.
+
 La [comparación de las ocho variantes](tests/factorial_exterior_simulation.py) contrasta dos recorridos con la misma entrada simulada. [El generador de la copia](../../../scripts/prepare_factorial_development_candidate.py) incorpora esta prueba, el [ensayo de recuperación](tests/factorial_long_recovery.py) y el [cotejo de custodia sintético](tests/factorial_custody_integration.py). En esa copia, ejecutar `python -m pytest tests/test_perfil_integrado.py tests/factorial_custody_integration.py`. Los [recuentos](../../../docs/EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) separan intentos, respuestas y proyecciones. V01 y V05 todavía calculan E0 por separado.
 
 ## 15. Problemas encontrados

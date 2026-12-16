@@ -4,6 +4,7 @@ from hashlib import sha256
 from inspect import getsource
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import gzip
@@ -20,6 +21,8 @@ BASE = "8e9d010eca8beed972d9c13cf13ae103de944d8da64019eca5fc6d7be983956b"
 REFERENCE = "8aa4676abcb20537ac60986faa48787e1e437f29b08d1e113938fc4c45d0b2e6"
 APP = "521b2b1337e6c43b58d27676973825eac87b6551d878ad702633d4a77e1c59eb"
 PROFILE = "config/dialogue-exterior-development.json"
+DQ_WORKER = "scripts/run_dq_pilot17_generic_worker.py"
+DQ_SEQUENTIAL = "c7a3f548eeda3a23499396229a4e3c4d1b439d64fa0e1e578112338a56f15aa5"
 CURRENT = (
     "backend/atlas_api/dialogue_refinement_native.py", "backend/atlas_api/dialogue_literal_refinement.py",
     "backend/atlas_api/factorial_adapter.py", "scripts/pgx_publish_question_review.py",
@@ -56,6 +59,24 @@ EXTERIOR = (
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def sequential_worker(base):
+    """Reconstruir solo DQ17. El resto de los cambios secuenciales ya está en el perfil."""
+    from scripts.pgx_native_dq_worker import projected_source
+
+    raw = (ROOT / "scripts/dialogue_dq_sequential_runtime.patch").read_bytes()
+    header = f"--- a/{DQ_WORKER}\n+++ b/{DQ_WORKER}\n".encode()
+    require(raw.count(header) == 1, "Falta el parche único del ejecutor DQ17")
+    change = header + raw.split(header)[1].split(b"\n--- a/", 1)[0].rstrip(b"\n") + b"\n"
+    with TemporaryDirectory() as work:
+        candidate = Path(work) / Path(DQ_WORKER).name
+        candidate.write_bytes((base / DQ_WORKER).read_bytes())
+        subprocess.run(["patch", "--batch", "--silent", "--forward", "--fuzz=0", candidate.name],
+                       input=change, cwd=work, check=True)
+        require(file_sha(candidate) == DQ_SEQUENTIAL, "La versión secuencial de DQ17 ha cambiado")
+        compile(projected_source(candidate, DQ_SEQUENTIAL), DQ_WORKER, "exec")
+        return candidate.read_bytes()
 
 
 def bind_protected_panel(sources):
@@ -108,6 +129,7 @@ def build(base, parent, reference):
         sources[name] = source.read_bytes()
     for name in (*CURRENT, *SESSION):
         sources[name] = (ROOT/name).read_bytes()
+    sources[DQ_WORKER] = sequential_worker(base)
     bind_protected_panel(sources)
     name = "backend/atlas_api/dialogue_native.py"
     sources[name] = pc.substitute_once(sources[name].decode(),

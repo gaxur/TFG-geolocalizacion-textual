@@ -368,6 +368,8 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, variant):
         source.write_bytes(prior_bytes)
     run(stop)
     assert len(dispatched) == len(set(dispatched)) == (4 if reject else 3)
+    commitment = state/"observer.commitment.json"
+    assert not commitment.exists()
     assert len(list((tmp_path/"questions").iterdir())) == int(not reject)
     assert (state/"dq-a2-q1.reserved.json").exists() == reject
     if reject:
@@ -419,6 +421,32 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, variant):
     assert len(dispatched) == len(set(dispatched)) == 11
     assert len(list((tmp_path/"questions").iterdir())) == 3
     assert len(list(state.glob("*.reserved.json"))) == 21
+    if paired:
+        exchanges = []
+        for n in (1, 2, 3):
+            envelope = json.loads((tmp_path/"questions"/f"{sid}-observer-q{n}.json").read_bytes())
+            receipt = json.loads((runners/f"Q{n}.json").read_bytes())
+            grant_path = tmp_path/"grants"/(receipt["result"]["operation_sha256"]+".json")
+            exchanges.append(dict(envelope=envelope, receipt=receipt, grant=json.loads(grant_path.read_bytes())))
+        expected = dict(permission_sha256=digest(auth), expected_sha256=digest(dict(
+            observer_sha256=manifest["sha256"], variant=labels[variant], exchanges=exchanges)))
+        original_seal = commitment.read_bytes()
+        assert json.loads(original_seal) == dict(**expected, sha256=digest(expected))
+        assert not commitment.stat().st_mode & 0o077
+        # La caducidad y el tiempo del ejecutor no forman parte del texto de respuesta.
+        # Incluso resellados tienen que corresponder a la reserva y al terminal externos.
+        for artifact, replacement in ((grant_path, dict(expires_at="2099-01-01T00:00:00+00:00")),
+                                      (runners/"Q1.json", dict(exchange_seconds=9.0))):
+            raw = artifact.read_bytes()
+            altered = dict(json.loads(raw), **replacement)
+            altered.pop("sha256")
+            write(artifact, dict(**altered, sha256=digest(altered)))
+            with pytest.raises(Denied, match="PGX_OBSERVER_RECEIPT_DIVERGENT"):
+                app.supply(spec, custodian_uid=os.geteuid(), expected_sha256=digest(spec))
+            artifact.write_bytes(raw)
+            assert commitment.read_bytes() == original_seal and len(dispatched) == 11
+    else:
+        assert not commitment.exists()
     # El informe del emisor prueba cuántas posiciones se consumieron de verdad.
     from importlib import import_module
     from types import SimpleNamespace
@@ -1000,8 +1028,11 @@ def test_text_chain_binds_every_round_to_released_answers(monkeypatch):
 
 
 def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
+    from threading import Lock
     from types import SimpleNamespace
     from scripts import pgx_review_producer as producer, pgx_publish_reserved_operation as app
+    from scripts.pgx_development_session import wait_for_issuer
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful
 
     doc, permission = candidate()
     inbox = tmp_path / "inbox"
@@ -1009,6 +1040,12 @@ def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
     inbox.chmod(0o2750)
     registry = SimpleNamespace(publisher_uid=os.geteuid(), authority_sha256=digest(permission), root=tmp_path)
     dispatcher = SimpleNamespace(registry=registry, custody_sha256=doc["fixed_inputs"]["custody_receipt"])
+    bindings = tmp_path / "bindings"
+    bindings.mkdir(mode=0o750)
+    runner = SimpleNamespace(bindings=bindings, publisher_uid=os.geteuid(), authority_sha256=digest(permission))
+    state = {"status": "awaiting_authorization"}
+    store = SimpleNamespace(lock=Lock(), load=lambda sid: state)
+    wait_for_issuer(runner, doc["session_id"], store, 0)
 
     def consume():
         return producer.consume_session(dispatcher, document=doc, permission=permission, work_root=tmp_path,
@@ -1017,6 +1054,14 @@ def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
     for _ in range(2):
         app.publish_veto(inbox, doc, permission, "qwen-e0")
         assert consume() == dict(status="TERMINAL_VETO", slot="qwen-e0", reviews=0)
+        app.publish_veto(bindings, doc, permission, "qwen-e0")
+        with pytest.raises(CampaignUnsuccessful, match="PGX_TERMINAL_VETO") as closed:
+            wait_for_issuer(runner, doc["session_id"], store, 0)
+        assert closed.value.diagnostic == {"session_id": doc["session_id"], "slot": "qwen-e0"}
+    with pytest.raises(Denied):
+        wait_for_issuer(runner, str(uuid4()), store, 0)
+    state["status"] = "text"
+    wait_for_issuer(runner, doc["session_id"], store, 0)
     path = inbox / "terminal-veto.json"
     original = json.loads(path.read_bytes())
     for k, v in (("slot", "inexistente"), ("permission_sha256", "0"*64), ("session_id", str(uuid4())),

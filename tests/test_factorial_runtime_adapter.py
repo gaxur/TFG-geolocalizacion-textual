@@ -776,6 +776,19 @@ def test_factorial_reuses_admitted_prefixes_and_keeps_eight_distinct_results(tmp
         assert len(final["runtime"]["prefix_reuse"]["terminals"]) == 15
         assert adapter.resume(job(True, True, True), DESCRIPTION) == final
 
+        # Un sello recalculado no hace equivalente un control con otro literal.
+        control = job(False, True, False)
+        target = store.load(session_id_for("test-prefixes", control))
+        origin_id = target["prefix_reuse"]["base_session_id"]
+        origin = store.load(origin_id)
+        changed = dict(origin, description="Otra descripción exterior de prueba.")
+        store.save(changed)
+        target["prefix_reuse"]["origins"][origin_id] = digest(changed)
+        store.save(target)
+        with pytest.raises(ValueError, match="origen|manifiesto"):
+            adapter.resume(control, DESCRIPTION)
+        store.save(origin)
+
         origin = store.load(session_id_for("test-prefixes", job(True, False, False)))
         origin["refinement"]["provenance"]["unexpected_change"] = True
         store.save(origin)
@@ -1497,7 +1510,7 @@ def test_observer_reconnect_never_outlives_window_or_retries_untrusted_peer(tmp_
     assert run()["window_closed"] and clock[0] == window.drain_at
 
 
-def test_controller_restart_after_abrupt_exit_keeps_the_row_limit(tmp_path):
+def test_controller_restart_after_abrupt_exit_keeps_the_row_limit(tmp_path, capsys):
     from datetime import datetime, timedelta, timezone
     import os
     import signal
@@ -1534,6 +1547,15 @@ def test_controller_restart_after_abrupt_exit_keeps_the_row_limit(tmp_path):
     assert limits == [1, 0] and (folder / "recovered").exists()
     record, = (tmp_path / "controller").glob("*/restart-*.json")
     assert runtime.private_read(record)["exit"] == -signal.SIGKILL
+    def pause(remaining):
+        assert remaining == 0
+        pending = dict(status="OBSERVER_BUDGET_EXHAUSTED", session_id="privado", location_id="privado")
+        return runtime.report_run(dict(new=0, pending=pending, window_closed=True), 8)
+
+    assert runtime.supervise_window(args, manifest, window, pause, kills=lambda: 0) == 3
+    assert json.loads(capsys.readouterr().out) == dict(
+        status="paused", reason="OBSERVER_BUDGET_EXHAUSTED", window_closed=True, finished=None, planned=8, new=0)
+    assert list((tmp_path / "controller").glob("*/restart-*.json")) == [record]
     with pytest.raises(RuntimeError, match="sin reinicio"):
         runtime.supervise_window(args, manifest, window, lambda _: os.EX_TEMPFAIL, kills=lambda: 0)
 

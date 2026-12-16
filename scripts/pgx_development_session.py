@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from time import sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -330,6 +331,25 @@ def approved_cache(root, pool, seal, directory):
     return closed_cache(pool, seal, root / "exclusion.json", blobs, directory)[0]
 
 
+def wait_for_issuer(port, sid, store, seconds):
+    """Un veto terminal del emisor cierra también la espera de un permiso posterior."""
+    from backend.atlas_api.dialogue_pgx import published_document
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful
+
+    name = "terminal-veto.json"
+    if os.path.lexists(port.bindings / name):
+        marker = published_document(port.bindings, name, port.publisher_uid)
+        stop = dict(status="TERMINAL_VETO", slot=marker.get("slot"),
+                    session_id=sid, permission_sha256=port.authority_sha256)
+        must(marker == {**stop, "sha256": digest(stop)} and isinstance(stop["slot"], str)
+             and 0 < len(stop["slot"]) <= 32, INVALID)
+        # El terminal local de un trabajador todavía activo debe persistirse primero.
+        with store.lock:
+            if store.load(sid)["status"] in ("awaiting_authorization", "awaiting_question_review", "awaiting_answer"):
+                raise CampaignUnsuccessful("failed", "PGX_TERMINAL_VETO", {"session_id": sid, "slot": stop["slot"]})
+    sleep(seconds)
+
+
 def run(directory, work, *, check_only):
     from backend.atlas_api.dialogue_catalogs import ExpansionSessions
     from backend.atlas_api.dialogue_expansion_native import ExpansionWorkers
@@ -382,7 +402,8 @@ def run(directory, work, *, check_only):
             options = dict(observer=client, observer_binding=binding, answer_receipts=work / "observer-receipts",
                            stop_before_refinement=variant != "V05")
         adapter = FactorialSessionAdapter(store, profile, campaign_sha=manifest["sha256"], window=window,
-                    session_namespace=runtime.session_namespace(manifest), wait_for_permissions=True, **options)
+                    session_namespace=runtime.session_namespace(manifest), wait_for_permissions=True,
+                    wait=partial(wait_for_issuer, port, sid, store), **options)
         if check_only:
             return dict(checked=True, session_id=sid, model_calls=0)
         from scripts.pgx_session_supply import put

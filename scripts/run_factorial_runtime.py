@@ -5,6 +5,7 @@ import argparse
 import asyncio
 from datetime import datetime, timezone
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import signal
@@ -29,11 +30,12 @@ from src.tfg_phase0.development_dialogue_profile import TEXT as EXTERIOR_TEXT, V
 from src.tfg_phase0.expansion_profile import ExpansionProfile
 from src.tfg_phase0.dq_recovery_policy import DIRECTED_OBSERVATION_VERSIONS, FLEXIBLE_VERSIONS, VERSIONS as DQ_RECOVERY_POLICIES
 from src.tfg_phase0.factorial_observer import (
+    PUBLIC_ERRORS,
     PROTOCOL as OBSERVER_PROTOCOL, ObserverFailure, observer_work_timeout, private_read, private_write, validate_public,
 )
 from src.tfg_phase0.factorial_execution import (
     DEVELOPMENT_BLOCK, PREFIX_REUSE, evaluate_campaign, export_operations, export_report, plan_campaign, read,
-    run_campaign, verify,
+    _paths, run_campaign, verify,
 )
 from src.tfg_phase0.private_photo_exclusion import PhotoExclusion
 from src.tfg_phase0.pgx_supervisor_dispatch import digest, valid_sha
@@ -42,6 +44,7 @@ VARIANT_LABELS = {
     "D0-O0-V0": "V01", "D0-O1-V0": "V02", "D0-O0-V1": "V03", "D0-O1-V1": "V04",
     "D1-O0-V0": "V05", "D1-O1-V0": "V06", "D1-O0-V1": "V07", "D1-O1-V1": "V08",
 }
+PAUSED_EXIT = 3
 INDEPENDENT_RUNTIMES = (
     ("qwen_text_runtime", "ATLAS_QWEN_TEXT_RUNTIME", "qwen_text_profile", ("gb10_ats", "gb10_ats_contextual")),
     ("dq_pilot_runtime", "ATLAS_DQ_INDEPENDENT_RUNTIME", "dq_pilot_profile", ("gb10_ats_sequential",)),
@@ -478,6 +481,33 @@ def memory_kills():
     return int(counters["oom_kill"])
 
 
+def recover_completed(directory, manifest, catalog):
+    """Un corte tras el último terminal solo necesita la exportación local."""
+    total = len(manifest["jobs"])
+    _, last = _paths(directory, total - 1)
+    if not any(os.path.lexists(p) for p in (last, directory / "completion.json", directory / "operations.json")):
+        return None
+    report = export_operations(directory, catalog=catalog, expected_manifest=manifest)
+    return dict(finished=total, planned=total, new=0, operations_sha256=report["sha256"])
+
+
+def report_run(result, planned):
+    """El estado de proceso no divulga identificadores ni el detalle privado de la pausa."""
+    summary = dict(planned=planned, finished=result.get("finished"), new=result["new"])
+    if result.get("pending") or result.get("window_closed"):
+        reason = (result.get("pending") or {}).get("status")
+        known = PUBLIC_ERRORS | {"awaiting_execution_window", "awaiting_observer_grant", "awaiting_authorization",
+                                 "OBSERVER_TRANSPORT_ERROR", "OBSERVER_PEER_MISMATCH", "OBSERVER_PROTOCOL_DIVERGENCE"}
+        summary.update(status="paused", reason=reason if reason in known else "pending",
+                       window_closed=result.get("window_closed", False))
+    else:
+        summary["status"] = "completed" if result["finished"] == planned else "limit_reached"
+        if "operations_sha256" in result:
+            summary["operations_sha256"] = result["operations_sha256"]
+    print(json.dumps(summary, sort_keys=True), flush=True)
+    return PAUSED_EXIT if summary["status"] == "paused" else 0
+
+
 def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory_kills):
     """Solo reabre el controlador. El hijo reconstruye el plan y concilia los intentos durables."""
     limit = args.verified_approval.get("runner_restart_limit")
@@ -510,8 +540,8 @@ def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory
                 raise ValueError("Altas incompatibles con la ventana de recuperación")
             before = kills()
             code = invoke(None if args.maximum_new is None else args.maximum_new - delta)
-            if code == 0:
-                return
+            if code in (0, PAUSED_EXIT):
+                return code
             # Una salida normal de error, una cancelación, el veto del sistema
             # o el agotamiento del cupo no relanzan el proceso.
             if code not in (-signal.SIGKILL, os.EX_TEMPFAIL) or kills() != before or count >= limit:
@@ -846,6 +876,12 @@ def main():
     native_drain = pgx_config["timeout_seconds"]
     if args.drain_seconds < max(observer_drain, native_drain):
         raise ValueError("El margen de cierre debe cubrir los límites del observador y del supervisor PGX")
+    total = len(manifest["jobs"])
+    closed = recover_completed(args.directory, manifest, list(profile.ids))
+    if closed is not None:
+        return report_run(closed, total)
+    if not window.admits_stage():
+        return report_run(dict(new=0, pending={"status": "awaiting_execution_window"}, window_closed=True), total)
     if args.supervise:
         def invoke(limit):
             argv = [value for value in sys.argv[1:] if value != "--supervise"]
@@ -860,10 +896,11 @@ def main():
         literal_osm=literal_osm,
     )
     with checkpoint_writer_lock(args.directory / "runtime"):
-        print(asyncio.run(execute(args, manifest, cohort, profile, environment, observer, window,
-                                  pgx_worker=pgx_worker, pgx_observer_binding=pgx_binding,
-                                  literal_channels=pgx_config if literal_osm else None)))
+        result = asyncio.run(execute(args, manifest, cohort, profile, environment, observer, window,
+                                     pgx_worker=pgx_worker, pgx_observer_binding=pgx_binding,
+                                     literal_channels=pgx_config if literal_osm else None))
+        return report_run(result, total)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

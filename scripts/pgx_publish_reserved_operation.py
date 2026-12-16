@@ -17,7 +17,7 @@ from src.tfg_phase0.pgx_trajectory_scope import CONTROL_CONTRACT, REFINEMENT_CON
 from src.tfg_phase0.pgx_native_control_candidate import registered_packet
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes
 from src.tfg_phase0.pgx_observer_dispatch import (
-    authorize_question, fixed_file, observation_closure, publish_development_budget, verify_observation,
+    authorize_question, fixed_file, observation_closure, observer_commitment, publish_development_budget, verify_observation,
 )
 from src.tfg_phase0.pgx_operational_registry import (
     MOUNT_LIMIT, PendingEvidence, SessionIssuer, protected_directory, publish_reserved,
@@ -145,6 +145,29 @@ def grant_order(checked, permission, pin, plan):
     return {**body,"sha256":digest(body)}
 
 
+def confirmed_structural_rejection(entry, payload, result, receipt):
+    """Reproducir el filtro de la revisión dirigida a partir de la entrada y la proyección liberada."""
+    from src.tfg_phase0 import dq_iterative_context
+    from src.tfg_phase0.development_dialogue_profile import VERSION
+
+    record = entry["attempt"]
+    review = record.get("question_review", {})
+    if (entry.get("category") != "semantic" or entry.get("code") != "INVALID_QUESTION"
+            or payload.get("question_recovery", {}).get("version") != VERSION
+            or review.get("source") != "question_structure"):
+        return False
+    question = result["main_question"]
+    turns = dq_iterative_context.from_session(payload["original"], payload["history"])["turns"]
+    issue, _ = dq_iterative_context.grounded_question_findings(question, payload["original"], turns, directed=True)
+    if not issue:
+        return False
+    projection = dict(main_question=question, clarifications=result["clarifications"],
+                      native_terminal_sha256=receipt["terminal_sha256"], panel_sha256=result["panel_sha256"])
+    return (record.get("question_admission") == {"level": "C", "reasons": [issue]}
+            and review == dict(status="REJECTED", review_issue=issue, rejected_literal=question,
+                               round_sha256=digest(projection), source="question_structure"))
+
+
 def verified_native_result(issued, reserved, delivery, *, checkpoint, captured, receipt, project, projection):
     """Reconstruye la salida científica con la entrada capturada y la proyección liberada."""
     from backend.atlas_api.dialogue_sessions import DialogueSessions
@@ -228,9 +251,12 @@ def verified_native_result(issued, reserved, delivery, *, checkpoint, captured, 
             must(result["clarifications"] == [] and result["panel_sha256"] == digest(payload["panel"])
                  and projection["request_sha256"] == delivery["dq_request_sha256"], code)
             output = dict(round=index+1, question=result["main_question"], clarifications=[])
-            # Un rechazo estructural posterior a una generación correcta no prueba
-            # un rechazo del modelo ni permite expedir una observación.
-            if not archived and checkpoint["status"] not in ("stopped", "cancelled"):
+            # Un rechazo reproducido solo permite pasar al intento siguiente. Nunca al observador.
+            if (archived and archived[0][1] < checkpoint["question_maximum_attempts"]
+                    and checkpoint["status"] not in ("stopped", "cancelled")
+                    and confirmed_structural_rejection(archived[0][2], payload, result, receipt)):
+                verdict = REJECT
+            elif not archived and checkpoint["status"] not in ("stopped", "cancelled"):
                 if checkpoint["status"] != "awaiting_question_review":
                     raise PendingEvidence
                 verdict = ADMIT
@@ -824,6 +850,11 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
                 "reservation_sha256": reserved["sha256"], "issued_sha256": issued["sha256"]}))
 
     result = issuer.supply(send)
+    if paired and result["status"] == "SETTLED":
+        # Solo el emisor conserva el compromiso. El informe del proceso sigue siendo agregado.
+        seal = observer_commitment(ledger, inbox, spec["observer"])
+        ledger._write(ledger.state / "observer.commitment.json",
+                      dict(permission_sha256=issuer.permission, expected_sha256=seal))
     if continuous and result["status"] == "SETTLED" and ledger.document.get("variant", "V05") not in ("V01","V05"):
         # La propuesta necesita un permiso de una sola etapa emitido por separado.
         proposal = flow.next_refinement(ledger, runner, supervisor=spec["review_client"],
@@ -834,9 +865,11 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         else:
             must(not os.path.lexists(target), "PGX_HANDOFF_DIVERGENT")
     if result["status"] == "TERMINAL_VETO" and (reviewed or control):
-        # supply ha cotejado operación, reserva, terminal y liberación. El
-        # productor solo necesita saber que no habrá un siguiente despacho.
+        # Ambos lectores esperan trabajo del mismo emisor. El ejecutor solo
+        # tiene acceso a los permisos, nunca al buzón privado del productor.
         publish_veto(inbox, ledger.document, ledger.approval, result["slot"])
+        if continuous:
+            publish_veto(Path(config["bindings"]), ledger.document, ledger.approval, result["slot"])
     return result
 
 

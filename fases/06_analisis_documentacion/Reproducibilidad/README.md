@@ -368,6 +368,29 @@ El [inventario de propiedad](rutas.csv) relaciona cada origen con su acción y s
 
 ## 10. Integración
 
+### Copias públicas previas a la campaña
+
+Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/TFG-geolocalizacion-textual/tree/backup/2026-12-16-pre-campana). Para reconstruir un estado anterior se puede usar directamente el commit correspondiente. Esta serie conserva las modificaciones publicables mientras sigue abierta la acreditación de la campaña. Se verificaron los árboles de Git recibidos y se mantuvo la rama principal sin cambios.
+
+| Orden | Commit verificado | Cambio principal |
+|---:|---|---|
+| 1 | [`f8d474e2c`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/f8d474e2c68b69b3fc7231255b9dc6b9f340768e) | Conservar fases, automatización y pruebas del TFG antes de campaña |
+| 2 | [`d509fdb2d`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d509fdb2d63b329ae274a7c8dd81b0a2632ee192) | Conciliar E0 en Atlas y contrastar la reutilización factorial |
+| 3 | [`f621c7692`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/f621c76922b707d4d47e3f502907df5d7d39efe9) | Documentar el cierre de E0 y validar el traspaso de las ocho variantes |
+| 4 | [`42a4a91c0`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/42a4a91c0e6deda957cf0b1f2d7d36f4a16baca5) | Verificar el refinamiento de OSM y preparar el lote visual protegido |
+| 5 | [`3168569e3`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/3168569e31de902d57a4db08fb9737659f68616c) | Ubicar otras 29 herramientas de evaluación en los componentes de la fase 5 |
+| 6 | [`ff5bd33f9`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ff5bd33f993cfd5930b4d3bd904c68bed6b6f2c0) | Validar el cierre sin afirmaciones visuales y aislar la cartografía literal |
+| 7 | [`8d0039309`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/8d003930992a45e786189ef77864670faeb3ad70) | Integrar el catálogo visual y reanudar las solicitudes pendientes sin repetir el diálogo |
+| 8 | [`271ec3592`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/271ec3592dc2da23df439a9825e69d5d2eb9207d) | Unificar arranque protegido, trasladar 112 pruebas y simplificar la hoja de ruta |
+| 9 | [`19cda89d0`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/19cda89d04d7abce2d919565e38c2edea6c86a09) | Comprobar la falta de cobertura visual y reproducir los costes por variante |
+| 10 | [`b389c86ad`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b389c86add365f523d4d5d637bcbfda2b0c9fa27) | Recuperar el lote visual de desarrollo y trasladar 110 programas a sus componentes |
+| 11 | [`ed13d73d7`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ed13d73d7b90dcebb17c8fa16bae7f7a0f93ddd2) | Integrar el cierre visual E3, abrir el bloque literal y mover programas y configuraciones |
+| 12 | [`beafccdd7`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/beafccdd79d22fbbcbc5be5743b0a2ec76d6cac2) | Vincular cada sesión factorial a su permiso y documentar la limpieza de DialogueVPR |
+| 13 | [`063fd236f`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/063fd236ffddc7566db25a1b9638b41d4e20deed) | Reorganizar herramientas de Madrid y experimentos históricos, retirar enlaces redundantes |
+| 14 | [`294257403`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/29425740335e2c2c3993d3c32bb7d30ca95c594f) | Conciliar recibos de las cuatro variantes de diálogo, reabrir recuentos y recuperar plantillas |
+
+Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
+
 ### Artefactos y secuencia de PR 1
 
 - Conservar localmente los tres `source.osm`, índices regionales,

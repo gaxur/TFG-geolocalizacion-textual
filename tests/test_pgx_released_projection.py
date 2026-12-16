@@ -76,6 +76,7 @@ def test_dq_projection_preserves_the_question_and_binds_the_panel(projection):
     ("text", "SUCCEEDED", "ADMITTED_AND_RELEASED"),
     ("retrieval", "SUCCEEDED", "ADMITTED_AND_RELEASED"),
     ("question", "SUCCEEDED", "ADMITTED_AND_RELEASED"),
+    ("question", "SUCCEEDED", "REJECTED_AND_RELEASED"),
     ("question", "INVALID_QUESTION", "REJECTED_AND_RELEASED"),
     ("question", "STOPPED_MEMORY", "TERMINAL_VETO"),
     ("text", "STOPPED_MEMORY", "TERMINAL_VETO"),
@@ -94,6 +95,7 @@ def test_native_closure_uses_independent_receipt_and_private_request(
     from test_pgx_operation_mounts import store
 
     sid, local, uid = str(uuid4()), str(uuid4()), os.geteuid()
+    structural = status == "SUCCEEDED" and expected_status == "REJECTED_AND_RELEASED"
     profile, permission = digest(3), digest(4)
     check = dict(id=sid, visual_profile="B_adaptive", visual_minimum=0, reserve_size=50,
                  flexible_units_only=True, question_policy=VERSION, status="running",
@@ -118,8 +120,10 @@ def test_native_closure_uses_independent_receipt_and_private_request(
                       runtime_profile=dict(device="CPU", dtype="float32", threads=4))
     else:
         slot, kind = "dq-a1-q1", "dq-question"
-        payload = dict(panel=dict(images=[]))
-        result = dict(question="¿De qué color es la puerta?", clarifications=[], request_sha256=digest(8))
+        payload = dict(panel=dict(images=[]), original="Veo una plaza.", history=[],
+                       question_recovery=dict(version=VERSION))
+        question = "¿Ves árboles y puedes ver bancos?" if structural else "¿De qué color es la puerta?"
+        result = dict(question=question, clarifications=[], request_sha256=digest(8))
     envelope = dict(session_id=sid, operation_id=local, stage=stage, source="supervised", round=0,
                     input_sha256=digest(payload))
     material = dict(profile=kind)
@@ -189,6 +193,27 @@ def test_native_closure_uses_independent_receipt_and_private_request(
     if stage == "question" and status == "SUCCEEDED":
         with pytest.raises(PendingEvidence):
             verify()
+        if structural:
+            scope = dict(main_question=question, clarifications=[], panel_sha256=digest(payload["panel"]),
+                         native_terminal_sha256=receipt["terminal_sha256"])
+            worker.update(question_admission=dict(level="C", reasons=["single_question"]),
+                          question_review=dict(status="REJECTED", review_issue="single_question",
+                                               rejected_literal=question, round_sha256=digest(scope),
+                                               source="question_structure"))
+            previous = dict(category="semantic", code="INVALID_QUESTION", attempt=worker)
+            retrying = dict(check, workers=[], status="awaiting_authorization", question_recoveries={"0":[previous]})
+            store(checkpoint, retrying)
+            decision, actual = verify()
+            assert decision["status"] == expected_status and actual == receipt and verify() == (decision, receipt)
+            for change in (dict(rejected_literal="¿Ves árboles?"), dict(round_sha256=digest("otro")),
+                           dict(review_issue="nonredundant"), dict(source="model")):
+                altered = deepcopy(retrying)
+                altered["question_recoveries"]["0"][0]["attempt"]["question_review"].update(change)
+                store(checkpoint, altered)
+                assert verify()[0]["status"] == "TERMINAL_VETO"
+            store(checkpoint, dict(retrying, status="stopped"))
+            assert verify()[0]["status"] == "TERMINAL_VETO"
+            return
         check["status"] = "awaiting_question_review"
         store(checkpoint, check)
     decision, actual = verify()

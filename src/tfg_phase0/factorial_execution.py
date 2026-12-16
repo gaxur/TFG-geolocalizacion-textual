@@ -275,11 +275,13 @@ def _write_operational_export(directory, manifest, terminal_hashes, rows):
     return sealed(report)
 
 
-def export_operations(directory, *, catalog):
+def export_operations(directory, *, catalog, expected_manifest=None):
     """Reconstruye el cierre y el informe a partir de todos los terminales verificados."""
     with checkpoint_writer_lock(directory / "campaign"):
         manifest = read(directory / "manifest.json")
         verify(manifest)
+        if expected_manifest is not None and manifest != expected_manifest:
+            raise ValueError("El manifiesto de cierre no coincide con el plan autorizado")
         reject_ground_truth(manifest)
         contract = manifest["contract"]
         if (contract not in {DEVELOPMENT_BLOCK, "factorial-inference/v1"} or manifest["protocol"] != PROTOCOL

@@ -76,8 +76,7 @@ def _role_receipt(folder, name, uid):
     return read_observer_json(raw)
 
 
-def observation_closure(inbox, observer, operation, history, request, *, trajectory):
-    """Cotejar la entrega de UID 995 con la respuesta persistida por UID 994."""
+def _checked_observation(inbox, observer, operation, history, request, trajectory):
     from .factorial_observer_receipts import verify_persisted
     from .observer_custody_review import _verify_grant_projection
     from .pgx_operational_registry import protected_directory
@@ -99,6 +98,10 @@ def observation_closure(inbox, observer, operation, history, request, *, traject
     grants = protected_directory(observer["grants"], os.geteuid())
     grant = read_observer_json(bounded_file(grants / (key + ".json"), os.geteuid()))
     _verify_grant_projection(grant, key, manifest)
+    slot = grants / f"{operation['session_id']}-{operation['slot_id']}.json"
+    must(read_observer_json(bounded_file(slot, os.geteuid())) == {
+        "child_sha256": digest(operation), "grant_sha256": grant["sha256"],
+    }, "PGX_OBSERVER_RECEIPT_DIVERGENT")
     folder = Path(observer["answer_receipts"]) / operation["session_id"]
     receipt = _role_receipt(folder, "Q" + operation["slot_id"][-1] + ".json", manifest["runner_uid"])
     cache = Path(observer["release_cache"]) / manifest["parent_sha256"]
@@ -115,7 +118,52 @@ def observation_closure(inbox, observer, operation, history, request, *, traject
                     output_sha256=digest({**request["question"], "answer":result["answer"]}),
                     validated_decision_sha256=receipt["sha256"], native_terminal_sha256=result["receipt_sha256"],
                     release_sha256=release["sha256"])
-    return dict(observer_result=result, evidence=evidence, dispatch_receipt=None)
+    closure = dict(observer_result=result, evidence=evidence, dispatch_receipt=None)
+    return closure, dict(envelope=envelope, grant=grant, receipt=receipt)
+
+
+def observation_closure(inbox, observer, operation, history, request, *, trajectory):
+    """Cotejar la entrega de UID 995 con la respuesta persistida por UID 994."""
+    closure, _ = _checked_observation(inbox, observer, operation, history, request, trajectory)
+    return closure
+
+
+def observer_commitment(ledger, inbox, observer):
+    """Reconstruir el compromiso privado del emisor sin acceder al archivo del observador."""
+    from .pgx_operational_registry import protected_directory
+    from .pgx_trajectory_scope import terminal
+
+    uid = os.geteuid()
+    envelopes = protected_directory(observer["envelopes"], uid)
+    history = ledger._history("handoff")
+    exchanges = []
+    denied = "PGX_OBSERVER_RECEIPT_DIVERGENT"
+    issued, reserved, handoff = map(ledger._read, ledger._files("handoff"))
+    must(issued and reserved and handoff and issued["sha256"] == reserved["issued_sha256"]
+         and reserved["sha256"] == handoff["reservation_sha256"]
+         and handoff["terminal"]["child_sha256"] == digest(issued["operation"])
+         and handoff["terminal"]["status"] == "ADMITTED_AND_RELEASED"
+         and observer["sha256"] == ledger.document["fixed_inputs"]["observer_manifest"], denied)
+    for index, row in enumerate(history):
+        operation = row["operation"]
+        slot = operation["slot_id"]
+        if not slot.startswith("observer-"):
+            continue
+        must(slot == f"observer-q{len(exchanges)+1}" and index >= 2
+             and operation["authorization_sha256"] == digest(ledger.approval), denied)
+        published = envelopes / f"{operation['session_id']}-{slot}.json"
+        envelope = read_observer_json(bounded_file(published, uid))
+        must(digest(envelope["request"]) == operation["input_sha256"], denied)
+        closure, exchange = _checked_observation(
+            inbox, observer, operation, history[:index], envelope["request"], ledger.document,
+        )
+        must(envelope == exchange["envelope"]
+             and terminal(operation, **closure["evidence"]) == row["terminal"], denied)
+        exchanges.append(exchange)
+    must(len(exchanges) == 3, denied)
+    # La variante de cada recibo se ha cotejado con el alcance autorizado.
+    variant = exchanges[0]["receipt"]["variant"]
+    return digest(dict(observer_sha256=observer["sha256"], variant=variant, exchanges=exchanges))
 
 
 def verify_observation(inbox, operation, history, request, receipt, *, observer_sha256):

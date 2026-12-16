@@ -2,6 +2,8 @@
 
 from importlib import import_module
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -297,3 +299,235 @@ def test_verificar_identidad_terra_sin_cambios_de_cuenta_o_modelo():
                     dict(documents=2),dict(model_reasoning_effort="high"),dict(grant_publisher_uid=994)):
         with pytest.raises(ValueError):
             verify(changes)
+
+
+@pytest.fixture
+def cierre_e0(tmp_path,monkeypatch):
+    root = tmp_path
+    home = root/("v05-"+"a"*32)
+    ops = root/"pgx/operations"
+    box = root/"operational-outbox"
+    lease = root/"lease"
+    for folder in (home/"state",home/"questions",box,ops,lease,root/"pgx/inputs",root/"pgx/grants"):
+        folder.mkdir(parents=True)
+    monkeypatch.setattr(session,"ROOT",root)
+    monkeypatch.setattr(session,"folder",lambda path: (path.mkdir(mode=0o700),path)[1])
+    fake_os=SimpleNamespace(**vars(os))
+    fake_os.getuid=fake_os.geteuid=lambda:0
+    monkeypatch.setattr(session,"os",fake_os)
+    def seal(obj):
+        return dict(obj,sha256=installer.digest(obj))
+    def write(path,obj):
+        path.write_bytes(session.encoded(obj))
+        path.chmod(0o600)
+        return installer.file_hash(path)
+    def protect(path,uid=0,directory=False):
+        assert path.is_relative_to(root)
+        return installer.protected(path,uid=os.geteuid(),directory=directory)
+    api=SimpleNamespace(**vars(installer))
+    api.protected=protect
+    api.read_root_json=lambda p: json.loads(p.read_bytes())
+    sid="dummy"
+    budget=seal(dict(observer_sha256="b"*64, expires_at="2026-12-16T18:00:00+00:00",
+                     additional_spend_allowed=False, maximum_calls=3))
+    write(root/"pgx/inputs/observer.budget.json",budget)
+    write(root/"pgx/grants"/(budget["observer_sha256"]+".budget.json"),budget)
+    scope=dict(session_id=sid,development_only=True,campaign_authorized=False,
+               fixed_inputs=dict(dialogue_profile="c"*64,observer_budget=budget["sha256"]))
+    grant=dict(approved=True,manifest_sha256=installer.digest(scope),session_id=sid,expires_at=budget["expires_at"])
+    authority=installer.digest(grant)
+    cfg=dict(derivation_authority_sha256=authority,derived_operations=str(ops),lease_root=str(lease),outbox=str(box))
+    progress=dict(actors=dict(issuer=0,runner=1,operator=1),reservations=[],closed=["qwen-e0","ct2l-e0"])
+    records={}
+    last=dict(stages=[],registry={},name=home.name,profile="c"*64,budget=budget["sha256"])
+    for name,value in (("scope",scope),("progress",progress),("supervisor",cfg),("permission",grant),
+                       ("quota-after",dict(attempt=0,quota=0,released=0))):
+        last[name+".json"]=write(home/(name+".json"),value)
+    for n,slot in enumerate(progress["closed"]):
+        native=str(n)*64
+        claim=dict(session_id=sid,profile=("qwen-text","ct2l-text")[n],native_operation_sha256=native)
+        key=installer.digest(claim)
+        dispatch=dict(scope=claim,approval=dict(operation_sha256=key,authority_sha256=authority))
+        last["registry"][key+".json"]=write(ops/(key+".json"),dispatch)
+        last["stages"].append(dict(slot=slot,native=native,dispatch=key))
+        issued=seal(dict(operation=dict(slot=slot),dispatch=dispatch))
+        reserved=seal(dict(issued_sha256=issued["sha256"]))
+        terminal=seal(dict(child_sha256=installer.digest(issued["operation"]),status=("ADMITTED_AND_RELEASED","TERMINAL_VETO")[n],
+                           release_sha256="5"*64,native_terminal_sha256="6"*64))
+        closed=seal(dict(reservation_sha256=reserved["sha256"],terminal=terminal))
+        for kind,obj in (("issued",issued),("reserved",reserved),("terminal",closed)):
+            write(home/"state"/(slot+"."+kind+".json"),obj)
+        record=dict(status=("SUCCEEDED","STOPPED_MEMORY")[n],release_sha256="5"*64,terminal_sha256="6"*64,operation_sha256=key)
+        if n==0:
+            output=dict(session_id=sid,operation_sha256=key,release_sha256="5"*64,native_terminal_sha256="6"*64)
+            record["output_sha256"]=write(box/(key+".json"),output)
+        records[slot]=record
+    def receipt(api,config,stage,*,admitted):
+        assert admitted==(stage["slot"]=="qwen-e0")
+        return records[stage["slot"]]
+    monkeypatch.setattr(session,"verify_receipts",receipt)
+    return api,root,last
+
+def test_archivo_y_siguiente_control(cierre_e0):
+    api,root,last=cierre_e0
+    cfg=session.verify_settled(*cierre_e0,before_archive=True)
+    _,scope,_,outputs=session.verify_predecessor(*cierre_e0)
+    source=next(Path(cfg["outbox"]).iterdir())
+    before=source.stat()
+    original=source.read_bytes()
+    home=root/last["name"]
+    assert not (home/"salida-e0").exists()
+    session.archive_e0(api,home,cfg,outputs,scope["session_id"])
+    archived=home/"salida-e0"/source.name
+    assert os.path.samestat(archived.stat(),before) and archived.read_bytes()==original and not source.exists()
+    assert session.verify_settled(*cierre_e0)==cfg
+    with pytest.raises(ValueError,match="buzón"):
+        session.verify_settled(*cierre_e0,before_archive=True)
+    assert archived.read_bytes()==original
+
+@pytest.mark.parametrize("error,reason",[("extra","buzón"),("sha","Huella de salida"),("questions","Preguntas"),
+    ("lease","StageLease"),("reservation","reservas"),("actor","proceso runner"),("attempt","contador"),
+    ("ledger","sello de cierre"),("session","sesión distinta"),("grant","concesiones"),("other","buzón"),
+    ("link","protección"),("permission","gasto adicional|presupuesto")])
+def test_no_mover_si_falla(cierre_e0,error,reason):
+    api,root,last=cierre_e0
+    home=root/last["name"]
+    box=root/"operational-outbox"
+    source=next(box.iterdir())
+    if error=="extra":(box/"ajeno").touch()
+    if error=="sha":source.write_bytes(b"{}")
+    if error=="questions":(home/"questions"/"pendiente").touch()
+    if error=="lease":(root/"lease/owner.json").touch()
+    if error=="ledger":
+        p=home/"state/qwen-e0.terminal.json"
+        value=json.loads(p.read_bytes())
+        value["sha256"]="1"*64
+        p.write_bytes(session.encoded(value))
+    if error=="grant":(root/"pgx/grants"/"ajeno").touch()
+    if error=="other":source.rename(box/"otro.json")
+    if error=="link":
+        source.rename(home/"otro")
+        source.symlink_to(home/"otro")
+    if error=="permission":
+        p=root/"pgx/inputs/observer.budget.json"
+        value=json.loads(p.read_bytes())
+        value["additional_spend_allowed"]=True
+        p.write_bytes(session.encoded(value))
+    if error in ("reservation","actor","attempt","session"):
+        p=home/{"attempt":"quota-after.json","session":"permission.json"}.get(error,"progress.json")
+        value=json.loads(p.read_bytes())
+        if error=="reservation":value["reservations"]=["ct2l-e0"]
+        if error=="actor":value["actors"]["runner"]=None
+        if error=="attempt":value["attempt"]=1
+        if error=="session":value["session_id"]="otra"
+        p.write_bytes(session.encoded(value))
+        last[p.name]=installer.file_hash(p)
+    before={p.name:p.read_bytes() for p in box.iterdir()}
+    with pytest.raises(ValueError,match=reason):
+        session.verify_settled(*cierre_e0,before_archive=True)
+    assert not (home/"salida-e0").exists() and before=={p.name:p.read_bytes() for p in box.iterdir()}
+
+
+@pytest.fixture
+def dq_book(tmp_path,monkeypatch):
+    root=tmp_path
+    home=root/("v05-"+"c"*32)
+    state=home/"state"
+    ops=root/"pgx/operations"
+    grants=root/"pgx/grants"
+    box=root/"operational-outbox"
+    for path in (state,ops,grants,box,home/"questions",root/"observer-grants",root/"pgx/inputs"):
+        path.mkdir(mode=0o700,parents=True)
+    home.chmod(0o700)
+    monkeypatch.setattr(session,"ROOT",root)
+    monkeypatch.setattr(session,"folder",lambda path: (path.mkdir(mode=0o700),path)[1])
+    system=SimpleNamespace(**vars(os))
+    system.getuid=system.geteuid=lambda:0
+    monkeypatch.setattr(session,"os",system)
+    def sign(**obj):
+        return dict(obj,sha256=installer.digest(obj))
+    def write(path,obj):
+        path.write_bytes(session.encoded(obj))
+        path.chmod(0o600)
+        return installer.file_hash(path)
+    def protect(path,uid=0,directory=False):
+        assert path.is_relative_to(root)
+        return installer.protected(path,uid=os.geteuid(),directory=directory)
+    api=SimpleNamespace(**vars(installer))
+    api.protected=protect
+    api.read_root_json=lambda p: json.loads(p.read_bytes())
+    scope=dict(session_id="test-dq")
+    cfg=dict(outbox=str(box))
+    grant=dict(expires_at="2026-12-17T00:28:00+00:00")
+    authority=installer.digest(grant)
+    budget=sign(observer_sha256="b"*64,additional_spend_allowed=False,maximum_calls=3,**grant)
+    write(grants/(budget["observer_sha256"]+".budget.json"),budget)
+    write(root/"pgx/inputs/observer.budget.json",budget)
+    last=dict(name=home.name,registry={},budget=budget["sha256"],stages=[])
+    records={}
+    for slot in ("qwen-e0","ct2l-e0","panel-q1","dq-a1-q1"):
+        key=installer.digest(slot)
+        operation=dict(slot_id=slot,authorization_sha256=authority,session_id=scope["session_id"])
+        issued=sign(operation=operation,dispatch=None if slot=="panel-q1" else dict(slot=slot))
+        reserved=sign(issued_sha256=issued["sha256"])
+        write(state/(slot+".issued.json"),issued)
+        write(state/(slot+".reserved.json"),reserved)
+        write(state/(slot+".published.json"),sign(reservation_sha256=reserved["sha256"]))
+        if slot!="panel-q1":
+            last["stages"].append(dict(slot=slot,dispatch=key))
+            write(ops/(key+".launch.json"),dict(issued=issued,reservation=reserved))
+        if slot=="dq-a1-q1":
+            continue
+        if slot=="panel-q1":
+            cpu=dict(contract="atlas-cpu-publication/v1",slot=slot,source_sha256="2"*64,reservation_sha256=reserved["sha256"])
+            write(state/(slot+".cpu.json"),cpu)
+            release=installer.digest(cpu)
+        else:
+            release="3"*64
+            row=dict(session_id=scope["session_id"],operation_sha256=key,release_sha256=release,native_terminal_sha256="2"*64)
+            records[key+".json"]=dict(operation_sha256=key,status="SUCCEEDED",terminal_sha256="2"*64,
+                                      release_sha256=release,output_sha256=write(box/(key+".json"),row))
+        terminal=sign(child_sha256=installer.digest(operation),status="ADMITTED_AND_RELEASED",
+                      release_sha256=release,native_terminal_sha256="2"*64)
+        write(state/(slot+".terminal.json"),sign(reservation_sha256=reserved["sha256"],terminal=terminal))
+    monkeypatch.setattr(session,"verify_dq_preflight",lambda *a,**kw:(cfg,scope,grant,records))
+    return api,root,last
+
+def test_conservar_dos_originales_y_reserva(dq_book):
+    api,root,last=dq_book
+    cfg,scope,grant,outputs=session.verify_dq_ledger(*dq_book)
+    box=Path(cfg["outbox"])
+    home=root/last["name"]
+    before={p.name:(p.stat().st_ino,p.read_bytes()) for p in box.iterdir()}
+    pending=home/"state/dq-a1-q1.reserved.json"
+    original=pending.read_bytes()
+    receipt={"reservation_sha256":installer.digest(original.decode())}
+    (home/"retirement.json").write_bytes(session.encoded(receipt))
+    authority=installer.digest(grant)
+    for folder in ("operations","grants"):
+        (root/"pgx"/folder/(authority+".revoked")).write_bytes(session.encoded(dict(permission=authority,receipt=installer.digest(receipt))))
+    session.verify_dq_ledger(*dq_book,revoked=True,finished=True)
+    session.archive_e0(api,home,cfg,outputs,scope["session_id"])
+    assert not list(box.iterdir())
+    assert before=={p.name:(p.stat().st_ino,p.read_bytes())for p in (home/"salida-e0").iterdir()}
+    assert pending.read_bytes()==original and not (home/"state/dq-a1-q1.terminal.json").exists()
+
+@pytest.mark.parametrize("change",["questions","observer-grants","published","cpu","terminal","issued","budget","grant","reserved"])
+def test_no_retirar_con_discrepancia(dq_book,change):
+    api,root,last=dq_book
+    home=root/last["name"]
+    state=home/"state"
+    if change in {"questions","observer-grants"}:
+        ((home if change=="questions" else root)/change/"unexpected").touch()
+    elif change in {"published","issued","reserved","terminal"}:
+        (state/("dq-a1-q1."+change+".json")).write_text("{}")
+    elif change=="cpu":
+        (state/"panel-q1.cpu.json").write_text('{"contract":"otro"}')
+    elif change=="grant":
+        (root/"pgx/grants/pending.json").touch()
+    elif change=="budget":
+        path=root/"pgx/inputs/observer.budget.json"
+        path.write_bytes(session.encoded(dict(api.read_root_json(path),maximum_calls=4)))
+    with pytest.raises((ValueError,KeyError)):
+        session.verify_dq_ledger(*dq_book)
+    assert not (home/"retirement.json").exists()

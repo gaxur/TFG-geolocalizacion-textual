@@ -184,7 +184,7 @@ class FactorialSessionAdapter:
                 self.store.start(sid, request.description, request.mode, modules)
         else:
             self._check_session(existing, sid, request.description, modules)
-            if self._verify_prefix(existing) and modules["dialogue"]:
+            if self._verify_prefix(existing, job) and modules["dialogue"]:
                 origin = existing["prefix_reuse"]["base_session_id"]
                 self._validate_reused_answers(job, existing, origin)
         cancelled_by_window = False
@@ -277,13 +277,16 @@ class FactorialSessionAdapter:
                     "completed_rounds": state["rankings"][-1]["round"] if state["rankings"] else 0,
                     "last_stage": state["workers"][-1]["operation"]["stage"] if state["workers"] else None,
                 })
-            return self._result(state, modules)
+            return self._result(state, modules, job=job)
 
-    def _prefix_source(self, job, description, *, osm):
+    def _prefix_identity(self, job, *, osm):
         dialogue = job["modules"]["dialogue"]
         modules = {"dialogue": dialogue, "osm": osm, "vlm": False}
         source_job = {**job, "variant": f"D{int(dialogue)}-O{int(osm)}-V0"}
-        source_id = session_id_for(self.session_namespace, source_job)
+        return session_id_for(self.session_namespace, source_job), modules, source_job["variant"]
+
+    def _prefix_source(self, job, description, *, osm):
+        source_id, modules, variant = self._prefix_identity(job, osm=osm)
         try:
             source = self.store.load(source_id)
         except FileNotFoundError:
@@ -292,14 +295,14 @@ class FactorialSessionAdapter:
             return None
         self._check_session(source, source_id, description, modules)
         try:
-            self._result(source, modules)
+            self._result(source, modules, job=job)
         except CampaignUnsuccessful:
             return None
-        if dialogue:
+        if modules["dialogue"]:
             if prefix := source.get("prefix_reuse"):
                 self._validate_reused_answers(job, source, prefix["base_session_id"])
             else:
-                self._validate_reused_answers(job, source, source_id, source_job["variant"])
+                self._validate_reused_answers(job, source, source_id, variant)
         for row in completed_workers(source["workers"]):
             self.store.workers.validate(row["operation"], row["terminal"])
         handoff = source["refinement_handoff"]
@@ -341,29 +344,44 @@ class FactorialSessionAdapter:
             self.store.enqueue(session)
         return True
 
-    def _verify_prefix(self, state):
+    def _verify_prefix(self, state, job):
         prefix = state.get("prefix_reuse")
         if prefix is None:
             if any(row["operation"]["session_id"] != state["id"] for row in state.get("workers", ())):
                 raise ValueError("Falta el recibo de los expedientes de origen")
             return frozenset()
-        if prefix["base_session_id"] not in prefix["origins"]:
+        modules = state["interactive_modules"]
+        if (job is None or not self.reuse_prefixes or not (modules["osm"] or modules["vlm"])
+                or prefix["base_session_id"] not in prefix["origins"]):
             raise ValueError("Falta el expediente base de los recibos reutilizados")
-        origins = {sid: self.store.load(sid) for sid in prefix["origins"]}
+        # Recalcular los UUID desde la misma fila antes de abrir cualquier expediente.
+        # Un inventario resellado por sí solo no identifica el literal ni los módulos de origen.
+        origins = {}
+        for osm in (False, True):
+            sid, switches, _ = self._prefix_identity(job, osm=osm)
+            if osm and not (modules["osm"] and modules["vlm"] and sid in prefix["origins"]):
+                continue
+            if not osm and sid != prefix["base_session_id"]:
+                raise ValueError("El expediente de origen pertenece a otra ubicación o variante")
+            source = self.store.load(sid)
+            self._check_session(source, sid, state["description"], switches)
+            if source["status"] != "completed" or digest(source) != prefix["origins"][sid]:
+                raise ValueError("Los recibos reutilizados divergen de sus expedientes de origen")
+            origins[sid] = source
         base = origins[prefix["base_session_id"]]
-        if (not self.reuse_prefixes or prefix["contract"] != PREFIX_REUSE or prefix["campaign_sha256"] != self.campaign_sha
+        if (prefix["contract"] != PREFIX_REUSE or prefix["campaign_sha256"] != self.campaign_sha
                 or prefix["handoff_sha256"] != digest(state["refinement_handoff"])
                 or base["refinement_handoff"] != state["refinement_handoff"]
                 or any(state.get(key) != base.get(key) for key in (*PREFIX_STATE_FIELDS, *PREFIX_POLICY_FIELDS))
-                or any(digest(origins[sid]) != seal for sid, seal in prefix["origins"].items())):
+                or origins.keys() != prefix["origins"].keys()):
             raise ValueError("Los recibos reutilizados divergen de sus expedientes de origen")
 
         expected = list(completed_workers(base["workers"]))
+        if base.get("prefix_reuse") or any(row["operation"]["session_id"] != base["id"] for row in expected):
+            raise ValueError("El expediente de origen no es la trayectoria base")
         if len(origins) > 1:
-            if len(origins) != 2 or not (state["interactive_modules"]["osm"] and state["interactive_modules"]["vlm"]):
-                raise ValueError("Los recibos reutilizados divergen de sus expedientes de origen")
             refined = next(origin for sid, origin in origins.items() if sid != prefix["base_session_id"])
-            if (row := matching_osm_worker(base, refined)) is None:
+            if (row := matching_osm_worker(base, refined)) is None or row["operation"]["session_id"] != refined["id"]:
                 raise ValueError("Los recibos reutilizados divergen de sus expedientes de origen")
             expected.append(row)
 
@@ -513,7 +531,7 @@ class FactorialSessionAdapter:
             self._window_pause(sid, "observer_submit")
         self.store.answer(sid, validated.round, validated.answer)
 
-    def _result(self, state, modules):
+    def _result(self, state, modules, *, job=None):
         if getattr(self.store, "development_review", None):
             from src.tfg_phase0.development_review_authority import audit_completed
 
@@ -522,7 +540,7 @@ class FactorialSessionAdapter:
         transition_counts = Counter((event["round"], event["status"]) for event in state["events"][:-1])
         workers = state["workers"]
         checkpoints = state["rankings"]
-        reused = self._verify_prefix(state)
+        reused = self._verify_prefix(state, job)
 
         def worker_elapsed(row):
             operation = row["operation"]

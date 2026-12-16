@@ -129,7 +129,9 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
     assert report["summary"]["D1-O1-V1"]["georecall"]["10"]["50"]["n"] == 50
 
 
-def test_development_block_keeps_official_reference_loader_closed(tmp_path):
+def test_development_block_keeps_official_reference_loader_closed(tmp_path, capsys):
+    import json
+    from scripts.run_factorial_runtime import recover_completed, report_run
     from src.tfg_phase0.factorial_execution import DEVELOPMENT_BLOCK, plan_campaign
 
     cohort, catalog = fixture()
@@ -137,7 +139,8 @@ def test_development_block_keeps_official_reference_loader_closed(tmp_path):
     runtime = {"fixture": "eight-arms"}
     options = dict(catalog=catalog, runtime=runtime, execute=fixture_adapter(catalog), development=True)
     assert run_campaign(tmp_path, cohort=case, **options) == {"finished": 8, "new": 8, "planned": 8}
-    assert read(tmp_path / "manifest.json")["contract"] == DEVELOPMENT_BLOCK
+    manifest = read(tmp_path / "manifest.json")
+    assert manifest["contract"] == DEVELOPMENT_BLOCK
     report = read(tmp_path / "operations.json")
     assert report["campaign_contract"] == DEVELOPMENT_BLOCK
     assert [row["terminal_sha256"] for row in report["rows"]] == read(tmp_path / "completion.json")["terminal_sha256"]
@@ -147,7 +150,13 @@ def test_development_block_keeps_official_reference_loader_closed(tmp_path):
     assert not any(row["top10_membership_changed"] for row in report["rows"])
     (tmp_path / "operations.json").unlink()
     (tmp_path / "completion.json").unlink()
-    assert export_operations(tmp_path, catalog=catalog) == report
+    with pytest.raises(ValueError, match="plan autorizado"):
+        recover_completed(tmp_path, dict(manifest, sha256="0"*64), catalog)
+    assert not (tmp_path / "completion.json").exists()
+    result = recover_completed(tmp_path, manifest, catalog)
+    assert report_run(result, 8) == 0
+    assert json.loads(capsys.readouterr().out) == dict(status="completed", finished=8, planned=8, new=0,
+                                                       operations_sha256=report["sha256"])
     assert read(tmp_path / "operations.json") == report
     assert run_campaign(tmp_path, cohort=case, **options)["new"] == 0
     with pytest.raises(ValueError, match="Campaña, protocolo o catálogo"):

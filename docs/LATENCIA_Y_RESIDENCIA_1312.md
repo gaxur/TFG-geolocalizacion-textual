@@ -42,6 +42,20 @@ Los máximos muestreados no permiten inferir el pico real. El espacio asignado e
 
 Primera sesión (evidencia local) · Segunda sesión (evidencia local) · Controles de estabilidad (evidencia local)
 
+En la [tercera sesión](EXPERIMENTS.md#primer-ranking-protegido-de-v05), ambos terminales fueron admisibles. Qwen tardó 85,998 s desde el registro, incluidos 10,191 s para generar 52 tokens. Tras 6,916 s de transición, CT2L tardó 25,354 s, de los que 5,790 s corresponden al proceso. El intervalo total hasta E0 fue de **118,269 s**. Quedan fuera el panel de Q1, la pregunta y la revisión.
+
+Se observaron 27 de 28 y 8 de 9 muestras de memoria válidas, con máximos de 1.775.677.440 y 435.613.696 bytes respectivamente. El mínimo disponible del host fue de 105,225 GiB. Las muestras válidas registraron cero bytes de intercambio del proceso. Los 51 archivos del mismo perímetro ocuparon 2.113.536 bytes asignados. Una trayectoria interrumpida en Q1 todavía no permite ajustar las previsiones de los bloques completos.
+
+La [cuarta sesión](EXPERIMENTS.md#generación-protegida-y-veto-previo-a-la-revisión) alcanzó el primer terminal nativo de DQ. Las tres liberaciones concuerdan con los terminales y con los registros de memoria. El intervalo desde la primera inscripción hasta el cierre nativo de la pregunta suma **239,425 s**. La validación posterior rechazó la pregunta.
+
+| Operación | Transición previa (s) | Intervalo exterior (s) | Tiempo interno (s) | Muestras válidas / total |
+|---|---:|---:|---:|---:|
+| Qwen E0 | — | 88,174 | 10,182 de generación | 27 / 28 |
+| CT2L E0 | 6,745 | 25,665 | 5,811 del proceso | 8 / 9 |
+| DQ Q1, intento 1 | 24,157 | 94,684 | 20,992 del proceso | 26 / 27 |
+
+E0 ocupó 120,584 s. DQ registró una carga y una generación, sin reintentos internos ni sustituciones. El intervalo previo a DQ incluye la preparación del panel. Los 95 archivos del perímetro ocuparon 4.124.672 bytes asignados. Faltan la revisión independiente, el observador y las tres recuperaciones posteriores para estimar la duración real de V05.
+
 ## Presupuesto reproducible por variante
 
 Desde la raíz se puede reconstruir el presupuesto con los agregados de desarrollo disponibles el 15 de diciembre. La opción `--planning` del [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) funciona sin expedientes, imágenes, credenciales ni modelos.
