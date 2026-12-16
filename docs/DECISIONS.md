@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Una autorización por sesión factorial
+
+**PENDIENTE DE VALIDACIÓN.** [Seleccionar la huella de cada permiso por UUID](FACTORIAL_SIMULATED_OBSERVER.md#permisos-individuales-en-un-bloque) en el cliente común. Fijar primero los canales y después las autorizaciones evita hacer depender el UUID de una firma que ya lo contiene. Cada despacho, revisión y respuesta conserva su vínculo individual. El resumen de permisos identifica la configuración del cliente y nunca se presenta como autorización de una operación. La referencia de una sola sesión sigue siendo válida para el ensayo aislado de V05.
+
 ## 2026-12-16 · Arranque común y procedencia de las respuestas
 
 **PENDIENTE DE VALIDACIÓN.** [Inyectar el puerto de Atlas al crear la aplicación](EXPERIMENTS.md#arranque-común-de-la-aplicación-y-el-ejecutor) permite mantener el historial protegido y evitar un segundo propietario de recursos durante el arranque. El supervisor conserva la admisión y StageLease. Las respuestas del usuario de 8080, los [registros asistidos del piloto](EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) y los recibos del observador automático tienen procedencias distintas. El validador recuperado solo sirve a los consumidores internos del piloto.

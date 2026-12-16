@@ -588,6 +588,9 @@ def test_pgx_v05_session_precedes_permission_and_preserves_signed_plan(monkeypat
 
     proposal = runtime.propose_sessions(plan(channels))
     assert len(set(proposal["sessions"].values())) == 8
+    permissions = {sid: execution.digest({"mock":sid}) for sid in proposal["sessions"].values()}
+    grouped = dict(channels, session_authorities=permissions, authority_sha256=execution.digest(permissions))
+    assert runtime.verify_session_permissions(plan(grouped), grouped) == proposal
     authority = execution.digest({"session_id": proposal["sessions"]["V05"]})
     final = plan(dict(channels, authority_sha256=authority))
     assert final["sha256"] != plan(channels)["sha256"] and proposal == runtime.propose_sessions(final)

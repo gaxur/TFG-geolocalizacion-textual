@@ -600,6 +600,13 @@ def test_observer_envelope_is_bound_to_question_and_released_terminal(tmp_path, 
               "telemetry": {"supervisor_terminal": terminal, "pgx_authority_sha256": authority}}}
     binder = dialogue_pgx.PGXQuestionBinding(Path(tmp_path), publisher_uid=os.geteuid() + 1)
     assert binder({"id": sid, "workers": [worker]}, request) == envelope
+    grouped = dialogue_pgx.PGXQuestionBinding(tmp_path, publisher_uid=os.geteuid()+1,
+                                               authority_for={sid: authority}.__getitem__)
+    assert grouped({"id": sid, "workers": [worker]}, request) == envelope
+    worker["terminal"]["telemetry"]["pgx_authority_sha256"] = "b" * 64
+    with pytest.raises(dialogue_pgx.StageStopped, match="PGX_OBSERVER_SESSION_DIVERGENT"):
+        grouped.released_envelope({"id": sid, "workers": [worker]}, request)
+    worker["terminal"]["telemetry"]["pgx_authority_sha256"] = authority
     envelope["question_terminal_sha256"] = sha256(b"otro terminal").hexdigest()
     assert binder.released_envelope({"id": sid, "workers": [worker]}, request)["question_terminal_sha256"] == terminal["terminal_sha256"]
     with pytest.raises(dialogue_pgx.StageStopped, match="PGX_OBSERVER_SESSION_DIVERGENT"):
@@ -739,6 +746,73 @@ def test_factorial_configuration_binds_protected_ports_and_operational_observer(
     raw = json.dumps(config).encode()
     with pytest.raises(ValueError, match="observador de sesión incompatible"):
         run_factorial_runtime.load_pgx_runtime(path, {**manifest, "custody_only": True})
+
+
+def test_factorial_proposal_binds_one_permission_per_row_without_dispatch(tmp_path, monkeypatch):
+    from scripts.run_factorial_fixture import fixture
+    from src.tfg_phase0.factorial_execution import plan_campaign
+
+    runner = run_factorial_runtime
+    cohort, catalog = fixture()
+    draft = dict(contract="atlas-factorial-pgx-runtime/v1", supervisor_uid=os.geteuid()+1,
+                 dispatch_publisher_uid=0, question_publisher_uid=0, timeout_seconds=480,
+                 retrieval_profile=dict(device="CPU", dtype="float32", threads=4),
+                 refinement_profiles=["f53-extraction", "vlm-batch"],
+                 **{k: str(tmp_path / k) for k in ("supervisor_socket", "supervisor_outbox", "dispatch_bindings",
+                                                  "question_envelopes", "refinement_packets")})
+
+    def plan(config):
+        return plan_campaign(cohort, catalog, dict(
+            pgx_runtime_config_sha256=sha256(json.dumps(config).encode()).hexdigest(),
+            pgx_batch_config_sha256=runner.session_config_sha256(config),
+        ))[0]
+
+    proposal = runner.propose_sessions(plan(draft))
+    slots = proposal["sessions"]
+    assert set(slots) == {f"{i:03d}" for i in range(400)} and len(set(slots.values())) == 400
+    pins = {sid: digest({"mock": sid}) for sid in slots.values()}
+    config = dict(draft, session_authorities=pins, authority_sha256=digest(pins))
+    approved = plan(config)
+    assert approved["sha256"] != plan(draft)["sha256"]
+    assert runner.verify_session_permissions(approved, config) == proposal
+    assert len(json.dumps(config).encode()) < 65536
+    first, other = slots["000"], slots["399"]
+    swapped = {**pins, first:pins[other], other:pins[first]}
+    assert plan(dict(draft, session_authorities=swapped, authority_sha256=digest(swapped)))["sha256"] != approved["sha256"]
+    for change in (dict(list(pins.items())[1:]), {**pins, first:pins[other]},
+                   {k if k != first else str(uuid4()):v for k, v in pins.items()}):
+        with pytest.raises(ValueError):
+            runner.verify_session_permissions(approved, dict(config, session_authorities=change,
+                                                             authority_sha256=digest(change)))
+    with pytest.raises(ValueError):
+        runner.verify_session_permissions(approved, dict(config, supervisor_uid=9999))
+
+    observer = dict(custody_only=False, session_binding_sha256="b"*64, grant_publisher_uid=0)
+    with monkeypatch.context() as scoped:
+        scoped.setattr(dialogue_pgx, "bounded_file", lambda file, uid: json.dumps(config).encode())
+        loaded, pin = runner.load_pgx_runtime(tmp_path / "channels.json", observer)
+        assert pin == approved["runtime"]["pgx_runtime_config_sha256"]
+        with pytest.raises(ValueError):
+            dialogue_pgx.load_pgx_worker_config(tmp_path / "channels.json", allow_human_answers=True)
+    profile = SimpleNamespace(ids=catalog, seal="c"*64, area={"catalog_identity":{"candidate_count":len(catalog)}})
+    _, worker, binding = runner.pgx_ports(loaded, profile, tmp_path, tmp_path / "observer.sock", observer)
+    assert worker.authority_for(first) == binding.authority_for(first) == pins[first]
+    assert worker.authority_for(other) == pins[other]
+    with pytest.raises(dialogue_pgx.StageStopped):
+        worker.authority_for(str(uuid4()))
+    op = dict(session_id=first, operation_id=str(uuid4()), stage="text")
+    worker._capture(op, {})
+    request = worker.submissions / "requests" / (op["operation_id"]+".json")
+    assert json.loads(request.read_bytes())["authority_sha256"] == pins[first]
+    for seal in (pins[other], config["authority_sha256"], pins[first]):
+        ticket = dict(operation=op, operation_sha256=digest(op), authority_sha256=seal)
+        ticket["sha256"] = digest(ticket)
+        monkeypatch.setattr(dialogue_pgx, "published_document", lambda *args: ticket)
+        if seal == pins[first]:
+            assert worker._ticket(op) == ticket
+        else:
+            with pytest.raises(dialogue_pgx.StageStopped):
+                worker._ticket(op)
 
 
 def test_human_dialogue_config_keeps_protected_dispatch_without_an_observer(tmp_path, monkeypatch):

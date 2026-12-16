@@ -256,9 +256,22 @@ sha256sum --strict -c .runtime/integracion-1612/SHA256SUMS
 python3 -IB .runtime/integracion-1612/restaurar.py --cache-historica "$(mktemp -d)/cache"
 ```
 
+#### Copias de herramientas del 24 de noviembre
+
+Los cinco directorios históricos indicados arriba y `dq-flex-batch-development/source-ct2l-blocks` compartían 150 programas auxiliares de `scripts/`. Se mantenían otros tres ejemplares idénticos de cada uno. Se preservaron el árbol de trabajo Git registrado, el original, la base del parche, el árbol `traced` que utiliza el lanzador, el contenido de los perfiles, las dependencias de las cachés, las herramientas utilizadas por los ensayos y los registros. Para reproducir íntegramente esas seis copias antiguas, extraer antes los programas en un destino privado nuevo. El listado de miembros contiene las rutas relativas al proyecto.
+
+```bash
+set -eu
+d=.runtime/integracion-1612
+sha256sum --strict -c "$d/SHA256SUMS"
+tar -xzpf "$d/programas-dq-2411.tar.gz" -C "$(mktemp -d)" --no-same-owner
+```
+
+El archivo local (evidencia local) de 900 programas se verificó en dos destinos antes de retirar los archivos extraídos. Ahorro de 899 entradas y 5.664.768 bytes asignados, descontando el paquete. Los seis lotes en conjunto redujeron **16.660 entradas y 226.033.664 bytes** sin contar los informes añadidos. El recuento visible de las 22:22 CET (evidencia local) registra 364.378 entradas frente a 380.930 al inicio, incluidos los cambios de actividad. Persiste una ruta inaccesible. La etiqueta de copia por cotejar en las 46.298 restantes exige comprobar su uso individual.
+
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 144 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 310 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu

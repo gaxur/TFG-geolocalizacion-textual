@@ -62,11 +62,11 @@ Validar ocho combinaciones únicas por cada literal, 400 filas y 200 con diálog
 
 Reservar un estudio independiente de **30 descripciones**, 15 de Madrid Centro y 15 de Madrid No Centro. Estudiar si la familiaridad con una zona reconocible influye en la capacidad de geolocalización humana. Definir después la delimitación de ambas zonas, la selección y participación, cómo medir la familiaridad, los tiempos, las métricas y el tratamiento de las respuestas. No identificar automáticamente Madrid No Centro con Retiro. Después del estudio, analizar los resultados y completar la memoria.
 
-**Avance del 16 de diciembre, 22:13 CET.** [Arranque del bloque de desarrollo y cierre visual tras el diálogo](EXPERIMENTS.md#arranque-del-bloque-literal-y-entrega-tras-el-diálogo). Ocho sesiones propuestas sin despacho. El 8080 respondió en las cuatro rutas verificadas. V05 sigue pendiente de autorización personal. Quedan 1.078 rutas generales tras actualizar los programas y sus pruebas.
+**Avance del 16 de diciembre, 22:30 CET.** [Selección de permisos por sesión](EXPERIMENTS.md#permisos-por-sesión-en-el-cliente-factorial) verificada en el cliente, pendiente de emisión real y de V05. [Limpieza](EXPERIMENTS.md#archivo-de-programas-históricos-de-dialoguevpr) con 1.078 rutas generales y 364.378 entradas visibles en `.runtime`.
 
 ## Cómo consultar los hitos históricos
 
-[Registro de experimentos](EXPERIMENTS.md) · [Decisiones](DECISIONS.md) · [Hoja de ruta íntegra hasta las 20:42](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/8d003930992a45e786189ef77864670faeb3ad70/docs/TFG_COMPLETION_ROADMAP.md) · [Respaldo verificado del 16 de diciembre](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b389c86add365f523d4d5d637bcbfda2b0c9fa27).
+[Registro de experimentos](EXPERIMENTS.md) · [Decisiones](DECISIONS.md) · [Hoja de ruta íntegra hasta las 20:42](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/8d003930992a45e786189ef77864670faeb3ad70/docs/TFG_COMPLETION_ROADMAP.md) · [Respaldo verificado del 16 de diciembre](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ed13d73d7b90dcebb17c8fa16bae7f7a0f93ddd2).
 
 <a id="2026-12-13--disponibilidad-física-de-dq-y-paso-a-acreditación"></a>
 [Control físico de DQ y traspaso a acreditación](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/8d003930992a45e786189ef77864670faeb3ad70/docs/TFG_COMPLETION_ROADMAP.md#2026-12-13--disponibilidad-física-de-dq-y-paso-a-acreditación). El índice histórico mantiene los enlaces usados por los componentes.

@@ -241,7 +241,10 @@ class FactorialSessionAdapter:
                     if state.get("question_policy") == VERSION:
                         from scripts.pgx_publish_question_review import publish
 
-                        if publish(self.store.root, sid, **self.store.development_review) is None:
+                        review = dict(self.store.development_review)
+                        if "authority_for" in review:
+                            review["authority_sha256"] = review.pop("authority_for")(sid)
+                        if publish(self.store.root, sid, **review) is None:
                             self.wait(self.interval)
                             continue
                         if self.window is not None and not self.window.admits_stage():

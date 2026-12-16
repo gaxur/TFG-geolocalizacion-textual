@@ -90,6 +90,14 @@ El cotejo de VLM entre brazos sigue exigiendo identidad de orden,
 evidencia y lote. La ausencia de cambios en el Top-10 por sí sola
 carece de esa información.
 
+## Permisos individuales en un bloque
+
+La [propuesta](../scripts/run_factorial_runtime.py) se calcula sobre el plan de inferencia, sin referencias geográficas de evaluación. En el bloque exterior de desarrollo los identificadores se indexan por V01–V08. En una campaña autorizada el índice sería el ordinal 000–399 de `runs/`, ya que el nombre de la variante se repite por ubicación. El archivo privado `sessions.json` conserva esos UUID y la huella común. Ninguno equivale a una autorización.
+
+Custodia debe cotejar cada UUID, las entradas y el límite de la sesión antes de dar permiso. El cliente admite en el archivo de canales de propiedad administrativa `session_authorities`, diccionario de UUID a SHA-256 del permiso individual, y `authority_sha256`, huella canónica de ese diccionario. La propuesta omite ambos campos al calcular los UUID. El plan aprobado fija además la huella completa del archivo. Cada solicitud, revisión y respuesta recuperada se valida con la sesión correspondiente. Una autorización de un refinador protegido mantiene su vínculo específico al lote.
+
+**Estado de desarrollo.** El [ensayo](EXPERIMENTS.md#permisos-por-sesión-en-el-cliente-factorial) cubre el cliente y la preparación. El supervisor y el lanzador activos siguen requiriendo el permiso concreto de la sesión. Falta demostrar el relevo efectivo de una a otra con las autorizaciones del emisor. El tope de tres respuestas de V05 corresponde a esa única sesión. Un bloque con cuatro diálogos independientes podría requerir doce. El cliente no emite permisos, cambia límites ni autoriza reutilizaciones.
+
 ## Ejecución prolongada
 
 **Desarrollo del 15 de diciembre.** El [ejecutor](../scripts/run_factorial_runtime.py) puede reabrir el transporte tras indisponibilidad o falta de cuota con esperas acotadas por la ventana. Coteja permiso y manifiesto antes de volver a entrar. Conserva `observer-waits` con tiempos, estado y enlace al recibo anterior. Un intento de generación pendiente de resultado queda sin repetir. Los errores de identidad y de protocolo quedan fuera de la reconexión automática.
@@ -111,7 +119,13 @@ observador=(python scripts/run_factorial_observer.py --archive "$ENTREGA" --code
 # Verificar el permiso de uso incluido y la cuota antes de servir.
 "${observador[@]}" serve --socket "$SOCKET" --sha256 "$OBSERVER_SHA"
 
-# Cuenta de inferencia. Primero se prepara el manifiesto sin ejecutar inferencia.
+# Cuenta de inferencia. Proponer identidades sin permisos ni despacho.
+python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
+  --profile-sha256 "$PROFILE_SHA" propose-sessions --cohort "$COHORT" \
+  --runtime-config "$RUNTIME" --protocol "$PROTOCOL" --observer-manifest "$MANIFEST" \
+  --pgx-runtime-config "$PGX_CHANNELS_DRAFT"
+
+# Una vez que custodia haya ligado cada permiso de sesión en PGX_RUNTIME_CONFIG.
 python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
   --profile-sha256 "$PROFILE_SHA" prepare --cohort "$COHORT" \
   --runtime-config "$RUNTIME" --protocol "$PROTOCOL" --observer-manifest "$MANIFEST" \

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import stat
 from threading import Event, Thread
+from types import MappingProxyType
 from time import monotonic, sleep
 
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock, finalize_json_atomic
@@ -23,7 +24,17 @@ from .dialogue_workers import StagePending, StageStopped, Terminal
 DISPATCH_FIELDS = {"operation", "authority_sha256", "operation_sha256", "sha256"}
 
 
-def load_pgx_worker_config(path, *, allow_human_answers=False):
+def session_permissions(authorities, seal):
+    """El resumen del conjunto nunca es un permiso válido de una de sus sesiones."""
+    if (not isinstance(authorities, dict) or len(authorities) not in (8, 400)
+            or any(not valid_session(sid) or not valid_sha(pin) for sid, pin in authorities.items())
+            or len(set(authorities.values())) != len(authorities)
+            or seal != digest(authorities) or seal in authorities.values()):
+        raise ValueError("Permisos de sesión ausentes, repetidos o divergentes")
+    return MappingProxyType(dict(authorities))
+
+
+def load_pgx_worker_config(path, *, allow_human_answers=False, factorial=False):
     """Lee la configuración raíz de despacho para factorial o diálogo humano."""
     raw = bounded_file(path, 0)
     config = decode(raw)
@@ -36,6 +47,9 @@ def load_pgx_worker_config(path, *, allow_human_answers=False):
         paths.add("question_envelopes")
         roles.add("question_publisher_uid")
     required = paths | roles | {"contract", "timeout_seconds", "authority_sha256"}
+    if factorial and not human and "session_authorities" in config:
+        session_permissions(config["session_authorities"], config.get("authority_sha256"))
+        required.add("session_authorities")
     if "refinement_profiles" in config:
         profiles = checked_refinement_profiles(config["refinement_profiles"])
         required.add("refinement_profiles")
@@ -64,6 +78,7 @@ def build_pgx_worker(config, profile, submissions):
                               supervisor_uid=config["supervisor_uid"], timeout_seconds=config["timeout_seconds"])
     return PGXWorkerPort(client, config["dispatch_bindings"], submissions,
                          publisher_uid=config["dispatch_publisher_uid"], authority_sha256=config["authority_sha256"],
+                         session_authorities=config.get("session_authorities"),
                          project=ReleasedProjection(profile, require_cpu="retrieval_profile" in config),
                          refinement_profiles=config.get("refinement_profiles"),
                          refinement_packets=config.get("refinement_packets"))
@@ -83,13 +98,15 @@ class PGXWorkerPort:
     refinement_stages = {"osm": "f53-extraction", "vlm": "vlm-batch"}
 
     def __init__(self, client, bindings, submissions, *, publisher_uid, authority_sha256, project,
-                 refinement_profiles=None, refinement_packets=None):
+                 refinement_profiles=None, refinement_packets=None, session_authorities=None):
         if (type(publisher_uid) is not int or publisher_uid < 0 or publisher_uid == os.geteuid()
                 or not valid_sha(authority_sha256)):
             raise ValueError("Identidad del publicador o autoridad PGX inválida")
         self.client = client
         self.bindings, self.submissions = Path(bindings), Path(submissions)
         self.publisher_uid, self.authority_sha256 = publisher_uid, authority_sha256
+        self.session_authorities = (None if session_authorities is None else
+                                    session_permissions(session_authorities, authority_sha256))
         self.capture_requests = False
         self.project = project
         self.refinement_profiles = checked_refinement_profiles([] if refinement_profiles is None else refinement_profiles)
@@ -99,6 +116,13 @@ class PGXWorkerPort:
                      or ".." in self.refinement_packets.parts)):
             raise ValueError("El refinamiento VLM requiere la ruta absoluta de paquetes de Atlas")
 
+    def authority_for(self, sid):
+        if self.session_authorities is None:
+            return self.authority_sha256
+        if not valid_session(sid) or sid not in self.session_authorities:
+            raise StageStopped("PGX_OPERATION_DIVERGENT")
+        return self.session_authorities[sid]
+
     def visual_packet_target(self, expected):
         return self.refinement_packets / digest(expected)
 
@@ -106,9 +130,10 @@ class PGXWorkerPort:
         local_id = operation["operation_id"]
         if not valid_session(local_id) or not valid_session(operation["session_id"]):
             raise StageStopped("PGX_OPERATION_DIVERGENT")
+        authority = self.authority_for(operation["session_id"])
         if native_binding is None:
             native_fields = {}
-            required_request = {"authority_sha256": self.authority_sha256}
+            required_request = {"authority_sha256": authority}
         else:
             native_fields = {"native_binding": native_binding}
             required_request = {**native_fields, "handoff_sha256": handoff_sha256}
@@ -125,7 +150,9 @@ class PGXWorkerPort:
             }) from error
         if (not isinstance(ticket, dict) or ticket.keys() != DISPATCH_FIELDS | native_fields.keys()
                 or ticket["operation"] != operation or not valid_sha(ticket["authority_sha256"])
-                or (native_binding is None and ticket["authority_sha256"] != self.authority_sha256)
+                or (native_binding is None and ticket["authority_sha256"] != authority)
+                or (native_binding is not None and self.session_authorities is not None
+                    and ticket["authority_sha256"] in (*self.session_authorities.values(), self.authority_sha256))
                 or not valid_sha(ticket["operation_sha256"])
                 or any(ticket[key] != value for key, value in native_fields.items())
                 or ticket["sha256"] != digest({key: value for key, value in ticket.items() if key != "sha256"})):
@@ -186,7 +213,7 @@ class PGXWorkerPort:
                 or info.st_uid != os.geteuid() or info.st_mode & 0o077):
             raise StageStopped("PGX_UNTRUSTED_BINDINGS")
         path = directory / (operation["operation_id"] + ".json")
-        body = dict(operation=operation, authority_sha256=self.authority_sha256, payload=payload)
+        body = dict(operation=operation, authority_sha256=self.authority_for(operation["session_id"]), payload=payload)
         raw = canonical_bytes(body) + b"\n"
         if len(raw) > 4 * 1024**2:
             raise StageStopped("PGX_OPERATION_DIVERGENT")
@@ -297,10 +324,11 @@ def project_refinement(operation, expected, projection):
 class PGXQuestionBinding:
     """El factorial usa el permiso publicado junto al terminal liberado de DQ."""
 
-    def __init__(self, envelopes, *, publisher_uid):
+    def __init__(self, envelopes, *, publisher_uid, authority_for=None):
         if type(publisher_uid) is not int or publisher_uid < 0 or publisher_uid == os.geteuid():
             raise ValueError("Identidad del publicador de preguntas inválida")
         self.envelopes, self.publisher_uid = Path(envelopes), publisher_uid
+        self.authority_for = authority_for
 
     def __call__(self, state, request):
         expected = self.released_envelope(state, request)
@@ -320,6 +348,8 @@ class PGXQuestionBinding:
         if len(terminals) != 1 or terminals[0]["released"] is not True or terminals[0]["status"] != "SUCCEEDED":
             raise StageStopped("PGX_OBSERVER_QUESTION_NOT_RELEASED")
         telemetry = terminals[0]["telemetry"]
+        if self.authority_for is not None and telemetry["pgx_authority_sha256"] != self.authority_for(sid):
+            raise StageStopped("PGX_OBSERVER_SESSION_DIVERGENT")
         terminal = telemetry["supervisor_terminal"]
         verify_terminal(terminal, terminal["operation_sha256"])
         if "output_sha256" not in terminal:

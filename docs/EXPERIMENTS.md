@@ -1,5 +1,15 @@
 # Registro de experimentos
 
+## Permisos por sesión en el cliente factorial
+
+16 de diciembre, 22:30 CET. La [propuesta de sesiones](FACTORIAL_SIMULATED_OBSERVER.md#permisos-individuales-en-un-bloque) mantiene el UUID al añadir los permisos y conserva la huella de todos ellos en el plan definitivo. El cliente rechazó permisos repetidos, ausentes y de otra sesión. El traspaso de preguntas comprobó también una respuesta recuperada sin el sobre efímero. Cinco pruebas de asignación y 26 de transporte, revisión y reanudación superadas.
+
+La proyección local `3a13d17f18663ef4a6a42da500e9181446e2488ec48966f6360423a7033ec8ad` se reconstruyó dos veces. Con el catálogo de 1.671 candidatos, ocho de ocho UUID permanecieron al añadir las huellas de prueba y los ocho cambiaron al sustituir el canal. Para 50 descripciones **sintéticas** se validó únicamente la correspondencia de los 400 UUID. Cero casos oficiales, concesiones, respuestas e inferencias nuevas. Siguen pendientes la emisión por custodia y la ejecución consecutiva con liberaciones en PGX. La ventana V05 entregada al titular conserva su revisión y alcance anteriores.
+
+## Archivo de programas históricos de DialogueVPR
+
+16 de diciembre, 22:22 CET. El [sexto lote de limpieza](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-de-herramientas-del-24-de-noviembre) se limitó a scripts de noviembre sin consumidores detectados en el conjunto conservado, los procesos del usuario, Atlas ni los montajes. La verificación partió del índice de duplicados y excluyó el árbol Git registrado y las fuentes de las cachés. El paquete `a8e5c3682f6c90625f0f6c33c1233bab5391ac3e7c6cb15fab9ca572a6dbd538` restituyó 900 rutas dos veces con idénticos SHA-256, tamaños, modos y fechas de modificación. La recuperación de las 2.412 cachés siguió pasando tras la retirada. Se mantuvieron intactas las evidencias de las consultas.
+
 ## Programas y configuraciones con pruebas asociadas
 
 **16 de diciembre, 22:13 CET.** El segundo lote de programas de la noche traslada 56 archivos y actualiza 41 archivos de pruebas. Un traslado corresponde al catálogo, dos a integración, 52 a experimentación y uno a métricas. El [índice](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva el origen. Se contrastaron referencias de las pruebas, entregas anteriores y procesos del servicio. Coincidieron 35 interfaces de ayuda y los bytes de las 21 configuraciones. Las copias históricas conservan sus rutas internas y la [revisión de partida](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b389c86add365f523d4d5d637bcbfda2b0c9fa27) permite recuperar las configuraciones.

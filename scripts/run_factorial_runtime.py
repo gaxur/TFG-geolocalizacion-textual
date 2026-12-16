@@ -329,7 +329,7 @@ def verify_authorization(approval, manifest, config):
 
 def session_config_sha256(config):
     """Identidad de los canales de Atlas antes de solicitar el permiso por sesión."""
-    return digest({key: value for key, value in config.items() if key != "authority_sha256"})
+    return digest({key: value for key, value in config.items() if key not in {"authority_sha256", "session_authorities"}})
 
 
 def propose_sessions(manifest):
@@ -337,10 +337,32 @@ def propose_sessions(manifest):
     from backend.atlas_api.factorial_adapter import session_id_for
 
     namespace = session_namespace(manifest)
-    if "pgx_session_config_sha256" not in manifest["runtime"] or manifest["jobs"][0]["variant"] != "D1-O0-V0":
-        raise ValueError("Se requiere el plan exterior de desarrollo")
-    return {"contract": "atlas-pgx-session-proposal/v1", "namespace_sha256": namespace,
-            "sessions": {VARIANT_LABELS[row["variant"]]: session_id_for(namespace, row) for row in manifest["jobs"]}}
+    jobs = manifest["jobs"]
+    if "pgx_batch_config_sha256" in manifest["runtime"]:
+        # El ordinal coincide con runs/NNN. Evita incluir textos, ubicaciones o el GT en la propuesta.
+        sessions = {f"{i:03d}": session_id_for(namespace, row) for i, row in enumerate(jobs)}
+        contract = "atlas-pgx-campaign-proposal/v1"
+    elif "pgx_session_config_sha256" in manifest["runtime"] and jobs[0]["variant"] == "D1-O0-V0":
+        sessions = {VARIANT_LABELS[row["variant"]]: session_id_for(namespace, row) for row in jobs}
+        contract = "atlas-pgx-session-proposal/v1"
+    else:
+        raise ValueError("Falta la identidad de los canales de la propuesta")
+    if len(set(sessions.values())) != len(jobs) or len(jobs) != (8 if manifest["contract"] == DEVELOPMENT_BLOCK else 400):
+        raise ValueError("Sesiones factoriales repetidas o incompletas")
+    return {"contract": contract, "namespace_sha256": namespace, "sessions": sessions}
+
+
+def verify_session_permissions(manifest, config):
+    """El plan se valida por completo antes de admitir la primera operación."""
+    from backend.atlas_api.dialogue_pgx import session_permissions
+
+    runtime = manifest["runtime"]
+    proposal = propose_sessions(manifest)
+    expected = runtime.get("pgx_session_config_sha256", runtime.get("pgx_batch_config_sha256"))
+    permissions = session_permissions(config.get("session_authorities"), config.get("authority_sha256"))
+    if (expected != session_config_sha256(config) or set(permissions) != set(proposal["sessions"].values())):
+        raise ValueError("Los permisos no cubren exactamente las sesiones propuestas")
+    return proposal
 
 
 def session_namespace(manifest):
@@ -351,6 +373,14 @@ def session_namespace(manifest):
     """
     body = verify(manifest)
     runtime = dict(body["runtime"])
+    if "pgx_batch_config_sha256" in runtime:
+        if (body["contract"] != "factorial-inference/v1" or "pgx_session_config_sha256" in runtime
+                or not valid_sha(runtime["pgx_batch_config_sha256"])
+                or not valid_sha(runtime.get("pgx_runtime_config_sha256"))
+                or any(k.startswith("dialogue_development_") for k in runtime)):
+            raise ValueError("La campaña no admite permisos del perfil de desarrollo")
+        del runtime["pgx_runtime_config_sha256"]
+        return digest({**body, "runtime": runtime})
     if "pgx_session_config_sha256" not in runtime:
         return manifest["sha256"]
     if (body["contract"] != DEVELOPMENT_BLOCK or not valid_sha(runtime["pgx_session_config_sha256"])
@@ -364,7 +394,7 @@ def session_namespace(manifest):
 def load_pgx_runtime(path, observer):
     from backend.atlas_api.dialogue_pgx import load_pgx_worker_config
 
-    config, seal = load_pgx_worker_config(path)
+    config, seal = load_pgx_worker_config(path, factorial=True)
     if (observer.get("custody_only") is not False
             or not valid_sha(observer.get("session_binding_sha256"))
             or observer.get("grant_publisher_uid") != config["question_publisher_uid"]):
@@ -433,7 +463,8 @@ def pgx_ports(config, profile, directory, observer_socket, manifest, *, literal_
     elif set(config.get("refinement_profiles", ())) != set(PGXWorkerPort.refinement_stages.values()):
         raise ValueError("El factorial requiere los puertos protegidos de F5.3 y VLM")
     worker = build_pgx_worker(config, profile, directory / "native" / "pgx-submissions")
-    binding = PGXQuestionBinding(config["question_envelopes"], publisher_uid=config["question_publisher_uid"])
+    binding = PGXQuestionBinding(config["question_envelopes"], publisher_uid=config["question_publisher_uid"],
+                                 authority_for=worker.authority_for if worker.session_authorities is not None else None)
     return SessionObserverClient(observer_socket, manifest), worker, binding
 
 
@@ -584,7 +615,7 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
                                      and manifest["contract"] == DEVELOPMENT_BLOCK, protected=pgx_worker is not None)
     if exterior != {k: v for k, v in manifest["runtime"].items() if k.startswith("dialogue_development_")}:
         raise ValueError("El perfil de diálogo cambió después de la autorización")
-    if exterior:
+    if exterior or getattr(pgx_worker, "session_authorities", None) is not None:
         pgx_worker.capture_requests = True
     options = {}
     if literal_channels is not None:
@@ -609,7 +640,7 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
                 store.development_review_client = pgx_worker.client
                 store.development_review = dict(review_client=pgx_worker.client,
                                                 profile_sha256=exterior["dialogue_development_sha256"],
-                                                authority_sha256=pgx_worker.authority_sha256)
+                                                authority_for=pgx_worker.authority_for)
         adapter = FactorialSessionAdapter(
             store, profile, campaign_sha=manifest["sha256"], observer=observer,
             session_namespace=session_namespace(manifest),
@@ -740,15 +771,15 @@ def main():
                                         protected=args.pgx_runtime_config is not None))
     pgx_config = None
     proposing = args.action == "propose-sessions"
-    if proposing and (args.pgx_runtime_config is None or not args.development_block):
-        raise ValueError("Se requiere la configuración de los canales de desarrollo")
+    if proposing and args.pgx_runtime_config is None:
+        raise ValueError("Se requiere la configuración de los canales de Atlas")
     if args.pgx_runtime_config is not None:
         if proposing:
             from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode
 
             raw = bounded_file(args.pgx_runtime_config, 0)
             pgx_config = decode(raw)
-            if (not isinstance(pgx_config, dict) or "authority_sha256" in pgx_config
+            if (not isinstance(pgx_config, dict) or {"authority_sha256", "session_authorities"} & pgx_config.keys()
                     or pgx_config.get("contract") != "atlas-factorial-pgx-runtime/v1"):
                 raise ValueError("El borrador debe describir los canales sin permiso")
             runtime["pgx_runtime_config_sha256"] = sha256(raw).hexdigest()
@@ -757,6 +788,8 @@ def main():
         if runtime.get("dialogue_development_profile", {}).get("pgx_scope") == "development_only":
             runtime["pgx_session_config_sha256"] = session_config_sha256(pgx_config)
             runtime["literal_osm_sha256"] = development_refiners(pgx_config, profile, environment)
+        elif not args.development_block and (proposing or "session_authorities" in pgx_config):
+            runtime["pgx_batch_config_sha256"] = session_config_sha256(pgx_config)
         runtime["pgx_source_sha256"] = {name: checksum(ROOT / name) for name in (
             "scripts/run_pgx_session_observer.py", "scripts/run_development_scene_observer.py",
             "scripts/pgx_verify_observer_egress.py", "scripts/inspect_codex_observer_quota.py",
@@ -777,7 +810,15 @@ def main():
             finalize_json_atomic(output_path=args.directory / "sessions.json", document=proposal)
         print(proposal["namespace_sha256"])
         return
-    if "pgx_session_config_sha256" in runtime and read(args.directory / "sessions.json") != propose_sessions(manifest):
+    if pgx_config is not None and "session_authorities" in pgx_config:
+        proposal = verify_session_permissions(manifest, pgx_config)
+    elif "pgx_session_config_sha256" in runtime:
+        proposal = propose_sessions(manifest)
+    else:
+        proposal = None
+    if proposal is None and os.path.lexists(args.directory / "sessions.json"):
+        raise ValueError("La propuesta existente requiere los permisos de sus sesiones")
+    if proposal is not None and read(args.directory / "sessions.json") != proposal:
         raise ValueError("Los canales o las sesiones cambiaron después de la propuesta")
     if args.action == "prepare":
         with checkpoint_writer_lock(args.directory / "campaign"):
