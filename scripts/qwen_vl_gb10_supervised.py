@@ -2,10 +2,11 @@
 
 from datetime import datetime, timezone
 from importlib.metadata import version
+from importlib.util import module_from_spec, spec_from_file_location
 import os
 from pathlib import Path
 import sys
-from time import monotonic_ns
+from time import monotonic_ns, sleep
 
 SOURCE = Path(__file__).resolve()
 if __name__ == "__main__":
@@ -27,28 +28,49 @@ ENV = {**host.ENV, **PARALLELISM["env"]}
 MEMORY_MAX = 32 * 1024**3
 TIMEOUT = 480
 VERSIONS = {"torch": "2.11.0", "transformers": "5.9.0"}
+INDEPENDENT_HELPER = SOURCE.with_name("f53_independent_runtime.py")
+CUDA_CLOSE = SOURCE.with_name("pgx_cuda_context_close.py")
 
 
-def assets(packet, expected, decoder_files):
+def valid_cuda_close(receipt):
+    proof = receipt.get("cuda_close")
+    return (isinstance(proof, dict) and type(proof.get("device_reset_return_code")) is int
+            and proof["device_reset_return_code"] == 0
+            and type(proof.get("before_ns")) is int and type(proof.get("after_ns")) is int
+            and 0 < proof["before_ns"] <= proof["after_ns"])
+
+
+def independent_helper():
+    # Use the same checkout copy for the controller's seal and the worker.
+    spec = spec_from_file_location("atlas_vlm_independent_runtime", INDEPENDENT_HELPER)
+    helper = module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    return helper
+
+
+def assets(packet, expected, decoder_files, *, packet_target=None):
     inp = expected["input"]
     runner, cache = Path(inp["runner"]), Path(inp["cache"])
     checkpoint, decoder = Path(inp["checkpoint"]), Path(inp["decoder"])
     paths = [SOURCE, host.HOST_CODE, isolation.CODE, Path(LEASE_CODE), runner, cache,
+             SOURCE.parents[1] / "src/tfg_phase0/visual_reranking.py",
              *(SOURCE.with_name(name) for name in (
                  "dq56_host_close.py", "dq_gb10_ats_q1.py", "run_gb10_ats_probe.py", "qwen_vl_gb10_ats_joint.py",
                  "qwen_vl_gb10_ats_gate.py", "run_qwen3_gb10_load_worker.py", "probe_qwen3_safetensors_dropbehind.py",
              )), *(host.ROOT / "scripts" / name for name in (
-                 "dq_gb10_verified_shards.py", "qwen_cpu_parallelism.py", "qwen_snapshot_verification.py",
+                 "dq_gb10_verified_shards.py", "qwen_cpu_parallelism.py",
+                 "qwen_snapshot_verification.py", "run_dq_cpu_worker.py",
              )), host.ROOT / "research/dq_pilot53_supervisor.py",
              *cache.parent.glob("*.py"), *checkpoint.glob("*.json"), *checkpoint.glob("*.txt"),
              *(packet / "views" / view / name for view in inp["views"] for name in INPUTS),
              *(decoder / name for name in decoder_files)]
+    if inp.get("explicit_cuda_close"):
+        paths.append(CUDA_CLOSE)
     require(all(path == path.resolve(strict=True) for path in paths), "Activos CUDA fuera de rutas verificables")
-    files = {str(path): file_digest(path.read_bytes()) for path in paths}
+    files = {str(packet_target / path.relative_to(packet) if packet_target is not None and path.is_relative_to(packet)
+                 else path): file_digest(path.read_bytes()) for path in paths}
     if runtime := inp.get("independent_runtime"):
-        from scripts.f53_independent_runtime import installed_assets
-
-        files.update(installed_assets(runtime))
+        files.update(independent_helper().installed_assets(runtime))
     return files
 
 
@@ -60,6 +82,8 @@ def build(expected, *, files, image_id):
             and expected["model_revision"] == REVISION and expected["policy_sha256"] == POLICY_SHA256
             and expected["ground_truth_used"] is False and expected["mode"] == "real"
             and expected["input_sha256"] == digest(inp) and inp["profile"] == PROFILE
+            and inp.get("prefill_mlp_tokens", 512) in (128, 256, 512)
+            and ("explicit_cuda_close" not in inp or inp["explicit_cuda_close"] is True)
             and 1 <= len(views) <= 50 and views == [f"{index:02d}" for index in range(len(views))],
             "Identidad del VLM CUDA divergente")
     return dict(contract_version="atlas-vlm-ats-one-shot-plan-v1", profile=PROFILE,
@@ -121,23 +145,35 @@ class Port(ClosingHostPort):
         return identity
 
 
-def worker(packet, runtime):
+def worker(packet, runtime, *, mounted=False):
     from qwen_vl_gb10_ats_joint import run_joint
     from scripts.qwen_snapshot_verification import phase_resources
+    from scripts.run_dq_cpu_worker import disable_process_thp
 
     sealed = read(packet / "pending.json")
     expected, plan = sealed["expected"], sealed["plan"]
     independent = plan.get("independent_runtime")
+    if independent:
+        require(plan["files"].get(str(INDEPENDENT_HELPER)) == file_digest(INDEPENDENT_HELPER.read_bytes()),
+                "Auxiliar del entorno VLM divergente")
+        helper = independent_helper()
     python = Path(independent["python"]) if independent else host.PYTHON
     require(runtime == host.ROOT and Path(sys.prefix) == python.parent.parent
             and all(version(name) == pinned for name, pinned in VERSIONS.items()), "Runtime VLM CUDA divergente")
     inp, key = expected["input"], digest(expected)
     require(plan == build(expected, files=assets(packet, expected, inp["decoder_files"]), image_id=None),
             "Activos VLM CUDA divergentes")
-    approval = read(packet / "interactive-approval.json")
-    check_authorization(plan, approval["authorization"], approval["approved_sha256"], now=datetime.now(timezone.utc))
-    claim = read(StageLease.for_host().owner)
     control = packet / "dq56-control"
+    output = packet / "execution"
+    if mounted:
+        require(independent and output.is_dir() and not any(output.iterdir()), "Montaje VLM CUDA divergente")
+        os.environ.update(PARALLELISM["env"])
+        approval = read(packet / "authorization.operator.json")
+        claim = read(control / "lease-claim.json")
+    else:
+        approval = read(packet / "interactive-approval.json")
+        claim = read(StageLease.for_host().owner)
+    check_authorization(plan, approval["authorization"], approval["approved_sha256"], now=datetime.now(timezone.utc))
     armed = read(control / "armed")
     group = host._cgroup(os.getpid())
     require(armed["operation_sha256"] == key == claim["operation_sha256"]
@@ -148,35 +184,47 @@ def worker(packet, runtime):
             and not host.monitored_ollama(control / "monitor.jsonl", key), "Autorización o cgroup VLM CUDA divergente")
 
     if independent:
-        from scripts.f53_independent_runtime import worker_origins
-
-        worker_origins(independent)
+        helper.worker_origins(independent)
     else:
         sys.path.append(inp["decoder"])
-    output = packet / "execution"
-    output.mkdir(mode=0o700)
+    if not mounted:
+        output.mkdir(mode=0o700)
     input_dirs = [packet / "views" / view for view in inp["views"]]
     output_dirs = [output / view for view in inp["views"]]
     phases = output / "phases.jsonl"
+    disable_process_thp()
     with phases.open("xb", buffering=0) as stream:
         def trace(phase, **fields):
             stream.write(native_bytes({"phase": phase, "monotonic_ns": monotonic_ns(),
                                        "resources": phase_resources(), **fields}))
 
+        trace("process_thp_disabled")
         tensors, timing = run_joint(input_dirs, Path(inp["checkpoint"]), output_dirs, runtime, trace,
-                                    runner_path=Path(inp["runner"]), cache_path=Path(inp["cache"]))
+                                    runner_path=Path(inp["runner"]), cache_path=Path(inp["cache"]),
+                                    prefill_mlp_tokens=inp.get("prefill_mlp_tokens", 512))
     origins = {}
     if independent:
-        origins["independent_runtime"] = worker_origins(
+        origins["independent_runtime"] = helper.worker_origins(
             independent, required_packages=("torch", "transformers", "tokenizers", "lmformatenforcer",
                                             "interegular", "jsonschema", "safetensors"))
-    publish(output / "receipt.json", native_bytes({
+    if inp.get("explicit_cuda_close"):
+        spec = spec_from_file_location("atlas_vlm_cuda_context_close", CUDA_CLOSE)
+        closer = module_from_spec(spec)
+        spec.loader.exec_module(closer)
+        origins["cuda_close"] = closer.reset_own_cuda_context()
+    write_receipt = helper.publish_worker if mounted else publish
+    write_receipt(output / "receipt.json", native_bytes({
         "identity": armed, "plan_sha256": digest(plan), "tensors": tensors, "timing": timing, **origins,
         "phase_sha256": file_digest(phases.read_bytes()),
         "runs": {view: file_digest((scope / "run.json").read_bytes())
                  for view, scope in zip(inp["views"], output_dirs, strict=True)},
     }))
+    if inp.get("explicit_cuda_close"):
+        # Mantener el PID propio durante una muestra del supervisor tras el reset.
+        sleep(1.2)
+        os._exit(0)
 
 
 if __name__ == "__main__":
-    worker(Path(sys.argv[1]).resolve(strict=True), Path(sys.argv[2]).resolve(strict=True))
+    require(sys.argv[3:] in ([], ["--pgx-mounted-vlm"]), "Argumentos del worker visual desconocidos")
+    worker(Path(sys.argv[1]).resolve(strict=True), Path(sys.argv[2]).resolve(strict=True), mounted=bool(sys.argv[3:]))

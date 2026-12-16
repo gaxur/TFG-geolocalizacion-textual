@@ -4,20 +4,36 @@ from dataclasses import asdict
 from threading import Event, RLock
 from uuid import uuid4
 
+from src.tfg_phase0.dialogue_continuity import PARTIAL_STOP
 from src.tfg_phase0.dialogue_text_blocks import digest
+from src.tfg_phase0.literal_refinement_evidence import POLICY as LITERAL_EVIDENCE
 from .dialogue_interactive_routes import InteractiveSessions
-from .dialogue_sessions import Conflict, public
+from .dialogue_sessions import Conflict, public, refinement_condition
 from .dialogue_workers import StageStopped
 
 
 class ExpansionSessions(InteractiveSessions):
-    def __init__(self, *args, refinement_handoff=None, **kwargs):
+    def __init__(self, *args, refinement_handoff=None, dialogue_available=True,
+                 literal_refinement=False, **kwargs):
         self.refinement_handoff = refinement_handoff
+        self.dialogue_available = dialogue_available
+        self.literal_refinement = literal_refinement
         super().__init__(*args, **kwargs)
+
+    def new_session(self, session_id, description, mode, interactive_modules):
+        session = super().new_session(session_id, description, mode, interactive_modules)
+        if self.literal_refinement:
+            session["refinement_text_policy"] = LITERAL_EVIDENCE
+        return session
 
     def start(self, session_id, description, mode, modules=None):
         if modules is None:
             modules = {"dialogue": False, "osm": False, "vlm": False}
+        if modules.get("dialogue") and not self.dialogue_available:
+            try:
+                self.load(session_id)
+            except FileNotFoundError as error:
+                raise Conflict("DialogueVPR está pendiente de validación.") from error
         if self.refinement_handoff is None and (modules.get("osm") or modules.get("vlm")):
             raise Conflict("El refinamiento del catálogo ampliado no está configurado")
         return super().start(session_id, description, mode, modules)
@@ -29,17 +45,27 @@ class ExpansionSessions(InteractiveSessions):
     def finish_ranking(self, session, event, code):
         if self.refinement_handoff is None:
             return super().finish_ranking(session, event, code)
-        from src.tfg_phase0.refinement_pipeline import OptionalStage, RefinementModules, run_refinements
+        from src.tfg_phase0.refinement_pipeline import (
+            OptionalStage, RefinementModules, ReleasedOptionalFailure, run_refinements,
+        )
 
         modules = RefinementModules(**session["interactive_modules"])
         handoff = session.get("refinement_handoff")
+        literal = session.get("refinement_text_policy") == LITERAL_EVIDENCE
         if handoff is None:
             handoff = self.refinement_handoff(session, code)
+            if literal:
+                handoff["provenance"]["refinement_text_policy"] = LITERAL_EVIDENCE
             session["refinement_handoff"] = handoff
         latest = session["rankings"][-1]
 
         def run_stage(name, payload):
-            result = self.execute(session, event, name, payload)
+            try:
+                result = self.execute(session, event, name, payload)
+            except StageStopped as error:
+                if not literal or not self.released_optional_failure(session, event, name, error):
+                    raise
+                return ReleasedOptionalFailure(error.code)
             return OptionalStage(**{**result, "candidate_order": tuple(result["candidate_order"])})
 
         result = run_refinements(
@@ -50,6 +76,20 @@ class ExpansionSessions(InteractiveSessions):
         stored = {**result, "modules": asdict(modules),
                   "osm": asdict(result["osm"]) if modules.osm else None,
                   "vlm": asdict(result["vlm"]) if modules.vlm else None}
+        if code == PARTIAL_STOP and not literal:
+            for name in ("osm", "vlm"):
+                if stored[name] is None:
+                    continue
+                worker = next(row for row in reversed(session["workers"]) if row["operation"]["stage"] == name)
+                if refinement_condition(name, stored[name], worker) == "technical_failure":
+                    raise StageStopped("REFINEMENT_TECHNICAL_FAILURE", f"Fallo técnico en {name.upper()}")
+        if literal:
+            for name in ("osm", "vlm"):
+                if stored[name] is None:
+                    continue
+                worker = next(row for row in reversed(session["workers"]) if row["operation"]["stage"] == name)
+                if refinement_condition(name, stored[name], worker) == "technical_failure":
+                    stored["execution_states"][name] = "technical_failure"
         for record in session["workers"]:
             timing = record.get("terminal", {}).get("telemetry", {}).get("stage_wall_seconds")
             if timing is not None:
@@ -71,35 +111,68 @@ class ExpansionSessions(InteractiveSessions):
             session["final_ranking"] = final_ranking
             self.transition(session, "completed", code)
 
+    def released_optional_failure(self, session, event, stage, error):
+        if event.is_set() or error.code in {
+            "CANCELLED", "INVALID_TERMINAL", "RELEASE_UNVERIFIED", "STOPPED_MEMORY",
+            "POSTFLIGHT_FAILED", "WORKER_INTERRUPTED", "INTERACTIVE_RESOURCES_BUSY",
+        }:
+            return False
+        worker = next((row for row in reversed(session["workers"]) if
+                       (row["operation"]["stage"], row["operation"]["round"]) == (stage, session["round"])), None)
+        if not worker or worker["status"] != error.code:
+            return False
+        terminal = worker.get("terminal", {})
+        return (terminal.get("released") is True and terminal.get("status") == error.code
+                and all(terminal.get(key) == value for key, value in worker["operation"].items())
+                and (not hasattr(self.workers, "lease") or not self.workers.lease.owner.exists()))
+
     def retrieval_payload(self, session):
         return {**super().retrieval_payload(session), "catalog_identity": session["search_area"]["catalog_identity"]}
+
+    def visual_close_recovery(self, session):
+        session_id = session["id"]
+        if (session["stop_code"] != "STOPPED_MEMORY" or session["status"] != "stopped"
+                or session_id in self.cancellations or session["source"] != "supervised" or session["round"] != 0
+                or session.get("visual_close_recovery") or session.get("interactive_modules", {}).get("dialogue")
+                or len(session["rankings"]) != 1 or not session.get("refinement_handoff")
+                or not session["workers"] or not hasattr(self.workers, "lease")):
+            return None
+        prior = session["workers"][-1]
+        operation, terminal = prior["operation"], prior.get("terminal", {})
+        if (operation["stage"] != "vlm" or prior["status"] != "STOPPED_MEMORY"
+                or terminal.get("status") != "STOPPED_MEMORY" or terminal.get("released") is not True
+                or any(terminal.get(key) != value for key, value in operation.items())):
+            return None
+
+        from src.tfg_phase0.expansion_profile import read
+
+        scope = {"session_id": session_id, "session_sha256": digest(session),
+                 "previous_operation_id": operation["operation_id"], "maximum_launches": 1, "retries": 0}
+        approval = self.root.parent / "visual-close-recovery" / f"{session_id}.json"
+        try:
+            return (scope, operation) if read(approval) == scope else None
+        except (ValueError, KeyError, TypeError, OSError):
+            return None
+
+    def view(self, session_id):
+        session = self.load(session_id)
+        result = public(session)
+        if self.visual_close_recovery(session) is not None:
+            result["visual_close_recovery_available"] = True
+        return result
 
     def retry_resources(self, session_id):
         with self.lock:
             session = self.load(session_id)
             if session["stop_code"] != "STOPPED_MEMORY":
                 return super().retry_resources(session_id)
-            if (session["status"] != "stopped" or session_id in self.cancellations
-                    or session["source"] != "supervised" or session["round"] != 0
-                    or session.get("visual_close_recovery") or session.get("interactive_modules", {}).get("dialogue")
-                    or len(session["rankings"]) != 1 or not session.get("refinement_handoff")
-                    or not session["workers"] or not hasattr(self.workers, "lease")):
-                raise Conflict("La sesión no tiene un E0 apto para recuperar el cierre visual")
-            prior = session["workers"][-1]
-            operation, terminal = prior["operation"], prior.get("terminal", {})
-            if (operation["stage"] != "vlm" or prior["status"] != "STOPPED_MEMORY"
-                    or terminal.get("status") != "STOPPED_MEMORY" or terminal.get("released") is not True
-                    or any(terminal.get(key) != value for key, value in operation.items())):
-                raise Conflict("La sesión no tiene un terminal visual recuperable")
-            from src.tfg_phase0.expansion_profile import read
+            prepared = self.visual_close_recovery(session)
+            if prepared is None:
+                raise Conflict("La sesión no tiene un cierre visual con recuperación delegada")
+            scope, operation = prepared
             from .dialogue_refinement import prepare_visual_recovery
 
-            scope = {"session_id": session_id, "session_sha256": digest(session),
-                     "previous_operation_id": operation["operation_id"], "maximum_launches": 1, "retries": 0}
-            approval = self.root.parent / "visual-close-recovery" / f"{session_id}.json"
             try:
-                if read(approval) != scope:
-                    raise ValueError("Autorización de cierre visual divergente")
                 successor = {**operation, "operation_id": str(uuid4())}
                 receipt = prepare_visual_recovery(self.workers.root, self.workers.lease.root, operation, successor)
             except (ValueError, KeyError, TypeError, OSError) as error:
@@ -138,13 +211,16 @@ class ExpansionSessions(InteractiveSessions):
 
 
 class DialogueCatalogs:
-    def __init__(self, history, expanded, selector):
+    def __init__(self, history, expanded, selector, *, protected=False):
         self.history, self.expanded, self.selector = history, expanded, selector
-        self.workers = history.workers
+        self.protected = protected
+        self.workers = expanded.workers if protected else history.workers
         self.lock = RLock()
 
     @property
     def active(self):
+        if self.protected:
+            return self.expanded
         try:
             name = self.selector.read_text(encoding="ascii").strip()
         except FileNotFoundError:
@@ -172,7 +248,7 @@ class DialogueCatalogs:
                 store = self.active
             if store is self.expanded:
                 return store.start(session_id, description, mode, modules)
-            if modules is not None:
+            if self.protected or modules is not None:
                 raise Conflict("El perfil interactivo ampliado está en pausa")
             return store.start(session_id, description, mode)
 
@@ -183,10 +259,16 @@ class DialogueCatalogs:
         return self.store(session_id).view(session_id)
 
     def answer(self, session_id, index, answer):
-        return self.store(session_id).answer(session_id, index, answer)
+        store = self.store(session_id)
+        if self.protected and store is self.history:
+            raise Conflict("El expediente histórico está disponible en modo de lectura.")
+        return store.answer(session_id, index, answer)
 
     def stop(self, session_id, early):
-        return self.store(session_id).stop(session_id, early)
+        store = self.store(session_id)
+        if self.protected and store is self.history:
+            raise Conflict("El expediente histórico está disponible en modo de lectura.")
+        return store.stop(session_id, early)
 
     def retry_resources(self, session_id):
         store = self.store(session_id)
@@ -201,17 +283,18 @@ class DialogueCatalogs:
         return store.replay_retrieval(session_id)
 
     def prepare_qwen_e0(self, session_id, operation_id):
-        if self.store(session_id) is not self.history:
+        if self.protected or self.store(session_id) is not self.history:
             raise Conflict("El perfil interactivo conserva una única ejecución por operación")
         return self.history.prepare_qwen_e0(session_id, operation_id)
 
     def reconcile_qwen_e0(self, session_id, operation_id):
-        if self.store(session_id) is not self.history:
+        if self.protected or self.store(session_id) is not self.history:
             raise Conflict("Este expediente no admite la reconciliación histórica")
         return self.history.reconcile_qwen_e0(session_id, operation_id)
 
     def resume_pending(self):
-        self.history.resume_pending()
+        if not self.protected:
+            self.history.resume_pending()
         self.expanded.resume_pending()
 
     def close(self):

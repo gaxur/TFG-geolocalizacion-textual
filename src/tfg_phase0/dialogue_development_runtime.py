@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from .dialogue_en_cartographic_integration import CompiledRetrievalQuery, SpanishRoundSource
+from .dialogue_development import sha256_file
 from .dialogue_multiquery import DialogueMultiqueryError, canonical
 
 COMPILED_CONTRACT = "dialogue-development-compiled-query-v1"
@@ -64,14 +65,6 @@ class FrozenCompiledQueryCompiler:
             raise DialogueMultiqueryError("fuente española distinta de la autorizada para EN0")
         self.used = True
         return self.compiled
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def f511_worker_command(*, image: str, project_root: Path, output_root: Path, worker: str, arguments: Sequence[str], qwen_model_path: Path | None = None, clip_cache: Path | None = None, use_gpu: bool = True) -> list[str]:

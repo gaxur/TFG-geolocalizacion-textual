@@ -1,0 +1,213 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -23,8 +23,13 @@
+ SEGMENTED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v5"
+ GROUNDED_BASE_PROMPT_VERSION = "dialogue-en-cartographic-grounded-base-v1"
+ GROUNDED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-grounded-units-v6"
++OBSERVATION_BASE_PROMPT_VERSION = "dialogue-en-cartographic-observations-base-v1"
++OBSERVATION_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-observations-units-v7"
++GROUNDED_BASE_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, OBSERVATION_BASE_PROMPT_VERSION}
++OBSERVATION_VERSIONS = {OBSERVATION_BASE_PROMPT_VERSION, OBSERVATION_UNITS_PROMPT_VERSION}
++GROUNDED_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION, *OBSERVATION_VERSIONS}
+ TEXT_ONLY_UNITS_PROMPT_VERSIONS = {CARTOGRAPHIC_UNITS_PROMPT_VERSION, SEGMENTED_UNITS_PROMPT_VERSION,
+-                                   GROUNDED_UNITS_PROMPT_VERSION}
++                                   GROUNDED_UNITS_PROMPT_VERSION, OBSERVATION_UNITS_PROMPT_VERSION}
+ PREVIOUS_UNITS_PROMPT_VERSIONS = (REPLACEMENT_UNITS_PROMPT_VERSION, LEGACY_UNITS_PROMPT_VERSION)
+ UNITS_PROMPT_VERSIONS = TEXT_ONLY_UNITS_PROMPT_VERSIONS.union(PREVIOUS_UNITS_PROMPT_VERSIONS)
+ ASSISTED_ORIGIN = "qwen_assisted_recovery"
+@@ -201,7 +206,7 @@
+         from . import qwen_cartographic_normalization as normalization
+ 
+         if review["admission"] == normalization.ADMISSION:
+-            allowed = TEXT_ONLY_UNITS_PROMPT_VERSIONS if indices[0] else {CARTOGRAPHIC_PROMPT_VERSION, GROUNDED_BASE_PROMPT_VERSION}
++            allowed = TEXT_ONLY_UNITS_PROMPT_VERSIONS if indices[0] else {CARTOGRAPHIC_PROMPT_VERSION, *GROUNDED_BASE_VERSIONS}
+             _require(payload["origin"].get("kind") == "qwen_native"
+                      and payload["origin"].get("prompt_version") in allowed,
+                      "Procedencia de la admisión contextual divergente")
+@@ -270,7 +275,7 @@
+                       or origin.get("kind") == ASSISTED_ORIGIN and _sha(origin.get("recovery_sha256")))
+                      and origin.get("variant") == CARTOGRAPHIC
+                      and (origin.get("prompt_version") == CARTOGRAPHIC_PROMPT_VERSION
+-                          or (not event_index and origin.get("prompt_version") == GROUNDED_BASE_PROMPT_VERSION)
++                          or (not event_index and origin.get("prompt_version") in GROUNDED_BASE_VERSIONS)
+                           or bool(event_index) and event["arm"] == "flexible"
+                           and origin.get("prompt_version") in UNITS_PROMPT_VERSIONS)
+                      and ("admission" in review
+@@ -512,7 +517,7 @@
+         prompt = (_flexible_units_prompt(*arguments, segmented=True) if builder is None else builder(*arguments))
+     version = units_prompt_version if units_only else CARTOGRAPHIC_PROMPT_VERSION
+     grounding = {}
+-    if units_prompt_version in {GROUNDED_BASE_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION}:
++    if units_prompt_version in GROUNDED_VERSIONS:
+         from .qwen_grounded_clauses import fragments
+ 
+         _require(len(sources) == 1 and not recover_base and (includes_base or units_only),
+@@ -520,7 +525,10 @@
+         pieces = [piece for _, _, piece in fragments(sources[0]["source"])]
+         _require(bool(pieces), "No hay fragmentos observacionales")
+         grounding = {"fragment_count": len(pieces)}
+-        version = GROUNDED_BASE_PROMPT_VERSION if includes_base else GROUNDED_UNITS_PROMPT_VERSION
++        if units_prompt_version in OBSERVATION_VERSIONS:
++            version = OBSERVATION_BASE_PROMPT_VERSION if includes_base else OBSERVATION_UNITS_PROMPT_VERSION
++        else:
++            version = GROUNDED_BASE_PROMPT_VERSION if includes_base else GROUNDED_UNITS_PROMPT_VERSION
+         task = ('Devuelve [{"turn":0,"units":[{"text":"...","replaces":[]}]}]. '
+                 'Escribe exactamente una unidad por cada fragmento, en el mismo orden.'
+                 if includes_base else
+@@ -537,6 +545,12 @@
+                 "topónimos_protegidos": list(placeholders[str(sources[0]["turn"])]),
+             }).decode("utf-8")
+         )
++    if version in OBSERVATION_VERSIONS and not any(placeholders.values()):
++        from . import qwen_observation_frames as frames
++        planned = frames.plan(sources[0]["source"])
++        if planned:
++            grounding.update(frame_contract=frames.VERSION, observation_frames=planned)
++            prompt = frames.prompt(planned)
+     return {**grounding, "variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
+             "prompt_version": version,
+             "prompt": prompt, "prompt_sha256": text_digest(prompt),
+@@ -546,6 +560,11 @@
+ 
+ def decode_cartographic(request: Mapping[str, Any], raw_output: str) -> list[dict]:
+     """Comprueba el JSON y restaura los topónimos exactamente en su bloque de origen."""
++    if "observation_frames" in request:
++        from . import qwen_observation_frames as frames
++        _require(request["frame_contract"] == frames.VERSION, "Contrato de proposiciones divergente")
++        units = frames.project(request["observation_frames"], raw_output)
++        return [{"turn": request["turn_indices"][0], "units": [{"text": t, "replaces": []} for t in units]}]
+     rows = _parse_qwen_json(raw_output)
+     if request["prompt_version"] in UNITS_PROMPT_VERSIONS:
+         indices = request["turn_indices"]
+--- a/src/tfg_phase0/qwen_grounded_clauses.py
++++ b/src/tfg_phase0/qwen_grounded_clauses.py
+@@ -321,6 +321,13 @@
+         if lexicon._open_senses(es.casefold()):
+             return None
+         left, right = parse(es, "es"), parse(en, "en")
++        from . import qwen_observation_frames as frames
++        source_frame, target_frame = frames.structure(es, "es"), frames.structure(en, "en")
++        from . import qwen_spatial_predicates as spatial
++        source_frame = source_frame or spatial.structure(es, "es")
++        target_frame = target_frame or spatial.structure(en, "en")
++        if source_frame is not None and target_frame is not None:
++            left, right = source_frame, target_frame
+         row = {"source_span": [a, b], "source": es, "unit": index, "target_span": [c, d], "target": en}
+         if left is not None and right is not None:
+             if left != right:
+--- a/src/tfg_phase0/qwen_cartographic_normalization.py
++++ b/src/tfg_phase0/qwen_cartographic_normalization.py
+@@ -254,8 +254,11 @@
+ 
+ 
+ def grammar(request):
++    if "observation_frames" in request:
++        from . import qwen_observation_frames as frames
++        return frames.grammar(request["observation_frames"])
+     indices = request["turn_indices"]
+-    if indices == [0] and request["prompt_version"] == blocks.GROUNDED_BASE_PROMPT_VERSION:
++    if indices == [0] and request["prompt_version"] in blocks.GROUNDED_BASE_VERSIONS:
+         count = request["fragment_count"]
+         if type(count) is not int or count < 1:
+             raise blocks.BlockError("Número de fragmentos divergente")
+@@ -280,6 +283,10 @@
+             or proof.get("stop_reason") != "eos" or proof.get("parser_can_end") is not True
+             or proof.get("observed_eos_allowed") is not True):
+         raise blocks.BlockError("EOS o gramática del recibo Qwen divergentes")
++    if "observation_frames" in request:
++        from . import qwen_observation_frames as frames
++        units = frames.project(request["observation_frames"], raw, verify_arguments=False)
++        return [{"turn": request["turn_indices"][0], "units": [{"text": t, "replaces": []} for t in units]}]
+     return decode(request, raw)
+ 
+ 
+@@ -287,21 +294,31 @@
+     if re.fullmatch(grammar(request), raw) is None:
+         raise blocks.BlockError("Salida fuera del contrato contextual E0–E3")
+     rows = blocks.decode_cartographic(request, raw)
+-    if request["prompt_version"] == blocks.GROUNDED_BASE_PROMPT_VERSION and any(
++    if request["prompt_version"] in blocks.GROUNDED_BASE_VERSIONS and any(
+             len(tuple(grounded.fragments(unit["text"]))) != 1 for unit in rows[0]["units"]):
+         raise blocks.BlockError("El bloque E0 no conserva una unidad por fragmento")
+     return rows
+ 
+ 
+-def _verdict(source, units, prior, active, *, source_bound=False):
++def _verdict(source, units, prior, active, *, source_bound=False, question=None):
+     if active and not units and UNINFORMATIVE_ANSWER.fullmatch(source):
+         return {"decision": "keep_previous", "reason": "NO_NEW_OBSERVATION", "category": "observer_uncertainty"}
+     if prior:
+         prior = [prior[0], *(text for text in prior[1:] if not UNINFORMATIVE_ANSWER.fullmatch(text))]
++    if source_bound:
++        from . import qwen_observation_frames as frames
++        coherent_prior = prior if prior and grounded.aligned(" ".join(prior), active.values()) else ()
++        conflict = frames.conflict(source, coherent_prior)
++        if conflict:
++            return conflict
+     result = lexicon.assess(source, units, prior_sources=prior, active_units=active)
+     if source_bound:
+         if result.get("reason") in {"UNVERIFIED", "HISTORY_UNVERIFIED"}:
+-            result = grounded.assess(source, units, prior, active) or result
++            from . import qwen_relative_observations
++            result = (grounded.assess(source, units, prior, active)
++                      or qwen_relative_observations.owned_detail(source, units, prior, active, question)
++                      or qwen_relative_observations.assess(source, units, prior, active, question)
++                      or result)
+         elif result["decision"] == "admit" and not active:
+             # El cotejo agregado puede aceptar una permutación de observaciones;
+             # E0 v6 compromete cada unidad con el fragmento de su propia posición.
+@@ -1067,13 +1084,25 @@
+     receipt = {"policy": POLICY, "turn": turn, "source": source, "raw_output": raw, "identified_entities": [],
+                "original_verdict": None, "changes_proposed": [], "proposed_output": None,
+                "changes_applied": False, "corrected_output": None, "admitted_units": None}
++    if "observation_frames" in request:
++        from . import qwen_observation_frames as frames
++        planned = frames.plan(source)
++        if (not planned or request.get("frame_contract") != frames.VERSION
++                or planned != request["observation_frames"] or frames.prompt(planned) != request["prompt"]):
++            raise blocks.BlockError("Las proposiciones del turno no proceden del literal sellado")
++        try:
++            frames.project(planned, raw)
++        except frames.ArgumentMismatch as error:
++            verdict = {"decision": "terminal", "reason": error.reason, "category": error.category,
++                       "policy": frames.VERSION}
++            return {**receipt, "structural": {"decision": "accept"}, "original_verdict": verdict, "final_verdict": verdict}
+     try:
+         row, = decode(request, raw) if decoded is None else decoded
+     except (ValueError, TypeError) as error:
+         return {**receipt, "structural": {"decision": "reject", "detail": str(error)}, "final_verdict": UNAVAILABLE.copy()}
+     units = [unit["text"] for unit in row["units"]]
+-    source_bound = request["prompt_version"] in {blocks.GROUNDED_BASE_PROMPT_VERSION, blocks.GROUNDED_UNITS_PROMPT_VERSION}
+-    initial = _verdict(comparison, units, prior, active, source_bound=source_bound)
++    source_bound = request["prompt_version"] in blocks.GROUNDED_VERSIONS
++    initial = _verdict(comparison, units, prior, active, source_bound=source_bound, question=turns[0]["question"] if turn else None)
+     if comparison != source:
+         receipt["literal_question_binding"] = {"question": turns[0]["question"], "source_for_comparison": comparison}
+     entities, by_fact = _source_evidence(source)
+@@ -1220,10 +1249,8 @@
+     comparison = observer_reply_for_comparison(original, turns[0]) if turn else source
+     if turn and not units and anchored_abstention(original, turns[0], active):
+         comparison = "No puedo confirmarlo."
+-    source_bound = proposal["origin"].get("prompt_version") in {
+-        blocks.GROUNDED_BASE_PROMPT_VERSION, blocks.GROUNDED_UNITS_PROMPT_VERSION,
+-    }
+-    verdict = _verdict(comparison, [unit["text"] for unit in units], prior, active, source_bound=source_bound)
++    source_bound = proposal["origin"].get("prompt_version") in blocks.GROUNDED_VERSIONS
++    verdict = _verdict(comparison, [unit["text"] for unit in units], prior, active, source_bound=source_bound, question=turns[0]["question"] if turn else None)
+     kind, replacements = "append", {}
+     if verdict["decision"] == "apply_correction":
+         blocks._require(len(units) == 1, "Corrección fuera del contrato de una unidad")
+--- a/scripts/qwen_gb10_supervised_text.py
++++ b/scripts/qwen_gb10_supervised_text.py
+@@ -192,7 +192,10 @@
+         from src.tfg_phase0 import dialogue_observer_position, qwen_cartographic_normalization as textual
+ 
+         comparator = textual.lexicon.v4
+-        modules = (textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
++        from src.tfg_phase0 import qwen_observation_frames
++        from src.tfg_phase0 import qwen_relative_observations
++        from src.tfg_phase0 import qwen_spatial_predicates
++        modules = (qwen_spatial_predicates, qwen_relative_observations, qwen_observation_frames, textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
+                    comparator.observer, dialogue_observer_position, comparator.baseline, comparator.baseline.grammar,
+                    sys.modules[comparator.baseline.Proposition.__module__])
+         paths = {Path(module.__file__).resolve() for module in modules}

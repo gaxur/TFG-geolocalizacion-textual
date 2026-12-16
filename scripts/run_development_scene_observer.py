@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.tfg_phase0.append_jsonl_checkpoint import checkpoint_writer_lock
 from src.tfg_phase0.factorial_observer import (
-    CodexGeneration, EGOCENTRIC, ObserverFailure, ObservationArchive, PRIVILEGED,
+    CodexGeneration, EGOCENTRIC, ObserverFailure, ObservationArchive, public_text,
     digest, fields, literal, private_read, query_id, serve, validate_request,
 )
 
@@ -19,29 +19,31 @@ from src.tfg_phase0.factorial_observer import (
 class DevelopmentArchive(ObservationArchive):
     """El punto nominal se conserva bajo custodia, fuera del contexto del observador."""
 
+    evidence_kind = "photo"
+
     def _validate_dossier(self, doc, identifier):
         fields(doc, {"query_id", "description", "orientation_degrees", "evidence", "statements"})
         if doc["query_id"] != identifier or doc["orientation_degrees"] is not None or self.production:
             raise ValueError("El expediente exige desarrollo y orientación indeterminada")
-        text = literal(doc["description"], 2400)
-        if PRIVILEGED.search(text) or len(doc["evidence"]) != 1 or not 1 <= len(doc["statements"]) <= 64:
+        public_text(doc["description"])
+        if len(doc["evidence"]) != 1 or not 1 <= len(doc["statements"]) <= 64:
             raise ValueError("Descripción o inventario de evidencia incompatibles")
         image, = doc["evidence"]
         fields(image, {"id", "kind", "path", "sha256", "source", "date", "authorized_for_codex"})
         query_id(image["id"])
         literal(image["source"], 512)
         date.fromisoformat(image["date"])
-        if image["kind"] != "photo" or image["authorized_for_codex"] is not True:
-            raise ValueError("Se requiere una vista autorizada")
+        if image["kind"] != self.evidence_kind or image["authorized_for_codex"] is not True:
+            raise ValueError("Se requiere el tipo de evidencia autorizado para este servicio")
         self._asset(Path(image["path"]), image["sha256"], self.config["max_image_bytes"])
         seen = set()
         for row in doc["statements"]:
             fields(row, {"id", "literal", "evidence_ids", "verified_by"})
             query_id(row["id"])
-            text = literal(row["literal"], 320)
+            text = public_text(literal(row["literal"], 320))
             literal(row["verified_by"], 128)
             if (row["id"] in seen or row["evidence_ids"] != [image["id"]]
-                    or PRIVILEGED.search(text) or EGOCENTRIC.search(text)):
+                    or EGOCENTRIC.search(text)):
                 raise ValueError("Enunciado sin soporte para este expediente")
             seen.add(row["id"])
 

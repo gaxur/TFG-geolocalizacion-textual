@@ -1,0 +1,309 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -23,8 +23,8 @@
+ SEGMENTED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v5"
+ GROUNDED_BASE_PROMPT_VERSION = "dialogue-en-cartographic-grounded-base-v1"
+ GROUNDED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-grounded-units-v6"
+-OBSERVATION_BASE_PROMPT_VERSION = "dialogue-en-cartographic-observations-base-v1"
+-OBSERVATION_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-observations-units-v7"
++OBSERVATION_BASE_PROMPT_VERSION = "dialogue-en-cartographic-observations-base-v2"
++OBSERVATION_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-observations-units-v8"
+ GROUNDED_BASE_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, OBSERVATION_BASE_PROMPT_VERSION}
+ OBSERVATION_VERSIONS = {OBSERVATION_BASE_PROMPT_VERSION, OBSERVATION_UNITS_PROMPT_VERSION}
+ GROUNDED_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION, *OBSERVATION_VERSIONS}
+@@ -551,6 +551,21 @@
+         if planned:
+             grounding.update(frame_contract=frames.VERSION, observation_frames=planned)
+             prompt = frames.prompt(planned)
++        else:
++            from .qwen_nominal_groups import generation_notes
++            notes = generation_notes(sources[0]["source"])
++            if notes:
++                grounding["source_roles"] = notes
++                prompt += ("\nMantén la relación de cada complemento con su núcleo. Conserva número, "
++                           "orientación y alcance de las coordinaciones. El origen no fija la composición "
++                           "del sujeto. Cada campo procede del fragmento indicado.\n" + canonical_bytes(notes).decode("utf-8"))
++    if version == OBSERVATION_UNITS_PROMPT_VERSION and active:
++        from .qwen_cartographic_normalization import UNINFORMATIVE_ANSWER
++        literal = sources[0]["source"]
++        if UNINFORMATIVE_ANSWER.fullmatch(literal):
++            grounding["observation_action"] = "keep_previous"
++            prompt = ("La respuesta expresa únicamente que el testigo no puede aportar información. "
++                      "Conserva el estado. Devuelve el array vacío de unidades nuevas.\n" + canonical_bytes(literal).decode())
+     return {**grounding, "variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
+             "prompt_version": version,
+             "prompt": prompt, "prompt_sha256": text_digest(prompt),
+--- a/src/tfg_phase0/qwen_grounded_clauses.py
++++ b/src/tfg_phase0/qwen_grounded_clauses.py
+@@ -322,12 +322,14 @@
+             return None
+         left, right = parse(es, "es"), parse(en, "en")
+         from . import qwen_observation_frames as frames
+-        source_frame, target_frame = frames.structure(es, "es"), frames.structure(en, "en")
+-        from . import qwen_spatial_predicates as spatial
+-        source_frame = source_frame or spatial.structure(es, "es")
+-        target_frame = target_frame or spatial.structure(en, "en")
+-        if source_frame is not None and target_frame is not None:
+-            left, right = source_frame, target_frame
++        from . import qwen_event_clauses, qwen_nominal_groups, qwen_spatial_predicates
++        for parser in (frames, qwen_spatial_predicates, qwen_event_clauses, qwen_nominal_groups):
++            parsed_es, parsed_en = parser.structure(es, "es"), parser.structure(en, "en")
++            if parsed_es is not None and parsed_en is not None:
++                if parsed_es != parsed_en:
++                    return None
++                left, right = parsed_es, parsed_en
++                break
+         row = {"source_span": [a, b], "source": es, "unit": index, "target_span": [c, d], "target": en}
+         if left is not None and right is not None:
+             if left != right:
+@@ -367,6 +369,10 @@
+     for row in current:
+         others = [old for old in previous if _scope(old) & _scope(row)]
+         if others:
++            from .qwen_referent_history import may_extend
++            if may_extend(previous, row):
++                previous = [*previous, row]
++                continue
+             attribute = _simple_update(row)
+             if attribute is None or len(others) != 1 or not _positive_introduction(others[0]):
+                 return False
+--- a/src/tfg_phase0/qwen_observation_frames.py
++++ b/src/tfg_phase0/qwen_observation_frames.py
+@@ -16,7 +16,7 @@
+     "al fondo": ("background", "in the background"),
+ }
+ PREDICATES = {
+-    "se ve": "visible", "se ven": "visible", "veo": "observe", "puedo ver": "can_observe",
++    "se ve": "visible", "se ven": "visible", "se aprecia": "visible", "se aprecian": "visible", "veo": "observe", "puedo ver": "can_observe",
+     "distingo": "distinguish", "hay": "exist", "estoy en": "located_in", "me encuentro en": "located_in",
+ }
+ SOURCE = re.compile(
+@@ -94,6 +94,36 @@
+ 
+ 
+ def argument(text, language):
++    if language == "es" and clauses.lexicon._open_senses(text.casefold()):
++        return None
++    existing = _basic_argument(text, language)
++    if existing is not None:
++        return existing
++    from . import qwen_nominal_groups as groups
++    return groups.framed_group(text, language)
++
++
++def _basic_argument(text, language):
++    negative_determiner = re.fullmatch(r"(?:ningún|ninguna|ningunos|ningunas) (.+)" if language == "es" else r"any (.+)", text, re.I)
++    if negative_determiner:
++        bare = nominal(negative_determiner[1], language)
++        if not bare or bare.value[2] is not None:
++            return None
++        return (clauses.Symbol("entity", (*bare.value[:2], "any", bare.value[3])),)
++    from . import qwen_nominal_groups as groups
++    if language == "es" and clauses.lexicon._open_senses(text.casefold()):
++        return None
++    simple = groups._head(text, language)
++    if simple:
++        return (simple,)
++    pieces = re.split(r" con " if language == "es" else r" with ", text, maxsplit=1, flags=re.I)
++    if len(pieces) == 2:
++        holder, feature = (groups._head(piece, language) for piece in pieces)
++        if holder and feature:
++            return (holder, clauses._op("with"), feature)
++    owned = groups.owned_arguments(text, language, PHYSICAL_PARTS, PHYSICAL_OWNERS)
++    if owned:
++        return owned
+     tokens = clauses._lex(text, language) or _feature_nominal(text, language) or _owned_part(text, language)
+     if language == "en":
+         tokens = _described_floors(text) or tokens
+@@ -125,26 +155,40 @@
+ 
+ def source_frame(text):
+     text = text.strip().removesuffix(".").removesuffix(";")
++    # La contracción solo se abre en el límite de una preposición espacial.
++    text = re.sub(r"^(junto|detrás|al otro lado) (al|del) ", lambda m: m[1] + " " + {"al":"a el", "del":"de el"}[m[2].lower()] + " ", text, flags=re.I)
++    # El marco negativo ya expresa que el observador no puede distinguir el objeto.
++    text = re.sub(r"^no puedo distinguir ", "no distingo ", text, flags=re.I)
+     relative = FRONTED.fullmatch(text)
+     if relative and nominal(relative[2], "es") is None:
+         return None
+     match = SOURCE.fullmatch(relative[3] if relative else text)
+     if not match or (relative and match["location"]):
+         return None
+-    parts = argument(match["entity"], "es")
++    entity_text = match["entity"]
++    location = match["location"]
++    for phrase in LOCATIONS:
++        if entity_text.casefold().endswith(" " + phrase):
++            if relative or location:
++                return None
++            entity_text, location = entity_text[:-(len(phrase)+1)], phrase
++            break
++    parts = argument(entity_text, "es")
+     if parts is None:
++        return None
++    if parts[0].value[2] == "any" and not match["negative"]:
+         return None
+     verb = match["verb"].casefold()
+     plural = parts[0].value[1]
+-    if verb.startswith("se ") and plural != (verb == "se ven"):
++    if verb.startswith("se ") and plural != (verb in {"se ven", "se aprecian"}):
+         return None
+     predicate = PREDICATES[verb]
+     if predicate in {"exist", "located_in"} and match["negative"]:
+         return None  # Las construcciones negativas existenciales siguen el contrato general.
+     return {
+         "subject": "observer" if predicate in {"observe", "can_observe", "located_in", "distinguish"} else "entity",
+-        "predicate": predicate, "argument_es": match["entity"],
+-        "location": LOCATIONS[match["location"].casefold()][0] if match["location"] else "none",
++        "predicate": predicate, "argument_es": entity_text,
++        "location": LOCATIONS[location.casefold()][0] if location else "none",
+         **({"location": RELATIONS[relative[1].casefold()][0], "reference_es": relative[2]} if relative else {}),
+         "polarity": "negative" if match["negative"] else "positive",
+         "certainty": "possible" if match["certainty"] else "asserted",
+@@ -192,7 +236,8 @@
+ 
+ 
+ def prompt(rows):
+-    vocabulary, _ = clauses.vocabulary("en")
++    from . import qwen_nominal_groups as groups
++    vocabulary, _ = groups._vocabulary("en")
+     data = []
+     for i, row in enumerate(rows, 1):
+         entities = [s for s in argument(row["argument_es"], "es") if s.kind == "entity"]
+@@ -214,7 +259,7 @@
+             "explicaciones. Los siguientes registros son datos literales.\n" + json.dumps(data, ensure_ascii=False))
+ 
+ 
+-def grammar(rows):
++def grammar(rows, *, lexical=True):
+     # La gramática fija exclusivamente los papeles verificados en español.
+     # El léxico, los artículos y los atributos ingleses los genera Qwen.
+     objects = []
+@@ -225,9 +270,13 @@
+         for key in ("subject", "predicate", "polarity", "certainty", "location"):
+             fields.append((key, re.escape(json.dumps(row[key]))))
+         noun = r'"[a-zA-ZÀ-ÖØ-öø-ÿ0-9][a-zA-ZÀ-ÖØ-öø-ÿ0-9 \-]*"'
+-        fields.append(("argument", noun))
++        from .qwen_nominal_groups import frame_argument_pattern
++        def slot(source):
++            expression = frame_argument_pattern(source) if lexical else None
++            return '"' + expression + '"' if expression else noun
++        fields.append(("argument", slot(row["argument_es"])))
+         if "reference_es" in row:
+-            fields.append(("reference", noun))
++            fields.append(("reference", slot(row["reference_es"])))
+         objects.append(r"\{" + sep.join(json.dumps(k) + ":" + space + v for k, v in fields) + r"\}")
+     return r"\[" + sep.join(objects) + r"\]"
+ 
+@@ -269,7 +318,7 @@
+ 
+ 
+ def project(rows, raw, *, verify_arguments=True):
+-    if re.fullmatch(grammar(rows), raw) is None:
++    if re.fullmatch(grammar(rows, lexical=False), raw) is None:
+         raise ValueError("Registro proposicional incompleto o papeles divergentes")
+     units = []
+     for evidence, item in zip(rows, json.loads(raw), strict=True):
+@@ -299,7 +348,7 @@
+     # Consumir literalmente la oración completa, incluidas sus relaciones.
+     sentence = text.strip().removesuffix(".").removesuffix(";")
+     location, landmark = "none", None
+-    if "," in sentence:
++    if "," in sentence and any(sentence.casefold().startswith(en + " ") for _, en in RELATIONS.values()):
+         prefix, comma, rest = sentence.partition(", ")
+         for key, prefix_en in RELATIONS.values():
+             if comma and prefix.casefold().startswith(prefix_en + " "):
+--- a/src/tfg_phase0/qwen_cartographic_normalization.py
++++ b/src/tfg_phase0/qwen_cartographic_normalization.py
+@@ -258,6 +258,17 @@
+         from . import qwen_observation_frames as frames
+         return frames.grammar(request["observation_frames"])
+     indices = request["turn_indices"]
++    if (request.get("observation_action") == "keep_previous" and indices in ([1], [2], [3])
++            and request["prompt_version"] == blocks.OBSERVATION_UNITS_PROMPT_VERSION
++            and request["arm"] == "flexible" and not request["recovery"]):
++        return r"\[\]"
++    if request.get("source_roles") and (indices == [0] and request["prompt_version"] == blocks.OBSERVATION_BASE_PROMPT_VERSION
++            or indices in ([1],[2],[3]) and request["prompt_version"] == blocks.OBSERVATION_UNITS_PROMPT_VERSION
++            and request["arm"] == "flexible" and not request["recovery"]):
++        from .qwen_event_clauses import units_grammar
++        qualified = units_grammar(request)
++        if qualified:
++            return qualified
+     if indices == [0] and request["prompt_version"] in blocks.GROUNDED_BASE_VERSIONS:
+         count = request["fragment_count"]
+         if type(count) is not int or count < 1:
+@@ -285,6 +296,8 @@
+         raise blocks.BlockError("EOS o gramática del recibo Qwen divergentes")
+     if "observation_frames" in request:
+         from . import qwen_observation_frames as frames
++        if re.fullmatch(grammar(request), raw) is None:
++            raise blocks.BlockError("El bruto está fuera de la gramática sellada")
+         units = frames.project(request["observation_frames"], raw, verify_arguments=False)
+         return [{"turn": request["turn_indices"][0], "units": [{"text": t, "replaces": []} for t in units]}]
+     return decode(request, raw)
+@@ -1079,6 +1092,9 @@
+         raise blocks.BlockError("Turno o fuente ajenos a la solicitud sellada")
+     original = state["original"]["literal"]
+     source = turns[0]["answer"] if turn else original
++    if request.get("observation_action") == "keep_previous" and not (
++            turn and active and UNINFORMATIVE_ANSWER.fullmatch(source)):
++        raise blocks.BlockError("La abstención no procede de una respuesta sin información nueva")
+     comparison = observer_reply_for_comparison(original, turns[0]) if turn else source
+     prior = prior_observations(original, history, active) if turn else []
+     receipt = {"policy": POLICY, "turn": turn, "source": source, "raw_output": raw, "identified_entities": [],
+--- a/src/tfg_phase0/qwen_spatial_predicates.py
++++ b/src/tfg_phase0/qwen_spatial_predicates.py
+@@ -62,7 +62,8 @@
+ 
+ @lru_cache(maxsize=2)
+ def _descriptors(lang):
+-    forms = clauses.vocabulary(lang)[0].copy()
++    from . import qwen_nominal_groups as groups
++    forms = groups._vocabulary(lang)[0].copy()
+     def register(words, key, value):
+         forms[tuple(words.split())] = clauses.Symbol("attribute", (key, value))
+     if lang == "es":
+--- a/src/tfg_phase0/qwen_relative_observations.py
++++ b/src/tfg_phase0/qwen_relative_observations.py
+@@ -110,23 +110,20 @@
+     feature, _, owner = parts
+     if feature.value[1:3] != (False, "def") or owner.value[1:] != (False, "def", ()):
+         return None
+-    topic = re.fullmatch(r"¿cómo es (?:la|el) (\w+)\?", question.strip(), re.I)
+-    if not topic or part(topic[1], "es") != feature.value[0]:
+-        return None
++    from .qwen_referent_history import confirmed_introduction, question_names_part
+     current = clauses.aligned(source, units)
+     previous = clauses.aligned(" ".join(prior), active.values())
+     if not current or not previous or not all(item["structure"] for item in previous):
++        return None
++    if not question_names_part(question, feature.value[0], owner.value[0], previous):
+         return None
+     if frames.structure(source, "es") != frames.structure(units[0], "en"):
+         return None
+     mentions = [entry for entry in previous if owner.value[0] in clauses._scope(entry)]
+     if len(mentions) != 1 or any(feature.value[0] in clauses._scope(entry) for entry in previous):
+         return None
+-    structure = mentions[0]["structure"]
+-    introduced = [item for item in structure if item[0] == "entity" and item[1] == owner.value[0]]
+-    if (len(introduced) != 1 or structure[:1] not in ([["operator", "exists"]], [["operator", "observe"]],
+-                                                     [["operator", "impersonal_visible"]])
+-            or structure[1] != introduced[0] or introduced[0][2:4] != [False, "indef"]):
++    introduced = confirmed_introduction(mentions[0])
++    if introduced is None or introduced.value[0] != owner.value[0]:
+         return None
+     return {"decision": "admit", "category": "faithful_translation", "policy": "observed-part-of-owner-v1",
+             "owner": owner.value[0], "feature": feature.value[0], "grounded_clauses": current}
+--- a/scripts/qwen_gb10_supervised_text.py
++++ b/scripts/qwen_gb10_supervised_text.py
+@@ -195,7 +195,8 @@
+         from src.tfg_phase0 import qwen_observation_frames
+         from src.tfg_phase0 import qwen_relative_observations
+         from src.tfg_phase0 import qwen_spatial_predicates
+-        modules = (qwen_spatial_predicates, qwen_relative_observations, qwen_observation_frames, textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
++        from src.tfg_phase0 import qwen_nominal_groups, qwen_referent_history, qwen_event_clauses, qwen_path_events, qwen_property_clauses
++        modules = (qwen_property_clauses, qwen_path_events, qwen_event_clauses, qwen_referent_history, qwen_nominal_groups, qwen_spatial_predicates, qwen_relative_observations, qwen_observation_frames, textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
+                    comparator.observer, dialogue_observer_position, comparator.baseline, comparator.baseline.grammar,
+                    sys.modules[comparator.baseline.Proposition.__module__])
+         paths = {Path(module.__file__).resolve() for module in modules}

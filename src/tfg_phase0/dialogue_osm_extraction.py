@@ -5,7 +5,9 @@ import re
 
 from jsonschema import Draft202012Validator
 
-from .compact_osm_extraction import COMPACT_FORMAT, compact_diagnostics, compact_prompt, compact_schema, expand_compact_output
+from .compact_osm_extraction import (
+    COMPACT_FORMAT, AnchoredCompact, compact_diagnostics, compact_prompt, compact_schema, expand_compact_output,
+)
 from .f5_geographic_extraction import (
     build_literal_evidence_prompt, canonical_bytes, issue, literal_evidence_schema,
     parse_resolve_and_validate_extraction, validation_result,
@@ -105,8 +107,13 @@ def finalize_extraction(refinement, plan, raw_output):
                                   compact_version=plan["prompt_version"]):
         raise ValueError("El plan F5.3 no corresponde al cierre")
     text = observations_text(refinement)
+    anchors = None
+    if compact and isinstance(raw_output, AnchoredCompact):
+        anchors = raw_output.ambiguity_spans
+        raw_output = raw_output.raw
     try:
-        raw = expand_compact_output(raw_output, plan["native_schema"]) if compact else json.loads(raw_output)
+        raw = (expand_compact_output(raw_output, plan["native_schema"], anchored=anchors is not None)
+               if compact else json.loads(raw_output))
     except (ValueError, TypeError):
         raw = None
     if not isinstance(raw, dict) or not Draft202012Validator(plan["schema"]).is_valid(raw):
@@ -117,7 +124,7 @@ def finalize_extraction(refinement, plan, raw_output):
     else:
         extraction, validation = parse_resolve_and_validate_extraction(
             text, "es", (), json.dumps(raw, ensure_ascii=False) if compact else raw_output,
-            allow_literal_metric=True,
+            allow_literal_metric=True, ambiguity_spans=anchors,
         )
         if not validation["structurally_valid"] or not validation["semantically_valid"]:
             evidence = PreparedEvidence(plan["context_sha256"], AUTO_REVIEW, (),
@@ -131,7 +138,7 @@ def finalize_extraction(refinement, plan, raw_output):
     eligible = [row for row in evidence.decisions if row.status == "eligible"]
     return {
         "contract_version": "dialogue_osm_extraction_result/v1", "validation": validation,
-        **({"native_diagnostics": compact_diagnostics(raw_output, plan["native_schema"])}
+        **({"native_diagnostics": compact_diagnostics(raw_output, plan["native_schema"], anchored=anchors is not None)}
            if compact and not validation["structurally_valid"] else {}),
         "raw_output": raw_output, "evidence": evidence,
         "claim_ids": {

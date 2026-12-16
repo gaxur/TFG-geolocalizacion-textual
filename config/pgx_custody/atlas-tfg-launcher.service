@@ -1,0 +1,28 @@
+[Unit]
+Description=Atlas TFG intermediario de invocaciones registradas
+
+[Service]
+Type=exec
+User=root
+Group=dataai
+WorkingDirectory=/
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_SETGID CAP_SETUID CAP_KILL
+AmbientCapabilities=
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=read-only
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/docker.sock -/var/run/docker.sock -/run/user/1000/docker.sock -/run/systemd/private -/run/dbus
+RuntimeDirectory=atlas-tfg-launcher
+RuntimeDirectoryMode=2750
+StateDirectory=atlas-tfg-launcher
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/atlas-tfg-launcher-probes
+Restart=no
+ExecStart=/usr/bin/python3 -IB /opt/atlas-tfg/releases/operational-v2/scripts/pgx_launcher_service.py --config /opt/atlas-tfg/etc/launcher-operational.json

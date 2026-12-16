@@ -68,7 +68,7 @@ def load_vlm_without_warmup(loader, modeling_utils, mark):
         raise ValueError("El cargador visual no llamó al warmup verificado")
     return model
 
-def main(argv=None, *, ats_loader=None, ats_reuse_model=False) -> int:
+def main(argv=None, *, ats_loader=None, ats_reuse_model=False, ats_processing_loader=None) -> int:
     parser = argparse.ArgumentParser(description="Ejecutor VLM V4 genérico posterior a CT2L, sin GT.")
     parser.add_argument("--fixture", type=Path, required=True)
     parser.add_argument("--assets", type=Path, required=True)
@@ -247,7 +247,11 @@ def main(argv=None, *, ats_loader=None, ats_reuse_model=False) -> int:
         torch.cuda.reset_peak_memory_stats()
     load_start = time.perf_counter()
     mark("processor_loading", cuda_initialized=torch.cuda.is_initialized())
-    processor = AutoProcessor.from_pretrained(args.model_path, local_files_only=True)
+    if ats_processing_loader is None:
+        processor = AutoProcessor.from_pretrained(args.model_path, local_files_only=True)
+        grammar_tokenizer = processor.tokenizer
+    else:
+        processor, grammar_tokenizer = ats_processing_loader(args.model_path)
     mark("processor_ready", elapsed_seconds=time.perf_counter() - load_start,
          cuda_initialized=torch.cuda.is_initialized())
     if args.cpu_processor_first:
@@ -326,7 +330,7 @@ def main(argv=None, *, ats_loader=None, ats_reuse_model=False) -> int:
                 or metadata["generation"] != {"do_sample": False, "max_new_tokens": 48, "batch_size": 1}):
             raise ValueError("Identidad del verificador de calidad divergente")
         quality_prefix = build_transformers_prefix_allowed_tokens_fn(
-            processor.tokenizer, RegexParser(quality_generation_pattern()))
+            grammar_tokenizer, RegexParser(quality_generation_pattern()))
         native_quality = None
         quality_generation = None
 
@@ -387,7 +391,7 @@ def main(argv=None, *, ats_loader=None, ats_reuse_model=False) -> int:
         print(json.dumps(quality_result["summary"], sort_keys=True))
         return 0
 
-    prefix = build_transformers_prefix_allowed_tokens_fn(processor.tokenizer, JsonSchemaParser(verdict_only_schema()))
+    prefix = build_transformers_prefix_allowed_tokens_fn(grammar_tokenizer, JsonSchemaParser(verdict_only_schema()))
     started = time.perf_counter()
     last_report = {"completed": -1}
     def progress(value):

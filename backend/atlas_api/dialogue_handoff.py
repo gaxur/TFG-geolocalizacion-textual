@@ -3,8 +3,9 @@ from hashlib import sha256
 import json
 
 from src.tfg_phase0 import dialogue_text_blocks as blocks
+from src.tfg_phase0.dialogue_continuity import PARTIAL_STOP
 
-from .dialogue_sessions import refinement_result
+from .dialogue_sessions import partial_dialogue_receipt, refinement_result
 from .settings import DIALOGUE_RESERVE_SIZE
 
 
@@ -17,6 +18,9 @@ def project_expanded_refinement(session, stop_code, profile):
     state = session["text_state"]
     round_index = session["round"]
     turns = [turn for turn in session["turns"] if turn["answer"] is not None]
+    continuation = session.get("dialogue_continuation")
+    if stop_code == PARTIAL_STOP and (continuation is None or continuation != partial_dialogue_receipt(session)):
+        raise ValueError("El cierre parcial requiere los intentos agotados y el último ranking admitido")
     if (session["search_area"]["catalog_identity"] != identity
             or [entry["round"] for entry in checkpoints] != list(range(round_index + 1))
             or len(turns) != round_index or query["status"] != "READY_FOR_CT2L"
@@ -62,6 +66,7 @@ def project_expanded_refinement(session, stop_code, profile):
             "ground_truth_used": False, "dialogue_enabled": session["interactive_modules"]["dialogue"],
             "gallery_id": identity["gallery_id"], "catalog_identity": identity,
             "catalog_size": len(profile.ids), "reserve_size": DIALOGUE_RESERVE_SIZE,
+            **({"dialogue_continuation": continuation} if stop_code == PARTIAL_STOP else {}),
         },
     }
 

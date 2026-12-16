@@ -38,7 +38,7 @@ def publish(path, document):
         stream.write("\n")
 
 
-def runtime_profile(files, *, full):
+def runtime_profile(files, *, full, hash_runtime_file=checksum):
     inventory = read(files["installation"])
     prefix = Path(inventory.get("environment_root", files["installation"].parent / "venv")).resolve()
     require(Path(sys.prefix).resolve() == prefix and sys.prefix != sys.base_prefix
@@ -56,7 +56,7 @@ def runtime_profile(files, *, full):
         require(package.version == binding["version"] and hashlib.sha256(package.read_text("RECORD").encode()).hexdigest()
                 == binding["installed_record_sha256"], f"Versión o RECORD divergente: {name}")
         if full:
-            require(sum(1 for _ in record_rows(package, site)) == binding["verified_payload_files"],
+            require(sum(1 for _ in record_rows(package, site, hash_file=hash_runtime_file)) == binding["verified_payload_files"],
                     f"Número de archivos registrados divergente: {name}")
 
     torch = import_module("torch")

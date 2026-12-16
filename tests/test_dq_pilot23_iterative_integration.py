@@ -2,14 +2,17 @@ import hashlib,json
 from pathlib import Path
 import pytest
 from research.dq_pilot_iterative_controller_v1 import IterativeDialogueController,IterativeRunStore,digest
-from research.dq_pilot_real_adapters_v1 import RealTextInterpreterAdapter,RealCT2LRetrieverAdapter
-from research.dq_pilot23_integration_v1 import build_iterative_pipeline,prepare_iterative_run
+from research.dq_pilot_real_adapters_v1 import PROMPT_VERSION,RealTextInterpreterAdapter,RealCT2LRetrieverAdapter
+from research.dq_pilot_real_adapters_v1 import (
+    DQPilotHostValidatorAdapter, MetadataOnlyMapillaryPanelAdapter, PreparedDQPilotQuestionerAdapter,
+)
+from research.dq_pilot_translation_v1 import UnavailableSpanishTranslator
 
 class QwenPort:
  def __init__(self):self.calls=[]
  def transform(self,*,stage,transcript,prompt):
   self.calls.append((stage,transcript,prompt));text=f"English accumulated cartographic description {stage}."
-  return {"schema_version":"1.0","contract_version":"atlas-dialogue-freetext-en-v1","stage":stage,"transcript_sha256":hashlib.sha256(transcript.encode()).hexdigest(),"prompt_version":"dialogue-vpr-freetext-qwen-v1","prompt_sha256":hashlib.sha256(prompt.encode()).hexdigest(),"text":text,"raw_output":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"duration_ms":1,"model":{"model_id":"Qwen/Qwen3-8B","revision":"b968826d9c46dd6066d109eabc6255188de91218","artifact_manifest_sha256":"d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570","real_model_inference":True}}
+  return {"schema_version":"1.0","contract_version":"atlas-dialogue-freetext-en-v1","stage":stage,"transcript_sha256":hashlib.sha256(transcript.encode()).hexdigest(),"prompt_version":PROMPT_VERSION,"prompt_sha256":hashlib.sha256(prompt.encode()).hexdigest(),"text":text,"raw_output":text,"text_sha256":hashlib.sha256(text.encode()).hexdigest(),"duration_ms":1,"model":{"model_id":"Qwen/Qwen3-8B","revision":"b968826d9c46dd6066d109eabc6255188de91218","artifact_manifest_sha256":"d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570","real_model_inference":True}}
 class CT2LPort:
  def __init__(self):self.calls=[]
  def retrieve(self,*,stage,query_id,text):
@@ -63,6 +66,23 @@ def test_controller_rejects_public_generation_with_think(tmp_path):
  controller.questioner.generate=leaking
  with pytest.raises(Exception,match="raw/think"):controller.start(store)
 def test_real_factory_defaults_to_unavailable_translation_and_reuses_one_retriever(tmp_path):
- controller,identities=build_iterative_pipeline(qwen_port=QwenPort(),retrieval_port=CT2LPort(),query_id="TECH-FACTORY",visual_dataset_id="visual-v1",embedding_dataset_id="embedding-v1",catalog={"candidates":[]},inventory={"images":[]},cache_root=tmp_path,original_description="Original",session_id="factory",outcome_schema={"type":"object"})
- assert identities["translator"]["status"]=="TRANSLATION_UNAVAILABLE" and identities["retriever"]["candidate_count"]==253
- store=prepare_iterative_run(tmp_path/"factory-run",controller=controller,identities=identities,session_id="factory",query_id="TECH-FACTORY",original_description="Original");configuration=json.loads((store.root/"configuration.json").read_text());assert configuration["identities"]==identities and configuration["ground_truth_permitted"] is False
+    ports = dict(
+        interpreter=RealTextInterpreterAdapter(QwenPort()),
+        retriever=RealCT2LRetrieverAdapter(CT2LPort(), query_id="TECH-FACTORY",
+            visual_dataset_id="visual-v1", embedding_dataset_id="embedding-v1"),
+        panel=MetadataOnlyMapillaryPanelAdapter(catalog={"candidates": []}, inventory={"images": []},
+            cache_root=tmp_path, original_description="Original", session_id="factory"),
+        questioner=PreparedDQPilotQuestionerAdapter(cache_root=tmp_path, execution_port=None,
+            processor_expectation_resolver=None),
+        validator=DQPilotHostValidatorAdapter(outcome_schema={"type": "object"}),
+        translator=UnavailableSpanishTranslator(),
+    )
+    controller = IterativeDialogueController(**ports, top_n=20)
+    assert controller.retriever is ports["retriever"]
+    identities = {name: dict(port.identity) for name, port in ports.items()}
+    assert identities["translator"]["status"] == "TRANSLATION_UNAVAILABLE"
+    assert identities["retriever"]["candidate_count"] == 253
+    store = IterativeRunStore.prepare(tmp_path / "factory-run", identities=identities, session_id="factory",
+                                      query_id="TECH-FACTORY", original_description="Original", top_n=20)
+    configuration = json.loads((store.root / "configuration.json").read_text())
+    assert configuration["identities"] == identities and configuration["ground_truth_permitted"] is False

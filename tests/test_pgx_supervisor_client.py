@@ -1,6 +1,8 @@
 from hashlib import sha256
 import os
 import socket
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from uuid import uuid4
 
@@ -11,13 +13,19 @@ from src.tfg_phase0.pgx_supervisor_client import SupervisorClient
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied, decode, digest
 
 
-def test_authenticated_receipt_gates_projection(tmp_path):
+@pytest.fixture
+def endpoint():
+    """Una ruta corta para AF_UNIX, independiente del nombre de prueba de pytest."""
+    with TemporaryDirectory(prefix="pgx-") as directory:
+        yield Path(directory).resolve() / "supervisor.sock"
+
+
+def test_authenticated_receipt_gates_projection(tmp_path, endpoint):
     session = str(uuid4())
     operation = "a" * 64
     key = {"session_id": session, "operation_sha256": operation}
     outbox = tmp_path / "outbox"
     outbox.mkdir(mode=0o750)
-    endpoint = tmp_path / "supervisor.sock"
     result = {**key, "native_terminal_sha256": "b" * 64, "release_sha256": "c" * 64, "text": "literal local"}
     payload = canonical_bytes(result) + b"\n"
     output = outbox / f"{operation}.json"
@@ -53,3 +61,25 @@ def test_authenticated_receipt_gates_projection(tmp_path):
     output.write_bytes(b"{}\n")
     with pytest.raises(Denied, match="PGX_PROJECTION_DIVERGENT"):
         client.read_released(returned, **key)
+
+
+@pytest.mark.parametrize('reply,error', [(b'', ConnectionError), (b'{}', Denied)])
+def test_closed_socket_is_recoverable_but_malformed_response_is_rejected(tmp_path, endpoint, reply, error):
+    client = SupervisorClient(endpoint, tmp_path, supervisor_uid=os.geteuid(), timeout_seconds=2)
+
+    def respond(listener):
+        connection, _ = listener.accept()
+        with connection, connection.makefile('rb') as stream:
+            stream.readline()
+            if reply:
+                connection.sendall(reply)
+
+    with socket.socket(socket.AF_UNIX) as listener:
+        listener.bind(str(endpoint))
+        endpoint.chmod(0o660)
+        listener.listen()
+        thread = Thread(target=respond, args=(listener,), daemon=True)
+        thread.start()
+        with pytest.raises(error):
+            client.call('status', session_id=str(uuid4()), operation_sha256='a' * 64)
+        thread.join(timeout=3)

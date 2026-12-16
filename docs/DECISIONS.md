@@ -12,6 +12,469 @@ Los estados permitidos son: `ACEPTADA`, `PROPUESTA`,
 Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
+
+## 2026-12-16 · Respaldo intermedio y continuidad protegida
+
+**PENDIENTE DE VALIDACIÓN.** El titular autoriza publicar una rama de respaldo independiente de la integración y la congelación. Preservar el árbol de trabajo y seleccionar los contenidos publicables en un índice independiente. La recuperación de activos y expedientes continúa en PGX.
+
+La [sonda administrativa](EXPERIMENTS.md#sonda-del-lanzador-en-la-unidad-de-sistema) permite preparar el siguiente intento. Un permiso vencido se conserva como evidencia. La siguiente autorización debe vincular la cuota incluida, la identidad de observador y la ventana vigentes. Sin API de pago, habilitación de recargas ni créditos adicionales.
+
+## 2026-12-16 · Propiedad de los componentes y continuidad de Atlas
+
+**PENDIENTE DE VALIDACIÓN.** La [organización física](TFG_COMPLETION_ROADMAP.md#organización-física-obligatoria-por-fase-y-componente) es requisito del titular. El [inventario](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) identifica decisiones de ubicación todavía sujetas a revisión. Conservar los contratos importables y las rutas de despliegue hasta comprobar todos sus consumidores. Archivar las pruebas históricas con sus dependencias y distinguir resultados ausentes, negativos y omitidos.
+
+Ante una interrupción del emisor entre dos escrituras, comprobar la identidad de la reserva, el acta y todo el expediente antes de reanudar la misma retirada. Una marca incompatible o una segunda marca aislada impide continuar. La [regresión local](EXPERIMENTS.md#redistribución-física-y-reanudación-de-e0) queda pendiente de validación operativa. La ampliación del horario de trabajo no renueva las concesiones.
+
+## 2026-12-16 · Suministro y retirada de reservas de Centro
+
+**PENDIENTE DE VALIDACIÓN.** [Sesión de desarrollo](PGX_ACTIVACION_OPERATIVA.md#sesión-protegida-de-centro) con un permiso por identidad, montaje verificado antes de reservar, revisión de cada derivación y cierre por cotejo de los campos de salida. Separar el control E0 sin observación de las ramas con diálogo. Un traspaso aún pendiente de OSM o VLM no cierra la variante. Mantener la reutilización deshabilitada hasta medir equivalencia, procedencia y condiciones de ejecución por rama.
+
+Las [reservas sin arranque](EXPERIMENTS.md#reservas-nativas-de-centro-en-desarrollo) se conservan como incidencias. Retirarlas solo con prueba de ausencia de actividad y registro en ambos canales. Una verificación previa de cuota no concluyente permite una segunda lectura antes del despacho. Ante agotamiento, intención sin resultado o discordancia se conserva el bloqueo. Mantener la concesión y su vencimiento originales. No equiparar las pruebas con historial, las sondas de montaje o el ensayo técnico de Terra a una acreditación de B-11.
+
+## 2026-12-16 · Alcance de la revisión exterior v11
+
+**PENDIENTE DE VALIDACIÓN.** [Actualización de desarrollo](PGX_ACTIVACION_OPERATIVA.md#fuentes-posteriores-a-la-instalación) con base e intérprete conservados. Proponer las identidades de sesión antes de firmar su configuración completa. En la copia de trabajo se antepone V05 únicamente para el bloque autorizado de desarrollo con identificador de configuración PGX. Se conservan las ocho variantes y la correspondencia de sus resultados. No se altera el orden oficial. Solo custodia puede delegar mediante un permiso de alcance exacto con fecha límite, activos, perfil y catálogo de montaje vinculados. Una solicitud, su huella o un presupuesto por sí solos carecen de autoridad para lanzar el modelo.
+
+**PENDIENTE DE EXPERIMENTO.** La [prueba de apertura](EXPERIMENTS.md#controlador-exterior-y-suministro-nativo-en-pgx) conserva la solicitud de texto y los controles de sesión. Falta validar en servicio el suministro completo, las decisiones sobre fotografías reales y la equivalencia física de V05–V08 antes de reutilizar resultados o cerrar la elección del observador.
+
+## 2026-12-16 · Separación del observador y permiso de sesión
+
+**ACEPTADA por instrucción expresa del titular.** Conservar la configuración de desarrollo. Usar en el observador de PGX el perfil `gpt-6.1-terra`, razonamiento `low`, con autenticación personal de ChatGPT Pro y uso incluido exclusivamente. El titular comprobó que el gasto adicional y las recargas automáticas están desactivados. La [comprobación técnica](EXPERIMENTS.md#activación-de-terra-en-pgx) permite mantener este perfil en desarrollo. Queda por comprobar su suficiencia sobre fotografía real, historial y abstenciones para congelarlo en campaña.
+
+**PENDIENTE DE VALIDACIÓN.** [Promoción temporal](PGX_ACTIVACION_OPERATIVA.md#activación-del-observador-en-pgx) separada del permiso de una trayectoria. La prueba técnica y el presupuesto no justifican emitir permisos de inferencia. Mantener el veto ante una sesión ausente, una reserva interrumpida sin conciliar o una lectura incierta. El cálculo con una medición sintética sirve para sensibilidad, sin fijar una equivalencia de tokens y cuota.
+
+## 2026-12-16 · Autenticación, custodia y continuidad
+
+**PENDIENTE DE VALIDACIÓN.** [Candidato de PGX](PGX_ACTIVACION_OPERATIVA.md#candidato-del-16-de-diciembre). Separar la autenticación comunicada, la generación técnica del UID 995 y la acreditación de cada intercambio B-11. Mantener el socket exclusivo del ejecutor. El custodio puede leer los dos terminales de una revisión autorizada en la vista de estado designada. El productor solo deposita el permiso nativo previamente suministrado y sellado. No sustituir el permiso por una huella calculada por el solicitante.
+
+**PENDIENTE DE VALIDACIÓN.** Conservar en la entrega CPU el trabajador v14 contrastado con ambos intérpretes de Python. Vincular la rueda local de CLIP a un destino de solo lectura bajo la raíz de la entrega. Conservar el perfil anterior hasta acreditar [activación y reversión](EXPERIMENTS.md#integración-de-atlas-del-16-de-diciembre).
+
+**PROPUESTA.** [Alternativa de superficie](../fases/05_experimentos/Calibraciones/README.md#alternativa-de-superficie-del-16-de-diciembre) para planificar las tomas evitando visuales de túnel. Mantener pendiente la selección del lote y la medición independiente de la cámara. No se cambia el orden de las reservas ni se admite una posición por coincidencia con una señal topográfica.
+
+## 2026-12-15 · Alcance de la continuación en PGX
+
+**ACEPTADA por instrucción expresa del titular.** Mantener el DNS general de PGX y evitar servicios de terceros adicionales. Conservar la separación, las pruebas negativas de egreso y la autenticación privada. El trabajo autorizado termina antes del inicio oficial. Conservar la limitación de latencia, los juicios humanos y el cierre de la interfaz ordinaria.
+
+**PENDIENTE DE VALIDACIÓN.** [Comprobación de red y fallo del paso de cuenta](EXPERIMENTS.md#red-y-cuenta-del-observador). Para el control negativo se usa una dirección distinta de las publicadas en el namespace, obtenida de los dominios permitidos, con TLS verificable desde el host. Fallar si no puede verificarse el contraste. La autenticación y los intercambios reales son requisitos separados.
+
+**PENDIENTE DE VALIDACIÓN.** [Contraste del operador](EXPERIMENTS.md#continuación-del-15-de-diciembre-en-pgx). Limitar el cambio lingüístico a dos relaciones comprobadas y conservar el rechazo original. Mantener el perfil promovido de 25 rutas, la publicación atómica sin reemplazo, la caché temporal privada y la correspondencia exacta del validador con el perfil visual. Verificar de forma independiente el terminal y la liberación de la revisión antes de autorizar una observación. El paso al servicio operativo exige una sesión nueva y calificación bajo las identidades de sistema.
+
+**PENDIENTE DE VALIDACIÓN.** Medida aplicada en desarrollo. [Vincular la revisión a la solicitud y publicar solo después de comprobar la liberación](PGX_ACTIVACION_OPERATIVA.md#reserva-y-cierre-del-revisor). Rechazar un diálogo con alteraciones. Ante fallo, parada de memoria o vencimiento solo publicar un estado verificable sin dictamen. Preservar el panel sin vistas cuando su alcance lo admite. El lanzador puede rechazar la revisión antes de importar el perfil de diálogo. El supervisor mantiene la consulta de estado.
+
+**PENDIENTE DE VALIDACIÓN.** Medida aplicada en desarrollo. [Inventariar también la procedencia común de Geofabrik](EXPERIMENTS.md#restauración-cartográfica-y-osm-sin-el-árbol-histórico) y contrastar el refinamiento en una copia que no pueda resolver el árbol histórico. [Preservar por separado los entornos CT2L y DQ](../fases/06_analisis_documentacion/Reproducibilidad/README.md#revisión-del-15-de-diciembre) dadas las diferencias demostradas en paquetes y manifiestos. Las rutas históricas de las tres auditorías de Madrid mantienen el acceso mediante enlaces.
+
+## 2026-12-15 · Autorización comunicada y límites de la cualificación física
+
+**ACEPTADA por instrucción expresa del titular.** El titular comunica que la administración de PGX, responsable de PGX, autoriza la infraestructura de Atlas y prioriza la coexistencia sin interferir con otros proyectos. Mantener los límites, las guardas obligatorias, la supervisión y la liberación por operación. El objetivo de 600 s es de optimización. Se mantienen pendientes la acreditación científica y el permiso final para iniciar la campaña.
+
+**PENDIENTE DE VALIDACIÓN.** [Evidencia de desarrollo](EXPERIMENTS.md#coexistencia-física-en-desarrollo-y-promoción-de-madrid) mediante el operador local. El alcance comprende la topología de solo lectura, la publicación sin enlaces duros, la caché temporal privada, CT2L CPU en el perfil promovido y el revisor local. Mantener el veto por cobertura de E0 y separar los tres ensayos. La promoción en un montaje nuevo preserva los expedientes históricos. Falta desplegar y recalificar el servicio de sistema.
+
+**PROPUESTA.** [Egreso con namespace exclusivo](../fases/04_integracion_ia/Observador/README.md#intervención-agrupada-de-pgx) y un proceso transitorio sin credenciales que limita nombres, comprueba el SNI y reenvía TLS sin descifrarlo. Verificar de nuevo el DNS, los dos controles y la cuenta con su UID antes de habilitar al observador.
+
+## 2026-12-15 · Condiciones de coexistencia y acreditación
+
+**PROPUESTA.** Sustituir en desarrollo el requisito de cero contextos externos por una excepción acotada al fondo observado, cuando PGX valide el riesgo residual y la huella exacta. La [medición](EXPERIMENTS.md#infraestructura-y-permisos-del-15-de-diciembre) muestra margen físico. Un perfil de memoria agregado no acredita identidad o ausencia de interferencia. Mantener la exclusión mutua entre etapas del TFG, el aislamiento de Atlas y el veto ordinario fuera de permiso. Cuantificar cualquier efecto sobre latencia y aceptabilidad antes de trasladar la política a la campaña. Una decisión sobre la sonda no habilita modelos ni experimentos oficiales.
+
+**PENDIENTE DE VALIDACIÓN.** [Intervención administrativa](../fases/04_integracion_ia/Observador/README.md#intervención-agrupada-de-pgx) única cuando coinciden ambas autorizaciones. Reutilizar la red filtrada entregada por PGX, limitar la cuenta al UID 995 y exigir constancia vigente de uso incluido también en desarrollo. Una lectura de cuota por sí sola no acredita la ausencia de cargos. Separar la autorización de infraestructura del inicio privado de sesión.
+
+**PROPUESTA.** [Contrato condicional v3](PGX_ACTIVACION_OPERATIVA.md#emisión-condicional-con-revisión-independiente) de desarrollo con máximo de 33 posiciones y revisión independiente antes de observar. La aportación de un recibo no habilita por sí sola el avance. Se cotejan autoría, solicitud, liberaciones y decisión. Los cierres históricos de 18 posiciones y sus permisos conservan su alcance original. Se mantiene la exigencia de contraste independiente de cámara y particiones. Para una referencia digital suficiente basta el cotejo documentado por lote. No exigir desplazamiento del titular ni una segunda valoración de las categorías históricas.
+
+## 2026-12-15 · Prioridad de la automatización
+
+**ACEPTADA** por instrucción expresa del titular. Cierre del frontend interactivo ordinario, MemoryGuard y PSI en desarrollo con `personal-psi-v14`. Solo reabrir por regresión o impedimento operativo concreto. Priorizar el recorrido protegido y la preparación autónoma de 50 bloques de ocho variantes. La [hoja de ruta](TFG_COMPLETION_ROADMAP.md) conserva los requisitos de congelación, PR, independencia y orden de inicio. No iniciar las 400 filas ni intervenir en la memoria.
+
+**PENDIENTE DE VALIDACIÓN**. Mantener exclusividad para la inicialización de CUDA en Atlas. Usar permisos nuevos y acotados, entrega de texto sin GT al observador y comprobación de uso incluido sin gasto adicional. La reanudación del controlador requiere delegación expresa y conserva el límite de filas. La promoción cartográfica pasó en aislamiento. El [contraste de desarrollo](EXPERIMENTS.md#automatización-protegida-del-15-de-diciembre) deja abiertas la calificación en los servicios reales, la independencia y la duración protegida.
+
+## 2026-12-15 · Alcance del cierre y separación de validaciones
+
+**ACEPTADA** por instrucción expresa del titular. Utilizar la V05 pendiente y la comprobación mínima de consultas sucesivas para decidir la estabilidad ordinaria. Separar las versiones, la finalización técnica, la cobertura de evidencia, la autoría de DQ y la calidad geográfica. Conservar los umbrales, el contexto externo acotado y la supervisión continua. La meta de 600 s sigue como optimización. No repetir la serie anterior ni el ensayo sintético de 400 filas por cambios ajenos a su persistencia. El arranque oficial y la memoria quedan fuera de esta intervención.
+
+**PENDIENTE DE VALIDACIÓN**. El [candidato de GPU](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#candidato-de-aislamiento-del-15-de-diciembre) combina la vista del proceso con el control obligatorio de escritura en tareas propias. Se conserva el veto preventivo. La [selección de enunciados por Codex](../fases/04_integracion_ia/Observador/README.md#9-entradas-y-salidas) usa ordinales locales y un recibo por turno. Las dos modificaciones requieren comprobar su instalación efectiva y las nuevas huellas. No heredan la autorización del E0 anterior.
+
+**PROPUESTA**. Antes de sellar la cohorte, caracterizar la [dificultad prevista](../fases/05_experimentos/Evaluacion_factorial/README.md#preparación-de-la-campaña-exterior) mediante pistas observables. Conservar orden de reservas, distribución, exclusiones y registro de incertidumbre. No deducir dificultad a partir de rankings.
+
+## 2026-12-15 · Desarrollo en la PGX compartida
+
+**PENDIENTE DE VALIDACIÓN**. El titular permite el desarrollo compatible con otras cargas y autoriza avanzar en paralelo en las partes del ROADMAP independientes de la disponibilidad de la GPU. La prioridad sigue siendo estabilizar el 8080. Siguen fuera del alcance los cambios en servicios ajenos, StorageGuard, la memoria LaTeX y el arranque de las 400 ejecuciones oficiales.
+
+El [adaptador de GPU](MEMORYGUARD_GB10_AUDIT.md#15-de-diciembre-de-2026--coexistencia-del-8080-ordinario) limita el uso compartido a expedientes nuevos del controlador personal. Conserva los recuentos reales, acota la ocupación previa, exige margen por el mayor modelo y comprueba la pertenencia del trabajador propio. Una entrada de swap pequeña y aislada exige recuperación observada. La disminución de la swap ocupada se registra aparte. Se puede volver a medir antes de reclamar la reserva con la misma operación vigente y sin un segundo arranque del modelo.
+
+Se conserva el aislamiento de Atlas, el ejecutor protegido y las acreditaciones. Solo se puede trasladar este cambio a otros perfiles mediante una revisión independiente del permiso y la nueva cualificación correspondiente. CT2L continúa en el perfil CPU FP32 ya seleccionado, Qwen y el modelo visual final conservan la GPU.
+
+La [versión 6](MEMORYGUARD_GB10_AUDIT.md#v04-y-el-supervisor-adicional-de-ct2l) coordina el aviso acotado de lectura de swap del supervisor con el control histórico de CT2L. La revisión del intérprete se vincula a la copia de desarrollo del montaje y conserva el inventario histórico completo. Las [cancelaciones anteriores al despacho](EXPERIMENTS.md#cancelación-reanudación-y-simulación-de-planificación) deben distinguirse de un fallo de identidad. La comprobación de consumo sigue siendo obligatoria.
+
+Las [revisiones v7 a v10](MEMORYGUARD_GB10_AUDIT.md#contenedor-del-revisor-personal) separan el proceso vivo, la verificación de la salida y el postflight. La revisión local de preguntas usa la imagen de desarrollo acreditada en CPU para la nueva consulta. Los cambios permiten volver a medir el host cuando hay evidencia de salida limpia y la única anomalía cumple el presupuesto. No se repite el cálculo ni se reutiliza el permiso. Se mantienen los fallos anteriores y el requisito de distinguir la generación de DQ de una selección de respaldo tras rechazo semántico.
+
+Las [versiones 11 a 13](MEMORYGUARD_GB10_AUDIT.md#dos-lecturas-consecutivas-en-qwen) comparten un presupuesto de páginas y separan la confirmación en vivo de la nueva medición después de una salida acreditada. Se observaron recuperación en V07 durante Qwen y cierre comprobado en V03. La [v14](MEMORYGUARD_GB10_AUDIT.md#salida-de-dq-durante-el-muestreo-de-la-gpu) se publicó el 15 de diciembre tras el contraste previo. Permite una segunda observación de salida en una transición acotada. Sigue exigiendo uso final de GPU y bus del 0 %, el recibo de salida idéntico y la reserva vigente. No se concede validez retroactiva a Q2 de V05. Falta evidencia prospectiva del nuevo recorrido.
+
+La [recuperación de las unidades Atlas](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#recuperación-de-servicios-el-15-de-diciembre) respeta la cuenta de observación y conserva el testigo anterior. La rotación segura del testigo y la nueva sonda de compatibilidad de GPU se mantienen en el candidato. El servicio instalado conserva su versión. La disponibilidad del servicio de custodia no concede acceso a generación, permisos de ejecución ni validación de B-11.
+
+## 2026-12-14 · Presión acumulada y recuperación del 8080
+
+**PENDIENTE DE VALIDACIÓN**. El titular autorizó ajustar y comprobar la política interna del TFG. Se publicó [personal-psi-v3](MEMORYGUARD_GB10_AUDIT.md) en los nuevos expedientes del controlador ordinario. La decisión considera las tasas de some y full, el tiempo acumulado en 10 y 60 s, la confirmación y los vetos locales. La ventana previa conserva 60 s y al menos 31 muestras. El supervisor protegido y la política histórica de sus permisos quedan fuera del cambio.
+
+Antes de reclamar se puede esperar por la misma operación vigente. Tras el despacho se puede confirmar una salida documentada o repetir la comprobación de liberación bajo exclusión. Nunca se repite por esta vía la inferencia consumida ni se publica una actualización sin terminal válido. Un fallo sin prueba de retirada permanece bloqueado.
+
+La finalización en el navegador, el origen de las preguntas, los avisos semánticos y la acreditación científica se evalúan por separado. Una pregunta elegida tras un veto queda identificada como selección. La autorización de desarrollo no incluye iniciar la campaña.
+
+## 2026-12-14 · Admisión y liberación tras una parada de memoria en 8080
+
+**PENDIENTE DE VALIDACIÓN** para la promoción del candidato. El servicio personal informa del tiempo acreditado por el monitor y acota la espera de admisión. La pasarela solo reintenta el conflicto de estabilidad previo al inicio y mantiene el mismo identificador. Un recurso ocupado impide el alta de una nueva consulta.
+
+La conciliación de un refinamiento local detenido por memoria conserva el fallo original. Exige coincidencia de operación, plan, intención, reserva, ejecución, terminal y prueba posterior del supervisor. Si falta evidencia, la reserva sigue protegida y hace falta revisión. Se mantienen los umbrales, el preflight nativo y los permisos de PGX. El [control de Chromium y la regresión](EXPERIMENTS.md#estabilidad-del-frontend-ordinario-del-8080) corresponden a desarrollo.
+
+## 2026-12-13 · Emisión de desarrollo y alcance de la revisión automatizada
+
+**ACEPTADA** para la primera reserva de desarrollo de [V04](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md). La autoridad inicial identifica la instalación creada por el TFG. El administrador de PGX efectuó la designación acotada y el runner comprobó el ticket pendiente. El consumo y el suministro continuado siguen pendientes de validación. La decisión local limita el servicio a una única reserva de texto. La capacidad de administrar el host y la custodia científica son funciones separadas.
+
+**ACEPTADA para desarrollo.** El titular delegó la revisión técnica automatizable. Se separan la revisión visual de IA con contexto ciego, el verificador con entradas aisladas y la reproducción desde fuentes. Se conserva el dictamen geométrico estricto adverso por superficies coincidentes junto con el dictamen favorable de integridad de la migración. No se elimina ninguna identidad OSM. Las propuestas de DialogueVPR requieren todavía contraste reservado y ratificación del punto de vista. El [protocolo vigente](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#protocolo-factorial-definitivo) admite generación sintética y mantiene para el titular el cotejo personal final de referencia y texto previo al sellado. Las categorías anteriores permanecen cerradas con su alcance original.
+
+## 2026-12-11 · Perfil de desarrollo seleccionado para DialogueVPR
+
+**ACEPTADA para desarrollo.** El titular delegó la selección definitiva de la configuración dentro de esta intervención. Se conserva `punto4-exterior-conservado`, con redacción libre, memoria espacial, cotejo de legitimidad en los cuatro niveles y máximo de tres despachos DQ en GB10 por ronda. El ensayo de intención y pregunta en una inferencia introdujo una falsa atribución espacial y se archivó. La selección cierra la iteración generativa. La acreditación del punto 4 sigue pendiente y el trabajo independiente de extracción y refinamiento puede continuar. [Comparación y comprobación independiente](../fases/05_experimentos/DialogueVPR/README.md#hist-cierre-funcional-1211).
+
+<!-- inicio alcance de la seleccion -->
+
+La referencia histórica conserva una proporción mayor de preguntas legítimas redactadas por DQ. La decisión prioriza las correcciones semánticas y la recuperación posterior a la respuesta. El perfil seleccionado obtuvo 2 E3 con Top‑10 entre 4 expedientes iniciados de seis previstos, 10 preguntas legítimas de 11 publicadas, 1 falsa admisión y 4 falsos vetos confirmados. DQ redactó 1 de las 10 preguntas válidas. Se verificaron 10/10 pares Qwen–CT2L después de responder y 30/30 liberaciones DQ en GB10. El punto 4 permanece abierto científicamente y se da por terminada la intervención generativa. Los multipolígonos completos se habilitan de forma explícita en desarrollo. Su evaluación científica y la de las ocho variantes requieren una cohorte autorizada.
+
+<!-- fin alcance de la seleccion -->
+
+## Separación de las observaciones para OSM y VLM
+
+**ACEPTADA · Perfil personal de desarrollo.** El original español y las respuestas literales de E1–E3 son las fuentes de evidencia. Las preguntas y sus aclaraciones quedan asociadas al turno como contexto. Cada evidencia conserva una cita literal y sus posiciones. La interpretación inglesa de Qwen sigue alimentando CrossText2Loc. Sus advertencias se registran en el expediente y ya no vetan los refinamientos.
+
+El recorrido personal comprueba las cláusulas individualmente. OSM conserva las relaciones admitidas por el contrato F5.3 con respaldo literal. VLM verifica observaciones españolas con las protecciones fotográficas existentes. Se excluyen del cálculo las observaciones concretas con contradicción, duda, ambigüedad o respaldo insuficiente. La deduplicación preserva una sola contribución de la misma evidencia y suprime una presencia visual que OSM ya haya puntuado. Si falta señal suficiente, cada refinamiento mantiene el orden que recibió. Cuando falla una etapa opcional y consta su liberación, el componente siguiente puede operar sobre el último ranking válido. Los vetos de memoria, cancelación, custodia o cierre sin verificar siguen deteniendo la ejecución.
+
+La calificación actual cubre la separación de fuentes y un conjunto de desarrollo. Las respuestas elípticas que todavía no permiten identificar una evidencia literal quedan sin puntuar. La ampliación de la extracción y la validación exhaustiva corresponden al punto 5. [Criterio literal](../src/tfg_phase0/literal_refinement_evidence.py) · [Adaptación al refinamiento](../backend/atlas_api/dialogue_literal_refinement.py) · [Continuidad tras liberación](../backend/atlas_api/dialogue_catalogs.py).
+
+## Continuidad de las consultas con advertencias semánticas
+
+**ACEPTADA · 2026-12-10 · perfil personal de desarrollo.** Qwen3-8B interpreta, traduce y actualiza cada estado de E0 a E3. Una salida utilizable puede ir a CrossText2Loc con advertencias de cobertura, discrepancia, ambigüedad o contradicción. El expediente conserva el original, la interpretación, el dictamen del comparador, el motivo aplicado y la consulta efectiva. Un turno con advertencia puede añadir texto a la búsqueda. Solo una corrección con referente y significado verificados puede reemplazar unidades anteriores. Se mantienen los requisitos de formato, procedencia, versión, EOS, liberación y capacidad técnica.
+
+Mientras el expediente tenga alguna advertencia textual, el cierre personal conserva el último Top‑10 válido de CT2L y omite los refinamientos solicitados. Esta decisión conservadora también deja fuera observaciones legítimas del mismo expediente. En sesiones sin advertencia se mantiene el recorrido habitual, con los controles de polaridad e incertidumbre del extractor. En la lectura del punto 3, un resultado completo dispone de ranking y no tiene incidencias registradas en este recorrido. Un resultado parcial dispone de ranking con advertencia o con alguna etapa solicitada incompleta. Si no se obtiene ningún ranking, se registra el fallo con su causa. La ejecución y la fidelidad se informan por separado. [Política de admisión](../src/tfg_phase0/qwen_retrieval_continuity.py) · [Cierre de la consulta personal](../backend/atlas_api/dialogue_continuity_view.py).
+
+## Continuación hacia CrossText2Loc con advertencia de cobertura
+
+**ACEPTADA · 2026-12-10 · configuración personal de desarrollo.** El titular autoriza continuar hacia CrossText2Loc cuando Qwen emite unidades válidas y el comparador carece de cobertura para acreditar su significado. Cada E0–E3 conserva la propuesta literal, el dictamen estricto, el motivo del aviso y las unidades que recibe la recuperación. El recibo y la revisión reconstruida deben coincidir. Una advertencia permite añadir texto al estado. Las correcciones requieren un referente resuelto y su propia verificación. Las contradicciones detectadas, las alteraciones conocidas dentro de cláusulas parcialmente opacas, la ambigüedad detectada y los errores de salida o ejecución mantienen sus bloqueos. Una advertencia cuenta como traducción no verificada en los análisis de fidelidad.
+
+Qwen3-8B sigue como modelo obligatorio. Se agotó el permiso del piloto bilingüe con doce referencias. La lectura con procedencia oculta encontró once referencias fieles y una alterada. Se descarta el modelo auxiliar para el sistema. La decisión anterior de abstenerse por falta de cobertura documenta las ejecuciones históricas con sus permisos y versiones originales. Lectura por observación (evidencia local) · Cotejo de decisiones y controles (evidencia local).
+
+## Cotejo de traducciones abiertas durante el punto 3
+
+**ENSAYO DE DESARROLLO · 2026-12-10.** Se conserva la admisión automática del texto solo cuando el significado del original y de la propuesta queda acreditado. Los cotejos de implicación multilingüe, probabilidad bidireccional y calidad de traducción tuvieron falsos positivos o rechazaron todas las referencias de una reserva. Permanecen como experimentos privados. La rama de revisión personal conserva las condiciones que ya había aceptado el titular. El titular autorizó un piloto privado de hasta doce referencias bilingües independientes. Qwen sigue siendo obligatorio para interpretar, traducir y actualizar E0–E3. El piloto contrasta las salidas reales de Qwen, las traducciones públicas atribuidas y los rechazos del comparador. El permiso se limita al experimento y al presupuesto indicado. Método y límites (evidencia local). [Resultados, protocolos y procedencia](../fases/05_experimentos/Qwen/README.md#hist-checkpoint-1210-punto-3).
+
+
+## Perfil proposicional de Qwen y auditoría CLIP por expediente
+
+**Estado PENDIENTE DE VALIDACIÓN.** El punto 3 dispone de un perfil candidato que ancla cada proposición a su fragmento español. La adjudicación de una propiedad exige conservar su entidad. El proceso de CLIP verifica las fuentes selladas de la misma admisión antes de reconstruir la consulta. La versión anterior sigue disponible para reproducir los permisos históricos. El cierre del punto requiere resolver y contrastar la cobertura pendiente en descripciones compuestas. [Expediente del 10 de diciembre](../fases/05_experimentos/Qwen/README.md#hist-checkpoint-1210-punto-3).
+
+## Revisión automática de preguntas en el 8080 personal
+
+**ACEPTADA · 2026-12-10 · consultas personales de desarrollo.** El titular autoriza la revisión automática local de las preguntas de DQ-Pilot, con independencia del GT y los testimonios reservados. A y B habilitan directamente la respuesta. C conserva el motivo y el límite de dos intentos por ronda. El permiso cubre el uso local de las fotografías candidatas públicas sujetas a la exclusión vigente. El alcance protegido y el factorial conservan sus propios permisos. [Punto 2 y evidencia](../fases/04_integracion_ia/Frontend/README.md#hist-informe-punto-2-8080).
+
+## Ensayo de recuperación literal de preguntas de DialogueVPR
+
+**Ensayo consecutivo de DialogueVPR · ACEPTADA · 2026-12-10.** En tres trayectorias V08 de desarrollo preseleccionadas, el titular autoriza recuperar literalmente en CPU una única interrogativa pública, completa e inequívoca emitida por DQ-Pilot. La operación requiere cierre y liberación verificados, conservación del fallo nativo y la misma revisión ciega A/B/C. Se mantienen dos generaciones máximas por ronda. El permiso excluye plantillas y un tercer intento. Control que motivó el ensayo (evidencia local).
+
+## Continuación de la consulta personal tras revisión explícita del titular
+
+**ACEPTADA · 2026-12-09 · solo V08 personal del parque.** Ante `TEXT_UNVERIFIED` por falta de cobertura, el titular puede cotejar el literal español y la salida inglesa exacta y confirmar la operación mostrada. La API vincula el consentimiento al origen, la salida, la ronda y la huella de la oferta, incluidos los recibos de Qwen y de su liberación. La rama privada conserva por separado el checkpoint original, cada fallo de admisión, el consentimiento y las verificaciones técnicas. Una contradicción detectada impide ofrecer la continuación. El presupuesto, los workers y las revisiones posteriores se mantienen. El controlador de la rama usa el UUID físico previo para verificar las operaciones y un UUID lógico distinto para el registro y la interfaz. Esta rama personal y sus intervenciones quedan fuera de las estadísticas de admisión, el factorial y la campaña. [Contrato personal](../src/tfg_phase0/personal_text_confirmation.py) · [Controlador y comprobaciones](../backend/atlas_api/dialogue_personal_branch.py).
+
+## Contraste ciego de fidelidad de Qwen en desarrollo
+
+**ACEPTADA · 2026-12-09.** El titular autoriza hasta doce clasificaciones del mismo Qwen sobre seis traducciones archivadas fieles y seis alteraciones, con clave previa y oculta. La condición para estudiar una ampliación es admitir al menos cinco fieles y cero alteradas. Se miden coste y latencia. El resultado solo corresponde a este piloto. La integración ordinaria requeriría justificar otro pase y acreditar las condiciones de aplicación. La serie prospectiva, sus rankings y la inferencia única por estado siguen su protocolo sellado. Pares presentados al modelo (evidencia local) · Segunda lectura automatizada, independiente de la clave (evidencia local).
+
+## Piloto independiente de dos pares campo–gabinete
+
+**ACEPTADA · 2026-12-09.** El titular autoriza dos pares, uno en Centro y otro en Retiro. TESTIGO-01 está pendiente de confirmación. REVISOR-01 podrá asumir la revisión si se acredita su independencia. GABINETE-01 podrá preparar la reconstrucción en una instancia aislada. El protocolo vigente ya contempla textos sintéticos de Codex sobre vistas saneadas y revisión humana final. El titular decidirá por separado si amplía a 50 el método de acreditación remota de la posición y la escena. [Alcance y reparto de funciones](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#encargo-y-responsabilidades-provisionales).
+
+## Continuidad autorizada con el último CT2L admitido
+
+**ACEPTADA · 2026-12-09 · `last-admitted-ranking-on-dq-exhaustion/v1`.**
+Tras dos intentos agotados de la misma pregunta y liberación verificada,
+frontend y factorial conservan la descripción, los turnos respondidos y
+el último checkpoint admitido, E0, E1 o E2. El recibo fija la ronda que
+se agotó, los motivos, el número de rondas completas y la huella del
+checkpoint. El handoff ejecuta el extractor y los refinamientos seleccionados
+conforme a sus condiciones de cobertura. El Top-10 se publica con el estado
+**diálogo parcial**. Una liberación sin acreditar mantiene el fallo de etapa.
+La etiqueta de diálogo completo exige tres turnos y E3 admitido.
+
+En la campaña se conservan las 400 filas y el denominador específico de
+las 200 filas con diálogo. El Top-10 parcial puntúa por sus candidatos
+finales con los mismos K y radios que el completo. Una fila elegible
+sin ranking válido aporta cero aciertos a cada métrica aplicable. La
+elegibilidad de Recall exacto conserva la dependencia de una asignación
+exacta y la de GeoRecall la de una referencia geográfica admitida.
+Se fijan antes de congelar el manifiesto y se conservan los resultados
+históricos. [Protocolo por variante](../fases/05_experimentos/Evaluacion_factorial/README.md#continuidad-y-resultados-terminales).
+
+## Admisión flexible de DialogueVPR del 8 de diciembre
+
+**`PENDIENTE DE VALIDACIÓN`** para el perfil
+`dq-flexible-admission-v8-directed-first`. La primera generación recibe
+un referente del testimonio y una propiedad física pendiente cuando
+se pueden identificar. DQ-Pilot conserva la redacción y el historial
+permitido. A y B siguen la misma admisión, C conserva su motivo y el
+presupuesto sigue siendo de dos intentos por ronda. El contraste H31
+Q1 obtuvo C en ambos brazos por referencias espaciales presupuestas.
+La serie prospectiva prueba continuidad, admisión y tiempo del perfil
+con los mismos criterios en las cuatro variantes de diálogo.
+[Registro experimental](EXPERIMENTS.md#2026-12-09--primer-intento-dirigido-de-dialoguevpr).
+
+**`ACEPTADA`** la política `dq-flexible-admission-v1` para el
+desarrollo y la validación del perfil común. Una pregunta de DQ-Pilot
+puede pasar a respuesta cuando solicita un dato físico nuevo,
+observable, con un referente reconocible y una formulación neutral.
+La revisión asigna A si las vistas respaldan el contraste, B si la
+utilidad discriminativa es limitada o queda sin demostrar y C si falla
+algún criterio de validez. A y B usan el mismo recorrido. Un fallo C
+permite un segundo intento tras verificar la liberación. La falta de
+contraste solo afecta a la calidad registrada.
+
+El panel y el historial se mantienen disponibles para la revisión.
+El testigo recibe la pregunta, el relato y sus respuestas previas.
+El cambio conserva los presupuestos, las guardas y la política de
+recuperación estricta de los expedientes previos. La evaluación
+geográfica queda bajo custodia. La calificación protegida deberá usar
+una única versión en el alcance aprobado antes de congelar el ensayo.
+[Comparación archivada](EXPERIMENTS.md#2026-12-08--comparación-archivada-de-las-políticas-de-admisión).
+
+**`PENDIENTE DE VALIDACIÓN`** para fiabilidad y recepción protegida la variante
+de generación
+`dq-flexible-admission-v2`. La primera serie reprodujo literalmente
+la consigna genérica en Q2. La candidata pide un elemento concreto
+y un dato pendiente. En el reintento usa el motivo del rechazo.
+El registro conserva el literal rechazado para comprobar repeticiones.
+El perfil comparativo mantiene los mismos criterios de admisión y
+los testigos verificados. H29 y la extensión H27 acreditaron una
+trayectoria completa cada uno. H26 y H31 conservaron sus cierres
+parciales y la serie principal quedó en 1/3. La versión común
+queda a disposición de desarrollo. Su promoción exige reproducir
+la continuidad y documentar una sola política antes de congelar.
+[Registro de la serie](EXPERIMENTS.md#resultado-de-la-primera-serie-y-contraste-de-generación) ·
+[Mediciones y extensión](EXPERIMENTS.md#extensión-prospectiva-h27).
+
+**`PENDIENTE DE VALIDACIÓN`** para el perfil protegido.
+`dq-flexible-admission-v4` mantiene criterios, presupuesto y revisión de
+la política flexible. El contexto distingue hechos e incertidumbre. La
+consigna exige confirmación de la relación que se presupone y dirige
+el reintento a un dato físico nuevo. H33, H29 y H26 se registraron
+juntos con la apertura interrogativa y el mismo perfil. Los casos
+suspendidos por fidelidad textual mantienen su resultado inicial en la
+serie. Las readmisiones documentadas pertenecen a la prueba de
+recuperación del terminal liberado.
+Protocolo de la serie (evidencia local).
+
+**`PENDIENTE DE VALIDACIÓN`** la variante privada
+`dq-flexible-admission-v5`. El sistema y la última instrucción piden
+una sola pregunta nueva con un referente reconocible. El filtro del
+segundo intento conserva las reformulaciones que piden otro dato.
+La serie completó 0/3 trayectorias y admitió 2/5 preguntas, ambas B.
+La configuración del candidato de publicación mantiene v3. El
+cotejo de H29 conserva una etiqueta histórica B y otra C en v5
+para el mismo literal. La regla de relación confirmada y el contexto
+siguen siendo criterios de revisión.
+Serie v5 (evidencia local) ·
+Revisiones conservadas (evidencia local).
+
+**`PENDIENTE DE VALIDACIÓN`** para recepción protegida el control
+de apertura interrogativa sobre v2. La intervención actúa sobre
+el primer signo de la pregunta pública con el tokenizador fijado.
+El modelo redacta el literal completo. La revisión A/B/C sigue
+valorando el contenido. El código de prueba está ligado al
+alcance privado del diagnóstico y de la serie complementaria.
+H31 y H33 completaron la trayectoria. H36 agotó dos preguntas
+en Q1 por una presuposición repetida literalmente. La serie queda
+en 2/3 y la fiabilidad del flujo sigue en validación.
+[Control de apertura](EXPERIMENTS.md#control-de-la-apertura-interrogativa-en-h31).
+
+**`DESCARTADAS` para promoción** las dos intervenciones acotadas
+del reintento de H36. La primera impidió copiar el literal y
+permitió reformular la misma presuposición. La segunda neutralizó
+la presencia de barreras y dejó sin resolver la identificación de
+carril y acera. La siguiente prueba separará la identificación
+del referente de la formulación de la pregunta con los mismos
+recibos. El criterio de reintento seguirá siendo validez.
+[Diagnósticos de H36](EXPERIMENTS.md#controles-dirigidos-tras-el-cierre-de-h36).
+
+### Referentes sustentados en el contexto de DialogueVPR
+
+**`PENDIENTE DE VALIDACIÓN`** para fiabilidad y recepción protegida.
+`dq-flexible-admission-v3` entrega a DQ-Pilot por separado el relato
+inicial, las observaciones confirmadas, la incertidumbre y las preguntas
+anteriores. Evalúa el referente antes del atributo. Una pregunta neutral
+de presencia puede aportar un dato válido cuando el elemento aún no se
+ha confirmado. La revisión supervisada sigue decidiendo por el literal
+y el panel ligado a la operación. DQ-Pilot genera el texto y dispone de
+dos intentos por ronda. El segundo prima un único dato físico nuevo.
+Las cinco preguntas admisibles y los ocho defectos archivados
+conservaron su clasificación.
+Control de referentes (evidencia local) ·
+Preselección prospectiva (evidencia local).
+
+Tras el cierre de H29 factorial, la revisión estructural detecta
+una repetición acotada. Una pregunta de identificación vuelve a
+pedir la presencia ya consultada cuando la descripción identifica
+un solo lugar, la respuesta anterior fue incierta y se repiten los
+descriptores y el lugar. Un cambio de atributo o una identificación
+ambigua del lugar conserva el paso a revisión. El ensayo sobre
+terminales liberados detectó los dos C de H29 y conservó las 21
+admisiones históricas y las diez nuevas evaluadas antes de fijar la
+siguiente serie. La capacidad del generador para dar continuidad
+se sigue midiendo en las trayectorias prospectivas.
+Cotejo estructural (evidencia local) ·
+Preselección con fuentes fijadas (evidencia local).
+
+### Trazabilidad de las cláusulas de F5.3 para OSM
+
+**`PENDIENTE DE VALIDACIÓN`** para recepción protegida. Los detalles
+puramente visuales reconocidos cuentan como cláusulas tratadas y quedan
+fuera de la puntuación OSM. Las relaciones sin regla ni alternativas
+admitidas mantienen el bloqueo de cobertura. Dos respuestas iguales de
+incertidumbre conservan rangos separados cuando proceden de turnos
+distintos. La cláusula de ubicación inicial conserva su alcance si la
+respuesta incierta se limita a un detalle visible de la misma plaza,
+parque o jardín. Una incertidumbre sobre la posición mantiene cerrada
+esa vía de admisión. La evidencia elegible conserva el cotejo
+geométrico y su procedencia.
+Auditoría de cláusulas (evidencia local) ·
+Control con la reserva archivada (evidencia local).
+
+## Contraste físico y recuperación del 8 de diciembre
+
+**`DESCARTADA` para promoción la anotación física probada en H27 y
+H33.** Las dos Q2 completas con anotaciones de estados observados
+perdieron el contraste al preguntar por la presencia de una categoría
+común. Se conserva la revisión de preguntas por utilidad física,
+fundamento, posibilidad de respuesta y redundancia. La admisión
+acepta preguntas útiles aunque su formulación sea imperfecta. Se
+conserva DQ-Pilot como único generador y el presupuesto de dos
+intentos por ronda.
+[Preguntas y comparabilidad](EXPERIMENTS.md#2026-12-08--contraste-físico-explícito-en-dos-q2-de-diseño).
+
+**`PROPUESTA` metodológica para un contraste posterior.** Separar la
+identificación de un atributo discriminante de la comprobación de
+que la pregunta pública conserva ese atributo y tiene una respuesta
+interpretable en las dos vistas. Una representación verificable
+contendría referente, atributo y estados anclados al panel ya
+autorizado. Su efecto exige un diseño distinto y un alcance nuevo.
+La referencia oficial evalúa el efecto de la respuesta sobre
+positivos conocidos durante el aprendizaje de la recompensa. Aquí
+la evaluación geográfica permanece posterior y bajo custodia.
+[Informe técnico](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report).
+
+**`PENDIENTE DE VALIDACIÓN` instalada la recuperación automática.**
+El runtime local supervisado reutiliza un terminal Qwen ya verificado
+cuando la reevaluación satisface la política vigente. El factorial
+puede retomar un recibo del observador persistido antes de que se
+retire la publicación de su pregunta. Cada comunicación nueva
+con el observador requiere la publicación vigente.
+[Perfil y reproducción](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-readmisión-automática-en-desarrollo-supervisado) ·
+[Factorial](FACTORIAL_SIMULATED_OBSERVER.md).
+
+## Criterios de refinamiento y generación del 7 de diciembre
+
+**`PENDIENTE DE VALIDACIÓN` para el alcance adicional de F5.3.** La
+ubicación literal en una plaza o parque de primera persona añade una
+hipótesis de contención bajo el perfil contextual. Las vías y las
+menciones de presencia siguen sus reglas vigentes. La extracción
+conserva el veto cuando quedan cláusulas sin cobertura. Los controles
+positivos precisan acceso a una geometría o a un selector con entrada
+elegible reproducible.
+[Extracción y resultados](EXPERIMENTS.md#geometría-y-extracción).
+
+**`PENDIENTE DE VALIDACIÓN` instalada para la resolución regional
+OSM.** La pertenencia de una celda proviene del GeoJSON cotejado con
+los manifiestos F1 regionales. Las reservas existentes preservan el
+ranking y los campos originales de CT2L. El control de desarrollo
+comprobó un ajuste real después de F5.3 y la reserva exacta cuando la
+presencia de la plaza carece de relación espacial admisible.
+[Cotejo F5.3 y OSM](EXPERIMENTS.md#geometría-y-extracción).
+
+**`PENDIENTE DE VALIDACIÓN` instalada para la proyección visual.**
+Un turno sin información nueva conserva las afirmaciones visuales
+admitidas previamente cuando la respuesta coincide con el recibo
+contextual y el turno aporta cero unidades. La negación y los cambios
+referenciales siguen la comprobación normal. Un veredicto visual
+compuesto requiere el vínculo revisado entre afirmación y fotografía
+tanto para soporte como para contradicción.
+[Pruebas y precedente H33](EXPERIMENTS.md#proyección-visual).
+
+**`PENDIENTE DE EXPERIMENTO` para una solución general de DQ-Pilot.**
+La información específica de H37 sirve para formular hipótesis de
+desarrollo. El perfil común exige la serie completa, con testimonio
+verificado y las mismas condiciones por ronda. Los controles del
+tokenizer acreditan el comportamiento del decodificador para las
+secuencias ensayadas. La utilidad se mide en trayectorias reales.
+[Alcances y resultados](EXPERIMENTS.md#2026-12-07--contraste-independiente-de-verificación-y-preguntas).
+
+**`PENDIENTE DE VALIDACIÓN` instalada para la cobertura de F5.3 y la
+selección visual sobre la reserva.** F5.3 registra la incertidumbre
+literal y las cláusulas de apariencia que puede resolver sin crear
+hechos cartográficos. Una relación apta puede puntuarse si el relato
+completo supera la cobertura. La selección de fotos del VLM toma el
+orden de OSM sobre la reserva de 50 y conserva las adquisiciones de red
+dentro de los diez primeros. El resto de la reserva aporta fotografías
+que ya están en caché y pasan los mismos controles de procedencia,
+exclusión y calidad.
+[Cobertura y geometría](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure) ·
+[Validación visual](../fases/04_integracion_ia/Refinamiento/VLM/README.md#04-integracion-ia-phase_vlm_visual_reranking_plan).
+
+## Readmisión de texto y recuperación de operaciones del 7 de diciembre
+
+**`PENDIENTE DE VALIDACIÓN` instalada.** La readmisión de un turno
+con terminal liberado verifica el mismo literal, la misma operación,
+la gramática, EOS y su recibo de custodia. La ampliación semántica
+de desarrollo conserva la incertidumbre observada y la traducción
+de fachadas. H36 acreditó el puerto HTTP con dos terminales previos
+y cero inferencias de Qwen adicionales al recuperar esos turnos.
+H33 conservó la consulta y las 1.671 filas tras una respuesta sin
+observación nueva. El despacho instalado mantiene su recepción propia.
+[Pruebas y procedimiento](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-readmisión-de-un-terminal-liberado-en-h36).
+
+La reanudación tras un fallo de proyección conserva un único
+intento automático por terminal liberado. La prueba de reinicio
+conserva el terminal y el historial de fallo si la causa persiste.
+Se mantiene la custodia de las reservas protegidas y el presupuesto
+de dos generaciones por ronda de DQ-Pilot.
+[Regresión de sesión](../fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_contextual_trajectory.py) ·
+Recuperación sin claim previo (evidencia local).
+
+## Perfil común y condiciones de promoción del 6 de diciembre
+
+**`ACEPTADA` para el perfil común.** CrossText2Loc ejecuta CPU FP32
+con cuatro hilos en las ocho variantes y en el factorial. El contraste
+emparejado midió 16,402 s en CPU y 20,512 s en GB10 entre claim y
+liberación, con diferencias en el ranking exhaustivo. El resto del
+perfil conserva Qwen textual, DQ-Pilot, el extractor híbrido elegible
+F5.3 y Qwen3-VL-8B BF16 en GB10. OSM, F5.3 determinista, validación
+y agrupamiento se mantienen en CPU.
+[Perfil y reproducción](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion).
+
+**`DESCARTADA` para promoción la variante compacta ensayada en Q3 de
+H36.** Disminuye la longitud de entrada y conserva la representación
+visual del procesador oficial. El contraste real cerró con un rechazo
+semántico y un veto de memoria en sus dos intentos. El perfil operativo
+conserva DQ-Pilot como generador único, la revisión de utilidad física
+y hasta dos intentos por ronda.
+[Evidencia experimental](EXPERIMENTS.md#2026-12-06--formato-multimodal-compacto-y-continuación-desde-h36-e2).
+
+**`DESCARTADA` para desarrollo la sustitución del montaje visual
+cualificado.** En cuatro vistas emparejadas, el candidato añadió
+2,947 s al trabajo visual interno y el cierre registró PSI con
+reclaim directo. Se conserva la reutilización acreditada del encoder
+dentro del lote y la comparación entre ejecuciones queda disponible.
+Cotejo por etapa (evidencia local).
+
+**`PENDIENTE DE VALIDACIÓN` el transporte de telemetría protegida.**
+Se conserva el veto acotado a contenedores Atlas registrados y la
+ocupación CUDA agregada. La sonda observa solo el cgroup de la
+operación y los descriptores de un proceso acreditado por el lanzador.
+El inventario y el supervisor se califican juntos con una reserva
+propia del entorno instalado. La base sigue en custodia.
+[Política y pasos administrativos](PGX_ACTIVACION_OPERATIVA.md#aplicación-de-la-telemetría-en-staging).
+
 ## DQ56 — Tratamiento del reclaim global durante la carga de Q1
 
 **Aceptada para la validación técnica autorizada del 23 de noviembre.** En una
@@ -56,9 +519,9 @@ El STOP en 148/729 no valida la carga completa ni autoriza reintentos.
 pesos desde los shards sin cambiar la política DQ56 ni las guardas
 diagnósticas. H27 acredita una generación histórica, no que supere las
 guardas de hoy. La única ejecución autorizada se detuvo en 206/729 sin
-Q1. No se relanza. [Evidencia y cierre](DQ_Q1_DIAGNOSTIC.md#resultado-de-la-única-q1-con-carga-directa-h27).
+Q1. No se relanza. [Evidencia y cierre](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic).
 
-La [revisión retrospectiva de las tres rutas](DQ_Q1_GB10_TECHNICAL_CLOSURE.md)
+La [revisión retrospectiva de las tres rutas](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q1-gb10-technical-closure)
 no aporta una corrección verificable de bajo riesgo. Se conserva el estado
 `BLOQUEADA`; la sesión queda fuera de las métricas de mejora por diálogo.
 
@@ -70,11 +533,11 @@ Usar solo DQ-Pilot para formular las preguntas oficiales; Qwen3-VL-8B queda
 reservado para reranking posterior. Se preservan E0, CT2L y panel Mapillary.
 No cambiar DQ56, StageLease ni el host. La reemisión `cpu_resident` **no está
 autorizada para inferencia**; la primera validación real exige una aprobación
-explícita de un solo intento. [Evidencia y plan CPU](DQ_CPU_RESIDENT.md).
+explícita de un solo intento. [Evidencia y plan CPU](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 **Actualización:** el propietario aprobó después un único intento real solo
-para `24102f5d-20d6-4ed7-b5d7-a7a821d0c847`. La autorización se consumió con
-[la primera Q1 real en CPU](DQ_CPU_RESIDENT.md#resultado-del-único-intento-autorizado).
+para `ID_LOCAL`. La autorización se consumió con
+[la primera Q1 real en CPU](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 No extiende el alcance a traducción, otras inferencias ni cambios de guardas.
 
 **Aceptación funcional de Q1:** el propietario acepta la pregunta nativa para
@@ -83,13 +546,13 @@ Q1–Q3 con respuestas humanas y actualización LLM/CT2L tras cada respuesta,
 incluida Q3; el reranking final y las optimizaciones quedan para después.
 Se autoriza implementar identidad ES con confirmación humana y sin invocar
 un traductor si la salida ya es española. No se autorizan inferencias
-posteriores por esta decisión. [Registro operativo](DQ_CPU_RESIDENT.md#aceptación-funcional-registrada-e-identidad-es-activa).
+posteriores por esta decisión. [Registro operativo](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 **Aprobación del panel E1:** el propietario aprobó expresamente solo las cuatro
 fotos Mapillary del panel para preparar Q2. La declaración recibida en
 conversación se persistió vía FastAPI. No equivale a una aprobación de
 generación; la operación queda pendiente de autorización por separado.
-[Recibo y alcance](DQ_CPU_RESIDENT.md#panel-e1-aceptado-y-plan-q2-sellado-sin-inferencia).
+[Recibo y alcance](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 ## DQ56 — Micro-PSI global no corroborado en CPU
 
@@ -99,18 +562,18 @@ sin corroboración local o global de presión y con telemetría verificable.
 Es una excepción conservadora, no un umbral de peligro calibrado.
 Se conservan las demás guardas, la ruta CUDA, StageLease y el postflight.
 La autorización administrativa de reemisión E1 no autoriza inferencias.
-[Implementación y pruebas](DQ_Q2_PSI_RECOVERY.md#implementación-y-paquete-reemitido).
+[Implementación y pruebas](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q2-psi-recovery).
 
 ## Q2 — Recuperación administrativa de un fragmento rechazado
 
-**Aceptada solo para la operación `12c0bd04-9eb7-41b8-8b87-73b0b674d955`.** Se
+**Aceptada solo para la operación `ID_LOCAL`.** Se
 autoriza el fragmento literal especificado, con offsets y hashes verificados y
 confirmación humana de español. El terminal original sigue rechazado. La
 revisión perceptual es obligatoria antes de admitir la respuesta; la excepción
 no autoriza inferencia ni cambia el límite operativo de preguntas.
-[Registro](DQ_Q2_PSI_RECOVERY.md#recuperación-literal-aplicada-y-publicada).
+[Registro](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q2-psi-recovery).
 
-**Propuesta para la fase posterior:** estudiar [Single, Flexible y Batch](DIALOGUEVPR_OPTIMIZATION_PLAN.md),
+**Propuesta para la fase posterior:** estudiar [Single, Flexible y Batch](../fases/05_experimentos/DialogueVPR/README.md#hist-dialoguevpr-optimization-plan),
 con preferencia de estudio por Flexible, sin seleccionar todavía la configuración
 definitiva ni implementar las variantes.
 
@@ -261,7 +724,7 @@ externas, base de datos, HTTP público ni funcionalidades F5.
 
 - `backend/atlas_api/`
 - `scripts/run_mvp1_api.sh`
-- `tests/test_api_mvp1.py`
+- `fases/04_integracion_ia/Backend/tests/test_api_mvp1.py`
 - `docs/MVP.md`
 
 ### Dependencias
@@ -882,7 +1345,7 @@ Congelar un protocolo humano con referencias verificables dentro de D004,
 separar selección y validación, revisar semánticamente las variantes y solicitar
 aprobación expresa del responsable. Hasta entonces no se cambia ninguna variante
 predeterminada. Véase
-[PHASE58_GEORECALL_DECISION.md](PHASE58_GEORECALL_DECISION.md).
+[PHASE58_GEORECALL_DECISION.md](../fases/05_experimentos/CT2L/README.md#hist-phase58-georecall-decision).
 
 ### Actualización F5.10
 
@@ -891,7 +1354,7 @@ empata GeoRecall@10 a 50 m en ambas galerías. `en_cartographic` es la candidata
 Qwen propuesta para una validación independiente porque empata a 50 m en la
 galería de 50 m y mejora métricas a 100 m, pero pierde aciertos en 25 m. No se
 aprueba ni se integra. Criterios y protocolo:
-[PHASE510_METRIC_CONSOLIDATION.md](PHASE510_METRIC_CONSOLIDATION.md).
+[PHASE510_METRIC_CONSOLIDATION.md](../fases/06_analisis_documentacion/Metricas/README.md#05-experimentos-phase510_metric_consolidation).
 
 ### Evidencia H11–H25
 
@@ -900,7 +1363,7 @@ La muestra independiente H11–H25 mejora GeoRecall@10 a 50 m con
 claras y un caso interior desfavorable. Las coordenadas de enlace y la orientación
 siguen sin validación visual independiente. D076 permanece pendiente hasta revisión
 metodológica expresa. Véase
-[PHASE_H11_H25_EVALUATION.md](PHASE_H11_H25_EVALUATION.md).
+[PHASE_H11_H25_EVALUATION.md](../fases/05_experimentos/VLM/README.md#hist-phase-h11-h25-evaluation).
 
 ## D077 — Retirada de capturas locales SV
 
@@ -994,7 +1457,7 @@ El margen coincide con el mayor radio medido y su suficiencia se comprueba sobre
 bordes y esquinas. No modifica candidatos, embeddings, rankings, consultas o GT.
 Las cifras resultantes miden proximidad espacial, no utilidad visual. La
 evidencia completa y la comparación se documentan en
-[MAPILLARY_COVERAGE.md](MAPILLARY_COVERAGE.md).
+[MAPILLARY_COVERAGE.md](../fases/03_catalogo/Mapillary/README.md).
 
 ### Condición de aceptación
 
@@ -1035,7 +1498,7 @@ válidos. La comparación descriptiva encontró 11/24 imágenes con coincidencia
 sobreafirmadas y 11/24 con contradicciones injustificadas. Se adopta la categoría
 B: apoyo exploratorio con revisión humana obligatoria. Esta evidencia refuerza,
 no levanta, el bloqueo de integración y reranking. Véase
-[PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md](PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md).
+[PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md](../fases/05_experimentos/VLM/README.md#hist-phase-qwen3-vl-2b-conservative-evaluation).
 
 ## D081 — Bloqueo de reranking y descarte tras validación atómica 2B
 
@@ -1060,7 +1523,7 @@ medir ni controlar falsos descartes y queda muy lejos del requisito previo de
 100 % de outputs atómicos válidos.
 
 Detalles:
-[PHASE_VISUAL_ATOMIC_VALIDATION_RESULTS.md](PHASE_VISUAL_ATOMIC_VALIDATION_RESULTS.md).
+[PHASE_VISUAL_ATOMIC_VALIDATION_RESULTS.md](../fases/05_experimentos/VLM/README.md#hist-phase-visual-atomic-validation-results).
 
 ### Actualización V4
 
@@ -1086,7 +1549,7 @@ calidad para validación independiente. Ninguno se integra todavía en el MVP.
 El smoke 8B BF16 fue compatible con GB10. En los diez pares diagnósticos produjo
 exactamente las mismas decisiones que el 2B: 4 soportes, 6 abstenciones y cero
 contradicciones. El coste fue 3,98× en pico CUDA, 3,94× en carga y 2,34× en
-ejecución. Véase [PHASE_QWEN3_VL_8B_DIAGNOSTIC.md](PHASE_QWEN3_VL_8B_DIAGNOSTIC.md).
+ejecución. Véase [PHASE_QWEN3_VL_8B_DIAGNOSTIC.md](../fases/05_experimentos/VLM/README.md#hist-phase-qwen3-vl-8b-diagnostic).
 
 ### Actualización ampliada
 
@@ -1119,7 +1582,7 @@ insuficiente, no como ampliación autorizada.
 - nueva revisión del alcance Mapillary.
 
 La decisión no autoriza regenerar D004 ni ampliar Madrid. Véase
-[PHASE_MADRID_EXPANSION_PROPOSAL.md](PHASE_MADRID_EXPANSION_PROPOSAL.md).
+[PHASE_MADRID_EXPANSION_PROPOSAL.md](../fases/02_cartografia_osm/Preparacion/PHASE_MADRID_EXPANSION_PROPOSAL.md).
 
 ## D084 — Campaña remota Mapillary H26-H61
 
@@ -1153,7 +1616,7 @@ Madrid ni activación del VLM en el MVP.
 
 ### Evidencia
 
-- `docs/INDEPENDENT_H26_COLLECTION_PROTOCOL.md`
+- `fases/05_experimentos/Evaluacion_humana/INDEPENDENT_H26_COLLECTION_PROTOCOL.md`
 - `schemas/remote_mapillary_observation.schema.json`
 - `src/tfg_phase0/remote_mapillary_campaign.py`
 - `scripts/build_remote_annotation_package.py`
@@ -1186,8 +1649,8 @@ continúa siendo development histórico; H26-H61 permanece cerrado.
 ### Evidencia
 
 - `docs/PHASE_H01_H25_VLM_GEOGRAPHIC_EVALUATION.md`
-- `scripts/evaluate_h11_multiview_counts.py`
-- `scripts/evaluate_partial_visual_candidates.py`
+- `fases/05_experimentos/VLM/Analisis/evaluate_h11_multiview_counts.py`
+- `fases/05_experimentos/VLM/Analisis/evaluate_partial_visual_candidates.py`
 - `results/generated/mapillary/h01-h25-vlm-geographic-v1/` (local, fuera de Git)
 
 ## D086 — Promoción multicandidato H16/H23
@@ -1612,7 +2075,7 @@ manifest. Cambiar la cuadrícula exigirá una nueva versión del catálogo.
 
 ### Evidencia
 
-- [Requisitos de los modelos](DATASET_MODEL_REQUIREMENTS.md#asociación-con-coordenadas):
+- [Requisitos de los modelos](DATASET_MODEL_REQUIREMENTS.md#dataset-y-asociación-con-coordenadas):
   CVG-Text obtiene las coordenadas del nombre del archivo y no proporciona
   `candidate_id`.
 - [`evaluate.py`](../external/CVG-Text/evaluate.py#L20-L24) extrae latitud y
@@ -1727,7 +2190,7 @@ regla de inclusión de bordes y la cuadrícula finalmente generada.
 
 Es una propuesta del TFG. La documentación auditada mantiene pendiente definir
 qué cuenta como candidato correcto y distingue recuperación por regiones de
-precisión métrica en [PROJECT.md](PROJECT.md#evaluación).
+precisión métrica en [PROJECT.md](PROJECT.md#8-posible-evaluación).
 
 ### Dependencias
 
@@ -2272,7 +2735,7 @@ implementar.
 
 ### Evidencia
 
-- [DATASET_MODEL_REQUIREMENTS.md](DATASET_MODEL_REQUIREMENTS.md#asociación-con-coordenadas)
+- [DATASET_MODEL_REQUIREMENTS.md](DATASET_MODEL_REQUIREMENTS.md#dataset-y-asociación-con-coordenadas)
   ya exige relacionar identificador, coordenadas, imagen y generación.
 - [PROJECT.md](PROJECT.md#obtención-automática-de-datos-y-papel-del-llm) exige
   registrar cobertura, fuentes y transformaciones.
@@ -4300,109 +4763,109 @@ y raw privado trazable. El controlador se comprobó con dobles para E0–E3.
 conciso con tres paneles pareados. Requiere preflight y autorización
 expresa. Flexible es la opción preferida para evaluar. Batch queda
 condicionado al presupuesto interactivo y a la calidad.
-[Contrato, evidencia y criterios](DQ_FLEXIBLE_OFFLINE.md).
+[Contrato, evidencia y criterios](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flexible-offline).
 
 **Preparación autorizada y completada.** Los tres planes de
 `FLEX-CPU-CONCISE-01` superaron preflight. Una generación E1 es la primera
 propuesta de cribado. La inferencia queda pendiente de aprobación específica.
-[Expediente operativo](DQ_FLEX_CPU_CONCISE_01.md).
+[Expediente operativo](../fases/05_experimentos/Rendimiento/README.md#hist-dq-flex-cpu-concise-01).
 
 **E1 ejecutado.** Se conserva la concisión como candidata pendiente de
 revisión ciega. El ahorro procede de la salida y persiste el coste del
 primer token. El panel ampliado queda en preparación offline.
-[Comparación y condiciones para continuar](DQ_FLEX_E1_MULTIVISUAL.md).
+[Comparación y condiciones para continuar](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-e1-multivisual).
 
 **PROPUESTA.** Calificar GB10 por etapas antes de ampliar el panel. Revisión
 ciega E1 pendiente. `FLEX-ES-CONCISE-01` queda como variante separada.
-[Preflight, perfiles y condiciones](DQ_GB10_QUALIFICATION_E1.md).
+[Preflight, perfiles y condiciones](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 **G0 preparado.** Se usa el supervisor existente con un recibo técnico
 propio para BF16/SDPA. G1–G4 podrán compartir una carga si el alcance
 completo se autoriza y se acreditan las transiciones con DQ56 y StageLease.
-[Condiciones y orden](DQ_GB10_QUALIFICATION_E1.md).
+[Condiciones y orden](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 **G0 conforme.** Se propone calificar G1 de forma aislada mediante
 safetensors mapeado y transferencia directa por bloques a parámetros
 construidos en meta. La primera carga queda condicionada a autorización.
-[Configuración y evidencia](DQ_GB10_QUALIFICATION_E1.md#g0-ejecutada-y-g1-preparada).
+[Configuración y evidencia](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 **G1 detenida.** La carga progresiva sigue sin acreditarse en GB10.
 G2–G4 dependen de una carga estable. Cualquier intento posterior requiere
-autorización nueva. [Evidencia](DQ_GB10_QUALIFICATION_E1.md#g1-detenida-por-dq56).
+autorización nueva. [Evidencia](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 **PROPUESTA G1 pinned.** Mantener DQ56 GPU y CPU. Probar una única ruta
 pinned de 8 MiB instrumentada con autorización independiente.
-[Justificación y condiciones](DQ_G1_PINNED_DIAGNOSIS.md).
+[Justificación y condiciones](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 **G1 pinned v2 detenida.** Se conserva la ruta CPU comprobada para
 continuar DialogueVPR. El siguiente diagnóstico GPU necesita hipótesis
-diferenciada y autorización. [Condición observada y evidencias](DQ_G1_PINNED_DIAGNOSIS.md#resultado-del-intento-autorizado-g1-pinned-v2).
+diferenciada y autorización. [Condición observada y evidencias](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 **PROPUESTA G1 pinned v3.** Separar el SHA completo de la fase CUDA
 con los mismos descriptores y guardas. Un solo intento pendiente de
 autorización. Si falla, continuar por CPU, salvo evidencia nueva que
-justifique otra ruta GPU. [Criterios](DQ_G1_PINNED_DIAGNOSIS.md#g1-pinned-v3-con-verificación-previa).
+justifique otra ruta GPU. [Criterios](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 **G1 pinned v3 detenida.** Se cierra provisionalmente esta familia de
 loaders GPU. Prioridad para validar FLEX-ES-CONCISE-01 en CPU.
-[Resultado y condiciones de reapertura](DQ_G1_PINNED_DIAGNOSIS.md#resultado-g1-pinned-v3-y-cierre-provisional).
+[Resultado y condiciones de reapertura](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 **Cierre provisional GPU y prioridad CPU.** Las pruebas G1 dejan
 la carga sin completar bajo las condiciones observadas. Se conserva
 la evidencia de G0 y de todos los loaders G1. La reapertura queda
 condicionada a evidencia para una vía diferenciada. Flexible sigue
 como preferencia y Batch queda como alternativa para contraste real.
-[Plan E1 y criterio de comparación](DQ_FLEX_ES_CONCISE_01.md).
+[Plan E1 y criterio de comparación](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-concise-01).
 
 **FLEX-ES E1 conserva el rechazo estructural.** Revisar a ciegas
 el contenido de las tres preguntas. Antes de ampliar el panel,
 validar offline la parada al cierre del bloque de pregunta.
 El resultado del brazo cuenta como fallo. Batch dispone de propuesta
 offline con E0 archivado y rankings reales bajo demanda.
-[Resultado y siguiente prueba](DQ_FLEX_ES_E1_RESULTADO.md).
+[Resultado y siguiente prueba](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-e1-resultado).
 
 **FLEX-ES-CONCISE-STOP-01 listo para autorización.** Aislar el cierre
 por token con prompt, panel e historial iguales al control. La
 orientación contextual sigue permitida. La adaptación multivisual
 se conserva offline y se mantiene B como primer brazo ampliado.
-[Decisión, controles y alcance](DQ_FLEX_ES_CONCISE_STOP_01.md).
+[Decisión, controles y alcance](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-concise-stop-01).
 
 **Parada de pregunta verificada y B pendiente de permiso.** El control
 conserva su terminal FAILED por cierre inicial. El ahorro de
 decodificación fue de 24,12 s. La corrección espacial se preparó
 independientemente. B se sella como primer brazo multivisual y se
 mantiene C real como hito condicionado antes de elegir arquitectura.
-[Resultado y decisión](DQ_FLEX_ES_STOP_E1_RESULTADO.md).
+[Resultado y decisión](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-stop-e1-resultado).
 
 **C como siguiente brazo real.** B acreditó compatibilidad funcional
 con diez fotos y liberación de recursos. La pregunta idéntica a A
 deja por evaluar si las perspectivas adicionales de C mejoran la
 discriminación. C queda sellado, pendiente de permiso propio.
-[Resultado y evidencias](DQ_MULTIVISUAL_B_RESULTADO_C_PLAN.md).
+[Resultado y evidencias](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-b-resultado-c-plan).
 
 **B recomendado para el próximo piloto development.** B completó
 E1 con diez imágenes, pregunta idéntica a A y menor TTFT. C
 se conserva como intento interrumpido. El validador de
 orientación se integró en una copia independiente. Flexible
 sigue como preferencia hasta la comparación humana con Batch.
-[Resultado C y decisión provisional](DQ_MULTIVISUAL_C_RESULTADO.md).
+[Resultado C y decisión provisional](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-c-resultado).
 
 **B operativo provisional y H33 para el primer par.** H33 reúne
 diez vistas del Top-10 local con el selector congelado. Flexible
 y Batch comparten el E0 archivado. Congelar y evaluar resultados
 con respuestas humanas antes de elegir la arquitectura definitiva.
-[Protocolo pareado](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md).
+[Protocolo pareado](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 **C2 precede a H33.** Completar un único intento C2 en E1 antes de
 seleccionar el perfil visual y recuperar Flexible–Batch. Conservar
 los planes H33. Si C2 falla, adoptar B como base operativa.
-[Plan sellado C2](DQ_MULTIVISUAL_C2_PLAN.md).
+[Plan sellado C2](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-c2-plan).
 
 **Perfil visual definitivo B y cierre multivisual.** Se aplica la
 regla acordada tras el STOP de C2. B cubre el Top-10 con un JPEG
 por celda a 560 px. H33 reutiliza sus dos planes verificados sin
 inferencia. Flexible sigue preferente y Batch queda como alternativa.
-[Decisión y evidencia](DQ_MULTIVISUAL_CIERRE.md).
+[Decisión y evidencia](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-cierre).
 
 
 ## 2026-11-25 — Acumulación textual en Flexible y Batch
@@ -4414,7 +4877,7 @@ cobertura semántica, preservación de incertidumbres y cabida en
 el contexto efectivo de CLIP. Una omisión detiene la secuencia.
 La traducción revisada de bloques literales queda propuesta como
 vía de recuperación.
-[Aplicación y evidencia en H33](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#resultado-de-qwen-e1-fidelidad-v2).
+[Aplicación y evidencia en H33](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-25 — Bloques revisados para la actualización textual
 
@@ -4425,7 +4888,7 @@ activas, con correcciones explícitas, se concatenan para CT2L.
 La revisión vinculada por hash y el presupuesto de 300 posiciones
 son condiciones del sellado. La activación global del MVP queda
 pendiente de conectar persistencia, revisión y generación.
-[Contrato y aplicación](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#actualización-acumulativa-por-bloques).
+[Contrato y aplicación](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 
 ## 2026-11-25 — Variante en_cartographic común para los bloques
@@ -4436,7 +4899,7 @@ requieren procedencia nativa y revisión de la variante. Los
 rasgos visuales complementarios relevantes y sus calificadores
 se conservan. La base se valida una vez y se comparte. H33
 mantiene su E0 histórico en español como referencia funcional.
-[Contrato de bloques](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#contrato-cartográfico-compartido-para-los-bloques).
+[Contrato de bloques](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-26 — Evidencia de sustitución por unidad en DialogueVPR
 
@@ -4459,7 +4922,7 @@ posible contradicción o un referente ambiguo queda pendiente de revisión.
 Una corrección explícita requiere una decisión separada con cita literal,
 IDs activos, hashes, justificación y preservación de los hechos no
 contradichos. Los expedientes v2 y v3 se siguen reproduciendo.
-[Contrato operativo](MVP_DIALOGUEVPR.md#interpretación-flexible-v4-y-correcciones).
+[Contrato operativo](../fases/04_integracion_ia/DialogueVPR/README.md#docs-mvp_dialoguevpr-interpretación-flexible-v4-y-correcciones).
 
 ## 2026-11-26 — Admisión conservadora de adiciones Flexible v4
 
@@ -4655,7 +5118,7 @@ K_dialogue = 10 y K_output = 10. El reparto 8/9/8 por región es provisional y
 requiere confirmación antes de redactar la cohorte. La primera materialización
 consta de 400 filas sintéticas. La campaña definitiva y la apertura de
 referencias siguen sujetas a autorización expresa.
-[Protocolo](PHASE5_GEOGRAPHIC_EVALUATION.md#protocolo-factorial-definitivo).
+[Protocolo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#protocolo-factorial-definitivo).
 
 ## 2026-11-28 — Continuación de Centro y Retiro y resultado conjunto OSM–VLM
 
@@ -4691,7 +5154,7 @@ selectores de contención describieron el mismo literal con distinto alcance
 nominal. Antes de congelar la política, comprobar los casos de nombre
 genérico, topónimo propio y selectores equivalentes bajo la misma geometría.
 La opción de fuentes independientes permanece desactivada en 8080.
-[Resultado](../.runtime/mvp-general-development/expanded-interactive/fase-04-f53-restringido-20261129/validated-result.json).
+Resultado (evidencia local).
 
 ## 2026-11-29 — Política operativa candidata para OSM y VLM
 
@@ -4768,7 +5231,7 @@ calibración de desarrollo posteriores a inferencia. H38–H61
 permanece sellado. El resultado nominal de siete cámaras en
 Centro carece de precisión verificada y de rankings ampliados
 correspondientes, por lo que la elegibilidad geográfica es 0/7.
-[Cotejo y cohorte](PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración).
+[Cotejo y cohorte](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración).
 
 ## 2026-11-29 — Observador simulado para las respuestas del factorial
 
@@ -4789,7 +5252,7 @@ La selección de las 50 plazas queda fijada antes de inferencia con el
 snapshot activo, semilla `20261129`, 100 m de separación y bandas de
 25–45, 55–85 y 100–140 palabras. La calibración utiliza expedientes
 independientes de desarrollo. La recepción de datos reales permanece
-pendiente. [Procedimiento de cohorte](PHASE5_GEOGRAPHIC_EVALUATION.md#procedimiento-de-selección-y-recepción-de-la-cohorte-definitiva).
+pendiente. [Procedimiento de cohorte](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#procedimiento-de-selección-y-recepción-de-la-cohorte-definitiva).
 
 GB10 sigue como primera opción para las etapas calificadas. La única
 Q1 ATS local completó los hitos del encoder y del prefill bajo DQ56
@@ -4845,7 +5308,7 @@ definitiva es una **propuesta pendiente de aprobación**. La propuesta
 exige etiquetado, trazabilidad por frase, revisión humana y calibración
 independiente. El inventario fotográfico permite preparar visitas en el
 marco ya sellado, con admisión cuando se acredite la referencia privada.
-[Procedimiento y propuesta](PHASE5_GEOGRAPHIC_EVALUATION.md#preparación-de-expedientes-con-fuentes-visuales-autorizadas).
+[Procedimiento y propuesta](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#preparación-de-expedientes-con-fuentes-visuales-autorizadas).
 
 ## 2026-11-30 — Validación funcional de H33 y perfiles para el cierre
 
@@ -4867,7 +5330,7 @@ para Q1 hasta disponer de una intervención nueva respaldada por evidencia.
 La autorización de textos sintéticos se circunscribe a la calibración.
 La cohorte definitiva mantiene 50 descripciones humanas independientes,
 con una visita por punto y admisión bajo el protocolo vigente.
-[Procedimiento de campo](PHASE5_GEOGRAPHIC_EVALUATION.md#recogida-de-las-50-observaciones-en-una-visita-por-punto).
+[Procedimiento de campo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#recogida-de-las-50-observaciones-en-una-visita-por-punto).
 
 ## 2026-11-30 — GB10 y referencias para la evaluación sintética
 
@@ -4883,7 +5346,7 @@ y asume custodia y revisión personal. Se registra la limitación de
 revisión externa y se mantienen la incertidumbre acreditada, la
 independencia y la separación respecto a las vistas candidatas.
 El marco sellado conserva su validez mientras una enmienda autorizada
-no lo sustituya. [Protocolo](PHASE5_GEOGRAPHIC_EVALUATION.md#admisión-de-referencias-y-textos-sintéticos).
+no lo sustituya. [Protocolo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#admisión-de-referencias-y-textos-sintéticos).
 
 ### DQ-Pilot secuencial en GB10 para el perfil ordinario · 2026-11-30
 
@@ -4937,7 +5400,7 @@ y conserva incertidumbres manifestadas por el testigo. Se mantiene
 el validador léxico y la revisión semántica dirigida. El plan
 liga la fuente y huella del contexto. Q1 y los paquetes archivados
 conservan su plantilla y procedencia. La nueva prueba supervisada
-queda pendiente de autorización. [Diagnóstico y verificación](DQ_ITERATIVE_CONTEXT_VALIDATION.md).
+queda pendiente de autorización. [Diagnóstico y verificación](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ### Observación pasiva de GB10 antes del siguiente piloto · 2026-11-30
 
@@ -4950,14 +5413,14 @@ con efecto sobre estabilidad aún por medir. El almacén actual
 carece de una recuperación compatible para el terminal archivado
 de Q1. Se solicita una sesión ordinaria nueva que conserve como
 control la recuperación E0/CT2L archivada y su linaje.
-[Plan y criterios](DQ_ITERATIVE_CONTEXT_VALIDATION.md#plan-supervisado-aplicado).
+[Plan y criterios](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 La sesión consumió la autorización y quedó cerrada después de
 que la ventana de Q1 observara un incremento de PSI `some`
 de 1 µs. El criterio pasivo vetó el permiso y DQ-Pilot quedó
 sin lanzamiento. Qwen E0 y CT2L acreditaron equivalencia y
 cierre. Una prueba futura requiere alcance y autorización
-propios. [Resultado](DQ_ITERATIVE_CONTEXT_VALIDATION.md#resultado-de-la-sesión-con-ventana-pasiva-de-60-segundos).
+propios. [Resultado](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ### Ventana con confirmación y Q1 desde checkpoint · 2026-11-30
 
@@ -4968,7 +5431,7 @@ sesión nueva de desarrollo desde los artefactos de E0 y CT2L
 verificados. La proyección de Q1 fue comprobada offline. La
 importación ejecutable, el cambio de condición previa y el
 piloto supervisado quedan sujetos al alcance autorizado.
-[Propuesta y criterio](DQ_ITERATIVE_CONTEXT_VALIDATION.md#propuesta-de-admisión-previa-y-sesión-desde-e0-persistido).
+[Propuesta y criterio](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 
 ## 2026-11-30 — Alcance autorizado de F5.3 CUDA y del entorno independiente
@@ -5029,7 +5492,7 @@ rechazos semánticos v3, con liberación conforme. Ambas conservaron
 su contexto y panel. Cada una tuvo autorización, preflight, postflight
 y cero reintentos por infraestructura. La segunda Q3 repitió Q1 y
 cerró su alcance autorizado.
-[Comparación e inventario](DQ_CIERRE_FLEXIBLE.md).
+[Comparación e inventario](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible).
 
 El 1 de diciembre se autorizó un ensayo aislado de veto literal
 sobre Q3 y E2 ya archivada. El plan preservó v4, DQ-Pilot original,
@@ -5038,7 +5501,7 @@ Evitó la copia exacta y el control semántico rechazó la variante
 que pedía la misma propiedad. El resultado acredita el mecanismo
 literal en desarrollo y queda pendiente decidir su inclusión
 equivalente en frontend y factorial.
-[Ensayo y resultado](DQ_CIERRE_FLEXIBLE.md#ensayo-de-exclusión-literal-de-q3).
+[Ensayo y resultado](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible-ensayo-de-exclusión-literal-de-q3).
 
 ## 2026-12-01 — Presupuesto de F5.3 y continuación de E3
 
@@ -5059,7 +5522,7 @@ configuración. La activación ordinaria de Q3 v5 y del perfil CUDA
 multivista sigue su revisión de despliegue. Cuatro vistas reflejan
 el alcance funcional de H33 y la calibración fijará el presupuesto
 científico.
-[Cierre, plan y alcance](F53_E3_REFINEMENT_CLOSURE.md).
+[Cierre, plan y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure).
 
 ## 2026-12-01 — Regla provisional para las áreas prioritarias del Top-10
 
@@ -5070,7 +5533,7 @@ provisional de 100 m. La comparación de 50, 100 y 150 m y el control
 de contacto por vértice quedan archivados. Las áreas derivan de la
 unión de las celdas del ranking y se muestran como apoyo visual.
 La evaluación conserva su ranking y sus ocho variantes.
-[Criterio y validación](MVP_DIALOGUEVPR.md#agrupamiento-espacial-del-ranking-final).
+[Criterio y validación](../fases/04_integracion_ia/DialogueVPR/README.md#docs-mvp_dialoguevpr-agrupamiento-espacial-del-ranking-final).
 
 ## 2026-12-01 — Criterios de reconciliación de F5.3
 
@@ -5086,7 +5549,7 @@ incluida la polaridad, y la selección de claims geométricos vigente.
 Una incertidumbre o una negación sin representación suficiente
 conserva el rechazo. La auditoría de E3 mantiene el estado detenido y
 restringe el ranking calculado al diagnóstico privado.
-[Evidencias y alcance](F53_E3_REFINEMENT_CLOSURE.md#auditoría-posterior-del-cierre-cpu-y-de-la-salida-archivada).
+[Evidencias y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-auditoría-posterior-del-cierre-cpu-y-de-la-salida-archivada).
 
 ## 2026-12-01 — Obligaciones estructurales del candidato F5.3 v5
 
@@ -5097,7 +5560,7 @@ Se mantiene la política de rechazo global y la ponderación OSM/VLM.
 La promoción del expediente E3 a perfil ordinario requiere una
 calificación CUDA en vivo autorizada y una salida admitida. El CPU
 histórico permanece como referencia de desarrollo.
-[Diagnóstico, regresión y alcance](F53_E3_REFINEMENT_CLOSURE.md#contrato-de-polaridad-v5-y-candidato-gb10-sobre-e3).
+[Diagnóstico, regresión y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-contrato-de-polaridad-v5-y-candidato-gb10-sobre-e3).
 
 ## 2026-12-01 — Autorización singular de F5.3 v6 para E3
 
@@ -5107,7 +5570,7 @@ global, el rechazo de desbordamiento y las políticas de OSM y
 VLM. El lanzamiento consumió íntegramente esa autorización.
 El fallo de integridad de referencias mantiene abierto el
 cierre de E3 y cualquier operación adicional requiere permiso.
-[Autorización aplicada y resultado](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-calificación-cuda-v6).
+[Autorización aplicada y resultado](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v6).
 
 ## 2026-12-01 — Autorización singular de F5.3 v7 para E3
 
@@ -5116,7 +5579,7 @@ sobre `7ec0645766c7`, sujeto a preflight vivo y sin reintentos.
 La autorización se consumió. La negación sin diana conserva el
 rechazo global y E3 sigue abierto. La propuesta posterior de
 simplificación queda pendiente de revisión.
-[Autorización aplicada y resultado](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-calificación-cuda-v7).
+[Autorización aplicada y resultado](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v7).
 
 ## 2026-12-01 — Autorización offline de filas autocontenidas para F5.3
 
@@ -5127,7 +5590,7 @@ y la política ordinaria de OSM. Las relaciones, atributos y marcos
 permanecen disponibles para futuros estudios autorizados de calibración.
 El uso operativo exige una autorización singular sobre el SHA-256
 sellado y preflight vivo.
-[Contrato y alcance](F53_E3_REFINEMENT_CLOSURE.md#filas-autocontenidas-f53-verificadas-offline).
+[Contrato y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-filas-autocontenidas-f53-verificadas-offline).
 
 ## 2026-12-01 — Autorización singular de filas autocontenidas en GB10
 
@@ -5138,7 +5601,7 @@ tipos contradictorios y el cierre de E3 sigue pendiente. La revisión
 arquitectónica queda como propuesta para evaluación offline. Se
 mantiene la política de admisión y cualquier operación adicional
 requiere otra autorización.
-[Resultado y revisión](F53_E3_REFINEMENT_CLOSURE.md#resultado-en-gb10-con-filas-autocontenidas).
+[Resultado y revisión](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-en-gb10-con-filas-autocontenidas).
 
 ## 2026-12-01 — Propuesta de selección condicional para F5.3
 
@@ -5149,7 +5612,7 @@ grupos de interpretación sustentados. La propuesta conserva el
 rechazo global y la política OSM. Saltar la inferencia requiere
 aprobación metodológica y validación de cobertura antes de su
 activación. E3 requiere completar las evidencias pendientes.
-[Revisión y alcance](F53_E3_REFINEMENT_CLOSURE.md#revisión-arquitectónica-offline-de-f53).
+[Revisión y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-revisión-arquitectónica-offline-de-f53).
 
 ## 2026-12-01 — Aprobación metodológica del F5.3 híbrido condicionado
 
@@ -5162,7 +5625,7 @@ La aprobación habilita desarrollo y comprobaciones offline. La
 activación requiere calificación de la cobertura y un eventual
 lanzamiento Qwen requiere autorización singular sobre un alcance
 sellado en el perfil original GB10 con sus guardas.
-[Criterio y estado](F53_E3_REFINEMENT_CLOSURE.md#f53-híbrido-condicionado-aprobado-para-validación-offline).
+[Criterio y estado](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-f53-híbrido-condicionado-aprobado-para-validación-offline).
 
 ## 2026-12-01 — Autorización singular de la continuación determinista de E3
 
@@ -5173,7 +5636,7 @@ de la política visual y validación del cierre, con cero
 inferencias Qwen y VLM. La autorización se consumió en la
 continuación acreditada. La selección híbrida en GB10 y la
 activación ordinaria conservan su calificación pendiente.
-[Informe operacional y recibos](F53_E3_OPERATIONAL_CLOSURE.md).
+[Informe operacional y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#docs-f53_e3_operational_closure).
 
 ## 2026-12-01 — Criterios previos del cotejo independiente CT2L
 
@@ -5185,7 +5648,7 @@ umbrales de las 1.671 puntuaciones, el orden completo y los tres cortes.
 La referencia vectorial reconstruida aporta un control de consistencia
 con la proyección histórica. La calificación efectiva en GB10 conserva
 autorización singular, cero reintentos y las guardas del alcance.
-[Protocolo y criterios](CT2L_INDEPENDENT_QUALIFICATION.md#criterios-fijados-antes-de-la-ejecución).
+[Protocolo y criterios](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-criterios-fijados-antes-de-la-ejecución).
 
 ## 2026-12-01 — Autorización singular de CT2L independiente consumida
 
@@ -5196,7 +5659,7 @@ realizó el único intento. El terminal `STOPPED_MEMORY` deja pendiente la
 calificación. La telemetría identifica un veto DQ56 por recurrencia de
 PSI global y el postflight acredita la liberación. Las tolerancias, el
 alcance y el cierre histórico se conservan. Un sucesor requiere
-autorización propia. [Resultado y recibos](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-lanzamiento-autorizado).
+autorización propia. [Resultado y recibos](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-lanzamiento-autorizado).
 
 ## 2026-12-01 — Preparación autorizada del sucesor trazado CT2L
 
@@ -5206,7 +5669,7 @@ fase queda vinculada al terminal y sus resultados requieren postflight
 y huellas conformes. La observación pasiva sirve para elegir una
 ventana candidata y el preflight vivo conserva la admisión. La
 autorización de lanzamiento se solicitará sobre el nuevo SHA-256.
-[Protocolo sucesor y sello](CT2L_INDEPENDENT_QUALIFICATION.md#alcance-sucesor-con-trazas-por-fase).
+[Protocolo sucesor y sello](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-alcance-sucesor-con-trazas-por-fase).
 
 ## 2026-12-01 — Autorización trazada CT2L consumida y avance Qwen offline
 
@@ -5218,7 +5681,7 @@ cerró con código 0 y la guarda registró falta de confirmación en vivo
 al observar reclaim global con el cgroup retirado. La liberación
 quedó acreditada. Ante este segundo veto se avanzó offline con el
 puerto ATS textual de Qwen usando sus recibos E0–E3 y el venv
-existente. [Resultado y continuidad](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-lanzamiento-trazado-en-gb10).
+existente. [Resultado y continuidad](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-lanzamiento-trazado-en-gb10).
 
 ## 2026-12-01 — Continuidad de modelos y propuesta de contraste CT2L
 
@@ -5236,7 +5699,7 @@ trabajo continúa con DQ-Pilot, VLM conjunto y selector F5.3,
 con diagnóstico CT2L en paralelo. Se propone un contraste singular
 de permiso TF32 de cuBLAS que requiere un alcance ejecutable y
 autorización propios. Una comparación CPU requiere autorización
-separada. [Evidencia y propuesta sin ejecutar](CT2L_INDEPENDENT_QUALIFICATION.md#siguiente-autorización-de-diagnóstico-ct2l).
+separada. [Evidencia y propuesta sin ejecutar](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-siguiente-autorización-de-diagnóstico-ct2l).
 
 ## 2026-12-01 — Preparación autorizada del contraste TF32
 
@@ -5251,7 +5714,7 @@ La admisión textual por proposición queda como propuesta para
 calificación offline con la política compartida vigente. El
 terminal factorial actual mantiene su tratamiento de fallos.
 Los perfiles de dispositivo y el cierre funcional E3 conservan
-su alcance. [Evidencias](CT2L_INDEPENDENT_QUALIFICATION.md#alcance-ejecutable-tf32-y-continuidad-offline-de-dq56).
+su alcance. [Evidencias](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-alcance-ejecutable-tf32-y-continuidad-offline-de-dq56).
 
 ## 2026-12-01 — Perfil CT2L calificado para el alcance E3
 
@@ -5264,7 +5727,7 @@ los tensores y TF32 de cuDNN desactivado. La autorización singular
 está consumida. GB10 secuencial conserva la prioridad y la
 asignación definitiva de dispositivos queda abierta. Cualquier
 comparación CPU futura requiere un alcance autorizado propio.
-[Resultado y condiciones](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-contraste-tf32-autorizado).
+[Resultado y condiciones](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-contraste-tf32-autorizado).
 
 ## 2026-12-01 — Perfil objetivo CT2L y candidato común DQ-Pilot aceptados
 
@@ -5282,7 +5745,7 @@ descripciones y respuestas. La política final de admisión por
 proposiciones queda pendiente de validación independiente y
 decisión propia. GB10 secuencial conserva la prioridad y se
 mantienen las etapas deterministas CPU.
-[Inventario y condiciones](TFG_GIT_INTEGRATION_INVENTORY.md#inventario-operativo-de-los-cinco-modelos).
+[Inventario y condiciones](../fases/06_analisis_documentacion/Reproducibilidad/README.md#inventario-operativo-de-los-cinco-modelos).
 
 ## MemoryGuard en GB10 y recuperación factorial
 
@@ -5329,3 +5792,791 @@ quedan como propuestas offline. La futura validación independiente
 conserva cero reintentos y exige autorización sobre el alcance exacto.
 La política futura de corrección seguiría siendo un permiso separado.
 [Alcance y política propuesta](VALIDACION_FUNCIONAL_ORDINARIA.md#fidelidad-semántica-general-de-qwen).
+
+## 2026-12-02 — Sentidos cartográficos explícitos en Qwen textual
+
+**`PENDIENTE DE VALIDACIÓN`.** Proponer un párrafo de instrucciones y
+un léxico pequeño de equivalencias para el cotejo v4. Publicar una
+traducción si están respaldados el sentido, los referentes, la
+cantidad, las relaciones y la modalidad. Si el literal deja abierto
+el tipo, preservar la ambigüedad en la propuesta y abstenerse de
+publicar un referente específico. Un `UNVERIFIED` termina el paso de
+forma trazable. Conservar cero regeneraciones automáticas y compartir
+la política antes del retrieval en el frontend ordinario y el factorial.
+La calificación real queda sujeta al alcance y al permiso explícito.
+[Decisión y controles](VALIDACION_FUNCIONAL_ORDINARIA.md#desambiguación-cartográfica-y-última-comprobación-individual-de-qwen).
+
+## 2026-12-02 — Alcance contextual de Qwen consumido
+
+**`BLOQUEADA` la calificación acotada.** El titular autorizó los dos
+intentos del sello contextual. Uno fue vetado por DQ56 y el otro
+pasó la forma con fidelidad insuficiente. Se preservan el prompt,
+el comparador, los recibos y los criterios previos. La integración
+ordinaria y factorial, y la ejecución DialogueVPR, siguen sujetas
+al requisito de calificación. La autorización se agotó en los dos
+intentos y se mantiene cero reintentos automáticos.
+[Resultado y diagnóstico](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-de-la-validación-final-de-qwen-contextual).
+
+## 2026-12-02 — Calificar la interpretación textual como componente
+
+**`PROPUESTA` con comprobación offline.** Añadir normalización local
+tras la decodificación con una cita única y equivalencia proposicional,
+seguida del veto conservador de v4 contextual. Preservar el veredicto
+histórico de Qwen y juzgar la salida admisible del componente por
+separado. La prueba real puede ocupar la primera ranura E0 de una
+trayectoria sucesora. El plan de referencia de 458 tokens queda fuera
+de la cobertura automática, y la ejecución depende de criterios de
+admisión explícitos y enlaces nativos efectivos. La propuesta carece
+de autorización de despacho.
+[Criterio y trayectoria condicionada](VALIDACION_FUNCIONAL_ORDINARIA.md#normalización-léxica-y-cierre-del-componente-textual).
+
+## 2026-12-02 — Cobertura de posición del observador y soporte
+
+**`PROPUESTA` comprobada offline.** Ampliar v4 con ubicación propia
+y construcciones egocéntricas de profundidad y soporte, conservando
+cantidad, modalidad, material y referentes. La equivalencia usa
+solo las dos formulaciones y el historial admitido. Se mantiene la
+abstención cuando falte cobertura o haya ambigüedad. La normalización
+localizada se conserva como candidata. El primer Qwen real puede
+ocupar la ranura E0 de la trayectoria ordinaria al sellar sus
+vínculos efectivos y obtener autorización compuesta.
+[Pruebas, criterios y presupuesto](VALIDACION_FUNCIONAL_ORDINARIA.md#alcance-sucesor-de-dialoguevpr-con-admisión-contextual).
+
+## 2026-12-02 — Custodia de la validación ordinaria con respuestas humanas
+
+**`PROPUESTA` comprobada sin inferencia.** Autorizar la trayectoria
+ordinaria por manifiesto y sesión. Derivar permisos nativos de un solo
+uso según el orden de recibos. Reutilizar puertos, exclusiones y
+montajes por operación de Atlas, con StageLease y DQ56. La custodia
+científica entre roles y Codex se conservan para el factorial
+desatendido. La aceptación real queda pendiente de autorización.
+[Alcance ordinario](VALIDACION_FUNCIONAL_ORDINARIA.md#sesión-humana-de-dialoguevpr-preparada-para-autorización).
+
+### Candidatos de utilidad y cobertura del 3 de diciembre de 2026
+
+El contraste DQ-Pilot por propiedad observable, la recuperación
+literal de una principal ante una aclaración no enlazada y la
+preferencia por un material ubicado en el mismo referente quedan como
+candidatos de desarrollo. Requieren verificación integrada y
+presupuestos aislados. El control de afirmaciones dentro de una
+falta explícita de confirmación endurece la validación F5.3 previa
+al scoring. La cobertura parcial por cláusulas y la selección
+visual ampliada dentro de la reserva Top-50 siguen como propuestas
+con verificación pendiente.
+[Informe de desarrollo](../fases/05_experimentos/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_utilidad_desarrollo).
+
+
+### Alcance de acreditación aceptado el 3 de diciembre de 2026
+
+El titular acepta los resultados del estudio de utilidad y dispone
+tres expedientes independientes de desarrollo, un arranque en frío
+y dos consecutivos. DQ-Pilot GB10 es el generador de preguntas.
+La recuperación literal de la principal requiere un veto exclusivo
+de aclaración y una nueva revisión de utilidad. CT2L se fija en CPU
+FP32, OSM conserva el verificador geométrico y Qwen3-VL-8B-Instruct
+GB10 conserva Top-50, β = 0,1, λ = 0, gate conservador y fallback exacto.
+La atribución de atributos y relaciones visuales requiere el
+referente respaldado por la evidencia. La acreditación integrada
+sigue abierta tras tres detenciones antes de Q1. El perfil operativo
+definitivo y cualquier sustitución de ventanas quedan sujetos a
+verificación real.
+[Estado de acreditación](TFG_COMPLETION_ROADMAP.md#2026-12-03--primera-acreditación-híbrida-de-tres-escenas).
+
+### Candidatas tras la recuperación de E0 del 3 de diciembre de 2026
+
+La validación de desarrollo admite los tres E0. El cierre CUDA
+explícito queda como candidato para los perfiles supervisados
+que pueden probar la salida del proceso y la ocupación cero.
+La instrumentación conserva el estado del PID propio y el
+recuento agregado. La ocupación sin atribución conserva el veto.
+Se reutiliza la salida Qwen tras verificar literal, prompt,
+terminal y liberación. La ampliación semántica v4 exige los mismos
+referentes, atributos, modalidad y polaridad.
+
+CT2L GB10 FP32 con TF32 permitido en cuBLAS, verificación de
+baja residencia y cosenos CPU queda como **candidato operativo
+E0**. El límite de equivalencia con CPU conserva sus umbrales y
+el contraste E3 archivado queda fuera de tolerancia. Se conserva
+la galería precomputada y el lanzamiento aislado por etapa. Se
+mantienen las ventanas de 60 s y la política científica de OSM y
+VLM. El despacho VLM BF16 con ATS y lote de una foto sigue
+pendiente de calificación por presión de memoria.
+
+La instrucción candidata de DQ-Pilot exige contraste entre vistas
+sobre una propiedad física fija. La única recuperación literal
+prevista requiere un rechazo exclusivo de aclaración no enlazada.
+Un rechazo por rasgo transitorio impide publicar la pregunta. El
+control provisional F5.3 requiere cobertura completa antes de
+entregar decisiones al verificador. Los tres E0 siguen abiertos
+para diálogo y refinamiento.
+[Estado de acreditación](TFG_COMPLETION_ROADMAP.md#2026-12-03--recuperación-de-los-tres-e0-y-control-de-dialoguevpr) ·
+[Resultados](EXPERIMENTS.md#2026-12-03--e0-en-gb10-cierre-cuda-y-límites-de-cobertura).
+
+### Cobertura de diálogo y VLM en la continuación del 3 de diciembre de 2026
+
+La candidata de utilidad conserva un contraste físico visible y
+una propiedad pendiente con el mismo referente que el relato. Una
+principal útil puede pasar aunque sea estilísticamente imperfecta.
+La recuperación literal conserva el veto exclusivo de aclaración
+no enlazada y exige revisión dirigida. A1 admitió Q1. A2 conservó
+el rechazo semántico y A1 conservó el veto de Q2. El observador
+local de A1 usó un enunciado preexistente vinculado a su vista
+privada y al identificador de la pregunta.
+
+**Propuesta de cobertura para la campaña.** Agotar la adquisición
+acotada en el Top-10 con umbral de nueve vistas. Registrar por
+separado un diálogo que llegó a iniciarse y un caso sin inicio por
+cobertura insuficiente, conservando el denominador de la variante
+asignada. Un Top-10 alternativo E0 se identifica mediante la variante
+D0 correspondiente y conserva su propio registro. El piloto A3
+mostró esa distinción con ocho vistas y un Top-10 alternativo
+publicado solo en su área de evidencia de desarrollo.
+
+El perfil VLM GB10 BF16 SDPA con ATS y MLP de 256 posiciones queda
+como candidato comprobado en dos lotes supervisados. Los controles
+conservan Top-50, β = 0,1, λ = 0, gate conservador y fallback exacto.
+Los resultados reales de H27 acreditan la calificación del pipeline
+bajo ese control. El modelo bruto conserva la limitación de
+atribución. CT2L GB10 FP32 con TF32 permanece como perfil candidato
+de desarrollo para las ocho variantes. El perfil operativo definitivo
+requiere evaluación común y criterios de equivalencia independientes.
+[Estado de acreditación](TFG_COMPLETION_ROADMAP.md#2026-12-03--q1-admitida-adquisición-mapillary-y-top-10-alternativo).
+
+## Desarrollo de DialogueVPR — Contraste físico y recuperación acotada
+
+**Pendiente de validación integrada.** La candidata
+`dq-physical-contrast-bounded-v1` usa el panel actual, la descripción
+acumulada y los turnos literales para que DQ-Pilot pida una propiedad
+observable pendiente. La detección de referencias al panel se aplica a
+la pregunta que recibe el testigo. Los defectos menores de estilo son
+admisibles si el significado y la posibilidad de responder se conservan.
+Si el host rechaza solo una aclaración no enlazada, la candidata
+revalida y conserva la pregunta principal con la cadena de custodia y la
+liberación verificadas.
+
+Cada pregunta dispone de dos generaciones como máximo. Un veto de
+cómputo con liberación verificada se trata como recuperación
+computacional y vuelve a pasar por las guardas. Un rechazo semántico
+cambia la instrucción para pedir otro contraste. Con presupuesto
+agotado, el terminal se registra como
+`DIALOGUE_TECHNICAL_RECOVERY_EXHAUSTED` y expone el último ranking admitido.
+Una carencia constatada del panel inicial se registra como
+`DIALOGUE_NOT_STARTED_INSUFFICIENT_PANEL`. Ambos estados quedan fuera
+del numerador de trayectorias DialogueVPR completas.
+
+La candidata se selecciona con `ATLAS_DQ_RECOVERY_POLICY` en la instancia
+ordinaria o `dq_recovery_policy` en el runtime factorial. El worker
+secuencial de GB10 debe tener las mismas fuentes selladas que el
+controlador. El cierre de desarrollo no declara congelada esta política
+para las 400 corridas.
+[Política](../src/tfg_phase0/dq_recovery_policy.py) ·
+[Mediciones](EXPERIMENTS.md#2026-12-03--recuperación-acotada-y-monitorización-continua).
+
+### Cierre de la estrategia de generación
+
+El titular aprobó mantener una sola pregunta por inferencia de
+DQ-Pilot en GB10, con un máximo de dos intentos por ronda. El primer
+intento y el reintento tras un veto computacional liberado usan la
+formulación histórica v6 de la ronda. El reintento tras rechazo
+semántico usa la instrucción de contraste ya disponible.
+
+La admisión exige que la pregunta pueda responderse desde la posición
+del testigo, pida una propiedad pendiente, use un referente interpretable,
+evite presuposiciones y tenga algún contraste verificable en el panel.
+La fluidez, la formulación personal y la discriminación máxima son
+preferencias. Un rasgo conocido puede servir de referente para pedir
+otra propiedad. La revisión de una principal independiente puede
+conservar su literal cuando falla una aclaración. Requiere una cadena
+de liberación válida. La eficacia integrada y la congelación
+experimental conservan sus propios criterios.
+[Política de recuperación](../src/tfg_phase0/dq_recovery_policy.py) ·
+[Contexto histórico](../src/tfg_phase0/dq_iterative_context.py) ·
+[Comparación real](EXPERIMENTS.md#2026-12-03--control-pareado-de-alternativas-y-preflight-continuo).
+
+### Continuación de desarrollo con evidencia local
+
+La revisión puede reutilizarse cuando coinciden la descripción, el
+historial, las interrogativas y los hashes ordenados del panel. Cada
+recibo comprueba la liberación de su propia inferencia y queda ligado
+al request de su sesión. El observador local usa el testimonio
+previamente verificado y conserva la incertidumbre sobre las propiedades
+que el testimonio deja abiertas. Los permisos del observador de sesión
+de Atlas siguen sujetos a su aceptación instalada.
+
+Las equivalencias añadidas conservan la asociación del componente con
+el edificio y distinguen color, cantidad y ámbito. Para una fuente de
+agua, el normalizador solo propone el reemplazo cuando puede volver a
+comprobar la proposición completa contra el literal. La modalidad
+incierta, el tipo de fuente y la plaza se conservan. Se registra cada
+sustitución junto al terminal nativo. La congelación científica queda
+pendiente de la acreditación de las trayectorias.
+[Cotejo de texto y resultados](EXPERIMENTS.md#2026-12-03--recuperación-privada-cobertura-y-primer-contraste-factorial).
+
+### Candidata de desarrollo para alcance literal y cobertura
+
+El comparador distingue el lado de una calle de un tramo que continúa
+a la derecha del observador. Conserva el soporte material y espacial
+de los bolardos y exige un antecedente contiguo en la misma unidad
+para interpretar la incertidumbre sobre el arbolado. Los recibos
+preservan la traducción original, el tramo corregido y su justificación
+literal. Se exige liberación verificada antes de reaplicar un terminal.
+
+La adquisición puntual puede subdividir una consulta pública truncada
+dentro del mismo ámbito geográfico y del presupuesto original. La
+selección conserva el criterio de geometría, los umbrales de calidad,
+la atribución y las exclusiones. La evidencia de H27 distingue una
+página truncada con cobertura recuperada de dos celdas cuyo panel E2
+quedó incompleto tras consultas completas.
+
+El control de referencias físicas de DQ-Pilot se ensaya en alcances
+sellados. El último intento semántico de H28 liga el veto del tema
+anterior a la falta de confirmación de su presencia. Se mantiene una
+generación por intento y la admisión semántica posterior. La política
+experimental sigue pendiente de calificación integrada.
+[Resultados por escena](TFG_COMPLETION_ROADMAP.md#2026-12-03--recuperación-de-la-instancia-privada-y-validación-autónoma).
+
+## 2026-12-04 — Perfil híbrido para la aceptación del frontend y Atlas
+
+El titular seleccionó para desarrollo Qwen3-8B textual, DQ-Pilot y
+Qwen3-VL-8B en GB10 BF16, CT2L en CPU FP32 con cuatro hilos y F5.3 híbrido
+en GB10 cuando su evidencia y su compatibilidad con Qwen lo permitan.
+F5.3 determinista, OSM, normalización, validadores y agrupamiento siguen
+en CPU. El perfil se aplica a la aceptación ordinaria y factorial, con
+Top-50, Top-10, β = 0,1, λ = 0 y gate conservador.
+
+El código común de despacho valida el recibo de CT2L CPU cuando se fija
+este perfil en la configuración protegida. La colocación de la entrada
+CPU en el montaje se verifica con la misma operación liberada. La
+aceptación operativa requiere ensayos desde los servicios efectivos.
+
+DialogueVPR conserva la disposición que completó H33. La comparación
+previa a revisión reconoce las equivalencias de «se ven», «se observan»
+y «se pueden ver» en el mismo detalle. Los términos que cambian la
+ubicación, la negación, el referente o la propiedad conservan su sentido.
+[Selección y evidencias](TFG_COMPLETION_ROADMAP.md#bloque-anterior-del-4-de-diciembre).
+
+### Equivalencias cartográficas de H27 y H36
+
+El comparador de desarrollo representa por separado la señal de paso de
+peatones, la posición de los bolardos entre la acera y la calzada, la
+posición del observador en una calle con anchura y superficie expresas,
+y el material de las barandillas de los balcones visibles. Conserva el
+literal de la salida Qwen. Los controles negativos cubren cambios en el
+tipo y número de elementos, sus relaciones, la anchura, el pavimento,
+la perspectiva y el material.
+Regresión (evidencia local) ·
+Recibo H27 (evidencia local).
+
+### Cualificación visual con apoyo distintivo
+
+Los despachos CUDA de desarrollo conservan Qwen3-VL-8B BF16, el MLP
+de 256 posiciones y un modelo por lote. El procesador visual y los
+datos del tokenizador de las gramáticas se preparan una vez por lote.
+Cada veredicto conserva su parser y estado de generación. La
+configuración sellada identifica el runner CUDA del repositorio
+principal. DQ56 conserva su política y supervisa el worker cuyo THP
+se desactiva de forma local.
+
+La candidata para las nuevas ejecuciones ordinarias y factoriales
+requiere apoyo distintivo para que un candidato reciba ajuste
+positivo visual. Los veredictos genéricos se conservan para auditoría
+y el ranking conserva exactamente el orden de entrada si carece
+de ajustes discriminativos. La cualificación se aplica después del
+gate visual y de deduplicar OSM–VLM. Se conservan β = 0,1, λ = 0,
+Top-50 y Top-10. Las evidencias de V03 y V04 motivan la prueba en
+desarrollo. La adopción experimental queda sujeta a la calibración.
+[Resultados y control](TFG_COMPLETION_ROADMAP.md#cierre-autónomo-hasta-las-2100-cet-del-4-de-diciembre-de-2026).
+
+El revisor de V07 localizó un paso con franjas blancas en una de las
+fotos. El compilador había interpretado «peatones» dentro de «paso de
+peatones» como presencia humana. La regla sucesora trata por separado
+el paso y la señal que lo anuncia, conserva las menciones independientes
+de personas y mantiene genéricas las dos pistas de infraestructura.
+El ranking publicado de V07 conserva el fallback aplicado. Su lote
+liberado queda asociado al plan físico anterior.
+Revisión de V07 (evidencia local) ·
+Regresión de extracción (evidencia local) ·
+Comparación de planes con las mismas fotos (evidencia local).
+
+## 2026-12-06 — Preflight continuo y perfil de cálculo de desarrollo
+
+Se conserva CT2L CPU FP32 con cuatro hilos. GB10 fue más rápido en
+el despacho total de H37 con preflights distintos, pero su intervalo
+entre claim y liberación fue mayor y cambió parte del ranking
+exhaustivo. Coincidieron los diez primeros candidatos. La carga CPU
+del encoder tarda alrededor de 0,04 s en los recibos nuevos. La
+reutilización residente queda supeditada a una ganancia medible del
+conjunto de la etapa y a la calificación uniforme.
+Comparación CT2L (evidencia local).
+
+Los bloques MLP de 256 posiciones para Qwen textual contextual
+tienen un perfil candidato propio. El despacho con ventana continua
+encaja una sonda nativa nueva en la serie válida bajo StageLease y
+recurre al muestreo directo si la serie es insuficiente. Se comprobó
+en H33 una reducción de 7,97 s de despacho con el mismo prompt y
+salida literal. DQ-Pilot conserva el perfil GB10 BF16, el límite de
+dos intentos por ronda y la revisión de la propiedad observable.
+El lote VLM mantiene hasta cuatro vistas y liga el gate, el plan
+y los recibos a sus propias huellas. La adopción experimental
+queda pendiente de la serie consecutiva y de la calificación instalada.
+Comparación Qwen (evidencia local) ·
+Identidad del gate (evidencia local).
+
+El ejecutor factorial puede reusar el prefijo liberado de cada
+rama de diálogo de la misma ubicación. El resultado de cada fila
+conserva su propia sesión y los terminales de origen, incluidos
+los testigos. La reanudación con refinamiento pendiente verifica
+el origen antes de despachar. Cambiar dependencias conserva un
+despacho independiente. La opción queda sellada en el manifiesto.
+Prueba de reanudación (evidencia local) ·
+Proyección condicional (evidencia local).
+
+## 2026-12-09 — Admisión locativa y cierre previo a la aceptación
+
+El candidato incorpora el respaldo independiente del referente
+locativo antes de puntuar evidencias. La aclaración ha de ser final,
+afirmativa y mantener un antecedente único en el mismo bloque.
+La salida nativa se conserva en el recibo cuando la decisión admitida
+queda en abstención. La cobertura incompleta mantiene el orden de
+entrada. El selector forma parte del refinamiento compartido y el
+diseño oficial conserva sus tres factores.
+[Control de selección](../fases/05_experimentos/Extractor_Evidencias/README.md).
+
+La reorganización da una ruta canónica al evaluador H01/H02 en
+fase 5 y conserva su punto de entrada histórico. Los montajes
+activos, la reproducción de las fuentes históricas y los imports
+transversales justifican conservar sus rutas vigentes. El candidato
+sucesor se verifica con un índice privado sobre la misma base.
+[Auditoría del candidato](../fases/06_analisis_documentacion/README.md).
+
+## 2026-12-10 — Perfil personal de DialogueVPR para el punto 4
+
+El perfil publicado prioriza un atributo concreto de un referente identificado
+o una pregunta neutral de presencia. Conserva el relato original y todos los
+turnos. Una respuesta incierta sigue formando parte del historial para evitar
+pedir otra vez el mismo dato. DQ-Pilot conserva los dos intentos por ronda.
+El control de etiquetas actúa sobre el formato, y el revisor automático local
+decide sobre la pregunta. La admisión B basta para continuar. La conciliación
+puede volver a comprobar el cierre del mismo worker sin inferencias nuevas.
+
+La política rige el perfil personal de desarrollo en 8080. La validación real
+de las tres rondas queda abierta. La variante CPU como segundo intento tras un
+veto liberado y el panel con menos de nueve vistas son propuestas pendientes
+de aprobación y calificación. [Estado y resultados](TFG_COMPLETION_ROADMAP.md#punto-4--estabilización-de-dialoguevpr-en-8080).
+
+### Cobertura variable y segundo intento de DQ-Pilot
+
+El titular autorizó el piloto personal con seis a ocho fotos compatibles y
+la calificación del mismo checkpoint en CPU como segundo intento tras un
+veto de GB10 liberado. El perfil v11 mantiene el máximo de dos intentos por
+pregunta y el Top-10 de candidatos. La cobertura del panel puede bajar de
+nueve vistas durante el piloto. La procedencia, unicidad, geometría, calidad
+y exclusión determinan qué fotos son admisibles. Se reserva la activación de
+paneles más pequeños o de entrada textual para la calificación con generación
+real y revisión automática.
+
+La envoltura fija contiene solo las etiquetas del protocolo. El literal de la
+pregunta procede de DQ-Pilot. El clasificador admite A y B y comprueba la
+novedad con el relato y los turnos anteriores. El segundo intento en CPU
+exige un veto de la misma ronda y verifica el terminal, el recibo de
+StageLease y la retirada del cgroup del primer intento. [Estado del piloto](TFG_COMPLETION_ROADMAP.md#punto-4--estabilización-de-dialoguevpr-en-8080).
+
+El titular autorizó un tercer intento por ronda. El controlador puede usarlo
+cuando los dos intentos anteriores han fallado y constan sus liberaciones,
+incluida la del revisor cuando intervino. Conserva el mismo generador y pide
+otro atributo físico observable y pendiente. Si hubo un veto de GB10 y CPU
+no registró un veto en la ronda, elige CPU. En los demás casos vuelve a
+evaluar la admisión de GB10. El tercer intento mantiene las comprobaciones
+de infraestructura y la revisión A/B/C.
+
+El piloto publicado admite de cero a diez vistas compatibles después de
+la calificación real con una, dos, tres y cero vistas. Cuando el panel queda
+vacío, conserva el contexto textual original y el mismo control de preguntas.
+Una mención de presencia o un accesorio genérico por sí solo no resuelve una
+pregunta sobre el tipo físico. El revisor conserva el historial y los
+atributos explícitos al comprobar novedad. Tras un veto de memoria del
+revisor, puede cotejar el mismo literal una vez más si acreditó la
+liberación anterior. Cada cotejo mantiene StageLease y MemoryGuard.
+[Evidencia de desarrollo](EXPERIMENTS.md#2026-12-10--dialoguevpr-con-cobertura-variable-en-8080).
+
+La admisión del despacho personal puede esperar hasta cuatro ventanas
+de estabilidad consecutivas bajo el mismo permiso. Una ventana vencida
+previa al claim no inicia un worker ni consume una generación. Si existe
+un claim, una ejecución, una liberación o una cancelación, termina la
+espera de ese despacho. Se conserva el lector del checkpoint con
+`RWF_DONTCACHE` tras el veto registrado en el control de retención.
+[Evidencias de memoria y continuidad](EXPERIMENTS.md#2026-12-10--dialoguevpr-con-cobertura-variable-en-8080).
+
+El candidato de reanudación conserva las mismas condiciones de la ventana
+de estabilidad y permite repetir la espera hasta el menor plazo entre la
+autorización y el expediente. El presupuesto se aplica a los lanzamientos.
+Antes de recuperar una pregunta rechazada localmente por estructura o
+repetición, se acredita la retirada del cgroup del generador y se comprueba
+que el expediente no contiene una ejecución del revisor. Si hubo revisión
+nativa, se exige su identidad de ejecución y su recibo de liberación.
+[Implementación del preflight](../backend/atlas_api/dialogue_passive_window.py) ·
+[Comprobación de los intentos previos](../scripts/personal_dq_cpu.py).
+
+## 2026-12-11 — Piloto CPU en rondas posteriores de DialogueVPR
+
+El titular autorizó empezar Q2 o Q3 en CPU en consultas de desarrollo
+preseleccionadas cuando una ronda anterior de la misma consulta acredita
+un veto de GB10 liberado y una pregunta A o B obtenida y liberada en CPU.
+El paquete liga el turno previo, ambos terminales y la liberación del
+revisor. DQ-Pilot sigue siendo el único generador y conserva un máximo de
+tres intentos por ronda. MemoryGuard, DQ56, StageLease, 32 GiB de límite
+CPU y swap local cero siguen vigentes. La selección adaptativa queda
+sujeta a las mediciones de estabilidad, tiempo, admisión y finalización
+de la serie de desarrollo.
+Preselección y métricas (evidencia local).
+
+## 2026-12-11 — Preferencia por GB10 en el formulario personal
+
+Cada ronda nueva empieza en GB10. El segundo despacho vuelve a GB10
+cuando el primero terminó con un veto transitorio acreditado y liberado.
+El clasificador coteja el motivo del supervisor con PSI global, PSI del
+cgroup, reclaim directo y eventos del límite. El perfil actualizado
+contempla PSI global sin presión local, presión local sin eventos de
+límite y lectura de swap estrictamente aislada. El segundo despacho
+requiere otra ventana y otro preflight protegidos. Tras otro veto, se
+ofrece CPU con sus propios límites y controles. Cada ronda conserva
+tres intentos y DQ-Pilot es el único generador. Una salida vetada sigue
+excluida aunque el modelo haya generado una interrogativa completa.
+Cotejo de PSI (evidencia local) ·
+Cotejo de swap (evidencia local).
+
+La resolución baja al aumentar las fotografías admisibles. Se preservan
+las vistas compatibles, el panel ordenado de diez candidatos, las
+exclusiones del testigo y la admisión con cero fotografías. Se prepara
+el mapa ATS de solo lectura antes del encoder, se transfiere cada vista
+en BF16 al consumirla y se conserva la caché del allocator CUDA durante
+la transición al prefill hasta la liberación nativa. El proceso de
+GB10 desactiva THP localmente. El propósito de la validación prospectiva
+es medir los vetos y conservar la utilidad observable de las preguntas.
+[Preparación del perfil personal](../scripts/prepare_personal_dialogue_template.py) ·
+Cohorte ampliada (evidencia local).
+
+Si el segundo intento completó y liberó GB10 y falló en la revisión
+semántica, el perfil sucesor conserva GB10 para el tercer intento.
+Incorpora el motivo del rechazo al contexto del generador y vuelve a
+exigir la ventana estricta, la liberación de ambos intentos anteriores
+y la liberación del revisor cuando intervino. La elección responde al
+último resultado nativo acreditado en esa ronda.
+[Cotejo de la ruta](../fases/04_integracion_ia/DialogueVPR/tests/test_dq_personal_observation.py#L207).
+
+Una pregunta directa por forma, color o material puede quedar fundamentada
+en un referente singular que el observador identifica expresamente.
+Cuando el revisor atribuye un supuesto no apoyado a una pregunta de ese
+tipo, se contrasta el literal del referente y la ausencia de
+calificadores añadidos. Se exige novedad antes de admitirla. Las dudas,
+los referentes múltiples y las posiciones no justificadas conservan el
+dictamen del revisor.
+Cotejo del rechazo original (evidencia local).
+
+La calificación también exige que un observador pueda aportar un dato
+nuevo en cada ronda. El decodificador personal orienta las preguntas
+hacia atributos concretos y presencias verificables. El control de
+aperturas bloquea «qué tipo» y «qué clase» cuando introducen la pregunta.
+DQ-Pilot elige el referente y redacta el contenido. La revisión de
+premisas, novedad y contraste continúa en cada pregunta. Una pregunta
+redundante marcada como válida por el revisor se registra como fallo del
+expediente si la observación independiente detecta la repetición.
+Comprobación de aperturas (evidencia local).
+
+Ante el último intento semántico por una premisa rechazada, la
+pregunta personal pide una presencia nueva. El decodificador veta
+la presencia de referentes mencionados en el relato inicial o en
+las respuestas literales y descarta calificadores de ubicación en
+esa recuperación. Sigue admitiendo que las preguntas ordinarias
+pidan una propiedad nueva del mismo objeto. Para dimensiones se
+pide una apreciación visible y la revisión distingue ese caso de
+una medida. DQ-Pilot conserva la elección del objeto y todos los
+controles de admisión.
+[Política de observación](../src/tfg_phase0/dq_personal_observation.py) ·
+[Cotejo de los referentes](../fases/04_integracion_ia/DialogueVPR/tests/test_dq_personal_observation.py).
+
+El decodificador sucesor conserva el conjunto de interrogativas
+ya contestadas al combinarlo con los rechazos de la ronda actual.
+La prohibición alcanza el literal y las variantes con cierres
+genéricos. El mismo referente sigue disponible para otras
+propiedades observables. El rechazo nativo de la repetición
+se conserva como salvaguarda.
+Cotejo sobre la pregunta del portal (evidencia local).
+
+Si un dictamen de premisa rechazada recae sobre el color del
+suelo, la revisión coteja la identificación literal del lugar.
+Un lugar singular observado puede fundamentar el atributo.
+La incertidumbre, los lugares homónimos y los calificadores
+nuevos conservan la revisión general. La comprobación de
+novedad sigue siendo obligatoria.
+[Cotejo de la fundamentación](../tests/test_personal_question_review.py).
+
+### 2026-12-11 — Selección de la tercera pregunta y respaldo en desarrollo
+
+El titular acepta los resultados precedentes y autoriza el ensayo de DQ-Pilot como selector entre interrogativas completas en el tercer despacho. A y B abren la respuesta. El permiso de respaldo se limita a desarrollo tras tres intentos con liberación acreditada, propiedad desconocida y revisión de validez. Si interviene se presenta el resultado antes de decidir su adopción. [Diseño prospectivo](../fases/05_experimentos/DialogueVPR/README.md#hist-piloto-seleccion-punto-4).
+
+### 2026-12-11 — DQ-Pilot en GB10 con respaldo experimental
+
+El titular retiró la autorización para inferir DQ-Pilot en CPU. GB10 conserva las optimizaciones y las protecciones anteriores. El revisor y CT2L se ejecutan en CPU. El tercer despacho selecciona por logits una pregunta completa de propiedad pendiente. El respaldo se ensaya solo en desarrollo al agotar los tres intentos liberados o ante un veto de GB10 acreditado. La promoción del respaldo queda pendiente de la presentación de los resultados. El piloto pasa a doce trayectorias solo si las tres nuevas iniciales completan las rondas requeridas con preguntas válidas. [Protocolo](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md).
+
+### 2026-12-11 — Admisión estructurada de preguntas del punto 4
+
+El titular aceptó el resultado de GB10 y autorizó el control estructurado de entidades, propiedades e historial. El revisor conserva A y B. La activación del respaldo se verifica en desarrollo con un agotamiento real de la estrategia o un veto de GB10 acreditado. La promoción del respaldo queda pendiente de la presentación de los resultados. [Protocolo](../fases/05_experimentos/DialogueVPR/README.md#hist-piloto-entidades-punto-4).
+
+El control separado completo mostró «¿Qué altura aproximada tiene el pedestal?» como pregunta de respaldo. Se verificaron dos despachos GB10 liberados y el agotamiento del catálogo del tercer intento. El revisor dio B en 26,01 s. DQ-Pilot seleccionó las otras dos preguntas en GB10. El navegador reabrió el Top-10 final y se verificaron Qwen y CT2L después de las tres respuestas. El control acredita la activación del respaldo en desarrollo. Su incorporación definitiva queda pendiente de la decisión sobre los resultados. Acta y mediciones (evidencia local).
+
+### 2026-12-11 — Generación abierta y observaciones espaciales de DialogueVPR
+
+El titular autoriza consolidar exclusivamente DialogueVPR con dos intentos libres en GB10, una selección controlada y respaldo sujeto a liberación. El perfil candidato separa las afirmaciones estructuradas de los literales del testigo y usa las primeras para intervenir ante redundancias o atribuciones demostrables. La falta de cobertura del registro deja paso al revisor A/B/C. El español se conserva tras cotejar el contraste anterior con la variante inglesa. La validación de tres trayectorias precede a una eventual ampliación a doce y la promoción definitiva exige la aprobación expresa del titular. [Informe y evidencia](../fases/05_experimentos/DialogueVPR/README.md#hist-consolidacion-punto-4).
+
+### 2026-12-11 — Última intervención en la generación libre
+
+El titular aprobó `open-v4` como candidato para inferencia real de desarrollo. Se preparó `open-v5.1` para comprobar una instrucción más breve antes de las fotos, evidencia semántica parcial en el historial y redacción libre bajo un control de envoltura. La revisión de legitimidad, atribución, observabilidad y novedad sigue verificando la interrogativa completa. El tercer despacho y el respaldo se conservan como vías complementarias. La decisión sobre adopción y la ampliación se basan en los resultados de la serie en GB10. [Control y perfil sucesor](../fases/05_experimentos/DialogueVPR/README.md#hist-acreditacion-generacion-punto-4).
+
+La serie completó dos de tres trayectorias. La ampliación se cerró tras confirmar una falsa admisión y dejar Centro-muros en E0. La adopción definitiva queda pendiente de la decisión expresa del titular. El candidato de desarrollo recomendado conserva las cuatro vías y deja como limitaciones la atribución de referentes en el revisor y el 50 % de preguntas válidas obtenidas mediante selección. [Balance y decisión pendiente](../fases/05_experimentos/DialogueVPR/README.md#hist-acreditacion-generacion-punto-4).
+
+### 2026-12-11 — Ámbito exterior y control de referentes de DialogueVPR
+
+El titular establece el ámbito exterior como requisito del TFG para desarrollo, acreditación y evaluación definitiva. Las fotos y descripciones representan la posición del testigo, cuya referencia geográfica se coteja por separado. El testigo puede describir fachadas, locales y elementos visibles desde el exterior. Una discrepancia de procedencia obliga a conservar la incidencia y aplicar la sustitución elegible sin recurrir al ranking.
+
+El candidato de desarrollo conserva dos intentos libres en GB10, la selección controlada y un respaldo excepcional sujeto a liberación. La admisión comprueba que las entidades y los atributos correspondan al testimonio. Una diferencia visual entre candidatos permite A y una pregunta fundada con contraste limitado permite B. Los descartes se incorporan al reintento y el cotejo de una repetición precede al revisor local. La configuración definitiva permanece pendiente de aprobación expresa. [Informe del punto 4](../fases/05_experimentos/DialogueVPR/README.md#hist-alcance-exterior-punto-4).
+
+### 2026-12-12 — Cierre de la comparación con el evaluador original
+
+Se conserva `punto4-exterior-conservado` para el desarrollo. El formato de razonamiento original generó salidas largas y la revisión rechazó las cuatro preguntas contrastadas. El panel de cuatro vistas con el formato actual se conserva como opción experimental de menor coste visual. La acreditación del punto 4 sigue pendiente y la comparación generativa queda cerrada. Se validó en desarrollo el refinamiento personal V04 con dos vistas sobre un E0 recuperado. El cotejo ligado a los JPEG retiró un apoyo falso y conservó el ranking. [Evidencia y reanudación](../fases/05_experimentos/DialogueVPR/README.md#hist-comparacion-nativa-1212).
+
+### 2026-12-12 — Resolución de la comprobación basada en el artículo
+
+Con el criterio de decisión autorizado por el titular, tres despachos sin preguntas admitidas cerraron la última intervención generativa. Se conserva `punto4-exterior-conservado` con su panel adaptativo, los reintentos, el registro y las vías de recuperación ya aprobadas. Los puntos 5 y 6 quedan cerrados en desarrollo. [Acta de DialogueVPR](../fases/05_experimentos/DialogueVPR/README.md#hist-control-paper-1212).
+
+Para el VLM se conserva `β = 0,1`, `λ = 0`, Min-Max y la reserva Top-50. El candidato automático de desarrollo exige acuerdo sobre un vínculo compuesto y corroboración de dos secuencias compatibles antes de abonar su evidencia. Se registra la cobertura insuficiente y se conserva el último orden válido cuando falta evidencia discriminativa. [Acta del cotejo VLM](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-cotejo-automatico-vlm-1212).
+
+### 2026-12-12 — Continuidad exterior, refinamientos y panel adaptativo
+
+El titular acepta el cierre de la investigación generativa de DialogueVPR
+y conserva `punto4-exterior-conservado`. La acreditación funcional sigue
+sujeta a sus controles de preguntas válidas, actualizaciones, ranking y
+liberación. El panel adaptativo se mantiene. Los puntos 5, 6 y 7 quedan
+cerrados en desarrollo con el cotejo automático de la vinculación visual,
+el gate conservador, el fallback exacto, la reserva Top-50,
+`β = 0,1` y `λ = 0`. La evaluación científica y la acreditación protegida
+siguen sus protocolos propios.
+Informe aceptado (evidencia local).
+
+El candidato de latencia de desarrollo amplía CT2L exacto a E1 solo
+tras una admisión Qwen vacía y con resultado físico anterior ligado a
+la misma consulta, perfil y activos. Se conservan el orden completo
+y los recibos de liberación. Retiro-sendero midió 26,36 s de ahorro
+en esa etapa. La meta integral y la validación protegida siguen
+pendientes. La comparación conserva sus dos brazos. El piloto
+formal del punto 4 exige ejecución física.
+Comparación y alcance (evidencia local).
+
+### 2026-12-12 — Continuidad de DialogueVPR tras el muestreo y alcance del desarrollo
+
+**Se conserva `punto4-exterior-conservado`.** El titular dispuso mantener
+la referencia si la generación de alternativas propias no aportaba
+una mejora demostrable. En cinco contextos comparables, N = 2 produjo
+una elección automática válida, frente a dos admisiones propias válidas
+de la referencia histórica. Faltó una recuperación en cuatro contextos.
+Compartir el primer paso visual redujo el pico asignado en el control
+técnico y mantuvo los tokens, sin ahorro de despacho. Se cierra el
+ensayo en N = 2 y se descarta su promoción.
+Preguntas, controles y mediciones (evidencia local).
+
+**Solo desarrollo.** El registro asocia la propiedad y su referencia
+espacial al sujeto identificado. El veto de la ubicación atribuida al
+edificio se comprobó en una V05 con cuatro etapas físicas de Qwen y CT2L.
+Se mantienen el panel adaptativo, la admisión A/B, los criterios de
+acreditación y el presupuesto de recuperación. Los puntos 5–7 siguen
+cerrados en desarrollo con sus factores, reserva, parámetros y fallback.
+
+La lectura de resultados DQ y de revisiones exactas se habilitó
+explícitamente en copias de validación. Requiere identidad de entradas,
+proceso de origen liberado y nueva validación al reanudar. Un acierto
+se contabiliza como reutilización. El portal ordinario, el release
+protegido, el protocolo de evaluación y los criterios del piloto
+permanecen sin promoción de este candidato. El perfil v11 del ejecutor
+factorial queda en pruebas aisladas hasta validar el publicador y la
+autoridad de ambos terminales.
+Alcance y evidencia (evidencia local).
+
+## 2026-12-12 — Alcance aprobado tras el cierre de las 15 h
+
+**ACEPTADA por el titular.** Se conservan las ocho variantes funcionales,
+los puntos 5–7 cerrados en desarrollo y las opciones de reutilización
+exacta con control de procedencia. Los 474,19 s de Retiro-sendero
+corresponden a una repetición. Se descarta ampliar Best-of-N y se
+autoriza un contraste acotado de objetivos semánticos antes de
+redactar. La reparación requiere errores localizados suficientes.
+Se mantienen la referencia reversible `punto4-exterior-conservado`,
+`en_cartographic`, el criterio de acreditación y todas las protecciones.
+La autorización se limita al desarrollo exterior. No incluye congelar
+candidatos, aprobar la primera reserva Atlas, preparar las 50 descripciones
+definitivas ni iniciar las 400 ejecuciones oficiales.
+Alcance y pruebas (evidencia local).
+
+## 2026-12-12 — Consolidación exterior y aceptación del arranque de V04
+
+El titular acepta la autoría de desarrollo ya medida de 11/18 y mantiene
+`dq-preselected-target-v2` con apoyo desde el primer intento. La elección
+de propiedad considera utilidad, referente y novedad sin cuotas. La
+selección de una frase y los respaldos no acreditan redacción propia.
+Un bloqueo de recursos exige conciliar el veto o la liberación antes de
+evaluar una plantilla conservadora. Sin prueba de suficiencia, conservar
+la parada. Se mantienen los requisitos del punto 4 y las referencias
+`punto4-exterior-conservado` y `en_cartographic`.
+
+El titular acepta expresamente para V04 el delta de arranque
+`51c50e1a416f43564a164556022f27d519b470f8539af96f9929eee19031e411`.
+La integración se prepara en copia separada, con el release original,
+la propuesta y la sesión intactos. Hace falta la entrega nueva del
+emisor para reservar y publicar. El recibo temporal del UID 994 conserva
+sus indicadores previos a la decisión. Se excluyen las 50 descripciones,
+las 400 ejecuciones, el entrenamiento y la congelación.
+[Acta y procedimiento del titular](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#siguiente-intervención-del-titular).
+
+## 2026-12-13 · Alcance del candidato al cierre de las 06:00
+
+Se mantiene `dq-preselected-target-v2` con `punto4-exterior-conservado`
+recuperable. La presencia de un adjetivo literal de dimensión se comprueba
+en el mismo referente y marco. El revisor conserva su dictamen inicial,
+la evidencia de corrección y las salvaguardas de novedad y contraste.
+Un descarte legítimo puede condicionar los objetivos siguientes. Nunca
+se cambia el numerador histórico ni se atribuye al modelo una elección
+de catálogo o una contingencia determinista.
+
+Para texto se propone `qwen-evidence-recovery-dev-v2` y
+`qwen-exterior-alignment-dev-v2` con `en_cartographic` recuperable.
+Se conservan los avisos de «bancos» que el testimonio por sí solo no
+desambigua. Un recuento idéntico de posiciones no habilita reutilizar CT2L
+cuando los tokens efectivos han cambiado. R3 requiere una autorización
+sucesora específica en E1. Se mantiene la parada original.
+
+Se conservan los límites de memoria y presión y la revisión aislada.
+La residencia temporal y el ciclo secuencial propuestos quedan pendientes
+de contrato, equivalencia de supervisión y medida física autorizada.
+Los 474,19 s de reutilización íntegra no satisfacen el objetivo de consulta
+nueva. Se mantiene la meta de 600 s y la distinción entre simulación y
+ejecución protegida al resolver las once incompatibilidades factoriales.
+
+El evaluador debe cotejar los ocho brazos antes de la lectura de referencias
+y mantener la exclusión de escritura. El canal del observador solo puede
+comunicar respuestas y códigos públicos validados. La prueba de sockets
+locales no sustituye la separación de identidades. B-11 y las seis
+calibraciones conservan sus requisitos de custodia. El perfil se identifica
+sin congelarlo. El release y la propuesta de V04 se conservan intactos.
+
+[Informe de cierre](EXPERIMENTS.md#cortes-de-desarrollo-del-12-y-13-de-diciembre) · [Configuración](PERFIL_EXTERIOR_1312.md)
+· [Criterios del observador](FACTORIAL_SIMULATED_OBSERVER.md#comprobación-de-b-11-antes-de-una-trayectoria-real).
+
+### Mantener los acumulados de PSI y medir desde el registro
+
+Se conserva la comparación de ambos totales, los 60 s mínimos, el preflight
+nativo y la invalidación tras un cambio de custodia. La [observación pasiva](LATENCIA_Y_RESIDENCIA_1312.md#presión-de-memoria-de-0305-a-0535)
+detectó variaciones en siete minutos que las medias de diez segundos no
+reflejaron. La preparación de la primera ventana solo se podrá valorar con
+el controlador y la identidad de custodia correspondientes. Hasta que se
+mida una consulta completa con los controles autorizados, no se descontará
+ningún tiempo de inicio del objetivo de 600 s.
+
+## 2026-12-13 · Selección de texto, utilidad de las preguntas y soporte experimental
+
+**PROPUESTA para la futura evaluación.** Se mantienen los perfiles de desarrollo
+`qwen-evidence-recovery-dev-v2`, `qwen-exterior-alignment-dev-v2` y
+`dq-preselected-target-v2`, con las referencias recuperables
+`en_cartographic` y `punto4-exterior-conservado`. Cada modificación tiene
+huella propia. La versión nominal por sí sola resulta insuficiente para
+repetir el experimento.
+
+Cuando un único «banco» o «bancos» carece de contexto desambiguador,
+se conserva entre comillas en la salida si se puede demostrar la
+correspondencia completa de los demás hechos. Una anchura conserva el
+sujeto, la cantidad, la unidad y la precisión del testimonio. Se comprueba
+el prefijo entero y se conserva la salida nativa. Se prohíbe inferir un
+sentido a partir del lugar supuesto o de una respuesta posterior. La
+fidelidad del texto no mide el efecto sobre la recuperación de imágenes.
+
+Para elegir el objetivo de pregunta se usan las observaciones publicadas,
+los referentes disponibles y la diversidad de vistas del panel por huella.
+Se da preferencia a rasgos exteriores observables de referentes inequívocos.
+La falta de respuesta se registra separada de la legitimidad y la autoría.
+Se conserva la atribución determinista de todos los respaldos. Las seis
+descripciones ya conocidas se usan para desarrollo y no amplían el piloto.
+
+La observación anticipada solo puede pertenecer al mismo controlador,
+arranque y revisión de custodia. Las pruebas sin despacho quedan excluidas
+de las latencias de consultas reales. Se mantiene una reserva por operación,
+y el revisor conserva su aislamiento. La [calificación de la composición](LATENCIA_Y_RESIDENCIA_1312.md)
+requiere todavía un contrato específico y una prueba física protegida.
+La [selección de software](PERFIL_EXTERIOR_1312.md) queda pendiente de
+aprobación experimental.
+
+## 2026-12-13 · Selección del titular tras aceptar el corte de las 14 h
+
+El titular da por consolidado Qwen textual en desarrollo y selecciona
+`qwen-evidence-recovery-dev-v2` y `qwen-exterior-alignment-dev-v2` como
+candidatos experimentales. Conserva `en_cartographic` recuperable.
+Solo una regresión concreta justifica reabrir el tratamiento de texto.
+
+Se mantiene `dq-preselected-target-v2`, con un mínimo del 50 % de preguntas
+propias legítimas sobre rondas previstas, incluidas las afectadas por
+recursos. Catálogo y respaldo se contabilizan aparte. Se priorizan la
+disponibilidad física de DQ en GB10 y la acreditación independiente.
+La meta de 600 s permanece abierta y permite avanzar en los otros requisitos.
+El [perfil seleccionado](PERFIL_EXTERIOR_1312.md) sigue pendiente de
+congelación. El ensayo por ronda requiere autorización específica.
+
+## 2026-12-13 · Disponibilidad aceptada y orden definitivo de trabajo
+
+El titular acepta la recuperación de DQ-Pilot del control C3. Mantener apoyo semántico v2, planificador y controles nativos, Qwen textual v2, CT2L, puntos 5–7 y ocho combinaciones. La [organización oficial](../fases/README.md) y las [condiciones previas](TFG_COMPLETION_ROADMAP.md#condiciones-permanentes-para-pr-1-y-congelación) rigen antes de PR 1 y de congelar. En las rutas vinculadas se conserva el origen. Las copias aisladas, nuevas escenas y propuestas de cambio de perfil carecen de autorización de despacho. La aceptación del control de disponibilidad deja abierta la acreditación científica.
+
+## 2026-12-13 · Segundo corte local de organización y verificación
+
+Conservar el árbol activo y materializar una selección local por fase. La igualdad de los bytes y del orden permite reproducir las entradas. Cualquier activación que cambie las rutas requiere un perfil sucesor. Mantener los dos contratos de F5.9 sobre un recorrido compartido y consultar las bitácoras extensas por huella y línea en el checkpoint aceptado. Esta decisión técnica local conserva las restricciones científicas y de custodia.
+
+## 2026-12-13 · Prioridad de acreditación tras la aceptación del segundo corte
+
+El titular acepta la reorganización, la consolidación documental y la regresión seleccionada. Se da por cerrada la limpieza general. Conservar únicamente tareas con utilidad demostrable y cambios de rutas sujetos a recalificación. Se priorizan la admisión independiente de dos casos, la medida física de CT2L y la composición autorizada de C3 E1. El [candidato](PERFIL_EXTERIOR_1312.md) conserva los perfiles de desarrollo. La congelación, PR 1, la campaña y la promoción de los cambios siguen pendientes.
+
+## 2026-12-13 · Alternativas de cierre sujetas a decisión
+
+**PROPUESTA.** Conservar las seis calibraciones y sus estratos. Si se dispone de campo, sustituir mediante una decisión previa las fuentes fotográficas históricas por tomas directas fechadas con posición medida y contraste independiente. Mantener el protocolo actual mientras no se apruebe esa sustitución.
+
+**PROPUESTA.** Declarar la meta de 600 s incumplida y la latencia observada como limitación. Evaluar con las operaciones separadas y aplazar la composición si el titular lo acepta. Conservar todas las protecciones. [Fundamento y condiciones](TFG_COMPLETION_ROADMAP.md#camino-mínimo-a-la-evaluación).
+
+## 2026-12-13 · Cierre simplificado aprobado por el titular
+
+**ACEPTADA.** La latencia ordinaria de 1.045,20 s con DQ-Pilot es una limitación del TFG. Conservar 850,32 s con fallback y 474,19 s con reutilización completa por separado. Los 600 s quedan como objetivo de optimización. Mantener las etapas supervisadas por separado y todas las protecciones. Aplazar composición C3 E1 y residencia conjunta. Medir y comparar [tiempos de V01–V08](../fases/05_experimentos/Evaluacion_factorial/README.md#latencia-de-las-ocho-variantes) en la evaluación.
+
+**ACEPTADA.** El titular asume la custodia científica prevista y hará personalmente la revisión ciega. Mantener `dq-preselected-target-v2`, el objetivo de al menos 18 preguntas propias legítimas de 36 y el paso por 3/3 y nueve pares nativos antes de ampliar. R3 queda pendiente como control de desarrollo independiente. Se dan por consolidados los restantes componentes de desarrollo, las once guías y las seis fases. Limitar el trabajo previo a integración a regresiones y migraciones necesarias.
+
+**ESTUDIO AUTORIZADO.** Se conservan seis calibraciones con los mismos estratos, incertidumbre, separación, control independiente y custodia. La [sustitución de fuentes](../fases/05_experimentos/Calibraciones/README.md#propuesta-de-toma-actual-sin-viaje-del-titular) requiere una decisión posterior. El estudio de [alternativas para Atlas](../fases/05_experimentos/Evaluacion_factorial/README.md#acreditación-protegida-y-alternativas) no autoriza cambios de infraestructura ni de protocolo. Siguen fuera de alcance GitHub, PR, memoria LaTeX, preparación de las 50 descripciones y ejecución de la campaña. [Orden vigente](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente).
+
+## 2026-12-13 · Categorías humanas y referencias digitales
+
+**Confirmado por el titular.** Se conservan las categorías humanas originales y su confirmación expresa por separado. La exportación sigue en borrador con nueve motivos vacíos. No se exigirá al titular una reconstrucción retrospectiva. El formulario inicial (evidencia local) exigía motivación humana y cierre formal, que siguen sin cumplirse.
+
+**Adaptación para desarrollo.** Separar la decisión categórica del titular, la motivación técnica identificada como IA, el dictamen de ejecución y la lectura posterior. Comparar únicamente los ocho sí/no en concordancia binaria. Mantener la duda como categoría propia. Distinguir legitimidad, capacidad discriminativa y elegibilidad del turno. Aplicar el historial de descartes aunque una propuesta nunca se publicara. La coincidencia entre titular y Astra ayuda a priorizar falsos vetos probables. No constituye arbitraje independiente, cierre v1, porcentaje de error del revisor ni crédito de publicación. [Resultados](../fases/05_experimentos/DialogueVPR/README.md#contraste-de-los-nueve-vetos).
+
+**Sustitución aprobada por el titular.** Seis referencias exteriores verificables, digitales en primer lugar y medición directa autorizada donde falte evidencia. Conservar región, banda, orden de reservas, separación, control ajeno al ajuste, incertidumbre justificada, procedencia, exclusiones y GT en custodia. Las 21 lecturas históricas permanecen archivadas. Sin cambios en la cohorte oficial ni en las condiciones de inferencia. [Aplicación a los seis sectores](../fases/05_experimentos/Calibraciones/README.md#cobertura-digital-de-los-seis-sectores).
+
+## 2026-12-13 · Alcance de la intervención y de la integración
+
+El titular da por terminada su participación en las nueve valoraciones. Mantener sin editar los dos registros y el contraste posterior. El uso formal de categorías sin motivos humanos junto con el razonamiento técnico de IA requiere aprobación metodológica si se sustituye el protocolo v1. Conservar los cuatro posibles falsos vetos y el historial de publicaciones.
+
+Se reabre la limpieza como condición de PR 1. Los cierres de organización anteriores son puntos de recuperación. Conservar el perfil en servicio. Las restricciones sobre modelos, GitHub, memoria, GT y ejecuciones oficiales permanecen vigentes. La sustitución de una vista exige validar sus propios dictámenes, identidad y relato. La propuesta de Centro sigue pendiente.
+
+## 13 de diciembre de 2026 · Preparación y límites de la campaña
+
+**Autorización expresa del titular.** Se permite administrar los recursos específicos del proyecto dentro de la autoridad efectiva, ensayar en desarrollo y preparar la evaluación. Acreditaciones, limpieza, migraciones y regresión preceden a la congelación. La integración en GitHub queda condicionada también a privacidad, licencias, reproducibilidad y política de rama. Tras verificar la versión integrada se permite preparar la cohorte sellada y sus 400 filas. El inicio de la campaña queda reservado a una autorización posterior. La memoria LaTeX queda fuera de esta intervención.
+
+**Implementado y ensayado en desarrollo.** La derivación acotada pertenece al custodio. El ejecutor consume una reserva, sin facultad de conceder el permiso inicial o cambiar sus límites. Una revocación impide admitir trabajo nuevo y conserva la consulta y recuperación de lo iniciado. Se mantiene la instalación V04 hasta acreditar la nueva integración con autoridad válida. [Primera entrega](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md).
+
+**Criterio científico y de planificación.** Mantener independientes las comprobaciones del autor, el testigo y la custodia. Una foto sin medida de cámara y una comprobación matemática de distancias no acreditan una posición. Conservar como hipótesis el ahorro de los dos prefijos hasta demostrar equivalencia protegida. Los [escenarios](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-provisional-de-los-50-bloques) utilizan sesiones ordinarias y quedan pendientes de medición representativa. Se mantiene la selección experimental vigente.
+
+## 14 de diciembre de 2026 · Prioridad del frontend interactivo
+
+**Orden fijado por el titular.** La estabilidad del 8080 en dos baterías reales de desarrollo pasa a ser requisito previo de la automatización factorial y la acreditación protegida. Quedan en pausa Atlas, B-11, las calibraciones y el resto de la preparación. Se conservan permisos agotados y diarios. Sin acceso a conjuntos sellados, campaña ni cambios en la memoria LaTeX.
+
+**Aplicación en desarrollo.** Cada envío nuevo genera un expediente y un plazo propios bajo el control ordinario. La reapertura de resultados utiliza la identidad anterior y no acredita una inferencia. Se comparte la selección de texto, diálogo y refinamiento del candidato exterior, con recuperación física en todas las rondas y sin el respaldo de preguntas deterministas del ensayo factorial. La pregunta proviene de DQ-Pilot. La revisión local de preguntas y el reranking visual final tienen funciones, procesos y contabilidades distintas. La paridad protegida queda pendiente. [Criterios y orden vigente](TFG_COMPLETION_ROADMAP.md#prioridad-obligatoria-del-14-de-diciembre--estabilidad-interactiva).

@@ -1,6 +1,7 @@
 """Verificación del entorno instalado y procedencia efectiva del worker F5.3."""
 
 from hashlib import file_digest
+import os
 from pathlib import Path
 import sys
 import sysconfig
@@ -11,12 +12,74 @@ from scripts.prepare_dq_pilot52_visual import read, require
 ROWS_SEAL = "atlas-f53-self-contained-decoder-seal/v1"
 
 
+def publish_worker(path, payload):
+    """Publica sin enlaces duros ni sustituciones en el montaje privado de PGX."""
+    import ctypes
+    from tempfile import NamedTemporaryFile
+
+    rename = ctypes.CDLL(None, use_errno=True).renameat2
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    directory = os.open(path.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            try:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+                # RENAME_NOREPLACE impide que dos publicaciones compartan nombre.
+                if rename(directory, os.fsencode(Path(stream.name).name), directory, os.fsencode(path.name), 1):
+                    err = ctypes.get_errno()
+                    raise OSError(err, os.strerror(err), path)
+            except BaseException:
+                Path(stream.name).unlink(missing_ok=True)
+                raise
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def sha256(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
 
 
+def selector_proof(runtime, inp):
+    from src.tfg_phase0.f53_selector_contract import FORMAT, validate_selection_input
+
+    reference = runtime["selector_proof"]
+    path = Path(reference["path"])
+    require(path.is_absolute() and path.resolve(strict=True) == path
+            and sha256(path) == reference["sha256"], "Recibo del selector divergente")
+    proof = read(path)
+    require(proof["contract"] == "atlas-f53-handoff-selector-decoder/v1"
+            and proof["input"]["native_format"] == FORMAT
+            and proof["python"] == runtime["python"]
+            and proof["base_decoder_seal_sha256"] == runtime["decoder_seal_sha256"]
+            and proof["qualification"]["cpu_kv_prefill_and_write"] is True
+            and proof["qualification"]["cuda_initialized"] is False
+            and all(proof["qualification"][name] == 0 for name in ("model_loads", "generation_calls", "downloads"))
+            and set(proof["qualification"]["rejected"]) == {"empty", "partial", "out_of_catalog", "extra_key",
+                                                             "premature_eos", "duplicate_key_after_decode"},
+            "Calificación del selector F5.3 incompleta")
+    if inp is not None:
+        validate_selection_input(inp)
+        require(proof["input"] == {key: inp[key] for key in proof["input"]}
+                and "max_new_tokens" in proof["input"]["generation"]
+                and inp["generation"]["max_new_tokens"] == runtime["max_new_tokens"]
+                and proof["handoff_sha256"] == inp["handoff_sha256"],
+                "Calificación independiente de otro handoff o menú")
+    return path, proof
+
+
 def installed_assets(runtime, inp=None):
+    # El montaje textual también verifica este sello y no contiene el selector.
+    is_selector = False
+    if inp is not None and "selector_proof" in runtime:
+        from src.tfg_phase0.f53_selector_contract import FORMAT
+
+        is_selector = inp.get("native_format") == FORMAT
+
     python = Path(runtime["python"])
     prefix = python.parent.parent
     seal_path = Path(runtime["decoder_seal"])
@@ -73,7 +136,7 @@ def installed_assets(runtime, inp=None):
             controls = Path(seal["controls"]["path"])
             require(proof["contract"] == f"atlas-f53-budgeted-decoder-probe/v{2 if grounded else 1}"
                     and seal["native_format"] == native_format
-                    and (inp is None or inp.get("native_format") == native_format)
+                    and (inp is None or inp.get("native_format") == native_format or is_selector)
                     and sha256(controls) == seal["controls"]["sha256"] == proof["controls_sha256"]
                     and Path(proof["environment"]) == python and proof["generation_calls"] == 0
                     and proof["cache"]["max_cache_len"] <= 2139
@@ -125,7 +188,9 @@ def installed_assets(runtime, inp=None):
         require(seal["eos_accepted"] and seal["grammar_prefixes"] == 161
                 and seal["allowed_lists_sha256"] == seal["archived_allowed_lists_sha256"],
                 "Prueba del contrato F5.3 v1 insuficiente")
-    if inp is not None:
+    if is_selector:
+        paths.append(selector_proof(runtime, inp)[0])
+    elif inp is not None:
         from src.tfg_phase0.f53_budgeted_contract import FORMAT, GROUNDED_FORMAT, ROWS_FORMAT
 
         sealed_format = {"/v3": FORMAT, "/v4": GROUNDED_FORMAT}.get(

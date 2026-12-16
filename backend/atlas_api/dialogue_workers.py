@@ -42,11 +42,13 @@ class StageStopped(Exception):
 
 
 class StagePending(Exception):
-    def __init__(self, status: str, ready_file: Path | None, *, stage: str | None = None):
+    def __init__(self, status: str, ready_file: Path | None, *, stage: str | None = None,
+                 approval_scope: dict | None = None):
         super().__init__(status)
         self.status = status
         self.ready_file = ready_file
         self.stage = stage
+        self.approval_scope = approval_scope
 
 
 class SequentialWorkers:

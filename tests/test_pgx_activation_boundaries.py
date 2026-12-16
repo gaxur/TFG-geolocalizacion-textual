@@ -96,14 +96,15 @@ def test_derived_ledger_refuses_escape_and_unverified_terminal(tmp_path):
 def test_launcher_compiles_only_registered_profile_and_exact_mount(tmp_path, monkeypatch):
     document, approval = sealed_fixture()
     session = document["session_id"]
-    expected = {"operation_id": str(uuid4()), "session_id": session}
+    expected = {"operation_id": str(uuid4()), "session_id": f"dq-iterative-{session}", "component": "qwen"}
     native_key = digest(expected)
     packet = tmp_path / native_key
     (packet / "dq56-control").mkdir(parents=True, mode=0o700)
     bootstrap = tmp_path / "pgx_mount_worker.py"
     bootstrap.write_bytes(b"fixture")
     bootstrap_sha = sha256(bootstrap.read_bytes()).hexdigest()
-    mount = {"operation_sha256": native_key, "bootstrap_sha256": bootstrap_sha, "bindings": []}
+    mount = {"operation_sha256": native_key, "bootstrap_sha256": bootstrap_sha, "bindings": [],
+             "devices": ["/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm"]}
     (packet / "mount.json").write_text(json.dumps(mount))
     authorization = {"approved_sha256": "7" * 64}
     (packet / "authorization.operator.json").write_text(json.dumps(authorization))
@@ -128,11 +129,12 @@ def test_launcher_compiles_only_registered_profile_and_exact_mount(tmp_path, mon
     params = {"packet": packet, "permitted_mount": mount, "packet_uid": os.geteuid(), "bootstrap": bootstrap,
               "bootstrap_sha256": bootstrap_sha, "caller_namespaces": ("mnt:[1]", "user:[2]", "net:[3]", "ipc:[4]"),
               "native_expected": expected, "now": NOW,
-              "lease_claim": {"operation_id": expected["operation_id"], "session_id": session,
+              "lease_claim": {"operation_id": expected["operation_id"], "session_id": expected["session_id"],
                               "operation_sha256": native_key, "authorization_sha256": "7" * 64}}
     command = launch.launch_argv(issued, reserved, **params)
     assert command[0] == "/usr/bin/systemd-run" and "--property=RuntimeMaxSec=240" in command
     assert "--property=MemoryMax=34359738368" in command
+    assert command[command.index("-p") + 1] == "atlas-tfg-cuda-v1"
     assert f"--unit=atlas-dq56-{expected['operation_id']}.service" in command
     with pytest.raises(Denied, match="PGX_LAUNCH_MOUNT_DIVERGENT"):
         launch.launch_argv(issued, reserved, **{**params, "permitted_mount": {**mount, "arguments": ["/usr/bin/sh"]}})
@@ -158,3 +160,63 @@ print(json.dumps(result), flush=True)
                                         "window_minutes": 300, "resets_at_unix": 1796200000}}
     with pytest.raises(ValueError, match="Porcentaje"):
         read_windows({"rateLimits": {"primary": {"usedPercent": 101}}})
+
+
+def test_session_issuer_restart_after_publish_and_full_trajectory(tmp_path):
+    from src.tfg_phase0.pgx_operational_registry import SessionIssuer
+    operations = tmp_path / "operations"
+    operations.mkdir()
+    operations.chmod(0o2750)
+    document, permission = sealed_fixture()
+    permission["expires_at"] = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    state = tmp_path / "private"
+    state.mkdir(mode=0o700)
+
+    def restart():
+        book = DerivedLedger(state, document, permission, approved_manifest=digest(document),
+                             approved_permission=digest(permission), custody_sha256="1"*64,
+                             materialize=materialize, verify_result=result)
+        return SessionIssuer(book, operations, permission_sha256=digest(permission), issuer_sha256="2"*64)
+
+    seen = {}
+
+    def publish(slot, issued, reservation):
+        assert seen.setdefault(slot, reservation["sha256"]) == reservation["sha256"]
+        assert reservation["issued_sha256"] == issued["sha256"]
+
+    def interrupted(*args):
+        publish(*args)
+        raise InterruptedError
+
+    with pytest.raises(InterruptedError):
+        restart().advance(interrupted)
+    for row in document["stage_order"]:
+        pending = restart().advance(publish)
+        assert pending["slot"] == row["id"]
+        assert restart().advance(publish) == pending
+        restart().ledger.settle(pending["slot"], pending["reservation_sha256"])
+    assert restart().advance(publish) is None
+    assert len(seen) == 18
+    assert len(list(state.glob("*.reserved.json"))) == 18
+    assert len(list(state.glob("*.terminal.json"))) == 18
+
+
+def test_session_issuer_rejects_changes_and_expired_window(tmp_path):
+    from src.tfg_phase0.pgx_operational_registry import SessionIssuer
+    operations = tmp_path / "operations"
+    operations.mkdir()
+    operations.chmod(0o2750)
+    book = ledger(tmp_path / "private")
+    args = dict(issuer_sha256="2"*64, permission_sha256=digest(book.approval))
+    for key in args:
+        with pytest.raises(Denied, match="AUTHORITY"):
+            SessionIssuer(book, operations, **{**args, key: "9"*64})
+    book.approval["expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat()
+    args["permission_sha256"] = digest(book.approval)
+    issuer = SessionIssuer(book, operations, **args)
+    with pytest.raises(Denied, match="WINDOW"):
+        issuer.advance(None)
+    assert not list(book.state.glob("*.issued.json"))
+    book.document["session_id"] = str(uuid4())
+    with pytest.raises(Denied, match="AUTHORITY"):
+        issuer.advance(None)

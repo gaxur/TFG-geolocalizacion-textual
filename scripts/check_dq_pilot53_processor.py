@@ -7,8 +7,9 @@ import json
 import os
 from pathlib import Path
 
-from research.dq_pilot_flexible_v1 import build_concise_messages, is_concise_request
-from research.dq_pilot_gb10_runtime_v1 import load_and_validate_request
+from research.dq_pilot_e1_multivisual import ADAPTIVE, ADAPTIVE_PROCESSOR, request_image_layout
+from research.dq_pilot_flexible_v1 import is_concise_request
+from research.dq_pilot_gb10_runtime_v1 import concise_request_messages, load_and_validate_request
 from research.dq_pilot_supervised_visual_v1 import file_digest, require
 from research.dq_pilot_zero_shot_v1 import build_native_messages
 
@@ -37,16 +38,17 @@ def check_checkpoint_files(checkpoint):
     return hashes
 
 
-def processor_check(request_path, checkpoint, *, sha256):
+def processor_check(request_path, checkpoint, *, sha256, measure_layout=False):
     require(os.environ.get('CUDA_VISIBLE_DEVICES') == '' and os.environ.get('HF_HUB_OFFLINE') == '1'
             and os.environ.get('TRANSFORMERS_OFFLINE') == '1', 'processor solo con CUDA invisible y modo offline')
     require(file_digest(request_path.read_bytes()) == sha256, 'solicitud divergente')
     request, observed_sha = load_and_validate_request(request_path)
     require(observed_sha == sha256, 'identidad de solicitud divergente')
     hashes = check_checkpoint_files(checkpoint)
-    builder = build_concise_messages if is_concise_request(request) else build_native_messages
-    regenerated = builder(image_refs=[row['image_ref'] for row in request['images']],
-                                        dialogue_history=request['history']['native_text'])
+    arguments = dict(image_refs=[row['image_ref'] for row in request['images']],
+                     dialogue_history=request['history']['native_text'])
+    regenerated = (concise_request_messages(request)
+                   if is_concise_request(request) else build_native_messages(**arguments))
     require(request['native_messages'] == regenerated.pop('messages') and request['native_prompt_identity'] == regenerated,
             'prompt/historial nativo divergente')
 
@@ -82,6 +84,12 @@ def processor_check(request_path, checkpoint, *, sha256):
     observed = dict(profile=expected['profile'], preprocessing='rgb-convert-no-exif-transpose', image_order=order,
                     input_tokens=int(inputs.input_ids.shape[1]), pixel_values_shape=list(inputs.pixel_values.shape),
                     image_grid_thw=inputs.image_grid_thw.tolist())
+    if measure_layout:
+        profile = ADAPTIVE_PROCESSOR if request.get('visual_profile') == ADAPTIVE else 'dq-development-profile-b'
+        require(expected['profile'] == profile and expected['image_order'] == observed['image_order']
+                and len(observed['image_grid_thw']) == len(request_image_layout(request)),
+                'perfil de medición development divergente')
+        expected = observed
     require(observed == expected, 'processor divergente de la expectativa congelada')
     return dict(request_sha256=sha256, model=MODEL, revision=REVISION, mode='historical_processor_cpu',
                 processor=type(processor).__name__, tokenizer=type(processor.tokenizer).__name__, expectation=observed,

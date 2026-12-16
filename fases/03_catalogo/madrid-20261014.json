@@ -1,0 +1,386 @@
+{
+  "fase": 3,
+  "catalogo": "09d4383363669b6bedb5ef9b01693d4b927fac63ba11ef8436abd1c84641723c",
+  "regiones": {
+    "centro": {
+      "cells": 1120,
+      "time": "2026-10-14T20:21:12Z",
+      "license": "ODbL-1.0",
+      "bbox": {
+        "north": 40.423,
+        "south": 40.4065,
+        "east": -3.699,
+        "west": -3.7185
+      },
+      "osm": {
+        "counts": {
+          "node": 104728,
+          "way": 15140,
+          "relation": 1894
+        },
+        "missing_geometry_references": 644
+      },
+      "unresolved_members": {
+        "node": 6020,
+        "way": 19139,
+        "relation": 624
+      }
+    },
+    "retiro": {
+      "cells": 551,
+      "time": "2026-10-14T20:21:12Z",
+      "license": "ODbL-1.0",
+      "bbox": {
+        "north": 40.4212,
+        "south": 40.4075,
+        "east": -3.6787,
+        "west": -3.6906
+      },
+      "osm": {
+        "counts": {
+          "node": 31716,
+          "way": 3979,
+          "relation": 443
+        },
+        "missing_geometry_references": 0
+      },
+      "unresolved_members": {
+        "node": 6841,
+        "way": 20908,
+        "relation": 504
+      }
+    }
+  },
+  "activado_en_destino": false,
+  "manifiestos_y_datos": [
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/activation-profile/cells-centro-retiro-50m.geojson",
+      "destino": "data/processed/map-assets/cells-centro-retiro-50m.geojson",
+      "role": "perfil MapLibre",
+      "sha256": "5abbd1a44fc239a16ae9f63a9f6d63fa0afa1828aee3e70a37e17822a6e8d9c4",
+      "bytes": 1045887
+    },
+    {
+      "origen": ".runtime/madrid-expansion-preparation.EaJ8Sk8i/orthophoto/madrid-centro-pnoa-2023-hd.json",
+      "destino": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.json",
+      "role": "perfil MapLibre",
+      "sha256": "e2c778fcd5efb24dd8f4a4ddcff1fe1816c1e649ec115c65a8d0a116d822c49b",
+      "bytes": 1911
+    },
+    {
+      "origen": ".runtime/madrid-expansion-preparation.EaJ8Sk8i/orthophoto/madrid-centro-pnoa-2023-hd.pmtiles",
+      "destino": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.pmtiles",
+      "role": "perfil MapLibre",
+      "sha256": "57df5b33e32a2beddd65b051fe99264338006fc65d53bad027f12de99fdf2a7c",
+      "bytes": 23315446
+    },
+    {
+      "origen": ".runtime/madrid-expansion-preparation.EaJ8Sk8i/orthophoto/madrid-retiro-pnoa-2023-hd.json",
+      "destino": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.json",
+      "role": "perfil MapLibre",
+      "sha256": "ebb8fc43e07e084845abcb40f51c1f13b1b66bac9d86b75c9407c1164ab0dcaf",
+      "bytes": 1911
+    },
+    {
+      "origen": ".runtime/madrid-expansion-preparation.EaJ8Sk8i/orthophoto/madrid-retiro-pnoa-2023-hd.pmtiles",
+      "destino": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.pmtiles",
+      "role": "perfil MapLibre",
+      "sha256": "29db17b8466bd8e42a9d8010b48a19f02a5a2029d041a0243b24f4fcde4e1fc9",
+      "bytes": 10753236
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/activation-profile/map-assets-expansion.json",
+      "destino": "data/processed/map-assets/map-assets-expansion.json",
+      "role": "perfil MapLibre",
+      "sha256": "1bc288a935462f2a45b7b01fc29f19d7417589ea68ba5bff53cd5a1dcdbf3316",
+      "bytes": 962
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-este.pmtiles.provenance.json",
+      "destino": "data/processed/map-assets/madrid-retiro-este.pmtiles.provenance.json",
+      "role": "procedencia de Retiro Este",
+      "sha256": "2b94de9b7f56f53a3a5caa81cb4c720db3cdccf23078778257f72bc770d57b6e",
+      "bytes": 19471
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-este-pnoa-2023-hd.json",
+      "destino": "data/processed/map-assets/madrid-retiro-este-pnoa-2023-hd.json",
+      "role": "procedencia de Retiro Este",
+      "sha256": "7cad6dfa06121a55dca99d2949d7800b6e43a49224b37bb547d0dbad6d67e8b5",
+      "bytes": 1915
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-este.pmtiles",
+      "destino": "data/processed/map-assets/madrid-retiro-este.pmtiles",
+      "role": "capa personal de Retiro Este",
+      "sha256": "24e93375b7e39d072dbbd236cee491a4e07bdb32a908d2da98bd092ce86a6c48",
+      "bytes": 17947807
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-este-pnoa-2023-hd.pmtiles",
+      "destino": "data/processed/map-assets/madrid-retiro-este-pnoa-2023-hd.pmtiles",
+      "role": "capa personal de Retiro Este",
+      "sha256": "396f6d9477e60f5531fcb4c3ba4fe11599a19fe76198a1c2ef273d4143cde95f",
+      "bytes": 41822737
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/activation-assets.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/activation-assets.json",
+      "role": "preparación",
+      "sha256": "5fca37a40eca3908ad887c912981a48a7a591fa12ba9be12782837be95acc5f4",
+      "bytes": 5893
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/centro-f4-full-selection.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/centro-f4-full-selection.json",
+      "role": "raster_selection",
+      "sha256": "0f111cb7517303f80111a2e5bdce9716ca78a124b2e8a46c34a5901664dc6a1b",
+      "bytes": 431
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/centro-f1-50m.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/centro-f1-50m.json",
+      "role": "F1",
+      "sha256": "58691e2d901b093b1ebd522c58416503790125b9fd5ddf32d5c7db4c2b1c0564",
+      "bytes": 684249
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/centro/provenance.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/centro/provenance.json",
+      "role": "procedencia F3",
+      "sha256": "93422ef5a6ba7e21fc6aab099d55a0fb0e22221c6acf252096bc34d588ebd416",
+      "bytes": 2469
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/centro/candidate_osm_associations.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/centro/candidate_osm_associations.jsonl",
+      "role": "asociación e índice",
+      "sha256": "13ae0f3518f2710826045d201fb61a58ad49b8da7147687649b3dd0e835fca2d",
+      "bytes": 30165843
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/centro/osm_objects.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/centro/osm_objects.jsonl",
+      "role": "asociación e índice",
+      "sha256": "9eba800f6a874286dff05d7075ae4a86f76a418a3a2bf58aa650f15a5f801147",
+      "bytes": 43047427
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/centro/relation_context.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/centro/relation_context.jsonl",
+      "role": "asociación e índice",
+      "sha256": "8997e842a9faa7ab94121d925feb72cdf21ee058e88478599253a760bdc45dd4",
+      "bytes": 1195736
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/centro/index-source.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/centro/index-source.jsonl",
+      "role": "asociación e índice",
+      "sha256": "20cb5bf5ebb466f4bfa34015ec2f11723c811ce91f80e600939e1e2fb71d19a3",
+      "bytes": 11291391
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/carto-render/out/raster/f4-madrid-visual-sha256-31369147adc2b917abfe73963467b8943ec4e52a954de74d114b039a36a8fe8d/manifest.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/carto-render/out/raster/f4-madrid-visual-sha256-31369147adc2b917abfe73963467b8943ec4e52a954de74d114b039a36a8fe8d/manifest.json",
+      "role": "F4 visual",
+      "sha256": "7ad67de3ebea7d6eeb8745415e4aa23b3adfefd50da3051e36c4bad69a4afb51",
+      "bytes": 1545106,
+      "imagenes_referidas": 1120
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/manifest.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/manifest.json",
+      "role": "F4 embeddings",
+      "sha256": "26a59cff8f553c0e738e294358b5d17ae9463daa7ae97ff3005caa50aed29f0e",
+      "bytes": 2203
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/embeddings/image_embeddings.npy",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/embeddings/image_embeddings.npy",
+      "role": "matrix",
+      "sha256": "c464c2bda7c106d52106cf448770866fe45dcc27ff3d1978cecac255e20aac2d",
+      "bytes": 3440768
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/embeddings/candidate_ids.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-bccb6709c042bf54a6e11c6d51a2e02680c19c1a1249e87d2c08eea7e81aeb17/embeddings/candidate_ids.jsonl",
+      "role": "candidate_ids",
+      "sha256": "21d9fa2bebd20d27b5f28274168a0d5c428786eac41c8d3018c4e22fb0312fe5",
+      "bytes": 106400
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/retiro-f4-full-selection.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/retiro-f4-full-selection.json",
+      "role": "raster_selection",
+      "sha256": "68b6737c18210dd7e4375eace6514d9a342137af7934c5ee512d9a4733b77dcb",
+      "bytes": 430
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/retiro-f1-50m.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/retiro-f1-50m.json",
+      "role": "F1",
+      "sha256": "c688ec20ef4b0bb170c2b075011cdb686d5848ec5143231206b36e7e080a66e2",
+      "bytes": 337527
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/retiro/provenance.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/retiro/provenance.json",
+      "role": "procedencia F3",
+      "sha256": "73c14ac2dd223a0d291604ca3635a830f9dde18dd9a299f85d2e4c5b194baf33",
+      "bytes": 2454
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/retiro/candidate_osm_associations.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/retiro/candidate_osm_associations.jsonl",
+      "role": "asociación e índice",
+      "sha256": "9908d4e5f78f4cf8e55ce2b456af821296b7aa697246da4a738c05be7b4d6ca2",
+      "bytes": 7475860
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/retiro/osm_objects.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/retiro/osm_objects.jsonl",
+      "role": "asociación e índice",
+      "sha256": "bad07559ee53c9bf6f3c7821d30442b4d16c61479a0bf7aaff48d9dfea6ccc4c",
+      "bytes": 12730905
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/retiro/relation_context.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/retiro/relation_context.jsonl",
+      "role": "asociación e índice",
+      "sha256": "560c4a6e180f7b51b73c9706ca71718f49e0db0717b1a16bcc57eb421a8324c3",
+      "bytes": 282183
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f3/retiro/index-source.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/f3/retiro/index-source.jsonl",
+      "role": "asociación e índice",
+      "sha256": "152ec1d96fd8e59150a13eeed583639da72a3957303f15eede97fcf4ec045c20",
+      "bytes": 3033072
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/carto-retiro-resume/out/raster/f4-madrid-visual-sha256-411ee746c7211c983531b8108d2e97834fa9288106e78b134df8eff812ef90f9/manifest.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/carto-retiro-resume/out/raster/f4-madrid-visual-sha256-411ee746c7211c983531b8108d2e97834fa9288106e78b134df8eff812ef90f9/manifest.json",
+      "role": "F4 visual",
+      "sha256": "5b2f6d9b584f3685f6d89141955bd330b0671437869030cef595622de8e3fdc5",
+      "bytes": 762411,
+      "imagenes_referidas": 551
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/manifest.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/manifest.json",
+      "role": "F4 embeddings",
+      "sha256": "b6c4a4c258009a40910c80e322828ce5955bacece0e1bfaa05211cc5c2912e50",
+      "bytes": 2202
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/embeddings/image_embeddings.npy",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/embeddings/image_embeddings.npy",
+      "role": "matrix",
+      "sha256": "f1464341d8b9f31a4eca62bf8a27e2c2103f4f44784ba5e69a4dddcad7e155af",
+      "bytes": 1692800
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/embeddings/candidate_ids.jsonl",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-final/embed-visual-only/out/embeddings/f4-madrid-embeddings-sha256-7b77961f1e47c0916b0eba6563a8292e882ed0102ad356d6084c7c69902cbdea/embeddings/candidate_ids.jsonl",
+      "role": "candidate_ids",
+      "sha256": "d1829976d45e9f5ecffabd43dd1545b689ba99058bd7245f3e4c77186f7443a4",
+      "bytes": 52345
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/combined-search-manifest.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/combined-search-manifest.json",
+      "role": "catálogo conjunto",
+      "sha256": "09d4383363669b6bedb5ef9b01693d4b927fac63ba11ef8436abd1c84641723c",
+      "bytes": 140213
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/centro-region.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/centro-region.json",
+      "role": "delimitación",
+      "sha256": "41af59f397f5975affb2955480e97e5f9222bd474cea2ce14407704b040e4262",
+      "bytes": 1250
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/f1/retiro-region.json",
+      "destino": "data/processed/03_catalogo/madrid-20261014/madrid-expansion-staging/f1/retiro-region.json",
+      "role": "delimitación",
+      "sha256": "1289c5ed067d311eb30362a47f50a2c25f12b533e7a4de1ef1c1af2220018a6e",
+      "bytes": 1252
+    },
+    {
+      "origen": "data/processed/map-assets/cells-centro-retiro-50m.geojson",
+      "destino": "data/processed/map-assets/cells-centro-retiro-50m.geojson",
+      "role": "montaje MapLibre",
+      "sha256": "5abbd1a44fc239a16ae9f63a9f6d63fa0afa1828aee3e70a37e17822a6e8d9c4",
+      "bytes": 1045887
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.json",
+      "destino": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.json",
+      "role": "montaje MapLibre",
+      "sha256": "e2c778fcd5efb24dd8f4a4ddcff1fe1816c1e649ec115c65a8d0a116d822c49b",
+      "bytes": 1911
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.pmtiles",
+      "destino": "data/processed/map-assets/madrid-centro-pnoa-2023-hd.pmtiles",
+      "role": "montaje MapLibre",
+      "sha256": "57df5b33e32a2beddd65b051fe99264338006fc65d53bad027f12de99fdf2a7c",
+      "bytes": 23315446
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-context.pmtiles",
+      "destino": "data/processed/map-assets/madrid-context.pmtiles",
+      "role": "montaje MapLibre",
+      "sha256": "c170faa62cf5e664d3481f19bca0efe86dc9e1df8ea7c981479b3d81de61e2ba",
+      "bytes": 12068745
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-context.pmtiles.provenance.json",
+      "destino": "data/processed/map-assets/madrid-context.pmtiles.provenance.json",
+      "role": "montaje MapLibre",
+      "sha256": "bade2b3a94f4012c184f0eb4e9b8640a37ea63d18fbb554bcd10d1db3fe70553",
+      "bytes": 16200
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.json",
+      "destino": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.json",
+      "role": "montaje MapLibre",
+      "sha256": "ebb8fc43e07e084845abcb40f51c1f13b1b66bac9d86b75c9407c1164ab0dcaf",
+      "bytes": 1911
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.pmtiles",
+      "destino": "data/processed/map-assets/madrid-retiro-pnoa-2023-hd.pmtiles",
+      "role": "montaje MapLibre",
+      "sha256": "29db17b8466bd8e42a9d8010b48a19f02a5a2029d041a0243b24f4fcde4e1fc9",
+      "bytes": 10753236
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-vegetation.json",
+      "destino": "data/processed/map-assets/madrid-vegetation.json",
+      "role": "montaje MapLibre",
+      "sha256": "d0afa5c2ed3d36492c93dfc986997fa7fc3d7b27fe1c7254c0b8115c3ebf3087",
+      "bytes": 1938
+    },
+    {
+      "origen": "data/processed/map-assets/madrid-vegetation.pmtiles",
+      "destino": "data/processed/map-assets/madrid-vegetation.pmtiles",
+      "role": "montaje MapLibre",
+      "sha256": "fa42c20fa3c1ea59f21d527e384e515805dab0a33ee63673f955bf4567914dff",
+      "bytes": 1324535
+    },
+    {
+      "origen": "data/processed/map-assets/map-assets-expansion.json",
+      "destino": "data/processed/map-assets/map-assets-expansion.json",
+      "role": "montaje MapLibre",
+      "sha256": "1bc288a935462f2a45b7b01fc29f19d7417589ea68ba5bff53cd5a1dcdbf3316",
+      "bytes": 962
+    }
+  ],
+  "perfil_origen": "01cd5940f8674ecc13a593cca8f58ac94ab7cda539255eb00b9d50f689a51d6d",
+  "mapillary_preparacion": {
+    ".runtime/madrid-expansion-preparation.EaJ8Sk8i/photos/audit.json": "aa67cce6e431301c53c713c3b2c0dbb02a04599098e60a137caad769b83816ac",
+    ".runtime/madrid-expansion-staging.thUqch5y/photos/audit.json": "285c57d741adb116ce56bd3ee585808ad1d27c445471258be5be084c8c4506d7"
+  }
+}

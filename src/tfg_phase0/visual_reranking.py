@@ -89,6 +89,66 @@ def verdict_only_prompt(claim: Mapping[str, Any]) -> str:
     )
 
 
+def grounded_verdict_prompt(claim: Mapping[str, Any]) -> str:
+    if claim.get("binding_probe") is True:
+        return (
+            "Comprueba el vínculo visual de esta afirmación en una sola fotografía. "
+            "Localiza primero la entidad nombrada. Después comprueba el atributo, el rótulo "
+            "o el segundo referente en ese elemento exacto. La presencia por separado, "
+            "la cercanía y el parecido no establecen el vínculo. "
+            "Marca supported solo si el vínculo se distingue en la foto y contradicted solo "
+            "si el mismo referente se ve claramente con un vínculo o atributo incompatible. "
+            "Ante ambigüedad, oclusión o falta de detalle, marca unverifiable. "
+            "Devuelve un JSON con un único campo verdict. "
+            f"Tipo: {claim['kind']}. Afirmación: {json.dumps(claim['value'], ensure_ascii=False)}. "
+            f"Texto literal: {json.dumps(claim['evidence']['text'], ensure_ascii=False)}."
+        )
+    prompt = verdict_only_prompt(claim)
+    return (
+        prompt
+        + " Distingue presencia, atributo, identidad del referente y relación. "
+        "Comprueba que cada atributo corresponda al mismo elemento de la afirmación. "
+        "Para una relación, identifica visualmente ambos referentes y su vínculo. "
+        "Si solo se ve texto, forma o color, la identidad y la pertenencia requieren evidencia propia. "
+        "Una afirmación con algún componente sin verificar es unverifiable."
+    )
+
+
+def visual_binding_facets(claim: Mapping[str, Any]) -> tuple[str, ...]:
+    kind = claim["kind"]
+    if kind == "visible_text" and claim["value"].get("subject_entity_id"):
+        return "element", "referent", "relation"
+    return {
+        "attribute": ("element", "attribute", "attribute_binding"),
+        "relation": ("element", "referent", "relation"),
+        "object_relation": ("element", "referent", "relation"),
+        "egocentric_relation": ("element", "referent", "relation"),
+    }.get(kind, ())
+
+
+def visual_binding_probe(claim: Mapping[str, Any]) -> dict[str, Any]:
+    """Deriva una segunda tarea para el mismo literal y referente."""
+    if not visual_binding_facets(claim):
+        raise ValueError("La afirmación carece de un vínculo visual compuesto")
+    key = hashlib.sha256(canonical_bytes(claim)).hexdigest()
+    return {**claim, "claim_id": f"visual-binding-sha256-{key}", "binding_probe": True}
+
+
+def qualify_visual_verdict(claim: Mapping[str, Any], result: Mapping[str, Any], *,
+                           grounding_review: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Admite veredictos compuestos solo tras comprobar el elemento y su vínculo."""
+    required = visual_binding_facets(claim)
+    if result["verdict"] not in {"supported", "contradicted"} or not required:
+        return dict(result)
+    review = grounding_review
+    if (isinstance(review, Mapping) and review.get("image_sha256") == result["image_id"]
+            and review.get("claim_id") == claim["claim_id"]
+            and all(review.get(facet) is True for facet in required)):
+        return dict(result)
+    return {**result, "native_verdict": result["verdict"], "verdict": "unverifiable",
+            "qualification_reason": "compound_visual_grounding_unverified"}
+
+
 def explanation_prompt(claim: Mapping[str, Any], verdict: str) -> str:
     return (
         f"El veredicto congelado es {verdict}. Justifícalo usando solo la fotografía en una frase breve. "
@@ -171,7 +231,16 @@ def validate_atomic_claims(document: Mapping[str, Any]) -> None:
             raise VisualRerankingError("claim_id no corresponde al contenido")
 
 
-V2_OBJECT_PATTERNS = OBJECT_PATTERNS + (("altarpiece", r"\b(?:retablo|altarpiece)\b"),)
+V2_OBJECT_PATTERNS = OBJECT_PATTERNS + (
+    ("altarpiece", r"\b(?:retablo|altarpiece)\b"),
+    ("covered_passage", r"\b(?:pasaje cubierto|covered passage)\b"),
+)
+V2_CROSSING_REFERENTS = (
+    ("pedestrian_crossing_sign",
+     r"\b(?:señal de (?:paso de peatones|paso peatonal)|(?:pedestrian crossing|crosswalk) sign)\b"),
+    ("pedestrian_crossing", r"\b(?:paso de peatones|paso peatonal|pedestrian crossing|crosswalk)\b"),
+)
+V2_GENERIC_OBJECTS = GENERIC_OBJECTS | {object_type for object_type, _ in V2_CROSSING_REFERENTS}
 V2_ATTRIBUTE_PATTERNS = ATTRIBUTE_PATTERNS + (("color", "dark", r"\b(?:oscur[oa]s?|dark)\b"),)
 
 
@@ -224,14 +293,21 @@ def compile_atomic_claims_v2(text: str, proper_toponyms: Sequence[str] = ()) -> 
         raise VisualRerankingError("texto vacío")
     source_sha = hashlib.sha256(text.encode()).hexdigest()
     entities = []
-    for object_type, pattern in V2_OBJECT_PATTERNS:
+    crossing_spans = []
+    for object_type, pattern in (*V2_CROSSING_REFERENTS, *V2_OBJECT_PATTERNS):
         for match in re.finditer(pattern, text, re.IGNORECASE):
+            if object_type in {"pedestrian_crossing", "person"} and any(
+                start <= match.start() and match.end() <= end for start, end in crossing_spans
+            ):
+                continue
+            if object_type in {"pedestrian_crossing_sign", "pedestrian_crossing"}:
+                crossing_spans.append(match.span())
             entities.append({"entity_id": _entity_id(source_sha, object_type, match.start(), match.end()), "object_type": object_type, "evidence": {"text": match.group(0), "span": {"start": match.start(), "end": match.end()}}})
     entities.sort(key=lambda entity: (entity["evidence"]["span"]["start"], entity["evidence"]["span"]["end"], entity["object_type"], entity["entity_id"]))
     claims = []
     for entity in entities:
         span = entity["evidence"]["span"]
-        specificity = "generic" if entity["object_type"] in GENERIC_OBJECTS else "distinctive"
+        specificity = "generic" if entity["object_type"] in V2_GENERIC_OBJECTS else "distinctive"
         claims.append(_claim(source_sha, "object_presence", {"entity_id": entity["entity_id"], "object_type": entity["object_type"]}, text, span["start"], span["end"], specificity=specificity))
     for key, value, pattern in V2_ATTRIBUTE_PATTERNS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
@@ -394,7 +470,10 @@ def atomic_annotation_template(claim_sets: Sequence[Mapping[str, Any]], associat
     return {"schema_version": "1.0", "contract_version": "visual-atomic-human-annotations-v1", "records": records, "instructions": {"absence_is_unverifiable": True, "orientation_must_be_externally_comparable": True, "one_record_per_claim_image": True}}
 
 
-def aggregate_candidate_evidence(claims: Sequence[Mapping[str, Any]], associations: Sequence[Mapping[str, Any]], verdicts: Sequence[Mapping[str, Any]], *, candidate_ids: Sequence[str] | None = None) -> dict[str, Any]:
+def aggregate_candidate_evidence(claims: Sequence[Mapping[str, Any]], associations: Sequence[Mapping[str, Any]],
+                                 verdicts: Sequence[Mapping[str, Any]], *,
+                                 candidate_ids: Sequence[str] | None = None,
+                                 corroborate_bindings: bool = False) -> dict[str, Any]:
     claim_by = {row["claim_id"]: row for row in claims}
     association_by = {(row["candidate_id"], row["image_id"]): row for row in associations}
     candidates = list(candidate_ids) if candidate_ids is not None else sorted({row["candidate_id"] for row in associations})
@@ -423,9 +502,22 @@ def aggregate_candidate_evidence(claims: Sequence[Mapping[str, Any]], associatio
             contradicted = [row for _, state, items in sequence_rows if state == "contradicted" for row in items if row["verdict"] == "contradicted"]
             weight = 0.5 if claim["specificity"] == "generic" else 1.0
             state = "conflict" if supported and contradicted else "supported" if supported else "contradicted" if contradicted else "unverifiable"
+            corroboration = {}
+            if corroborate_bindings and visual_binding_facets(claim):
+                signed = {row["verdict"] for row in claim_rows} & {"supported", "contradicted"}
+                agreeing = {
+                    association_by[(candidate_id, row["image_id"])]["sequence_id"]
+                    for row in (*supported, *contradicted)
+                    if association_by[(candidate_id, row["image_id"])].get("sequence_id")
+                }
+                if len(signed) == 2:
+                    state = "conflict"
+                elif len(agreeing) < 2:
+                    state = "unverifiable"
+                corroboration = {"binding_corroboration": state, "agreeing_sequences": sorted(agreeing)}
             if state == "supported": positive += weight
             if state == "contradicted": negative += weight
-            per_claim.append({"claim_id": claim_id, "state": state, "weight": weight, "supporting_image_ids": [row["image_id"] for row in supported], "contradicting_image_ids": [row["image_id"] for row in contradicted], "independent_sequences": len(sequences), "conflicting_sequences": sum(sequence_state == "conflict" for _, sequence_state, _ in sequence_rows)})
+            per_claim.append({"claim_id": claim_id, "state": state, "weight": weight, "supporting_image_ids": [row["image_id"] for row in supported], "contradicting_image_ids": [row["image_id"] for row in contradicted], "independent_sequences": len(sequences), "conflicting_sequences": sum(sequence_state == "conflict" for _, sequence_state, _ in sequence_rows), **corroboration})
         total_weight = sum(0.5 if row["specificity"] == "generic" else 1.0 for row in claims) or 1.0
         output.append({"candidate_id": candidate_id, "positive_evidence": positive / total_weight, "negative_evidence": negative / total_weight, "claims": per_claim, "valid_verdicts": len(rows), "coverage_status": "available" if any(row["candidate_id"] == candidate_id for row in associations) else "no_coverage", "failed_or_missing_verdicts_are_neutral": True})
     return {"schema_version": "1.0", "contract_version": "visual-candidate-aggregate-v1", "candidates": output, "policy": {"sequence_deduplication": True, "generic_weight": 0.5, "distinctive_weight": 1.0, "conflict_is_neutral": True, "unverifiable_is_neutral": True}}

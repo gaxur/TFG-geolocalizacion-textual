@@ -6,9 +6,14 @@ from datetime import datetime,timezone,timedelta
 from fastapi.testclient import TestClient
 
 from backend.atlas_api.freetext_operational import OperationalFreeTextSessionService
-from backend.atlas_api.main import create_app
-from backend.atlas_api.settings import Settings
+from backend.atlas_api.application_main import create_app
+from backend.atlas_api.application_settings import Settings
 from src.tfg_phase0.dialogue_freetext_v1 import FreeTextDialogueExecutor, FreeTextQuestion
+from test_freetext_operational_authorization import POLICY, authorization
+
+
+DESCRIPTION = "Estoy junto a una plaza y veo una torre a mi derecha."
+EXECUTION_ID = "exec-1"
 
 
 def ranking(offset=0):
@@ -37,7 +42,7 @@ class Retriever:
 
 
 class Executor:
-    identity = {"runtime": "fake", "model": "fake-qwen", "retriever": "fake-ct2l"}
+    identity = {"runtime_sha256": "c" * 64, "model_artifact_sha256": "d" * 64, "worker_sha256": "e" * 64}
     def __init__(self):
         self.progress_callback = None; self.qwen_calls = []; self.ct2l_calls = []
         self.core = FreeTextDialogueExecutor(qwen=Qwen(self), retriever=Retriever(self), questions=Questions())
@@ -53,16 +58,27 @@ class FakeRetriever:
     def close(self): pass
 
 
-def app_fixture(tmp_path):
+def authorized_service(tmp_path, executor, *, description=DESCRIPTION, create_authorization=True):
+    auth_root = tmp_path / "auth"
+    if create_authorization:
+        authorization(auth_root, executor, EXECUTION_ID,
+                      description_sha256=hashlib.sha256(description.encode()).hexdigest())
+    return OperationalFreeTextSessionService(
+        session_root=tmp_path / "sessions", executor=executor, enabled=True,
+        authorization_root=auth_root, policy_identity=POLICY, execution_id=EXECUTION_ID,
+    )
+
+
+def app_fixture(tmp_path, *, description=DESCRIPTION):
     executor = Executor()
-    service = OperationalFreeTextSessionService(session_root=tmp_path / "sessions", executor=executor, enabled=True)
+    service = authorized_service(tmp_path, executor, description=description)
     settings = Settings(Path("runtime"), Path("config/madrid.yaml"), "a" * 64, "clip", ())
     app = create_app(settings=settings, retriever_factory=lambda _: FakeRetriever(), transformer_factory=lambda _: None, freetext_operational_service=service)
     return app, service, executor
 
 
-def start_payload(description="Estoy junto a una plaza y veo una torre a mi derecha."):
-    return {"schema_version": "1.0", "contract_version": "atlas-dialogue-freetext-start-request-v2", "policy_id": "dialogue-vpr-freetext-v1-operational", "description_es": description, "client_operation_id": "create-1"}
+def start_payload(description=DESCRIPTION, *, operation="create-1"):
+    return {"schema_version": "1.0", "contract_version": "atlas-dialogue-freetext-start-request-v2", "policy_id": "dialogue-vpr-freetext-v1-operational", "description_es": description, "client_operation_id": operation}
 
 
 def answer_payload(answer, question, operation):
@@ -77,7 +93,8 @@ def test_arbitrary_description_idempotency_e0_e3_and_recreate(tmp_path):
         repeated = client.post("/api/v1/dialogue-freetext/sessions", json=start_payload(), headers={"Idempotency-Key": "create-1"})
         assert repeated.json()["session_id"] == session_id
         conflict = client.post("/api/v1/dialogue-freetext/sessions", json=start_payload("Otra descripción arbitraria."), headers={"Idempotency-Key": "create-1"})
-        assert conflict.status_code == 409
+        assert conflict.status_code == 503
+        assert conflict.json()["detail"]["code"] == "FREETEXT_NOT_AUTHORIZED"
         for index in range(1, 4):
             payload = answer_payload(f"Respuesta {index}", session["current_question"], f"answer-{index}")
             response = client.post(f"/api/v1/dialogue-freetext/sessions/{session_id}/answers", json=payload, headers={"Idempotency-Key": f"answer-{index}"})
@@ -86,16 +103,17 @@ def test_arbitrary_description_idempotency_e0_e3_and_recreate(tmp_path):
             assert duplicate.status_code == 200
             session = client.get(f"/api/v1/dialogue-freetext/sessions/{session_id}").json()
         final = session
-        assert final["status"] == "completed" and [row["stage"] for row in final["stages"]] == ["E0", "E1", "E2", "E3"]
+        assert final["status"] == "completed"
+        assert [row["stage"] for row in service.load(session_id)["state"]["stages"]] == ["E0", "E1", "E2", "E3"]
         assert executor.qwen_calls == executor.ct2l_calls == ["E0", "E1", "E2", "E3"]
-        recreated = OperationalFreeTextSessionService(session_root=tmp_path / "sessions", executor=Executor(), enabled=True)
+        recreated = authorized_service(tmp_path, Executor(), create_authorization=False)
         assert recreated.load(session_id)["status"] == "completed"
 
 
 def test_event_contract_history_sse_replay_and_capabilities(tmp_path):
     app, service, _ = app_fixture(tmp_path)
     with TestClient(app) as client:
-        pending = client.post("/api/v1/dialogue-freetext/sessions", json=start_payload(), headers={"Idempotency-Key": "events"}).json(); session=client.get(f"/api/v1/dialogue-freetext/sessions/{pending['session_id']}").json()
+        pending = client.post("/api/v1/dialogue-freetext/sessions", json=start_payload(operation="events"), headers={"Idempotency-Key": "events"}).json(); session=client.get(f"/api/v1/dialogue-freetext/sessions/{pending['session_id']}").json()
         history = client.get(f"/api/v1/dialogue-freetext/sessions/{session['session_id']}/events").json()["events"]
         assert history and all(set(row) == {"session_id", "event_id", "stage", "status", "timestamp", "message", "error"} for row in history)
         assert {row["status"] for row in history} <= {"pending", "running", "waiting_user", "completed", "failed", "unknown"}
@@ -118,17 +136,46 @@ def test_startup_reconciliation_marks_running_unknown_without_execution(tmp_path
     assert executor.qwen_calls == executor.ct2l_calls == []
 
 def test_prepare_returns_pending_before_executor_and_run_advances_once(tmp_path):
-    executor=Executor();service=OperationalFreeTextSessionService(session_root=tmp_path/'sessions',executor=executor,enabled=True);document,execute=service.prepare_start('Descripción libre de una plaza.','prepare-1','prepare-1');assert execute is True and document['status']=='pending';assert executor.qwen_calls==executor.ct2l_calls==[];finished=service.run_start(document['session_id']);assert finished['status']=='waiting_user';assert executor.qwen_calls==executor.ct2l_calls==['E0'];same,execute=service.prepare_start('Descripción libre de una plaza.','prepare-1','prepare-1');assert execute is False and same['session_id']==document['session_id'];assert executor.qwen_calls==['E0']
+    description = "Descripción libre de una plaza."
+    executor = Executor()
+    service = authorized_service(tmp_path, executor, description=description)
+    document, execute = service.prepare_start(description, "prepare-1", "prepare-1")
+    assert execute is True and document["status"] == "pending"
+    assert executor.qwen_calls == executor.ct2l_calls == []
+    finished = service.run_start(document["session_id"])
+    assert finished["status"] == "waiting_user"
+    assert executor.qwen_calls == executor.ct2l_calls == ["E0"]
+    same, execute = service.prepare_start(description, "prepare-1", "prepare-1")
+    assert execute is False and same["session_id"] == document["session_id"]
+    assert executor.qwen_calls == ["E0"]
 
 def test_operational_mode_readiness_uses_sequential_workers_without_resident_retriever(tmp_path):
-    executor=Executor();service=OperationalFreeTextSessionService(session_root=tmp_path/'sessions',executor=executor,enabled=True);settings=Settings(Path('runtime'),Path('config/madrid.yaml'),'a'*64,'clip',(),freetext_operational_enabled=True,freetext_operational_session_root=tmp_path/'sessions');calls=[]
-    app=create_app(settings=settings,retriever_factory=lambda _:(calls.append('retriever') or FakeRetriever()),transformer_factory=lambda _:(calls.append('qwen') or None),freetext_operational_service=service)
+    executor = Executor()
+    service = authorized_service(tmp_path, executor)
+    settings = Settings(Path("runtime"), Path("config/madrid.yaml"), "a" * 64, "clip", (),
+                        freetext_operational_enabled=True, freetext_operational_session_root=tmp_path / "sessions")
+    calls = []
+
+    class EphemeralRetriever(FakeRetriever):
+        ephemeral = True
+
+    app = create_app(
+        settings=settings, retriever_factory=lambda _: calls.append("retriever"),
+        transformer_factory=lambda _: calls.append("qwen"), freetext_operational_service=service,
+        operational_retriever_factory=lambda _: EphemeralRetriever(),
+        operational_transformer_factory=lambda _: None,
+    )
     with TestClient(app) as client:
         ready=client.get('/api/v1/health/ready');assert ready.status_code==200;assert ready.json()['runtime']=='freetext-sequential-workers';capabilities=client.get('/api/v1/capabilities').json();assert capabilities['retrievers'][0]['available'] is False;assert capabilities['galleries']==[{'gallery_id':'madrid-50m','candidate_count':253}];assert any(row['policy_id']=='dialogue-vpr-freetext-v1-operational' and row['available'] for row in capabilities['freetext_policies'])
     assert calls==[]
 
 def test_expired_session_returns_410_without_execution(tmp_path):
-    app,service,executor=app_fixture(tmp_path);document,_=service.prepare_start('Descripción que expira.','expire-1','expire-1');stored=service.load(document['session_id']);stored['expires_at']=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat().replace('+00:00','Z');service._persist(stored)
+    description = "Descripción que expira."
+    app, service, executor = app_fixture(tmp_path, description=description)
+    document, _ = service.prepare_start(description, "expire-1", "expire-1")
+    stored = service.load(document["session_id"])
+    stored["expires_at"] = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat().replace("+00:00", "Z")
+    service._persist(stored)
     with TestClient(app) as client:
         response=client.get(f"/api/v1/dialogue-freetext/sessions/{document['session_id']}");assert response.status_code==410;assert response.json()['detail']['code']=='FREETEXT_EXPIRED'
     assert executor.qwen_calls==executor.ct2l_calls==[]

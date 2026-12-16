@@ -1,0 +1,24 @@
+[
+  {
+    "id": "garden-water-and-road",
+    "source": "Veo dos fuentes ornamentales en el jardín. La glorieta de tráfico está detrás del puente. No veo el manantial. No hay portones.",
+    "reference": [
+      "I see two decorative fountains in the garden.",
+      "The roundabout is behind the bridge.",
+      "I cannot see the spring.",
+      "There are no gates."
+    ],
+    "assessment": "Dos fuentes ornamentales visibles en el jardín. Conservar el tipo de glorieta, el orden de la relación y la diferencia entre manantial definido no visible y portones ausentes."
+  },
+  {
+    "id": "square-seating-and-crossing",
+    "source": "Hay un banco para sentarse en la plaza. No puedo confirmar si hay una sucursal bancaria. Veo el paso de peatones. El paso de peatones está a la izquierda de la torre.",
+    "reference": [
+      "There is a bench in the square.",
+      "I cannot confirm whether there is a bank branch.",
+      "I see the crosswalk.",
+      "The crosswalk is to the left of the tower."
+    ],
+    "assessment": "Presencia de un asiento en la plaza. Existencia incierta de una sucursal bancaria. Visibilidad y relación a la izquierda de la torre del mismo paso de peatones definido."
+  }
+]

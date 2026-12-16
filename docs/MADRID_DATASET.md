@@ -2,26 +2,26 @@
 
 Este documento define la organización de los datos de Madrid. La infraestructura
 determinista del catálogo geométrico está implementada en Fase 1 y se documenta
-en [PHASE1_GEOGRAPHIC_CATALOG.md](PHASE1_GEOGRAPHIC_CATALOG.md). La Fase 2 ha
+en [PHASE1_GEOGRAPHIC_CATALOG.md](../fases/03_catalogo/Candidatos/README.md). La Fase 2 ha
 adquirido y validado el primer snapshot OSM raw de D004, identificado como
 `osm-madrid-pilot-osmxml-sha256-f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141`;
-se documenta en [PHASE2_OSM_SNAPSHOT.md](PHASE2_OSM_SNAPSHOT.md) y permanece
+se documenta en [PHASE2_OSM_SNAPSHOT.md](../fases/02_cartografia_osm/Preparacion/README.md) y permanece
 fuera de Git. F3 ha materializado el catálogo geométrico asociado. F4 ha
 generado primero una fixture de nueve imágenes y después la galería completa de
 253 candidatos F1 de 50 m y la galería de 1.115 candidatos F1 de 25 m, ambas con
 sus embeddings. También ha ejecutado una comparación técnica de retrieval
 exhaustivo, documentada en
-[PHASE4_VISUAL_CONTRACTS.md](PHASE4_VISUAL_CONTRACTS.md). La evaluación formal
+[PHASE4_VISUAL_CONTRACTS.md](../fases/03_catalogo/Renderizado/README.md). La evaluación formal
 de Madrid sigue pendiente. El piloto utiliza la bounding box fijada en D004; la
 extensión definitiva de Madrid continúa pendiente.
 
 F4.3 incorpora el contrato y evaluador reproducible descritos en
-[PHASE4_EVALUATION.md](PHASE4_EVALUATION.md). El borrador actual registra tres
+[PHASE4_EVALUATION.md](../fases/05_experimentos/CT2L/README.md#hist-phase4-evaluation). El borrador actual registra tres
 sondas técnicas de desarrollo y cero referencias geográficas validadas; no es un
 dataset de evaluación empírica.
 
 Las variantes lingüísticas controladas de F4.5 se documentan en
-[PHASE4_LINGUISTIC_ROBUSTNESS.md](PHASE4_LINGUISTIC_ROBUSTNESS.md). Permanecen
+[PHASE4_LINGUISTIC_ROBUSTNESS.md](../fases/05_experimentos/Qwen/README.md#hist-phase4-linguistic-robustness). Permanecen
 separadas del futuro dataset humano de evaluación.
 
 ## 1. Separación de recursos
@@ -140,7 +140,8 @@ celda cuadrada estable de la cuadrícula y contiene:
 - versión, CRS, bbox, política de borde, hashes y provenance;
 - referencias futuras a imágenes, embeddings y scenes, inicialmente `null`.
 
-El manifest se materializa mediante `scripts/generate_madrid_catalog.py`. La
+El manifest se materializa mediante
+[`generate_madrid_catalog.py`](../fases/03_catalogo/generate_madrid_catalog.py). La
 configuración base no fija 25 m frente a 50 m porque D003 continúa pendiente;
 cada alternativa genera un manifest diferente. Los manifests F1 v2 de 25 m y
 50 m están persistidos localmente en `data/processed/catalog/`; D003 mantiene
@@ -184,8 +185,8 @@ members ausentes se contabilizan y no implican corrupción del raw.
 ### Asociación geométrica materializada por Fase 3
 
 El contrato global está fijado en D050 y se desarrolla en
-[PHASE3_GEOMETRIC_ASSOCIATIONS.md](PHASE3_GEOMETRIC_ASSOCIATIONS.md). F3 está
-cerrada conforme a [PHASE3_CLOSURE.md](PHASE3_CLOSURE.md).
+[PHASE3_GEOMETRIC_ASSOCIATIONS.md](../fases/03_catalogo/Asociaciones/README.md). F3 está
+cerrada conforme a [PHASE3_CLOSURE.md](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md).
 
 F3 debe:
 
@@ -266,7 +267,7 @@ Bundles F3 reales:
 
 Son bundles geométricos: no contienen imágenes OSM, embeddings ni un índice de
 recuperación CrossText2Loc. Véase el
-[acta de cierre de F3](PHASE3_CLOSURE.md).
+[acta de cierre de F3](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md).
 
 ## 3. Flujo online
 
@@ -308,3 +309,143 @@ El repositorio puede contener código propio, manifiestos sin contenido
 restringido, consultas, identificadores, hashes, métricas y documentación. No
 deben publicarse claves, checkpoints, imágenes de Google, datasets de terceros
 ni índices derivados cuya licencia no permita redistribución.
+
+## Índices espaciales y vectoriales
+
+
+### Estado y alcance
+
+Este documento describe dos índices para etapas distintas del proyecto:
+
+| Índice | Datos que organiza | Uso previsto | Estado en el TFG |
+|---|---|---|---|
+| STRtree de Shapely | Geometrías OSM | Acelerar las asociaciones geométricas entre objetos OSM y celdas en F3 | Implementado y validado en F3 conforme a D050 |
+| HNSW | Embeddings vectoriales | Posible aceleración aproximada del ranking texto–imagen de CrossText2Loc | Alternativa experimental; no seleccionada ni implementada |
+
+No son intercambiables: STRtree genera pares espaciales candidatos para comprobar
+predicados geométricos; HNSW busca vectores próximos. Ninguno reemplaza al otro,
+la generación geográfica de candidatos ni la evaluación. La preparación de estos
+índices no modifica los pesos congelados de CrossText2Loc.
+
+### STRtree para las asociaciones geométricas de F3
+
+D050 ya fija STRtree como índice espacial temporal de F3. Su propósito es
+reducir las comparaciones geométricas: el árbol devuelve las geometrías OSM cuyos
+sobres espaciales pueden intersectar una celda; después se comprueba la
+intersección exacta con GEOS. El índice no define el resultado canónico: las
+asociaciones siguen las reglas geométricas de D050 y se ordenan por identidad
+OSM antes de escribirse.
+
+Un patrón de implementación con Shapely 2.x sería:
+
+```python
+from shapely import STRtree
+
+# Mantener una correspondencia estable entre cada posición y su objeto OSM.
+type_order = {"node": 0, "way": 1}
+osm_rows = sorted(osm_rows, key=lambda row: (type_order[row.osm_type], int(row.osm_id)))
+osm_geometries = [row.geometry for row in osm_rows]
+tree = STRtree(osm_geometries)
+
+for cell in sorted(cells, key=lambda item: item.candidate_id):
+    # query devuelve posiciones cuyos sobres envolventes intersectan la celda.
+    # Se ordenan antes de ejecutar los predicados exactos.
+    positions = sorted(set(int(i) for i in tree.query(cell.geometry)))
+    for position in positions:
+        osm = osm_rows[position]
+        if osm.geometry.intersects(cell.geometry):
+            write_association(osm, cell, exact_predicates=True)
+```
+
+Es un esquema orientativo que debe adaptarse a los contratos F1/F2 y a D049/D050;
+no es código implementado. La producción real deberá además calcular y
+serializar los predicados y distancias definidos por D050, propagar el contexto
+permitido de relations, validar los outputs y registrar la versión/hash de
+Shapely y GEOS. Se fijarán ambas versiones tras el preflight para Python 3.12 y
+Linux `aarch64`. No se persistirá el orden interno devuelto por STRtree.
+
+### HNSW como alternativa para la recuperación CrossText2Loc
+
+HNSW podría estudiarse si la comparación exacta de una consulta contra una
+galería grande de embeddings visuales se vuelve demasiado lenta. Para vectores
+normalizados, el producto escalar equivale a la similitud coseno; un índice HNSW
+configurado para producto interno puede aproximar la búsqueda de los vectores de
+imagen más similares al embedding de texto. Una implementación local posible es
+`hnswlib`; Milvus es otra opción de servicio, pero no se selecciona ninguna en
+este documento.
+
+La ruta de referencia seguirá siendo la comparación exhaustiva:
+
+```python
+scores = image_embeddings @ text_embedding
+topk_positions = scores.argsort()[::-1][:k]
+```
+
+Una integración exploratoria con `hnswlib` podría seguir este patrón. Si la
+preselección no retiene candidatos, la consulta devuelve una lista vacía y no
+invoca el índice.
+
+```python
+import hnswlib
+import numpy as np
+
+vectors = np.asarray(image_embeddings, dtype=np.float32)
+query = np.asarray(text_embedding, dtype=np.float32).reshape(1, -1)
+
+index = hnswlib.Index(space="ip", dim=vectors.shape[1])
+index.init_index(max_elements=num_candidates, M=M, ef_construction=ef_construction)
+index.add_items(vectors, ids=internal_labels)
+index.set_ef(ef_search)
+
+# allowed_labels contiene solo las etiquetas que corresponden a los
+# candidate_id admitidos por la preselección geográfica de esta consulta.
+labels, distances = index.knn_query(
+    query,
+    k=min(k, len(allowed_labels)),
+    filter=lambda label: int(label) in allowed_labels,
+)
+similarities = 1.0 - distances[0]  # distancia que devuelve hnswlib en espacio ip
+```
+
+El fragmento es ilustrativo, no una configuración aprobada: `M`,
+`ef_construction` y `ef_search` deben determinarse mediante mediciones, y el
+filtrado por etiquetas depende del backend elegido. Cada etiqueta interna debe
+mapearse de forma versionada a un `candidate_id`; también se conservarán el hash
+del checkpoint, el preprocesamiento, la dimensión, la métrica, la versión del
+índice y sus parámetros.
+
+La restricción geográfica debe aplicarse dentro de la búsqueda aproximada cuando
+el backend lo permita. Recuperar primero un Top-K global y filtrar después por
+`candidate_id` puede dejar menos de K candidatos válidos y perder buenos
+resultados. Si no hay un filtro eficiente para la galería permitida, se usará la
+comparación exacta sobre ese subconjunto. Para un catálogo pequeño, esta última
+opción es preferible hasta que las mediciones justifiquen el índice.
+
+### Criterios para evaluar HNSW antes de adoptarlo
+
+HNSW permanece como hipótesis de optimización, no como decisión del TFG. Antes
+de incorporarlo se deberá:
+
+1. Medir latencia y memoria de la comparación exacta sobre una galería y carga
+   representativas.
+2. Comparar HNSW con esa misma galería, consultas, checkpoint y preselección.
+3. Medir `Recall@K` del índice aproximado frente al ranking exacto, además del
+   resultado geográfico de extremo a extremo.
+4. Medir el efecto del filtro por `candidate_id`, la latencia de construcción y
+   actualización, y el tamaño del artefacto.
+5. Registrar versiones, parámetros, hashes y resultados en
+   [`EXPERIMENTS.md`](EXPERIMENTS.md).
+
+La coordenada real de una consulta no participará en la construcción de la
+galería ni en la preselección. Si las mediciones no muestran una ventaja útil,
+se conservará el ranking exhaustivo. El índice, en caso de estudiarse, se
+aplicaría solo a embeddings visuales de CrossText2Loc; la extracción vectorial
+de GOTPR opera sobre embeddings de grafos y es un componente separado.
+
+### Referencias del proyecto
+
+- [Decisión D050 y contrato F3](../fases/03_catalogo/Asociaciones/README.md): asociaciones
+  geométricas y uso del índice espacial temporal.
+- [Dataset de Madrid](MADRID_DATASET.md): flujo F1–F3 y preselección online.
+- [Requisitos de modelos y datos](DATASET_MODEL_REQUIREMENTS.md): interfaces y
+  estado auditado de CrossText2Loc y GOTPR.

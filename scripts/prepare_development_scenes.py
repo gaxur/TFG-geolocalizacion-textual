@@ -22,9 +22,28 @@ SOURCES = BASE / "cierre-tfg-20261130/fuentes-calibracion"
 REGIONAL = ROOT / ".runtime/madrid-expansion-preparation.EaJ8Sk8i/photos"
 CACHE = BASE / "expanded-interactive/photos"
 HISTORY = BASE / "fase-05-cotejo-referencias-20261129/audit.json"
-PROFILE = ROOT / ".runtime/madrid-expansion-final.QfBK57hW/activation-profile/profile.json"
+PROFILE = ROOT / "fases/03_catalogo/perfil-madrid-20261014.json"
 RUNTIME = offline.RUNTIME
 read, require, checksum, asset = offline.read, offline.require, offline.checksum, offline.binding
+
+
+def gallery_geometry(receipt=None):
+    """Usa el catálogo de fase en escenas nuevas y conserva el sello de las antiguas."""
+    from src.tfg_phase0.expansion_profile import MADRID_PROFILE_SHA256
+
+    path = PROFILE
+    expected = MADRID_PROFILE_SHA256
+    if receipt is not None and receipt.get("sha256") != expected:
+        path = ROOT / ".runtime/madrid-expansion-final.QfBK57hW/activation-profile/profile.json"
+        expected = "01cd5940f8674ecc13a593cca8f58ac94ab7cda539255eb00b9d50f689a51d6d"
+    require(path.resolve(strict=True) == path and checksum(path) == expected
+            and (receipt is None or receipt == {"path": str(path), "sha256": expected}),
+            "Perfil de preparación divergente")
+    entry = read(path)["files"]["cells-centro-retiro-50m.geojson"]
+    geometry = (ROOT / entry["path"]).resolve(strict=True)
+    require(geometry.is_relative_to(ROOT) and checksum(geometry) == entry["sha256"],
+            "Geometrías activas divergentes")
+    return geometry
 
 
 def write(path, data):
@@ -337,9 +356,7 @@ def main():
     sys.path.append(str(support))
     from shapely.geometry import shape
 
-    profile = read(PROFILE)
-    case_geometry = PROFILE.with_name("cells-centro-retiro-50m.geojson")
-    require(checksum(case_geometry) == profile["files"][case_geometry.name]["sha256"], "Geometrías activas divergentes")
+    case_geometry = gallery_geometry()
     cells = {f["properties"]["candidate_id"]: (f["properties"]["region"], shape(f["geometry"]))
              for f in read(case_geometry)["features"]}
     require(len(cells) == 1671, "Catálogo distinto de 1.671 candidatos")

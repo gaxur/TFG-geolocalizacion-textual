@@ -40,6 +40,17 @@ def bound_assets(root):
     }
 
 
+def seal_expected(expected):
+    """Vincula la solicitud DQ y su entrada con el formato nativo."""
+    inputs = expected["input"]
+    request = inputs["request"]
+    request.pop("request_id", None)
+    request["request_id"] = "dq-pilot13-round-request-sha256-" + digest(request)
+    inputs["request_sha256"] = file_digest(native_bytes(request))
+    expected["input_sha256"] = digest(inputs)
+    return expected
+
+
 def make_expected(source, pair, operation_id):
     expected = deepcopy(source)
     require(expected['session_id'] == PILOT_SESSION and source['operation_id'] == pair['source_operation_id'],
@@ -58,11 +69,7 @@ def make_expected(source, pair, operation_id):
             and digest(messages) == pair['concise_messages_sha256'], 'panel o contexto de prompt divergente')
     request.update(session_id=expected['session_id'], native_messages=messages, native_prompt_identity=native)
     request['processor_expectation']['input_tokens'] = pair['concise_input_tokens']
-    request.pop('request_id')
-    request['request_id'] = 'dq-pilot13-round-request-sha256-' + digest(request)
-    inp['request_sha256'] = file_digest(native_bytes(request))
-    expected['input_sha256'] = digest(inp)
-    return expected
+    return seal_expected(expected)
 
 
 def prepare_case(stage, *, host_root, campaign, pair):
@@ -109,8 +116,8 @@ def get_case(root, stage, *, lease):
     return expected, manifest, build, worker
 
 
-def preflight(root, stage, *, lease, save=True):
-    expected, manifest, _, worker = get_case(root, stage, lease=lease)
+def preflight(root, stage, *, lease, save=True, case_loader=get_case):
+    expected, manifest, _, worker = case_loader(root, stage, lease=lease)
     plan = manifest['plan']
     with lease._guard(reject_busy=True):
         require(not lease.owner.exists() and not (lease.root/f'{digest(expected)}.claim.json').exists(),

@@ -40,7 +40,7 @@ done
 worker_count=$(docker top "$api_id" -eo pid,args | grep 'uvicorn' | grep 'backend.atlas_api.main:create_app' | grep -c -- '--workers 1' || true)
 [[ "$worker_count" == "1" ]]
 
-python "$ROOT/scripts/smoke_mvp3_http.py" --base-url "http://127.0.0.1:$PORT" --output "$ROOT/$OUTPUT"
+python "$ROOT/fases/04_integracion_ia/Backend/verificar_http.py" --base-url "http://127.0.0.1:$PORT" --output "$ROOT/$OUTPUT"
 "${COMPOSE[@]}" --profile test build browser-check
 "${COMPOSE[@]}" --profile test run --rm browser-check npm run test:browser
 "${COMPOSE[@]}" --profile test run --rm browser-check npm run test:browser:real

@@ -19,18 +19,25 @@ if __name__ == "__main__":
 
     # DQ56 conserva prioridad sobre sus módulos archivados. El contrato
     # sucesor reside en la raíz del código que también usa el supervisor.
-    tfg_phase0.__path__.append(str(SOURCE.parents[1] / "src/tfg_phase0"))
+    project_modules = str(SOURCE.parents[1] / "src/tfg_phase0")
+    pending = json.loads((Path(sys.argv[1]) / "pending.json").read_bytes())
+    if "cartographic_fidelity" in pending["expected"]:
+        tfg_phase0.__path__.insert(0, project_modules)
+    else:
+        tfg_phase0.__path__.append(project_modules)
 
 from research import dq_pilot56_host as host, dq_pilot56_isolation as isolation, dq_supervised_qwen_cpu as qwen
 from research.dq_pilot53_supervisor import POLICY_SHA256, VisualSupervisor, _owned, check_authorization
 from research.dq_pilot_stage_lease_v1 import StageLease
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes, publish, read, require
 from scripts.dq56_host_close import ClosingHostPort
+from scripts.qwen_gb10_ats_text import TEXT_PREFILL_MLP_TOKENS
 from src.tfg_phase0.dialogue_text_blocks import text_digest
 
 PROFILE = "gb10_ats_bf16_sdpa"
 CONFIGURATION = digest({"profile": PROFILE, "model": qwen.QWEN_IDENTITY, "dtype": "bfloat16",
                         "attention": "sdpa", "threads": [8, 1], "maximum_launches": 1, "retries": 0})
+TEXT_PREFILL_CONFIGURATION = digest({"text_runtime": CONFIGURATION, "mlp_tokens": TEXT_PREFILL_MLP_TOKENS})
 MEMORY_MAX = 32 * 1024**3
 TIMEOUT = 240
 RUNTIME_VERSIONS = {"torch": "2.11.0", "transformers": "5.9.0"}
@@ -82,6 +89,7 @@ print(json.dumps([f53_static_cache_spec(size, config["max_new_tokens"]), f53_tok
 def f53_assets(expected):
     from scripts.qwen_gb10_ats_text import decoder_assets
     from src.tfg_phase0 import f53_budgeted_contract as bounded
+    from src.tfg_phase0 import f53_selector_contract as selector
 
     code = Path(expected["f53_decoder_code"])
     files = (code, code.parents[1] / "src/tfg_phase0/compact_osm_extraction.py",
@@ -92,6 +100,9 @@ def f53_assets(expected):
         files += (Path(bounded.__file__), Path(bounded.__file__).with_name("f53_closure_evidence.py"))
         if expected["input"]["native_format"] == bounded.ROWS_FORMAT:
             files += (Path(bounded.__file__).with_name("f53_self_contained.py"),)
+    if expected["input"].get("native_format") == selector.FORMAT:
+        files += (Path(selector.__file__), Path(selector.__file__).with_name("f53_hybrid.py"),
+                  Path(selector.__file__).with_name("f53_literal_plan.py"))
     if runtime := expected.get("f53_independent_runtime"):
         decoder = independent_runtime_checks().installed_assets(runtime, expected["input"])
     else:
@@ -105,6 +116,7 @@ def f53_assets(expected):
 def build_f53(expected, *, files, image_id):
     from scripts.dq_pilot32_e0_contract import GEN
     from scripts.qwen_gb10_ats_text import arguments, f53_static_cache_spec
+    from src.tfg_phase0 import f53_selector_contract as selector
 
     inp = expected["input"]
     cache = expected["f53_static_cache"]
@@ -129,6 +141,13 @@ def build_f53(expected, *, files, image_id):
     runtime = expected.get("f53_independent_runtime")
     root = Path(runtime["python"]).parent.parent if runtime else Path(expected["f53_decoder_root"])
     arguments(expected, root, Path(expected["f53_decoder_code"]))
+    if inp.get("native_format") == selector.FORMAT:
+        proof_path, proof = independent_runtime_checks().selector_proof(runtime, inp)
+        observed = proof["qualification"]
+        require(files[str(proof_path)] == runtime["selector_proof"]["sha256"]
+                and observed["cache"] == cache
+                and observed["input_ids_sha256"] == expected["f53_input_ids_sha256"],
+                "Tokens o caché del selector divergentes de la comprobación independiente")
     return dict(contract_version="atlas-f53-ats-one-shot-plan-v1", profile=F53_PROFILE,
                 **{key: expected[key] for key in ("session_id", "stage", "operation_id", "mode", "policy_sha256",
                                                   "configuration_sha256", "model_revision", "component")},
@@ -162,25 +181,60 @@ def assets(checkpoint):
 
 def text_assets(expected):
     files = assets(Path(expected["checkpoint"]))
+    if expected.get("explicit_cuda_close"):
+        close = SOURCE.with_name("pgx_cuda_context_close.py")
+        files[str(close)] = file_digest(close.read_bytes())
     if runtime := expected.get("text_independent_runtime"):
         from scripts.f53_independent_runtime import installed_assets
 
         files.update(installed_assets(runtime))
+    if "cartographic_fidelity" in expected:
+        from src.tfg_phase0 import dialogue_observer_position, qwen_cartographic_normalization as textual
+
+        comparator = textual.lexicon.v4
+        modules = (textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
+                   comparator.observer, dialogue_observer_position, comparator.baseline, comparator.baseline.grammar,
+                   sys.modules[comparator.baseline.Proposition.__module__])
+        paths = {Path(module.__file__).resolve() for module in modules}
+        require(all(path.parent == SOURCE.parents[1] / "src/tfg_phase0" for path in paths),
+                "Resolución de módulos contextuales divergente")
+        files.update({str(path): file_digest(path.read_bytes()) for path in paths})
     return files
 
 
 def build(expected, *, files, image_id):
-    require(expected["configuration_sha256"] == CONFIGURATION and expected["policy_sha256"] == POLICY_SHA256
+    requested = expected.get("text_prefill_mlp_tokens")
+    configuration = TEXT_PREFILL_CONFIGURATION if "text_prefill_mlp_tokens" in expected else CONFIGURATION
+    require(expected["configuration_sha256"] == configuration and expected["policy_sha256"] == POLICY_SHA256
             and image_id is None, "Perfil Qwen CUDA divergente")
+    if configuration == TEXT_PREFILL_CONFIGURATION:
+        require(type(requested) is int and requested == TEXT_PREFILL_MLP_TOKENS and "cartographic_fidelity" in expected,
+                "Bloques MLP ajenos al perfil contextual")
     legacy = {**expected, "configuration_sha256": qwen.QWEN_CPU_CONFIG_SHA256,
               "policy_sha256": qwen.POLICY_B_SHA256}
     qwen.check_expected(legacy)
+    if "cartographic_fidelity" in expected:
+        from src.tfg_phase0 import qwen_cartographic_normalization as textual
+
+        binding = expected["cartographic_fidelity"]
+        fixed = {"input_tokens", "input_ids_sha256"}
+        require(expected.get("text_independent_runtime") is not None
+                and set(binding) in ({"format"}, {"format"} | fixed)
+                and binding["format"] == textual.format_binding(expected["input"]["request"])
+                and (not fixed <= set(binding) or (
+                    expected["stage"] == "E0" and type(binding["input_tokens"]) is int
+                    and binding["input_tokens"] > 0 and re.fullmatch(r"[a-f0-9]{64}", binding["input_ids_sha256"])
+                )), "Perfil textual contextual divergente")
+    require("explicit_cuda_close" not in expected or
+            (expected["explicit_cuda_close"] is True and "cartographic_fidelity" in expected),
+            "Cierre CUDA fuera del perfil Qwen contextual")
     require(expected["model"] == qwen.BLOCK_MODEL, "Se requiere Qwen en_cartographic")
     return dict(contract_version="atlas-qwen-ats-one-shot-plan-v1", profile=PROFILE,
                 **{key: expected[key] for key in ("session_id", "stage", "operation_id", "mode", "policy_sha256",
                                                   "configuration_sha256", "model_revision", "component")},
                 operation_sha256=digest(expected), files=files, image_id=None, timeout_seconds=TIMEOUT,
                 cgroup_memory_max=MEMORY_MAX, maximum_launches=1, retries=0, versions=RUNTIME_VERSIONS,
+                **({"text_prefill_mlp_tokens": requested} if requested is not None else {}),
                 **({"independent_runtime": expected["text_independent_runtime"]}
                    if expected.get("text_independent_runtime") else {}))
 
@@ -272,6 +326,13 @@ class Supervisor(VisualSupervisor):
                                 ("description_sha256", "session_sha256", "transcript_sha256", "prompt_sha256"))
                         and result["stage"] == expected["stage"] and result["session_id"] == expected["session_id"]
                         and result["model"] == expected["model"], "Evidencia nativa Qwen CUDA inválida")
+                if "cartographic_fidelity" in expected:
+                    from src.tfg_phase0 import qwen_cartographic_normalization as textual
+
+                    require(result["format_proof"] == proof["format_proof"], "Recibo EOS divergente")
+                    textual.verify_format(inp["request"], result["raw_output"], proof["format_proof"])
+                require(proof.get("text_prefill_mlp_tokens") == expected.get("text_prefill_mlp_tokens"),
+                        "Recibo MLP divergente del plan Qwen")
                 if expected["configuration_sha256"] == F53_CONFIGURATION:
                     validate_f53_result(expected, proof, result)
                 if environment := expected.get("text_independent_runtime"):
@@ -323,7 +384,9 @@ def validate_f53_result(expected, proof, result):
         raise ValueError("JSON F5.3 incompatible con su esquema sellado") from error
 
 
-def worker(directory, runtime):
+def worker(directory, runtime, *, mounted_f53=False):
+    if mounted_f53:
+        os.environ["TORCHINDUCTOR_CACHE_DIR"] = "/tmp/atlas-torchinductor"
     from qwen_gb10_ats_text import generate
     from run_gb10_ats_probe import qwen_ats_probe
     from scripts.qwen_snapshot_verification import phase_resources
@@ -335,26 +398,34 @@ def worker(directory, runtime):
     require(runtime == host.ROOT and Path(sys.prefix) == python.parent.parent
             and all(version(name) == pinned for name, pinned in RUNTIME_VERSIONS.items()),
             "Runtime Qwen CUDA divergente")
+    f53 = expected["configuration_sha256"] == F53_CONFIGURATION
+    control, output = directory / "dq56-control", directory / "execution"
     key = digest(expected)
     checkpoint = Path(expected["checkpoint"])
-    auth_path = directory / "interactive-approval.json"
-    if not auth_path.is_file():
-        auth_path = directory / "authorization.operator.json"
+    auth_path = directory / "authorization.operator.json"
+    if not mounted_f53 and (directory / "interactive-approval.json").is_file():
+        auth_path = directory / "interactive-approval.json"
     approval = read(auth_path)
     check_authorization(plan, approval["authorization"], approval["approved_sha256"], now=datetime.now(timezone.utc))
-    lease = StageLease.for_host()
-    port = Port(directory, expected, plan, lease=lease, fetch_expected=lambda: expected, cancelled=Event())
-    port.verify_packet()
-    claim, armed = read(lease.owner), read(port.control / "armed")
+    if mounted_f53:
+        require(f53 and independent and plan == build_f53(expected, files=f53_assets(expected), image_id=None)
+                and output.is_dir() and not any(output.iterdir()), "Montaje F5.3 CUDA divergente")
+        claim = read(control / "lease-claim.json")
+    else:
+        lease = StageLease.for_host()
+        port = Port(directory, expected, plan, lease=lease, fetch_expected=lambda: expected, cancelled=Event())
+        port.verify_packet()
+        claim = read(lease.owner)
+    armed = read(control / "armed")
     group = host._cgroup(os.getpid())
     require(armed["operation_sha256"] == key == claim["operation_sha256"]
             and claim["authorization_sha256"] == approval["approved_sha256"]
             and claim["operation_id"] == expected["operation_id"]
             and armed["pid"] == os.getpid() and armed["cgroup_path"] == group
             and (Path("/sys/fs/cgroup") / group.lstrip("/") / "memory.max").read_text().strip() == str(MEMORY_MAX)
-            and not host.monitored_ollama(port.control / "monitor.jsonl", key),
+            and not host.monitored_ollama(control / "monitor.jsonl", key),
             "Qwen CUDA sin cgroup, StageLease y autorización verificables")
-    output = port.output
+    write_result = independent_runtime_checks().publish_worker if mounted_f53 else publish
     phases = output / "phases"
     phases.mkdir(parents=True, mode=0o700)
     sequence = 0
@@ -362,14 +433,17 @@ def worker(directory, runtime):
     def trace(phase, **details):
         nonlocal sequence
         sequence += 1
-        publish(phases / f"{sequence:02d}-{phase}.json", native_bytes({
+        write_result(phases / f"{sequence:02d}-{phase}.json", native_bytes({
             "phase": phase, "operation_sha256": key, "monotonic_ns": monotonic_ns(),
             "resources": phase_resources(), **details,
         }))
 
     inp = expected["input"]
-    f53 = expected["configuration_sha256"] == F53_CONFIGURATION
     options = {}
+    if "cartographic_fidelity" in expected:
+        options["completion_receipt"] = lambda row: write_result(
+            output / "qwen-completion.json", native_bytes({"operation_sha256": key, **row}),
+        )
     if f53:
         from scripts.run_dq_cpu_worker import disable_process_thp
         from src import tfg_phase0
@@ -380,7 +454,7 @@ def worker(directory, runtime):
         options = {"decoder_root": python.parent.parent if independent else Path(expected["f53_decoder_root"]),
                    "installed_decoder": independent is not None, "decoder_code": decoder_code,
                    "static_cache": expected["f53_static_cache"],
-                   "completion_receipt": lambda row: publish(output / "f53-completion.json", native_bytes({
+                   "completion_receipt": lambda row: write_result(output / "f53-completion.json", native_bytes({
                        "operation_sha256": key, **row,
                    }))}
     if independent:
@@ -408,8 +482,10 @@ def worker(directory, runtime):
                 independent, required_packages=("torch", "transformers", "tokenizers", "safetensors"))
         result.update(variant=inp["request"]["variant"], prompt_version=inp["request"]["prompt_version"],
                       raw_output_sha256=text_digest(raw))
-    publish(output / "result.json", native_bytes({"operation_sha256": key, "result": result}))
-    publish(output / "worker-cuda.json", native_bytes({
+        if "cartographic_fidelity" in expected:
+            result["format_proof"] = proof["format_proof"]
+    write_result(output / "result.json", native_bytes({"operation_sha256": key, "result": result}))
+    write_result(output / "worker-cuda.json", native_bytes({
         **proof, "operation_sha256": key, "identity": armed, "device": "cuda", "result_sha256": digest(result),
     }))
 
@@ -417,4 +493,11 @@ def worker(directory, runtime):
 if __name__ == "__main__":
     runtime = Path(sys.argv[2]).resolve(strict=True)
     # DQ56 ejecuta con Python aislado; el contrato usa el árbol supervisado.
-    worker(Path(sys.argv[1]).resolve(strict=True), runtime)
+    if sys.argv[3:] == ["--verify-contextual-plan"]:
+        expected, plan = pending["expected"], pending["plan"]
+        require("cartographic_fidelity" in expected
+                and plan == build(expected, files=text_assets(expected), image_id=None), "Plan contextual divergente")
+        print(digest(plan))
+    else:
+        require(sys.argv[3:] in ([], ["--pgx-mounted-f53"]), "Argumentos del worker desconocidos")
+        worker(Path(sys.argv[1]).resolve(strict=True), runtime, mounted_f53=bool(sys.argv[3:]))

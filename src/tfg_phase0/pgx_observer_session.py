@@ -2,7 +2,6 @@
 
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import stat
@@ -10,12 +9,28 @@ from uuid import UUID
 
 from .factorial_observer import (
     MAX_FRAME, ObserverClient, ObserverFailure, PUBLIC_RESPONSE, SEALED_ID,
-    digest, fields, validate_request,
+    digest, fields, read_observer_json, validate_request,
 )
 
 
 ENVELOPE = {"session_id", "authorization_sha256", "question_terminal_sha256", "request"}
 GRANT = {"operation_sha256", "observer_sha256", "expires_at", "sha256"}
+
+
+def included_budget_sha256(body, *, parent_sha256, max_calls):
+    """El emisor y el observador cotejan el mismo recibo sin exponer la cuenta."""
+    if digest({key: value for key, value in body.items() if key != "sha256"}) != body["sha256"]:
+        raise ValueError
+    fields(body, {"contract", "observer_sha256", "expires_at", "confirmed_at", "maximum_calls",
+                  "additional_spend_allowed", "proof_sha256", "sha256"})
+    if (body["contract"] != "atlas-observer-included-only/v1"
+            or body["observer_sha256"] != parent_sha256
+            or type(body["maximum_calls"]) is not int or body["maximum_calls"] != max_calls
+            or body["additional_spend_allowed"] is not False or not SEALED_ID.fullmatch(body["proof_sha256"])
+            or not datetime.fromisoformat(body["confirmed_at"]) <= datetime.now(timezone.utc)
+            < datetime.fromisoformat(body["expires_at"])):
+        raise ValueError
+    return body["sha256"]
 
 
 def operation_sha256(envelope):
@@ -54,24 +69,44 @@ class SessionBoundArchive:
 
     def answer(self, envelope):
         operation = operation_sha256(envelope)
-        try:
-            self._verify_grant(operation)
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            raise ObserverFailure("OBSERVER_SESSION_NOT_AUTHORIZED") from error
-        result = self.archive.answer(envelope["request"])
+
+        def verify():
+            try:
+                return self._verify_grant(operation, envelope["authorization_sha256"])
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                raise ObserverFailure("OBSERVER_SESSION_NOT_AUTHORIZED") from error
+
+        initial = verify()
+
+        def recheck():
+            if verify() != initial:
+                raise ObserverFailure("OBSERVER_SESSION_NOT_AUTHORIZED")
+
+        if self.manifest["custody_only"]:
+            raise ObserverFailure("OBSERVER_CUSTODY_PROBE_ONLY")
+        result = self.archive.answer(envelope["request"], recheck_grant=recheck)
         return {**result, "observer_sha256": self.manifest["sha256"],
                 "session_id": envelope["session_id"], "operation_sha256": operation}
 
-    def _verify_grant(self, operation):
+    def _verify_grant(self, operation, permission):
         folder = os.open(self.grant_root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
+            try:
+                os.stat(permission + ".revoked", dir_fd=folder, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise ValueError("Sesión revocada")
             fd = os.open(operation + ".json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
             with os.fdopen(fd, "rb") as stream:
                 info = os.fstat(stream.fileno())
                 if (not stat.S_ISREG(info.st_mode) or info.st_uid != self.publisher_uid
                         or info.st_nlink != 1 or info.st_mode & 0o027 or info.st_size > MAX_FRAME):
                     raise ValueError("Permiso de pregunta no íntegro")
-                approval = json.loads(stream.read(MAX_FRAME + 1))
+                raw = stream.read(MAX_FRAME + 1)
+                if len(raw) != info.st_size:
+                    raise ValueError("El permiso de pregunta cambió durante la lectura")
+                approval = read_observer_json(raw)
         finally:
             os.close(folder)
         fields(approval, GRANT)
@@ -81,6 +116,7 @@ class SessionBoundArchive:
                 or approval["observer_sha256"] != self.manifest["sha256"]
                 or expiry.tzinfo is None or expiry <= datetime.now(timezone.utc)):
             raise ValueError("Permiso de sesión ajeno o vencido")
+        return fingerprint
 
 
 class SessionObserverClient(ObserverClient):

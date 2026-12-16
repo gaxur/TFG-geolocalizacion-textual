@@ -4,6 +4,7 @@
 import argparse
 import ctypes
 import errno
+import fcntl
 from hashlib import sha256
 import importlib.util
 import json
@@ -18,6 +19,7 @@ import time
 CONTRACT = "atlas-pgx-operation-mount/v1"
 HEX = re.compile(r"[a-f0-9]{64}")
 DEVICES = {"/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm"}
+CUDA_PROFILE = "atlas-tfg-cuda-v1"
 BASE = ("/usr", "/proc", "/sys", "/dev", "/tmp", "/bin", "/lib", "/sbin")
 PRIVATE = ("/srv/atlas-tfg/atlas-custody", "/srv/atlas-tfg/atlas-observer",
            "/srv/atlas-tfg/observer-grants", "/run", "/root")
@@ -80,9 +82,9 @@ def validate(plan):
         require(not under(root, source) and not under(output, source)
                 and not under(target, output) and not under(output, target),
                 "Entrada solapada con la raíz o la salida")
-        require(not any(under(target, old) or under(old, target) for old in targets),
-                "Destinos de entrada solapados")
         targets.add(target)
+    require(not any(parent in targets for target in targets for parent in target.parents),
+            "Destinos de entrada solapados")
     require(isinstance(plan["negative_paths"], list), "Inventario de negativos inválido")
     negative = [path(item) for item in plan["negative_paths"]]
     require(negative and all(not under(item, target) for item in negative for target in targets)
@@ -110,20 +112,26 @@ def mount(source, target, filesystem=None, flags=0, options=None):
          os.fsencode(options) if options else None)
 
 
-def bind(source, target, *, tree=False, write=False, device=False):
+def bind(source, target, *, tree=False, write=False, device=False, log=False, existing=False):
     fd = os.open(source, os.O_PATH | os.O_CLOEXEC | os.O_NOFOLLOW)
     try:
         mode = os.fstat(fd).st_mode
         require(stat.S_ISDIR(mode) if tree else stat.S_ISCHR(mode) if device else stat.S_ISREG(mode),
                 "Tipo de origen distinto del sellado")
+        if log:
+            info = os.fstat(fd)
+            require(info.st_uid == os.geteuid() and info.st_nlink == 1 and not mode & 0o077,
+                    "Registro de la operación no privado")
         target.parent.mkdir(parents=True, exist_ok=True)
-        if tree:
+        if existing:
+            require(os.path.samestat(os.fstat(fd), target.lstat()), "Destino de solo lectura divergente")
+        elif tree:
             target.mkdir(exist_ok=True)
         else:
             target.touch(exist_ok=False)
         mount(f"/proc/self/fd/{fd}", target, flags=MS_BIND)
         flags = MS_BIND | MS_REMOUNT | MS_NOSUID
-        if os.fstatvfs(fd).f_flag & os.ST_NOEXEC:
+        if log or os.fstatvfs(fd).f_flag & os.ST_NOEXEC:
             flags |= MS_NOEXEC
         if not device:
             flags |= MS_NODEV
@@ -134,10 +142,51 @@ def bind(source, target, *, tree=False, write=False, device=False):
         os.close(fd)
 
 
-def process_view(root):
+def cuda_confinement():
+    return Path("/proc/self/attr/apparmor/current").read_text().strip() == CUDA_PROFILE + " (enforce)"
+
+
+# Metadatos de detección de la GB10 del perfil PGX. No montar árboles de sysfs,
+# directorios de otros procesos, herramientas UVM ni dispositivos adicionales.
+CUDA_READ_ONLY = (
+    "proc/devices", "proc/driver/nvidia/params", "proc/sys/vm/mmap_min_addr",
+    "sys/devices/system/memory/block_size_bytes", "sys/devices/system/cpu/online",
+    "sys/devices/system/cpu/possible", "sys/devices/system/cpu/present",
+    "sys/module/nvidia/initstate", "sys/module/nvidia_uvm/initstate",
+    "sys/devices/system/node/node0/cpumap", "sys/devices/system/node/node0/meminfo",
+    "sys/bus/pci/devices/000f:01:00.0/numa_node",
+    "usr/share/nvidia/nvidia-application-profiles-580.196.07-rc",
+)
+NVIDIA_METADATA_SHA = "7c16f389dbc8ac73a863b00be49136bd0d85de47e6929d59d02fff72c953476b"
+
+
+def cuda_metadata(root):
+    require(cuda_confinement(), "Falta el perfil obligatorio para la topología CUDA")
+    for item in CUDA_READ_ONLY:
+        expected = Path("/") / item
+        source = expected.resolve(strict=True)
+        if item.startswith("sys/bus/pci/"):
+            require(source.is_relative_to("/sys/devices") and source.parts[-2:] == expected.parts[-2:],
+                    "Topología PCI divergente")
+        else:
+            require(source == expected, "Metadatos CUDA indirectos")
+        if item.startswith("usr/share/nvidia/"):
+            require(sha256(source.read_bytes()).hexdigest() == NVIDIA_METADATA_SHA, "Versión NVIDIA divergente")
+        bind(source, root / item)
+
+
+def process_view(root, *, cuda=False):
     pid = os.getpid()
     proc = root / "proc"
     bind(Path(f"/proc/{pid}"), proc / str(pid), tree=True)
+    if cuda:
+        # Los TID aún no existen al montar. Solo el perfil obligatorio permite
+        # abrir comm dentro de task. Nunca hacer este bind con rootlesskit.
+        require(cuda_confinement(), "Falta el perfil obligatorio para los hilos CUDA")
+        bind(Path(f"/proc/{pid}/task"), proc / str(pid) / "task", tree=True, write=True)
+        # task/<PID>/comm también nombra al proceso principal.
+        leader = Path(f"/proc/{pid}/task/{pid}/comm")
+        bind(leader, root / leader.relative_to("/"), existing=True)
     (proc / "self").symlink_to(str(pid))
     (proc / "net").symlink_to("self/net")
     for item in ("meminfo", "cpuinfo", "stat", "uptime", "vmstat", "pressure/memory", "driver/nvidia/version"):
@@ -162,6 +211,40 @@ def inspect_standard_fds():
     return sorted(active)
 
 
+def cuda_stdio(plan):
+    """Sustituye los ficheros desconectados por unshare, sin admitir rutas del llamador."""
+    # Las sondas usan tuberías. En systemd solo se admiten null y el registro
+    # privado de esta operación. No se conserva ningún fichero heredado.
+    log = path(plan["root"]).parent / "dq56-control/worker.log"
+    targets = [os.readlink(f"/proc/self/fd/{fd}") for fd in range(3)]
+    pipes = all(re.fullmatch(r"pipe:\[[0-9]+\]", name) for name in targets[1:])
+    require(pipes or targets[1:] == [str(log), str(log)], "Destino de registro ajeno a la operación")
+    if not pipes:
+        require(path(plan["gate"]) == log.with_name("armed") and log.resolve(strict=True) == log,
+                "Registro fuera de control")
+    redirect_stdio(Path("/dev/null"), None if pipes else log)
+    return None if pipes else log
+
+
+def redirect_stdio(null, log):
+    for source, flags, numbers in ((null, os.O_RDONLY, (0,)), (log, os.O_WRONLY | os.O_APPEND, (1, 2))):
+        if source is None:
+            continue
+        fd = os.open(source, flags | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        try:
+            require(fd > 2, "Falta un descriptor estándar")
+            info = os.fstat(fd)
+            if source == null:
+                require(stat.S_ISCHR(info.st_mode) and info.st_rdev == os.makedev(1, 3), "Entrada no nula")
+            else:
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+                        and info.st_nlink == 1 and not info.st_mode & 0o077, "Registro no privado")
+            for number in numbers:
+                os.dup2(fd, number)
+        finally:
+            os.close(fd)
+
+
 def enter(plan, original_mount):
     root, output = path(plan["root"]), path(plan["output"])
     require(os.readlink("/proc/self/ns/mnt") != original_mount, "Montaje idéntico al host")
@@ -169,6 +252,8 @@ def enter(plan, original_mount):
             and root.is_dir() and output.is_dir() and not any(root.iterdir()),
             "Raíz de montaje o salida no privada")
     last_cap = int(Path("/proc/sys/kernel/cap_last_cap").read_text())
+    confined = bool(plan["devices"]) and cuda_confinement()
+    log = cuda_stdio(plan) if confined else None
     inspect_standard_fds()
     mount(None, "/", flags=MS_REC | MS_PRIVATE)
     mount("tmpfs", root, "tmpfs", MS_NOSUID | MS_NODEV, "size=32m,mode=0755")
@@ -180,7 +265,9 @@ def enter(plan, original_mount):
     for name in ("etc/ld.so.cache",):
         if (Path("/") / name).is_file():
             bind(Path("/") / name, root / name)
-    process_view(root)
+    process_view(root, cuda=confined)
+    if confined:
+        cuda_metadata(root)
     cgroup = Path("/proc/self/cgroup").read_text().strip()
     require(cgroup.startswith("0::/") and "\n" not in cgroup, "cgroup v2 no verificable")
     relative = PurePosixPath(cgroup.removeprefix("0::/"))
@@ -198,6 +285,19 @@ def enter(plan, original_mount):
         require(source.resolve(strict=True) == source, "Origen resuelto fuera del inventario")
         bind(source, root / item["target"][1:], tree=item["type"] == "tree")
     bind(output, root / str(output)[1:], tree=True, write=True)
+    if confined:
+        # Solo el diagnóstico, nunca el directorio de control ni el gate.
+        local_log = root / "tmp/worker.log" if log else None
+        if log:
+            bind(log, local_log, write=True, log=True)
+        redirect_stdio(root / "dev/null", local_log)
+        if log:
+            # La ruta queda de solo lectura. El descriptor ya abierto conserva O_APPEND.
+            bind(log, local_log, log=True, existing=True)
+            require(os.statvfs(local_log).f_flag & os.ST_RDONLY and all(
+                os.path.samestat(local_log.stat(), os.fstat(fd))
+                and fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_APPEND for fd in (1, 2)),
+                "Registro de salida no confinado")
     old = root / ".previous"
     old.mkdir()
     # pivot_root conserva el PID y corta las rutas absolutas y los dirfd del host.
@@ -281,6 +381,63 @@ def install_probe_base_filter(isolation):
         seccomp.seccomp_release(rule)
 
 
+def can_open_for_write(path):
+    """Comprobar el acceso sin escribir, crear ni truncar el archivo del proceso."""
+    require(stat.S_ISREG(path.lstat().st_mode), "Control de proc ausente o de tipo inesperado")
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    except OSError as error:
+        if error.errno in {errno.EROFS, errno.EPERM, errno.EACCES}:
+            return False
+        raise
+    os.close(fd)
+    return True
+
+
+def thread_access_probe(*, rename=False):
+    """Contrastar el nombre de un hilo propio con controles negativos en la misma vista."""
+    from threading import Event, Thread
+
+    done = Event()
+    thread = Thread(target=done.wait, name="pgx-probe")
+    thread.start()
+    try:
+        # La biblioteca del driver nombra otro hilo de este mismo proceso.
+        proc = Path("/proc/self")
+        task = proc / "task" / str(thread.native_id)
+        controls = [proc / "comm", proc / "oom_score_adj", task / "oom_score_adj"]
+        if rename:
+            controls.append(proc / "task" / str(os.getpid()) / "comm")
+            controls.extend(task / name for name in ("mem", "clear_refs", "attr/current", "sched"))
+        protected = [not can_open_for_write(path) for path in controls]
+        available = can_open_for_write(task / "comm")
+        if rename:
+            require(cuda_confinement() and all(protected) and available, "Vista de hilos no acreditada")
+            # Solo el hilo desechable de la sonda. No cambiar el nombre del worker.
+            fd = os.open(task / "comm", os.O_WRONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+            try:
+                marker = b"atlas-gpu-test"
+                require(os.write(fd, marker) == len(marker) and (task / "comm").read_bytes() == marker + b"\n",
+                        "Nombre del hilo propio no verificable")
+            finally:
+                os.close(fd)
+        return {"own_thread_name_available": available,
+                "proc_write_controls_denied": all(protected)}
+    finally:
+        done.set()
+        thread.join()
+
+
+def worker_environment(entry):
+    runtime = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
+               "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
+               "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    if Path(entry).name == "qwen_vl_gb10_supervised.py":
+        # TorchInductor necesita una caché escribible aunque el UID aislado no figure en passwd.
+        runtime["TORCHINDUCTOR_CACHE_DIR"] = "/tmp/atlas-torchinductor"
+    return runtime
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
@@ -298,6 +455,8 @@ def main():
             and mapping[0][0] == 0 and mapping[0][1] > 0 and mapping[0][2] == 1,
             "Namespace de usuario obligatorio")
     isolation = load_isolation(plan)
+    if plan["devices"] and not args.dq56_device_probe:
+        require(cuda_confinement(), "El worker GPU exige el perfil de hilos en modo enforce")
     enter(plan, args.host_mount)
     verify_view(plan)
     if args.probe or args.dq56_probe or args.dq56_device_probe:
@@ -313,6 +472,10 @@ def main():
         receipt = {"pid": os.getpid(), "mount_ns": os.readlink("/proc/self/ns/mnt"), "uid_map": mapping,
                    "capabilities": 0, "mount_sha256": args.sha256, "dq56_socket_guards": guards,
                    "mode": "probe_only", "cuda_nodes": sorted(devices)}
+        if args.dq56_device_probe:
+            confined = cuda_confinement()
+            receipt.update(thread_access_probe(rename=confined))
+            receipt["cuda_thread_profile"] = CUDA_PROFILE if confined else None
         with (Path(plan["output"]) / "mount-probe.json").open("x", encoding="utf-8") as file:
             json.dump(receipt, file, sort_keys=True)
             file.write("\n")
@@ -321,6 +484,8 @@ def main():
         print(json.dumps(receipt), flush=True)
         return
     isolation.enter(args.host_namespaces)
+    if plan["devices"]:
+        thread_access_probe(rename=True)
     gate = Path(plan["gate"])
     deadline = time.monotonic() + 12
     while not gate.is_file():
@@ -329,11 +494,8 @@ def main():
     identity = json.loads(gate.read_bytes())
     require(identity["pid"] == os.getpid() and identity["operation_sha256"] == plan["operation_sha256"],
             "Identidad del gate fuera de la operación")
-    runtime = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "TMPDIR": "/tmp",
-               "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
-               "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     worker = [plan["python"], "-sB", plan["entry"], *plan["arguments"]]
-    os.execve(worker[0], worker, runtime)
+    os.execve(worker[0], worker, worker_environment(plan["entry"]))
 
 
 if __name__ == "__main__":

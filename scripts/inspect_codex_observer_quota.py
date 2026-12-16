@@ -19,6 +19,10 @@ HOME = Path("/srv/atlas-tfg/atlas-observer")
 CODEX_SHA256 = "28c24ad7fb3bf29c95cd66a12e72d2219f06170efefae8b02002ceb50e2866b9"
 CODEX = Path("/opt/atlas-tfg/releases/operational-v2/bin/codex")
 MAX_BYTES = 2 * 1024**2
+MODEL = "gpt-6.1-terra"
+EFFORT = "low"
+SETTINGS = dict(model=MODEL, model_reasoning_effort=EFFORT, model_provider="openai",
+                forced_login_method="chatgpt", cli_auth_credentials_store="file")
 
 
 def require(condition, detail):
@@ -33,6 +37,11 @@ def read_windows(result):
     for key, bucket in limits.items():
         require(isinstance(key, str) and key.startswith("codex") and key.replace("_", "").isalnum(),
                 "Identidad de cuota incompatible")
+        require(isinstance(bucket, dict) and bucket.get("limitId", key) == key,
+                "Identidad de ventana divergente")
+        if key == "codex":
+            require(bucket.get("rateLimitReachedType") is None and not bucket.get("spendControlReached"),
+                    "Límite general de Codex alcanzado")
         for label in ("primary", "secondary"):
             window = bucket.get(label)
             if window is None:
@@ -48,7 +57,31 @@ def read_windows(result):
     return output
 
 
-def query_windows(command, *, environment, cwd, timeout=30):
+def check_profile(account, config, models, limits):
+    """Proyectar solo el perfil necesario. No devolver identidad, saldo monetario o configuración privada."""
+    user = account.get("account") or {}
+    bucket = (limits.get("rateLimitsByLimitId") or {"codex": limits["rateLimits"]}).get("codex", {})
+    subscription = user.get("planType")
+    require(user.get("type") == "chatgpt" and subscription in {"pro", "promax", "prolite"}
+            and bucket.get("planType") in (None, subscription), "Se requiere una cuenta personal Pro")
+    require(all(config.get(k) == v for k, v in SETTINGS.items()), "Perfil de Codex incompatible")
+    matching = [m for m in models if m.get("model") == MODEL]
+    compatible = (len(matching) == 1 and {"image", "text"} <= set(matching[0].get("inputModalities", []))
+                  and any(e.get("reasoningEffort") == EFFORT for e in matching[0]["supportedReasoningEfforts"]))
+    credit = bucket.get("credits") or {}
+    return dict(chatgpt_pro=True, provider="openai", model=MODEL, model_reasoning_effort=EFFORT,
+                compatible=compatible, paid_balance_detected=bool(credit.get("hasCredits") or credit.get("unlimited")))
+
+
+def require_included_profile(result):
+    profile = result["profile"]
+    require(profile == dict(chatgpt_pro=True, provider="openai", model=MODEL, model_reasoning_effort=EFFORT,
+                            compatible=True, paid_balance_detected=False),
+            "Perfil no disponible o créditos adicionales detectados")
+    return result["windows"]
+
+
+def query_windows(command, *, environment, cwd, timeout=30, check_account=False):
     deadline = monotonic() + timeout
     with subprocess.Popen(command, env=environment, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as process, selectors.DefaultSelector() as selector:
@@ -85,7 +118,17 @@ def query_windows(command, *, environment, cwd, timeout=30):
             response(0)
             send({"method": "initialized", "params": {}})
             send({"method": "account/rateLimits/read", "id": 1})
-            return read_windows(response(1))
+            limits = response(1)
+            windows = read_windows(limits)
+            if not check_account:
+                return windows
+            send({"method": "account/read", "id": 2, "params": {"refreshToken": False}})
+            account = response(2)
+            send({"method": "config/read", "id": 3, "params": {}})
+            config = response(3)["config"]
+            send({"method": "model/list", "id": 4, "params": {"includeHidden": True, "limit": 100}})
+            models = response(4)["data"]
+            return dict(windows=windows, profile=check_profile(account, config, models, limits))
         finally:
             process.stdin.close()
             try:
@@ -113,14 +156,15 @@ def main():
         require(file_digest(stream, "sha256").hexdigest() == CODEX_SHA256, "Huella Codex divergente")
     environment = {"HOME": str(HOME), "CODEX_HOME": str(HOME / ".codex"), "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
     with TemporaryDirectory(prefix="atlas-codex-quota-") as work:
-        command = [str(CODEX), "-c", 'forced_login_method="chatgpt"', "-c", 'cli_auth_credentials_store="file"',
-                   "-c", "log_dir=" + json.dumps(work)]
+        command = [str(CODEX)]
+        for key, value in {**SETTINGS, "log_dir": work}.items():
+            command.extend(("-c", key + "=" + json.dumps(value)))
         status = subprocess.run([*command, "login", "status"], env=environment, cwd=work, capture_output=True,
                                 timeout=10)
         require(status.returncode == 0 and b"Logged in using ChatGPT" in status.stdout + status.stderr,
                 "La identidad separada requiere autenticación ChatGPT")
-        windows = query_windows([*command, "app-server"], environment=environment, cwd=work)
-    print(json.dumps({"captured_at": datetime.now(timezone.utc).isoformat(), "windows": windows}, sort_keys=True))
+        report = query_windows([*command, "app-server"], environment=environment, cwd=work, check_account=True)
+    print(json.dumps({"captured_at": datetime.now(timezone.utc).isoformat(), **report}, sort_keys=True))
 
 
 if __name__ == "__main__":

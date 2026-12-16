@@ -185,7 +185,7 @@ Testimonio (un turno por línea):
 ''' + "\n".join(indexed_turns)
 
 
-def to_compact(raw, plan):
+def to_compact(raw, plan, *, anchor_ambiguities=False):
     """Reconstruye citas y referencias con una transformación reversible por fila."""
     text = plan["native_observations"]
     tokens = lexemes(text)
@@ -356,7 +356,12 @@ def to_compact(raw, plan):
         if len(orientation) == 1:
             raise OutputError("missing_orientation")
         result["o"] = orientation
-    return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    compact = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    if anchor_ambiguities and any(text.count(row["q"]) > 1 for row in result["a"]):
+        from .compact_osm_extraction import AnchoredCompact
+
+        return AnchoredCompact(compact, tuple(offsets(span) for _, span in ambiguities))
+    return compact
 
 
 def ascii_tokenizer_data(tokenizer):

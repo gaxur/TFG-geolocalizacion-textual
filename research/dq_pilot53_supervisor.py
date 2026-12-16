@@ -13,6 +13,7 @@ from typing import Protocol
 
 from pydantic import TypeAdapter
 
+from research.dq_pilot_e1_multivisual import ADAPTIVE, multi_profile, request_image_layout
 from research.dq_pilot_gb10_runtime_v1 import RuntimePolicy, evaluate_resource_guard
 from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_v1 import OperationId, Process
@@ -61,7 +62,14 @@ def launch_plan(expected, *, files, image_id):
             and inp['request']['round_index'] == int(expected['stage'][1:])
             and inp['request']['source_panel_sha256'] == inp['panel_sha256']
             and inp['request']['source_ranking_sha256'] == inp['ranking_sha256'], 'operación oficial DQ divergente')
-    require(len(inp['request']['images']) == 4 and files['runtime'] == expected['configuration_sha256']
+    request = inp['request']
+    profile = multi_profile(expected['session_id'])
+    layout = request_image_layout(request)
+    if profile:
+        stages = ('E0', 'E1', 'E2') if profile == 'DEV' else ('E1',)
+        require(image_id is None and expected['stage'] in stages and expected['mode'] == 'real'
+                and 'grouped_contract' in files, 'plan de desarrollo visual fuera de alcance')
+    require(len(request['images']) == len(layout) and files['runtime'] == expected['configuration_sha256']
             and all(HEX_RE.fullmatch(value) for value in files.values())
             and (image_id is None and 'host_runtime' in files or isinstance(image_id, str)
                  and image_id.startswith('sha256:') and HEX_RE.fullmatch(image_id[7:])), 'identidad de imagen/archivos divergente')
@@ -71,6 +79,8 @@ def launch_plan(expected, *, files, image_id):
                 **{k:inp[k] for k in ('ranking_sha256','reserve_sha256','panel_sha256','request_sha256')},
                 dialogue_history_sha256=inp['request']['history']['sha256'], files=files, image_id=image_id,
                 container_name=f'atlas-dq53-{operation_id}', timeout_seconds=TIMEOUT, maximum_launches=1, retries=0,
+                **({'experimental_visual_inputs': len(layout)} if profile else {}),
+                **({'visual_profile': ADAPTIVE} if request.get('visual_profile') == ADAPTIVE else {}),
                 **({'valid_until':inp['valid_until'], 'source_case':inp['source_case']} if historical else {}))
 
 

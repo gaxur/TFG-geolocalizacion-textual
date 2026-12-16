@@ -138,7 +138,10 @@ function render() {
   $('#search-form').addEventListener('submit', event => { event.preventDefault(); runSearch(); });
   document.querySelectorAll('.select-trigger').forEach(trigger => trigger.addEventListener('keydown', handleSelectKeydown));
   document.querySelectorAll('.select-menu [role="option"]').forEach(option => option.addEventListener('keydown', handleOptionKeydown));
-  if ($('#results-map') && state.capabilities.data?.search_area && (state.mobileView === 'results' || !window.matchMedia('(max-width: 720px)').matches)) queueMicrotask(mountMap);
+  const mapElement = $('#results-map');
+  if (mapElement && state.capabilities.data?.search_area && (state.mobileView === 'results' || !window.matchMedia('(max-width: 720px)').matches)) {
+    queueMicrotask(() => { void mountMap(mapElement); });
+  }
 }
 
 async function loadCapabilities() {
@@ -264,12 +267,34 @@ function resultCard(candidate, selected) {
 
 function allCandidates() { return state.results.flatMap(row => row.results); }
 
-function mountMap() {
-  const element = $('#results-map');
+async function mountMap(element) {
   const searchArea = state.capabilities.data?.search_area;
-  if (!element || !searchArea) return;
-  mapHandle = createResultsMap({ element, retrievals: state.results, selectedKey: state.selected, view: state.mapView, searchArea, onSelect: key => { state.selected = key; const scroll = window.scrollY; render(); window.scrollTo(0, scroll); }, onViewChange: view => { state.mapView = view; } });
-  if (!allCandidates().length) state.mapView = null;
+  if (element !== $('#results-map') || !searchArea) return;
+  try {
+    const handle = await createResultsMap({
+      element,
+      searchArea,
+      galleryId: state.galleryIds[0],
+      retrievals: state.results,
+      selectedKey: state.selected,
+      view: state.mapView,
+      onSelect: key => {
+        state.selected = key;
+        const scroll = window.scrollY;
+        render();
+        window.scrollTo(0, scroll);
+      },
+      onViewChange: view => { if (element.isConnected) state.mapView = view; },
+    });
+    if (!element.isConnected) {
+      handle?.destroy();
+      return;
+    }
+    mapHandle = handle;
+    if (!allCandidates().length) state.mapView = null;
+  } catch {
+    if (element.isConnected) element.textContent = 'No se pudo iniciar el mapa local.';
+  }
 }
 
 function historyPage() {

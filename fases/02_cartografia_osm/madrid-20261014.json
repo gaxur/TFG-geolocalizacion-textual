@@ -1,0 +1,162 @@
+{
+  "fase": 2,
+  "catalogo": "09d4383363669b6bedb5ef9b01693d4b927fac63ba11ef8436abd1c84641723c",
+  "regiones": {
+    "centro": {
+      "cells": 1120,
+      "time": "2026-10-14T20:21:12Z",
+      "license": "ODbL-1.0",
+      "bbox": {
+        "north": 40.423,
+        "south": 40.4065,
+        "east": -3.699,
+        "west": -3.7185
+      },
+      "osm": {
+        "counts": {
+          "node": 104728,
+          "way": 15140,
+          "relation": 1894
+        },
+        "missing_geometry_references": 644
+      },
+      "unresolved_members": {
+        "node": 6020,
+        "way": 19139,
+        "relation": 624
+      }
+    },
+    "retiro": {
+      "cells": 551,
+      "time": "2026-10-14T20:21:12Z",
+      "license": "ODbL-1.0",
+      "bbox": {
+        "north": 40.4212,
+        "south": 40.4075,
+        "east": -3.6787,
+        "west": -3.6906
+      },
+      "osm": {
+        "counts": {
+          "node": 31716,
+          "way": 3979,
+          "relation": 443
+        },
+        "missing_geometry_references": 0
+      },
+      "unresolved_members": {
+        "node": 6841,
+        "way": 20908,
+        "relation": 504
+      }
+    }
+  },
+  "activado_en_destino": false,
+  "manifiestos_y_datos": [
+    {
+      "origen": "data/raw/osm/f4_sources/madrid-geofabrik-20261014/source.osm.pbf",
+      "destino": "data/raw/osm/f4_sources/madrid-geofabrik-20261014/source.osm.pbf",
+      "role": "Geofabrik",
+      "sha256": "9ef85f5c728a26995712a835a68f0cb30e01a32af6d2a7facd6744f3a3840db8",
+      "bytes": 85306514
+    },
+    {
+      "origen": "data/raw/osm/f4_sources/madrid-geofabrik-20261014/provenance.json",
+      "destino": "data/raw/osm/f4_sources/madrid-geofabrik-20261014/provenance.json",
+      "role": "procedencia Geofabrik",
+      "sha256": "dff044685808f284a69b2dc37337037d514dedcacd126d9ac7ec070e1d3b936d",
+      "bytes": 1025
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/multipolygons/audit.json",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/multipolygons/audit.json",
+      "role": "control de polígonos",
+      "sha256": "883cf9f7112def6be02c41375e2ee4a06f40ad2c0ecc025066177e0944385404",
+      "bytes": 473
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/osm/centro-source.osm.pbf",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-staging/osm/centro-source.osm.pbf",
+      "role": "osm_pbf",
+      "sha256": "e9fa8a5161a3d98a65a4d3d72b96b0b8fc459c4ea445ad9b94eac4a8261969f6",
+      "bytes": 1502659
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/osm/centro-osm-semantic.geojsonl",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-staging/osm/centro-osm-semantic.geojsonl",
+      "role": "osm_semantics",
+      "sha256": "21139dcb450315693377fd99db501bb335df23af1e3a59144472b4725dde98ff",
+      "bytes": 1362079
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/provenance.json",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/provenance.json",
+      "role": "procedencia F2",
+      "sha256": "ac8045bc7a0a1dd4c24778a8d17be8cc7121279c0c09b8c7dd5b0bd09f4d195e",
+      "bytes": 601044
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/source.osm",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/source.osm",
+      "role": "F2 regional",
+      "sha256": "30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1",
+      "bytes": 24447063
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/sha256.txt",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-centro-osmxml-sha256-30e03db99f180b2144e735aa55df88fcb79be1dd00cf35afa8d9e274589277c1/sha256.txt",
+      "role": "huella F2",
+      "sha256": "755d9194e4ea9e12a56258c29ec2481c45cf503ce00e7e6947a0dd181140a6ff",
+      "bytes": 65
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/multipolygons/centro.geojsonseq",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/multipolygons/centro.geojsonseq",
+      "role": "geometría",
+      "sha256": "4f3361b6bc9eccf45247ac98ceffa21cae32e34058f4453ac105cc4259224ec2",
+      "bytes": 5296442
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/osm/retiro-source.osm.pbf",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-staging/osm/retiro-source.osm.pbf",
+      "role": "osm_pbf",
+      "sha256": "b00e1bda581be46b5815f045da82570bd8428fb2a365c38ab7c4082fb0257ace",
+      "bytes": 445681
+    },
+    {
+      "origen": ".runtime/madrid-expansion-staging.thUqch5y/osm/retiro-osm-semantic.geojsonl",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-staging/osm/retiro-osm-semantic.geojsonl",
+      "role": "osm_semantics",
+      "sha256": "febbd6b3aeaf0310be725ee8ad782e5187f45ec8b26b539ee25763ee42ee1841",
+      "bytes": 644937
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/provenance.json",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/provenance.json",
+      "role": "procedencia F2",
+      "sha256": "9d09929fce0f36ac504f0523bf28674dbbeade7c1375533271750cbe4d11c78c",
+      "bytes": 644107
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/source.osm",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/source.osm",
+      "role": "F2 regional",
+      "sha256": "3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b",
+      "bytes": 7666960
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/sha256.txt",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/f2-geometry/osm-madrid-expansion-retiro-osmxml-sha256-3694cdd8c2eddd2e103fdc7a5ba80b2a744d08f19684f7cde4492c3933ab541b/sha256.txt",
+      "role": "huella F2",
+      "sha256": "24d6dd2105fd3055678fafca10fc69b1d3cf4bfc9fb3fffbae5c3ffd2dc352ae",
+      "bytes": 65
+    },
+    {
+      "origen": ".runtime/madrid-expansion-final.QfBK57hW/multipolygons/retiro.geojsonseq",
+      "destino": "data/processed/02_cartografia_osm/madrid-20261014/madrid-expansion-final/multipolygons/retiro.geojsonseq",
+      "role": "geometría",
+      "sha256": "e22288b82ad0314aded94f52a3c7ad61b83a3340eebd7d146bd2864c2611cd8a",
+      "bytes": 1090465
+    }
+  ]
+}

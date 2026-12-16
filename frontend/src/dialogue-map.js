@@ -2,6 +2,7 @@ import {
   addProtocol,
   Map as MapLibreMap,
   Marker as MapLibreMarker,
+  MercatorCoordinate,
   Popup,
   NavigationControl,
   ScaleControl,
@@ -24,10 +25,16 @@ import {
 } from './map-data.js';
 import { coordinateExtent, fitProjectedRegion, frameMargins, selectVisibleRegion } from './region-camera.js';
 
+const REGION_STROKE_2D = 3.5;
+const REGION_STROKE_3D = 5;
 const ASSET_BASE = '/map-assets';
 const ASSET_MANIFEST_URL = `${ASSET_BASE}/map-assets.json`;
 const PMTILES_FILE = 'madrid.pmtiles';
 const CONTEXT_PMTILES_FILE = 'madrid-context.pmtiles';
+const RETIRO_EAST_PMTILES = 'madrid-retiro-este.pmtiles';
+// Envolvente del recinto OSM 13616929 en el PBF de Madrid del 14-10-2026.
+const RETIRO_PARK = [[-3.6888201, 40.4082704], [-3.6766055, 40.4082704],
+  [-3.6766055, 40.4214566], [-3.6888201, 40.4214566]];
 const HERITAGE_PMTILES_FILE = 'madrid-heritage.pmtiles';
 const ORTHOPHOTO = 'madrid-pnoa-2023';
 const ORTHOPHOTO_HD = 'madrid-pnoa-2023-hd';
@@ -69,7 +76,30 @@ function boundsFrom(searchArea) {
   return [[west, south], [east, north]];
 }
 
-function baseStyle(basemap) {
+// En Mercator la huella de las esquinas escala con 2^-zoom, también con
+// la cámara girada, inclinada o con padding asimétrico.
+function constrainToArchive([sw, ne]) {
+  const { x: west, y: south } = MercatorCoordinate.fromLngLat(sw);
+  const { x: east, y: north } = MercatorCoordinate.fromLngLat(ne);
+  return transform => {
+    if (!transform.width || !transform.height) return {};
+    const footprint = transform.getBounds();
+    const topLeft = MercatorCoordinate.fromLngLat(footprint.getNorthWest());
+    const bottomRight = MercatorCoordinate.fromLngLat(footprint.getSouthEast());
+    const center = MercatorCoordinate.fromLngLat(transform.center);
+    const dx = (east - west) / Math.max(1000, transform.width);
+    const dy = (south - north) / Math.max(1000, transform.height);
+    const scale = Math.max(1, (bottomRight.x - topLeft.x) / (east - west - 2 * dx),
+      (bottomRight.y - topLeft.y) / (south - north - 2 * dy));
+    const x = Math.max(west + dx + (center.x - topLeft.x) / scale,
+      Math.min(center.x, east - dx - (bottomRight.x - center.x) / scale));
+    const y = Math.max(north + dy + (center.y - topLeft.y) / scale,
+      Math.min(center.y, south - dy - (bottomRight.y - center.y) / scale));
+    return { center: new MercatorCoordinate(x, y).toLngLat(), zoom: transform.zoom + Math.log2(scale) };
+  };
+}
+
+function baseStyle(basemap, overview) {
   const sources = {};
   const layers = [{
     id: 'atlas-background',
@@ -79,6 +109,11 @@ function baseStyle(basemap) {
 
   if (!basemap.available) return { version: 8, sources, layers };
 
+  if (overview) {
+    sources['madrid-overview'] = overview;
+    layers.push({ id: 'madrid-overview', type: 'raster', source: 'madrid-overview',
+      paint: { 'raster-fade-duration': 0, 'raster-opacity-transition': { duration: 0, delay: 0 } } });
+  }
   sources['madrid-local'] = {
     type: 'vector',
     url: `pmtiles://${basemap.url}`,
@@ -97,12 +132,12 @@ function createBoundaryLayers(map, boundaries) {
   map.addLayer({
     id: 'madrid-region-outline-halo', type: 'line', source: 'madrid-region',
     layout: { 'line-join': 'round' },
-    paint: { 'line-color': '#fffdf4', 'line-width': 4, 'line-opacity': .94 },
+    paint: { 'line-color': '#fff', 'line-width': 7, 'line-opacity': .96 },
   }, firstSymbol);
   map.addLayer({
     id: 'madrid-region-outline', type: 'line', source: 'madrid-region',
     layout: { 'line-join': 'round' },
-    paint: { 'line-color': '#275344', 'line-width': 2, 'line-dasharray': [2, 1.5] },
+    paint: { 'line-color': '#080808', 'line-width': REGION_STROKE_2D },
   }, firstSymbol);
 }
 
@@ -196,11 +231,12 @@ function addBasemapLayers(map, basemap, vegetation) {
     paint: { 'fill-color': '#afd2dd', 'fill-opacity': 0.94 },
   });
   if (available.has('building')) {
+    const buildingMinZoom = basemap.extendedRetiro ? 13 : 14;
     const heritage = ['==', ['get', 'patrimonial'], true];
     const buildingColor = ['case', heritage, '#858b93', BUILDING_COLOR];
     map.addLayer({
       id: BUILDING_FOOTPRINTS, type: 'fill', source: 'madrid-local', 'source-layer': 'building',
-      minzoom: 14,
+      minzoom: buildingMinZoom,
       paint: { 'fill-color': buildingColor, 'fill-outline-color': ['case', heritage, '#686e75', '#a4a9b0'], 'fill-opacity': .9 },
     });
     const height = ['to-number', ['get', 'height'], 0];
@@ -228,7 +264,7 @@ function addBasemapLayers(map, basemap, vegetation) {
     ]) {
       map.addLayer({
         id, filter, type: 'fill-extrusion', source: 'madrid-local',
-        'source-layer': 'building', minzoom: 14, layout: { visibility: 'none' },
+        'source-layer': 'building', minzoom: buildingMinZoom, layout: { visibility: 'none' },
         paint: {
           'fill-extrusion-color': buildingColor, 'fill-extrusion-height': top,
           'fill-extrusion-base': floor, 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true,
@@ -315,13 +351,14 @@ async function loadCatalog(assetManifest, galleryId) {
   return { assetManifest, catalog: catalogIndex(cells), gallery };
 }
 
-async function inspectLocalBasemap(searchArea, assetManifest) {
+async function inspectLocalBasemap(searchArea, assetManifest, personalMap) {
   if (assetManifest?.basemap?.expected_tile_schema !== 'madrid-osm-explicit-height-v1') {
     throw new Error('map-assets.json no declara el esquema local de alturas explícitas esperado.');
   }
   let file, url, archiveHead;
   const candidates = searchArea.region_id === EXPANDED_REGION
     ? [CONTEXT_PMTILES_FILE] : [HERITAGE_PMTILES_FILE, CONTEXT_PMTILES_FILE, PMTILES_FILE];
+  if (personalMap && searchArea.region_id === EXPANDED_REGION) candidates.unshift(RETIRO_EAST_PMTILES);
   for (const candidate of candidates) {
     file = candidate;
     url = new URL(`${ASSET_BASE}/${file}`, window.location.origin).href;
@@ -375,18 +412,29 @@ async function inspectLocalBasemap(searchArea, assetManifest) {
   if (!archiveHead.ok || Number(archiveHead.headers.get('content-length')) !== provenance.pmtiles.size_bytes) {
     throw new Error('El tamaño servido de madrid.pmtiles no coincide con su provenance.');
   }
+  const extendedRetiro = file === RETIRO_EAST_PMTILES;
+  const bounds = extendedRetiro ? provenance.extent.navigation_bounds_wgs84
+    : [[header.minLon, header.minLat], [header.maxLon, header.maxLat]];
+  if (!Array.isArray(bounds) || bounds.length !== 2 ||
+      !bounds.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)) ||
+      bounds[0][0] < header.minLon || bounds[0][1] < header.minLat ||
+      bounds[1][0] > header.maxLon || bounds[1][1] > header.maxLat ||
+      bounds[0][0] > searchArea.bbox.west || bounds[0][1] > searchArea.bbox.south ||
+      bounds[1][0] < searchArea.bbox.east || bounds[1][1] < searchArea.bbox.north) {
+    throw new Error('Los límites de navegación no corresponden a la cartografía servida.');
+  }
   return {
     available: true,
     url,
-    expandedCoverage: file !== PMTILES_FILE,
     layers,
     heightProperty,
     baseHeightProperty,
     heightAudit: { base: heightAudit, parts: partsAudit, explicitTileFeatures: declaredHeightCount },
     buildings3dAvailable: heightsVerified,
     auditedArchive: provenance.source.source_pbf_sha256 === AUDITED_OSM_SHA256,
-    navigationBounds: [[header.minLon, header.minLat], [header.maxLon, header.maxLat]],
+    extendedRetiro, navigationBounds: bounds,
     minZoom: header.minZoom,
+    maxZoom: header.maxZoom,
     attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL 1.0</a>',
   };
 }
@@ -472,7 +520,8 @@ async function loadOrthophotoHD(name = ORTHOPHOTO_HD, bbox) {
     const head = await fetch(url, { method: 'HEAD' });
     if (!head.ok || Number(head.headers.get('content-length')) !== info.size_bytes) return null;
     const header = await new PMTiles(url).getHeader();
-    if (header.tileType !== TileType.Webp) return null;
+    const headerBounds = [header.minLon, header.minLat, header.maxLon, header.maxLat];
+    if (header.tileType !== TileType.Webp || headerBounds.some((v, i) => Math.abs(v - info.bounds[i]) > 1e-7)) return null;
     return { type: 'raster', url: `pmtiles://${url}`, tileSize: info.tile_size, bounds: info.bounds };
   } catch {
     return null;
@@ -551,7 +600,7 @@ function currentCameraView(map) {
   return { center: [center.lng, center.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
 }
 
-async function createLeafletFallback({ element, searchArea, galleryId, assetManifest, catalogs, onSelect, onViewChange, onStatus, status }) {
+async function createLeafletFallback({ element, searchArea, galleryId, assetManifest, basemap, catalogs, onSelect, onViewChange, onStatus, status }) {
   const [{ default: L }] = await Promise.all([
     import('leaflet'),
     import('leaflet/dist/leaflet.css'),
@@ -564,30 +613,64 @@ async function createLeafletFallback({ element, searchArea, galleryId, assetMani
   element.dataset.mapInstanceId = String(++mapInstanceCounter);
   element.dataset.mapMode = '2d';
   element.classList.add('map-fallback-2d');
-  const map = L.map(element, { zoomControl: false, attributionControl: true, maxBounds: bounds, keyboard: true });
+  const coverage = basemap.navigationBounds
+    ? L.latLngBounds(basemap.navigationBounds.map(([lon, lat]) => [lat, lon])) : bounds;
+  const map = L.map(element, { zoomControl: false, attributionControl: true, maxBounds: coverage,
+    maxBoundsViscosity: 1, maxZoom: 19, keyboard: true, inertia: false, zoomAnimation: false });
+  const span = map.project(coverage.getSouthEast(), 0).subtract(map.project(coverage.getNorthWest(), 0));
+  const fitCoverage = () => {
+    const size = map.getSize();
+    const scale = Math.max((size.x + 2) / span.x, (size.y + 2) / span.y);
+    map.setMinZoom(Math.ceil(map.getScaleZoom(scale, 0)));
+  };
+  fitCoverage();
+  map.on('resize', () => {
+    fitCoverage();
+    map.panInsideBounds(coverage, { animate: false });
+  });
+  if (basemap.available) {
+    const { localVectorLayer } = await import('./leaflet-basemap.js');
+    const layer = localVectorLayer(L, basemap, coverage);
+    layer.on('tileerror', () => onStatus?.({ ...status, basemap: 'error', message: 'No se pudo leer una tesela local.' }));
+    layer.addTo(map);
+  }
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
-  L.rectangle(bounds, { color: '#9d4e36', weight: 2, dashArray: '6 5', fillColor: '#b35f3f', fillOpacity: 0.04, interactive: false }).addTo(map);
+  const outlines = regionBoundaryGeoJSON(searchArea);
+  for (const [color, weight] of [['#fff', 7], ['#080808', REGION_STROKE_2D]]) {
+    L.geoJSON(outlines, { interactive: false, style: { color, weight, opacity: 1, fill: false } }).addTo(map);
+  }
   map.fitBounds(bounds, { animate: false });
   const gridLayer = L.featureGroup().addTo(map);
+  const consensusLayer = L.featureGroup().addTo(map);
   const group = L.featureGroup().addTo(map);
   let gridVisible = false;
   let currentCatalogs = catalogs || {};
   let currentGalleryId = galleryId;
-  let currentData = { retrievals: [], selectedKey: '' };
+  let currentData = { retrievals: [], selectedKey: '', spatialConsensus: null, spatialConsensusVisible: true };
   map.on('moveend', () => onViewChange?.({ center: [map.getCenter().lng, map.getCenter().lat], zoom: map.getZoom(), pitch: 0, bearing: 0 }));
 
-  function update({ retrievals = currentData.retrievals, selectedKey = currentData.selectedKey, catalogs = currentCatalogs, galleryId: nextGalleryId = currentGalleryId } = {}) {
+  function update({ retrievals = currentData.retrievals, selectedKey = currentData.selectedKey, catalogs = currentCatalogs,
+    galleryId: nextGalleryId = currentGalleryId, spatialConsensus = currentData.spatialConsensus,
+    spatialConsensusVisible = currentData.spatialConsensusVisible } = {}) {
     if (nextGalleryId && nextGalleryId !== currentGalleryId) {
       currentGalleryId = nextGalleryId;
       void loadFallbackGallery(nextGalleryId);
     }
-    currentData = { retrievals, selectedKey };
+    currentData = { retrievals, selectedKey, spatialConsensus, spatialConsensusVisible };
     currentCatalogs = catalogs;
     element.dataset.mapCandidateCount = String(retrievals.reduce((sum, row) => sum + row.results.length, 0));
     element.dataset.mapCellCount = String(retrievals.reduce((sum, row) => sum + row.results.filter(candidate => currentCatalogs?.[row.galleryId]?.has(candidate.id)).length, 0));
     element.dataset.selectedKey = selectedKey || '';
     drawGrid();
+    consensusLayer.clearLayers();
+    const areas = spatialConsensusGeoJSON(spatialConsensus, retrievals, currentGalleryId, spatialConsensusVisible);
+    element.dataset.mapSpatialGroupCount = String(areas.features.length);
+    L.geoJSON(areas, { interactive: false,
+      style: feature => ({ color: SPATIAL_GROUP_COLORS[feature.properties.group_id - 1] || SPATIAL_GROUP_COLORS[0],
+        weight: 3, fillOpacity: 0.24 }),
+      pointToLayer: (_feature, latlng) => L.circleMarker(latlng, { radius: 10, interactive: false }),
+    }).addTo(consensusLayer);
     group.clearLayers();
     for (const retrieval of retrievals || []) {
       const catalog = currentCatalogs?.[retrieval.galleryId];
@@ -659,6 +742,7 @@ async function createLeafletFallback({ element, searchArea, galleryId, assetMani
 
   return {
     renderer: 'leaflet-2d',
+    ready: Promise.resolve(true),
     status,
     update,
     async setGallery(nextGalleryId) {
@@ -667,11 +751,17 @@ async function createLeafletFallback({ element, searchArea, galleryId, assetMani
       await loadFallbackGallery(nextGalleryId);
     },
     resize: () => map.invalidateSize({ pan: false }),
-    flyTo: candidate => map.flyTo([candidate.lat, candidate.lon], Math.max(map.getZoom(), 17), { duration: reducedMotion() ? 0 : 0.55 }),
-    setMode: () => {},
+    flyTo: candidate => map.setView([candidate.lat, candidate.lon], Math.max(map.getZoom(), 17), { animate: false }),
+    hasRegion: id => id === 'retiro' && basemap.extendedRetiro,
+    setMode(_mode, camera) {
+      if (camera?.regionId === 'retiro' && basemap.extendedRetiro) {
+        map.fitBounds(RETIRO_PARK.map(([lon, lat]) => [lat, lon]), { padding: [24, 32], animate: false });
+        element.dataset.mapFrameRegion = 'retiro';
+      }
+    },
     setBuildings: () => {},
     setGrid(visible) { gridVisible = Boolean(visible); drawGrid(); },
-    reset: () => map.fitBounds(bounds, { animate: !reducedMotion() }),
+    reset: () => map.fitBounds(bounds, { animate: false }),
     destroy: () => map.remove(),
   };
 }
@@ -684,6 +774,7 @@ export async function createResultsMap({
   view,
   searchArea,
   galleryId,
+  personalMap = false,
   onSelect,
   onViewChange,
   onStatus,
@@ -709,30 +800,32 @@ export async function createResultsMap({
   if (!searchArea?.bbox) throw assets.error || new Error('La región del mapa no está disponible.');
   if (!element.isConnected) return null;
 
+  let basemap = { available: false, layers: [], heightProperty: null, baseHeightProperty: null, buildings3dAvailable: false, attribution: '' };
+  let basemapError = null;
+  try {
+    basemap = await inspectLocalBasemap(searchArea, assets.assetManifest, personalMap);
+  } catch (error) {
+    basemapError = error;
+  }
   if (!supportsWebGL2()) {
     const status = {
-      renderer: 'leaflet-2d', basemap: 'unavailable', cells: assets.status,
+      renderer: 'leaflet-2d', basemap: basemap.available ? 'ready' : 'missing', cells: assets.status,
       buildings3dAvailable: false, missingCellCount: assets.status === 'ready' ? 0 : (retrievals[0]?.results.length || 0),
-      message: 'WebGL2 no está disponible. Se muestran las geometrías locales sin mapa base.',
+      message: basemap.available ? 'Cartografía local 2D.' : 'Cartografía base no disponible.',
       detail: assets.error?.message || null,
     };
     onStatus?.(status);
     const catalogs = assets.catalog ? { [galleryId]: assets.catalog } : {};
-    const fallback = await createLeafletFallback({ element, searchArea, galleryId, assetManifest: assets.assetManifest, catalogs, onSelect, onViewChange, onStatus, status });
+    const fallback = await createLeafletFallback({ element, searchArea, galleryId, assetManifest: assets.assetManifest, basemap, catalogs, onSelect, onViewChange, onStatus, status });
     fallback.update({ retrievals, selectedKey, catalogs });
     return fallback;
   }
 
-  let basemap = { available: false, layers: [], heightProperty: null, baseHeightProperty: null, buildings3dAvailable: false, attribution: '' };
-  let basemapError = null;
-  try {
-    basemap = await inspectLocalBasemap(searchArea, assets.assetManifest);
-  } catch (error) {
-    basemapError = error;
-  }
-  const [orthophotos, vegetation] = basemap.available
-    ? await Promise.all([loadOrthophotoLayers(searchArea), loadVegetation()])
-    : [[], null];
+  const [orthophotos, vegetation, overview] = basemap.available
+    ? await Promise.all([loadOrthophotoLayers(searchArea), loadVegetation(),
+      import('./leaflet-basemap.js').then(({ localOverview }) => localOverview(basemap, MercatorCoordinate))
+        .catch(error => { console.warn('Vista general de la cartografía local', error); return null; })])
+    : [[], null, null];
   const orthophotoTiled = orthophotos.length > 0 && orthophotos.every(([, source]) => source.type === 'raster');
   if (!element.isConnected) return null;
   const catalogs = assets.catalog ? { [galleryId]: assets.catalog } : {};
@@ -759,12 +852,14 @@ export async function createResultsMap({
   try {
     map = new MapLibreMap({
       container: element,
-      style: baseStyle(basemap),
+      style: baseStyle(basemap, overview),
       center: [(searchArea.bbox.west + searchArea.bbox.east) / 2, (searchArea.bbox.south + searchArea.bbox.north) / 2],
       zoom: 15,
       pitch: view?.pitch ?? 0,
       bearing: view?.bearing ?? 0,
-      maxBounds: basemap.navigationBounds || boundsFrom(searchArea),
+      transformCameraUpdate: basemap.available ? constrainToArchive(basemap.navigationBounds) : undefined,
+      maxBounds: basemap.available ? undefined : boundsFrom(searchArea),
+      renderWorldCopies: false,
       minZoom: basemap.minZoom ?? 14,
       maxZoom: 19,
       maxPitch: MAX_PITCH,
@@ -782,12 +877,13 @@ export async function createResultsMap({
       message: `No se pudo iniciar WebGL2 (${error.message}). Se muestra el fallback 2D.`,
     };
     onStatus?.(fallbackStatus);
-    const fallback = await createLeafletFallback({ element, searchArea, galleryId, assetManifest: assets.assetManifest, catalogs, onSelect, onViewChange, onStatus, status: fallbackStatus });
+    const fallback = await createLeafletFallback({ element, searchArea, galleryId, assetManifest: assets.assetManifest, basemap, catalogs, onSelect, onViewChange, onStatus, status: fallbackStatus });
     fallback.update({ retrievals, selectedKey, catalogs });
     return fallback;
   }
   map.addControl(new NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'bottom-right');
   map.addControl(new FullscreenControl({ container: element.parentElement }), 'bottom-right');
+  if (basemap.available) map.on('resize', () => map.jumpTo({ center: map.getCenter(), zoom: map.getZoom() }));
   map.dragRotate.disable();
   map.touchPitch.disable();
   map.touchZoomRotate.disableRotation();
@@ -800,9 +896,11 @@ export async function createResultsMap({
 
   const boundaries = regionBoundaryGeoJSON(searchArea);
   const expanded = searchArea.region_id === EXPANDED_REGION;
-  const regions = boundaries.features.map(feature => ({
-    id: feature.properties.region_id, coordinates: feature.geometry.coordinates.flat(),
-  }));
+  const regions = boundaries.features.map(feature => {
+    const id = feature.properties.region_id;
+    const coordinates = feature.geometry.coordinates.flat();
+    return { id, coordinates: basemap.extendedRetiro && id === 'retiro' ? RETIRO_PARK : coordinates };
+  });
   let framedRegion = null;
   let frameNeedsSelection = false;
   let frameCoordinates = null;
@@ -862,16 +960,9 @@ export async function createResultsMap({
     const pitch = current.mode === '3d' ? 48 : 0;
     const padding = framePadding();
     const options = { pitch, bearing, padding, duration };
-    let fitted = fitProjectedRegion(map, frameCoordinates, element, options);
-    if (!fitted && basemap.navigationBounds) {
-      // MapLibre constrains the viewport as well as its centre. Allow context
-      // around the tile archive if that constraint clips the selected region.
-      const [[west, south], [east, north]] = basemap.navigationBounds;
-      const dx = (east - west) / 2;
-      const dy = (north - south) / 2;
-      map.setMaxBounds([[west - dx, south - dy], [east + dx, north + dy]]);
-      fitted = fitProjectedRegion(map, frameCoordinates, element, options);
-    }
+    const fitted = fitProjectedRegion(map, frameCoordinates, element, {
+      ...options, centerFootprint: basemap.extendedRetiro && region?.id === 'retiro',
+    });
     if (!fitted) {
       const [west, south, east, north] = coordinateExtent(frameCoordinates);
       map.fitBounds([[west, south], [east, north]], options);
@@ -943,6 +1034,9 @@ export async function createResultsMap({
       map.setLayoutProperty('catalog-cell-grid', 'visibility', current.gridVisible ? 'visible' : 'none');
     }
     const aerial = current.basemapStyle === 'aerial';
+    const tilted = current.mode === '3d';
+    map.setPaintProperty('madrid-region-outline-halo', 'line-width', tilted ? 9 : 7);
+    map.setPaintProperty('madrid-region-outline', 'line-width', tilted ? REGION_STROKE_3D : REGION_STROKE_2D);
     if (map.getLayer(BUILDING_FOOTPRINTS)) {
       map.setLayoutProperty(BUILDING_FOOTPRINTS, 'visibility', current.buildingsVisible && !aerial ? 'visible' : 'none');
     }
@@ -1006,16 +1100,38 @@ export async function createResultsMap({
     }
   }
 
+  function recordCoverage() {
+    if (!basemap.navigationBounds) return;
+    const [[west, south], [east, north]] = basemap.navigationBounds;
+    const corners = [[0, 0], [element.clientWidth, 0], [0, element.clientHeight], [element.clientWidth, element.clientHeight]]
+      .map(point => map.unproject(point));
+    element.dataset.mapCoverageComplete = String(corners.every(({ lng, lat }) =>
+      lng >= west && lng <= east && lat >= south && lat <= north));
+  }
   map.on('move', event => {
+    recordCoverage();
     if (event.originalEvent) frameNeedsSelection = true;
+  });
+  let overviewVisible = Boolean(overview);
+  element.dataset.mapOverview = overviewVisible ? 'visible' : 'unavailable';
+  function showOverview(visible) {
+    if (!overview || overviewVisible === visible || !map.getLayer('madrid-overview')) return;
+    overviewVisible = visible;
+    element.dataset.mapOverview = visible ? 'visible' : 'standby';
+    map.setPaintProperty('madrid-overview', 'raster-opacity', visible ? 1 : 0);
+  }
+  map.on('sourcedataloading', event => {
+    if (event.sourceId === 'madrid-local') showOverview(true);
   });
   map.on('movestart', event => {
     if (event.regionCameraProbe) return;
-    if (current.mode === '3d') element.dataset.mapCoverageComplete = 'pending';
+    showOverview(true);
     if (current.basemapStyle === 'aerial') element.dataset.mapAerialVisible = 'false';
   });
   map.on('idle', () => {
     if (!styleReady || !basemap.available) return;
+    if (map.isSourceLoaded('madrid-local')) showOverview(false);
+    recordCoverage();
     const layers = map.getStyle().layers.filter(layer => layer.source === 'madrid-local').map(layer => layer.id);
     const rendered = map.queryRenderedFeatures({ layers });
     element.dataset.mapTileFeatures = String(rendered.length);
@@ -1035,14 +1151,7 @@ export async function createResultsMap({
     } else {
       element.dataset.mapTreeCount = '0';
     }
-    if (current.mode === '3d' && basemap.navigationBounds) {
-      const [[west, south], [east, north]] = basemap.navigationBounds;
-      element.dataset.mapCoverageComplete = String(
-        [[0, 0], [element.clientWidth, 0], [0, element.clientHeight], [element.clientWidth, element.clientHeight]]
-          .map(point => map.unproject(point))
-          .every(({ lng, lat }) => lng >= west && lng <= east && lat >= south && lat <= north)
-      );
-    }
+
   });
   map.on('click', event => {
     if (styleReady && !inspectTree(map, event.point, event.lngLat)) {
@@ -1103,24 +1212,11 @@ export async function createResultsMap({
         : null;
       current.mode = mode === '3d' && basemap.available ? '3d' : '2d';
       if (current.mode === '3d') {
-        if (basemap.expandedCoverage && !expanded) {
-          // Mantener margen alrededor de la cámara inclinada para evitar los bordes del recorte.
-          const [[west, south], [east, north]] = basemap.navigationBounds;
-          const margin = .19 * Math.min(1, 2 ** (16.25 - (camera.zoom ?? map.getZoom())));
-          const x = (east - west) * margin;
-          const y = (north - south) * margin;
-          map.setMaxBounds([[west + x, south + y], [east - x, north - y]]);
-          map.setMinZoom(Math.max(basemap.minZoom, 16.25));
-        }
         map.dragRotate.enable();
         map.touchPitch.enable();
         map.touchZoomRotate.enableRotation();
         map.keyboard.enableRotation();
       } else {
-        if (basemap.expandedCoverage && !expanded) {
-          map.setMaxBounds(basemap.navigationBounds);
-          map.setMinZoom(basemap.minZoom);
-        }
         map.dragRotate.disable();
         map.touchPitch.disable();
         map.touchZoomRotate.disableRotation();

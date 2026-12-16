@@ -146,8 +146,9 @@ def _proposal_turn(prefix, proposal, index):
         raise blocks.BlockError("stale_text_context")
     origin = proposal["origin"]
     blocks._check_origin(origin)
-    version = blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION if index else blocks.CARTOGRAPHIC_PROMPT_VERSION
-    if (origin["kind"], origin.get("variant"), origin.get("prompt_version")) != ("qwen_native", blocks.CARTOGRAPHIC, version):
+    versions = blocks.TEXT_ONLY_UNITS_PROMPT_VERSIONS if index else {blocks.CARTOGRAPHIC_PROMPT_VERSION}
+    if ((origin["kind"], origin.get("variant")) != ("qwen_native", blocks.CARTOGRAPHIC)
+            or origin.get("prompt_version") not in versions):
         raise blocks.BlockError("unsupported_text_origin")
     turns, rows = proposal["turns"], proposal["output"]
     if len(turns) != (1 if index else 0) or len(rows) != 1:

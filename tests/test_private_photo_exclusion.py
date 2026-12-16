@@ -121,6 +121,58 @@ def test_both_selectors_exclude_private_content_and_vlm_rechecks_persisted_selec
     assert calls == ["cell-2", "cell-2"]
 
 
+def test_vlm_can_admit_a_cached_view_below_the_panel(tmp_path):
+    from backend.atlas_api.dialogue_refinement import ExpansionRefinement
+    from shapely.geometry import box, mapping
+
+    cache = InteractivePhotoCache(tmp_path / "cache")
+    candidates = [
+        {"candidate_id": f"cell-{rank}", "rank": rank, "latitude": 40.41, "longitude": -3.72 + rank * .004}
+        for rank in range(1, 51)
+    ]
+    target = candidates[24]
+    raw = image_bytes((20, 75, 120))
+    camera = {"image_id": "25", "latitude": target["latitude"], "longitude": target["longitude"],
+              "camera_type": "perspective", "orientation_degrees": None, "quality_score": .8,
+              "sequence_id": "outside-panel"}
+    cache.store("25", VARIANT, raw, {**camera, **image_quality(raw)}, reference="fixture")
+    uncached = {**camera, "image_id": "24", "longitude": candidates[23]["longitude"], "sequence_id": "uncached"}
+    cells = {row["candidate_id"]: mapping(box(row["longitude"] - .0001, row["latitude"] - .0001,
+                                             row["longitude"] + .0001, row["latitude"] + .0001))
+             for row in candidates}
+    queries = []
+
+    def local_page(bbox):
+        queries.append(bbox)
+        return [], False
+
+    def unexpected_download(*_args):
+        pytest.fail("Una vista sin caché fuera del panel no se adquiere por red")
+
+    client = SimpleNamespace(config=SimpleNamespace(request_interval_seconds=0), local_page=local_page,
+                             image_metadata=unexpected_download)
+    acquisition = InteractiveMapillary(client, cache, {"24": uncached, "25": camera}, cells)
+    calls = []
+
+    def gate(_operation, candidate_id, photo, _directory, _cancelled):
+        calls.append(candidate_id)
+        assert photo["sha256"] == sha256(raw).hexdigest()
+        return {"quality_decision": "ACCEPT"}, {"status": "SUCCEEDED"}
+
+    source = SimpleNamespace(last_valid_ranking={"results": candidates})
+    engine = ExpansionRefinement(None, tmp_path, SimpleNamespace(quality=gate), acquisition)
+    candidate_order = tuple(row["candidate_id"] for row in candidates)
+    directory = tmp_path / "vlm"
+    directory.mkdir()
+    qualified, report, _, _ = engine.qualified_views(
+        {"operation_id": "vlm-reserve"}, source, directory, Event(), candidate_order=candidate_order,
+    )
+    assert calls == [target["candidate_id"]]
+    assert set(qualified) == {target["candidate_id"]}
+    assert len(report["candidates"]) == 50 and report["downloads"] == 0
+    assert len(queries) == 10 and set(report["local_pages"]) == set(candidate_order[:10])
+
+
 def test_custody_draft_is_reproducible_and_flat(tmp_path):
     original = image_bytes((18, 80, 95))
     (tmp_path / "original.jpg").write_bytes(original)

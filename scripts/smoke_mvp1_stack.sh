@@ -16,7 +16,7 @@ ATLAS_API_PORT="$PORT" ATLAS_API_CONTAINER_NAME="$NAME" "$ROOT/scripts/run_mvp1_
 wrapper_pid=$!
 
 for attempt in $(seq 1 60); do
-  status=$(curl -s -o /tmp/atlas-mvp1-ready.json -w '%{http_code}' "http://127.0.0.1:$PORT/api/v1/health/ready" || true)
+  status=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/v1/health/ready" || true)
   if [[ "$status" == "200" ]]; then break; fi
   if ! kill -0 "$wrapper_pid" 2>/dev/null; then
     wait "$wrapper_pid"
@@ -29,10 +29,9 @@ top_output=$(docker top "$NAME" -eo pid,ppid,args)
 worker_count=$(TOP_OUTPUT="$top_output" python -c 'import os; print(sum("uvicorn backend.atlas_api.main:create_app" in line for line in os.environ["TOP_OUTPUT"].splitlines()))')
 [[ "$worker_count" == "1" ]]
 
-"$ROOT/.venv-geo/bin/python" "$ROOT/scripts/smoke_mvp1_http.py" \
+"$ROOT/.venv-geo/bin/python" "$ROOT/fases/04_integracion_ia/Backend/verificar_http.py" \
   --base-url "http://127.0.0.1:$PORT" \
-  --expected-25m "$ROOT/results/generated/f4/f44/25m/madrid-f42-final-en-001.json" \
-  --expected-50m "$ROOT/results/generated/f4/f44/50m/madrid-f42-final-en-001.json" \
+  --api-only \
   --output "$ROOT/$OUTPUT"
 
 cleanup

@@ -2,11 +2,135 @@
 
 import os
 from pathlib import Path
+import stat
 import tempfile
 
 from .append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock
-from .pgx_observer_session import operation_sha256
-from .pgx_supervisor_dispatch import bounded_file, digest, expiry, must, valid_session, valid_sha
+from .factorial_observer import ACCOUNT_QUOTA_CHECK_SECONDS, PROTOCOL, observer_work_timeout, read_observer_json
+from .pgx_observer_session import included_budget_sha256, operation_sha256
+from .pgx_supervisor_dispatch import Denied, bounded_file, digest, expiry, must, valid_session, valid_sha
+
+
+def publish_development_budget(inbox, grants, *, fixed, observer_sha256, deadline, timeout):
+    """Publica solo el recibo aportado por custodia y sellado en la trayectoria v3."""
+    from .pgx_operational_registry import protected_directory
+
+    uid = os.geteuid()
+    inbox, grants = protected_directory(inbox, uid), protected_directory(grants, uid)
+    try:
+        manifest = read_observer_json(bounded_file(inbox / "observer.manifest.json", uid))
+        receipt = read_observer_json(bounded_file(inbox / "observer.budget.json", uid))
+        parent = manifest["parent_sha256"]
+        calls = manifest["max_calls"]
+        expected = included_budget_sha256(receipt, parent_sha256=parent, max_calls=calls)
+        valid = (
+            valid_sha(parent) and manifest["protocol"] == PROTOCOL and manifest["custody_only"] is False
+            and manifest["partition"] == "development_fixture" and type(manifest["documents"]) is int
+            and manifest["documents"] == len(manifest["document_bindings"]) == 1
+            and type(manifest["grant_publisher_uid"]) is int and manifest["grant_publisher_uid"] == uid
+            and manifest["runner_uid"] == 994 and manifest["observer_uid"] == 995
+            and type(calls) is int and 3 <= calls <= 6
+            and manifest["quota_check_timeout_seconds"] == ACCOUNT_QUOTA_CHECK_SECONDS
+            and observer_work_timeout(manifest) <= timeout
+            and digest({k: v for k, v in manifest.items() if k != "sha256"})
+            == manifest["sha256"] == observer_sha256 == fixed["observer_manifest"]
+            and expected == fixed["observer_budget"] and expiry(receipt["expires_at"]) >= deadline
+        )
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
+        raise Denied("PGX_OBSERVER_BUDGET_UNVERIFIED") from error
+    must(valid, "PGX_OBSERVER_BUDGET_UNVERIFIED")
+    fixed_file(grants / (parent + ".budget.json"), canonical_bytes(receipt) + b"\n")
+    return manifest
+
+
+def question_envelope(operation, question_receipt, request):
+    return {"session_id": operation["session_id"], "authorization_sha256": operation["authorization_sha256"],
+            "question_terminal_sha256": question_receipt["native_terminal_sha256"], "request": request}
+
+
+def _role_receipt(folder, name, uid):
+    """Leer una salida de un rol sin resolver enlaces ni abrir el resto del expediente."""
+    from .pgx_operational_registry import PendingEvidence
+
+    flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
+    must(folder.is_absolute() and ".." not in folder.parts and Path(name).name == name,
+         "PGX_UNTRUSTED_ARTIFACT")
+    fd = os.open("/", flags)
+    try:
+        for part in folder.parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        directory = os.fstat(fd)
+        must(directory.st_uid == uid and not directory.st_mode & 0o022, "PGX_UNTRUSTED_ARTIFACT")
+        with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd), "rb") as stream:
+            info = os.fstat(stream.fileno())
+            must(stat.S_ISREG(info.st_mode) and info.st_uid == uid and info.st_nlink == 1
+                 and not info.st_mode & 0o077 and info.st_size <= 64 * 1024, "PGX_UNTRUSTED_ARTIFACT")
+            raw = stream.read(64 * 1024 + 1)
+            must(len(raw) == info.st_size, "PGX_UNTRUSTED_ARTIFACT")
+    except FileNotFoundError:
+        raise PendingEvidence from None
+    finally:
+        os.close(fd)
+    return read_observer_json(raw)
+
+
+def observation_closure(inbox, observer, operation, history, request):
+    """Cotejar la entrega de UID 995 con la respuesta persistida por UID 994."""
+    from .factorial_observer_receipts import verify_persisted
+    from .observer_custody_review import _verify_grant_projection
+    from .pgx_operational_registry import protected_directory
+
+    manifest = read_observer_json(bounded_file(inbox / "observer.manifest.json", os.geteuid()))
+    must(manifest["sha256"] == observer["sha256"] and manifest["runner_uid"] == 994
+         and manifest["observer_uid"] == 995 and manifest["grant_publisher_uid"] == os.geteuid()
+         and manifest["partition"] == "development_fixture" and valid_sha(manifest["parent_sha256"])
+         and valid_session(operation["session_id"]) and operation["slot_id"] in
+         {"observer-q1", "observer-q2", "observer-q3"}, "PGX_OBSERVER_RECEIPT_DIVERGENT")
+    envelope = question_envelope(operation, history[-2]["terminal"], request)
+    key = operation_sha256(envelope)
+    grants = protected_directory(observer["grants"], os.geteuid())
+    grant = read_observer_json(bounded_file(grants / (key + ".json"), os.geteuid()))
+    _verify_grant_projection(grant, key, manifest)
+    folder = Path(observer["answer_receipts"]) / operation["session_id"]
+    receipt = _role_receipt(folder, "Q" + operation["slot_id"][-1] + ".json", manifest["runner_uid"])
+    cache = Path(observer["release_cache"]) / manifest["parent_sha256"]
+    release = _role_receipt(cache, key + ".released.json", manifest["observer_uid"])
+    try:
+        result = receipt["result"]
+        verify_persisted(receipt, envelope, manifest, origin_variant="D1-O0-V0", answer=result["answer"])
+        expected = dict(operation_sha256=key, observer_sha256=manifest["sha256"],
+                        response_sha256=digest({k:v for k,v in result.items() if k != "cached"}))
+        must(release == {**expected, "sha256":digest(expected)}, "PGX_OBSERVER_RECEIPT_DIVERGENT")
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise Denied("PGX_OBSERVER_RECEIPT_DIVERGENT") from error
+    evidence = dict(status="ADMITTED_AND_RELEASED",
+                    output_sha256=digest({**request["question"], "answer":result["answer"]}),
+                    validated_decision_sha256=receipt["sha256"], native_terminal_sha256=result["receipt_sha256"],
+                    release_sha256=release["sha256"])
+    return dict(observer_result=result, evidence=evidence, dispatch_receipt=None)
+
+
+def verify_observation(inbox, operation, history, request, receipt, *, observer_sha256):
+    """Liga el cierre v3 al recibo público sin releer el archivo privado ni gastar otro permiso."""
+    from .factorial_observer_receipts import verify_exchange
+
+    evidence = receipt["evidence"]
+    if evidence["status"] == "TERMINAL_VETO":
+        return
+    try:
+        manifest = read_observer_json(bounded_file(inbox / "observer.manifest.json", os.geteuid()))
+        envelope = question_envelope(operation, history[-2]["terminal"], request)
+        result = receipt["observer_result"]
+        verify_exchange(envelope, result, manifest)
+        valid = (manifest["sha256"] == observer_sha256 and digest(request) == operation["input_sha256"]
+                 and evidence["status"] == "ADMITTED_AND_RELEASED"
+                 and evidence["native_terminal_sha256"] == result["receipt_sha256"]
+                 and evidence["output_sha256"] == digest({**request["question"], "answer": result["answer"]}))
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
+        raise Denied("PGX_OBSERVER_RECEIPT_DIVERGENT") from error
+    must(valid, "PGX_OBSERVER_RECEIPT_DIVERGENT")
 
 
 def authorize_question(grant_root, operation, question_receipt, *, approval, request, observer_sha256, expires_at):
@@ -24,8 +148,7 @@ def authorize_question(grant_root, operation, question_receipt, *, approval, req
          and question["round"] == int(operation["slot_id"][-1])
          and len(question["clarifications"]) <= operation["budget"]["max_clarifications"]
          and digest(request) == operation["input_sha256"], "PGX_QUESTION_SCOPE_DIVERGENT")
-    envelope = {"session_id": operation["session_id"], "authorization_sha256": operation["authorization_sha256"],
-                "question_terminal_sha256": question_receipt["native_terminal_sha256"], "request": request}
+    envelope = question_envelope(operation, question_receipt, request)
     key = operation_sha256(envelope)
     body = {"operation_sha256": key, "observer_sha256": observer_sha256, "expires_at": expires_at}
     grant = {**body, "sha256": digest(body)}

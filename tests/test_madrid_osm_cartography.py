@@ -43,6 +43,9 @@ class MadridOSMCartographyTests(unittest.TestCase):
         self.assertAlmostEqual(outer[2] - inner[2], 250, delta=0.01)
         self.assertAlmostEqual(outer[3] - inner[3], 250, delta=0.01)
         self.assertTrue(context["coverage_wgs84"].covers(box(-3.709, 40.412, -3.699, 40.420)))
+        extended = build_study_context(config["region"]["bbox"], margin_m=250, east_extension_m=1600)
+        self.assertEqual(extended["d004_utm"], context["d004_utm"])
+        self.assertEqual(extended["coverage_utm"].bounds, (outer[0], outer[1], outer[2] + 1600, outer[3]))
 
     @unittest.skipUnless(OPTIONAL_GEO_AVAILABLE, "requiere requirements-cartography.txt")
     def test_builds_and_reads_a_small_pmtiles_mvt_without_overwriting(self) -> None:

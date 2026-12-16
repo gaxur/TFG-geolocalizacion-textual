@@ -1,0 +1,82 @@
+{
+  "tipo": "desarrollo_funcional_sintetico",
+  "modulos": {"dialogue": true, "osm": false, "vlm": false},
+  "perfil": "punto4-comparacion-b",
+  "ground_truth": null,
+  "fotografias_testigo": false,
+  "protocolo_observador": "Los hechos de cada ficha se fijan antes del primer despacho. Al responder, usar solo el relato y los hechos de la ficha. Para un detalle que la ficha no resuelva, declarar que no se distingue. El cotejo de legitimidad utiliza únicamente el relato y las respuestas ya enviadas. La ficha nunca entra en los paquetes de inferencia.",
+  "escenas": [
+    {
+      "id": "centro-cruce",
+      "region": "Centro de Madrid",
+      "longitud": "corta",
+      "descripcion": "Estoy en una esquina. A mi izquierda hay una calle estrecha. Enfrente veo un edificio con balcones.",
+      "ficha": [
+        "La calle estrecha sube suavemente desde la esquina. La calzada es de adoquines y tiene una acera estrecha en cada lado.",
+        "La otra calle es más ancha y está asfaltada. Ambas confluyen en una T. En la boca de la calle estrecha hay tres bolardos negros.",
+        "El edificio de enfrente tiene cuatro plantas y fachada de revoco ocre. Los balcones son individuales, con barandillas de hierro negro, y forman dos filas. En la planta baja hay una puerta verde y un escaparate.",
+        "Hay una placa azul en la esquina del edificio. Desde aquí no se leen sus letras. No hay semáforo visible. Hay un paso de cebra en la calle ancha."
+      ]
+    },
+    {
+      "id": "centro-plazoleta",
+      "region": "Centro de Madrid",
+      "longitud": "media",
+      "descripcion": "Estoy en una plaza pequeña al salir de una calle en pendiente. Casi enfrente tengo una fuente y detrás de ella se ven dos árboles. A mano derecha hay un edificio con soportales. Junto al primer arco veo un cartel, pero desde aquí no leo lo que pone.",
+      "ficha": [
+        "La plaza tiene planta aproximadamente triangular y pavimento de losas grises. La calle baja hasta la plaza. Cerca de la entrada a la plaza hay bolardos bajos.",
+        "La fuente tiene una pila circular baja de piedra gris clara y un único chorro que sale del centro. No hay escultura encima. Hay un banco de madera a cada lado de la fuente.",
+        "Los dos árboles están alineados detrás de la fuente, separados entre sí. Tienen troncos claros, moteados, y copas amplias. Son plátanos de sombra.",
+        "Los soportales tienen tres arcos de medio punto sobre pilares de piedra. La fachada encima es de ladrillo rojizo y tiene balcones de hierro. El cartel que está junto al primer arco es rectangular, oscuro y cuelga de un soporte metálico."
+      ]
+    },
+    {
+      "id": "centro-mercado",
+      "region": "Centro de Madrid",
+      "longitud": "larga",
+      "descripcion": "Estoy en una acera ancha, junto a un cruce en el que una calle con tráfico sigue de frente y otra más estrecha sale hacia la derecha. Al otro lado de esta última veo un edificio bajo con un acceso ancho y varias ventanas altas. Más allá se abre una plazoleta. Cerca de mi esquina hay una hilera de bolardos que separa la acera de la calzada. Desde donde estoy veo una placa en la pared junto al acceso, aunque no alcanzo a leerla.",
+      "ficha": [
+        "El cruce tiene forma de T. La calle ancha es llana y asfaltada. La calle estrecha sube un poco y tiene adoquines. Hay un paso de cebra en la boca de la calle estrecha, sin semáforo.",
+        "El edificio bajo parece un mercado, con fachada de ladrillo rojo y zócalo de piedra gris. El acceso central tiene dos hojas acristaladas con marco verde, bajo un arco rebajado. Las cinco ventanas altas son rectangulares y tienen marcos verdes. No se distingue nada del interior.",
+        "La placa junto al acceso es de cerámica blanca, rectangular y con borde azul. No se leen las letras. Sobre la entrada hay un reloj redondo.",
+        "Los bolardos son seis, cilíndricos, de metal oscuro y con remate redondeado. Están alineados con el bordillo. La plazoleta tiene dos bancos y un árbol en un alcorque cuadrado. No se ve una fuente."
+      ]
+    },
+    {
+      "id": "retiro-sendero",
+      "region": "Parque del Retiro",
+      "longitud": "corta",
+      "descripcion": "Estoy en un camino del parque. Delante se divide en dos y a la derecha del cruce hay un banco.",
+      "ficha": [
+        "Los caminos forman una Y. El ramal izquierdo es más ancho y sigue casi recto. El derecho gira ligeramente y bordea una pradera. Los dos tienen firme de tierra clara compactada.",
+        "El banco tiene asiento y respaldo de listones de madera y dos patas de hierro verde oscuro. Mira hacia el ramal derecho. Hay una papelera cilíndrica verde al lado.",
+        "Detrás del banco hay césped y un seto bajo recortado. Al otro lado del cruce hay árboles altos de hoja caduca y el camino se vuelve sombreado. No se ven construcciones, fuentes ni carteles en el cruce."
+      ]
+    },
+    {
+      "id": "retiro-fuente-senda",
+      "region": "Parque del Retiro",
+      "longitud": "media",
+      "descripcion": "Desde un paseo veo una fuente delante de mí, en un ensanchamiento del camino. A la izquierda de la fuente sale un sendero más estrecho. En el borde de ese sendero hay un seto, y por encima asoma la copa de varios árboles.",
+      "ficha": [
+        "El paseo ancho es de tierra compactada. El ensanchamiento tiene grava clara y es circular. El sendero lateral curva hacia la izquierda siguiendo el seto.",
+        "La fuente tiene una taza redonda baja de granito gris. Un pequeño chorro vertical sale de un pedestal central cuadrado. No hay figura encima. Hay dos bancos de madera frente a la fuente.",
+        "El seto queda a la izquierda según se entra en el sendero. Es verde oscuro, recto al principio, podado en plano a la altura de la cintura. Los árboles detrás son altos y frondosos; se ven hojas anchas. No se distingue bien la especie.",
+        "Junto al arranque del sendero hay un poste bajo con una flecha, ilegible desde el paseo. Desde la posición del observador no se ve ningún edificio."
+      ]
+    },
+    {
+      "id": "retiro-monumento",
+      "region": "Parque del Retiro",
+      "longitud": "larga",
+      "descripcion": "Estoy en un paseo del parque que se ensancha antes de llegar a un monumento. Tengo el monumento un poco a la izquierda y detrás de él veo varios árboles. A mi derecha empieza un tramo de verja baja que sigue el borde de un jardín. Entre el monumento y la verja queda un paso hacia otro sendero. A un lado del paseo hay dos bancos y, más lejos, se ve parte de un edificio entre las ramas.",
+      "ficha": [
+        "El paseo principal es de tierra clara y el ensanchamiento está pavimentado con losas rectangulares. El paso al otro sendero es llano y sin puerta. El sendero secundario gira hacia la derecha.",
+        "El monumento tiene una figura humana de pie de bronce oscuro sobre un pedestal rectangular de piedra clara. La figura mira hacia el paseo y lleva una mano junto al pecho. Hay una inscripción en el frente, ilegible desde aquí.",
+        "Detrás del monumento hay tres árboles de copa amplia y tronco grueso, alineados a cierta distancia. Entre el pedestal y los árboles queda césped.",
+        "La verja es de hierro verde oscuro con barrotes verticales sencillos, a media pierna. Delimita un parterre con césped y flores blancas. Los dos bancos son de madera y miran hacia el jardín.",
+        "Del edificio lejano se ve un muro de ladrillo rojo, dos ventanas altas con arco y parte de un tejado oscuro por encima de las ramas. No se ve el acceso."
+      ]
+    }
+  ]
+}

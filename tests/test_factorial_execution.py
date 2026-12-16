@@ -3,7 +3,7 @@ from collections import Counter
 import pytest
 
 from scripts.run_factorial_fixture import fixture, fixture_adapter, fixture_references
-from src.tfg_phase0.factorial_execution import evaluate_campaign, read, run_campaign
+from src.tfg_phase0.factorial_execution import evaluate_campaign, export_operations, read, run_campaign
 
 
 def test_factorial_fixture_resumes_and_scores_all_rows(tmp_path):
@@ -18,27 +18,144 @@ def test_factorial_fixture_resumes_and_scores_all_rows(tmp_path):
             raise OSError("Fallo simulado")
         return execute(job, text)
 
-    failed = sorted(row["location_id"] for row in cohort)[0]
+    failed = cohort[0]["location_id"]
     options = dict(cohort=cohort, catalog=catalog, runtime={"fixture": "test/v1"}, execute=exercise)
     assert run_campaign(tmp_path, **options, maximum_new=9) == {"finished": 9, "new": 9, "planned": 400}
+    assert not (tmp_path / "operations.json").exists()
     with pytest.raises(FileNotFoundError):
         evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: pytest.fail("GT leído antes del cierre"))
+    with pytest.raises(FileNotFoundError):
+        export_operations(tmp_path, catalog=catalog)
+    assert not (tmp_path / "completion.json").exists()
 
     assert run_campaign(tmp_path, **options) == {"finished": 400, "new": 391, "planned": 400}
     assert len(attempts) == 400 and set(attempts.values()) == {1}
-    assert run_campaign(tmp_path, **options)["new"] == 0
-    report = evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: fixture_references(cohort, catalog))
+    exported = read(tmp_path / "operations.json")
+    assert exported["completion_sha256"] == read(tmp_path / "completion.json")["sha256"]
+    assert exported["continuity"]["final_top10"] == {"hits": 399, "n": 400, "rate": .9975}
+    assert exported["continuity"]["three_dialogue_rounds"]["n"] == 200
+    assert [row["failure_cause"] for row in exported["rows"] if row["status"] == "failed"] == ["OSError"]
+    (tmp_path / "operations.json").unlink()
+    assert export_operations(tmp_path, catalog=catalog) == exported
+    assert read(tmp_path / "operations.json") == exported
+
+    def references_with_boundary():
+        references, centers = fixture_references(cohort, catalog)
+        boundary = references[cohort[-1]["location_id"]]
+        boundary.update(assignment_status="boundary", candidate_id=None)
+        return references, centers
+
+    report = evaluate_campaign(tmp_path, catalog=catalog, load_references=references_with_boundary)
     assert len(report["rows"]) == 400
     assert len(report["summary"]) == 8
     failed_row, = [row for row in report["rows"] if row["status"] == "failed"]
     assert failed_row["recall"] == {"1": False, "5": False, "10": False}
     assert failed_row["minimum_error_m"]["10"] is None
     assert report["summary"]["D0-O0-V0"]["georecall"]["10"]["50"]["n"] == 50
+    effects = report["factorial_effects"]
+    assert effects["n_locations"] == 50
+    assert effects["unit"] == "proportion_difference"
+    # La fixture obtiene un acierto Top-1 en todos los brazos salvo el
+    # fallo inyectado. La referencia de borde afecta solo a Recall exacto.
+    lost_hit_signs = {
+        "dialogue": 1,
+        "osm": 1,
+        "vlm": 1,
+        "dialogue*osm": -1,
+        "dialogue*vlm": -1,
+        "osm*vlm": -1,
+        "dialogue*osm*vlm": 1,
+    }
+    assert effects["recall"]["1"] == {
+        label: {"effect": sign / (4 * 49), "n": 49}
+        for label, sign in lost_hit_signs.items()
+    }
+    assert effects["georecall"]["1"]["25"] == {
+        label: {"effect": sign / (4 * 50), "n": 50}
+        for label, sign in lost_hit_signs.items()
+    }
 
-    terminal = tmp_path / "runs/000/terminal.json"
+    failed_index = report["rows"].index(failed_row)
+    terminal = tmp_path / "runs" / f"{failed_index:03d}" / "terminal.json"
     terminal.write_bytes(terminal.read_bytes().replace(b"Fallo simulado", b"Fallo alterado"))
     with pytest.raises(ValueError, match="Sello"):
+        export_operations(tmp_path, catalog=catalog)
+    with pytest.raises(ValueError, match="Sello"):
         evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: pytest.fail("GT leído con datos alterados"))
+
+
+def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_path):
+    from src.tfg_phase0.dialogue_continuity import PARTIAL_OUTCOME, PARTIAL_POLICY, PARTIAL_STOP
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful, outcome_class
+    from src.tfg_phase0.dq_recovery_policy import TECHNICAL_END
+
+    cohort, catalog = fixture()
+    sample = cohort[0]["location_id"]
+    fixture_execute = fixture_adapter(catalog)
+
+    def execute(job, description):
+        result = fixture_execute(job, description)
+        dialogue = job["modules"]["dialogue"]
+        if job["location_id"] == sample and job["variant"] == "D1-O1-V1":
+            raise CampaignUnsuccessful("failed", "RELEASE_UNVERIFIED", {"completed_rounds": 0})
+        completed_rounds = 3 if dialogue else 0
+        outcome = "valid_without_refinement" if result["final_order"] == result["reserve_order"] else "succeeded"
+        runtime = {"elapsed_seconds": 1., "recovery_used": []}
+        if job["location_id"] == sample and job["variant"] == "D1-O0-V0":
+            completed_rounds, outcome = 1, PARTIAL_OUTCOME
+            result["stages"][2]["status"] = "partial"
+            runtime.update(stop_code=PARTIAL_STOP, last_ct2l_round=completed_rounds, dialogue_continuation={
+                "policy": PARTIAL_POLICY, "cause": TECHNICAL_END, "completed_rounds": completed_rounds,
+                "exhausted_round": 2, "attempts": [{"attempt": 1}, {"attempt": 2}],
+            })
+        runtime.update(outcome=outcome, completed_rounds=completed_rounds,
+                       outcome_class=outcome_class(outcome, result["stages"], runtime))
+        return {**result, "runtime": runtime}
+
+    runtime = {"fixture": "continuity", "dialogue_continuation_policy": PARTIAL_POLICY}
+    assert run_campaign(tmp_path, cohort=cohort, catalog=catalog, runtime=runtime, execute=execute)["finished"] == 400
+    report = evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: fixture_references(cohort, catalog))
+    dialogue = report["continuity"]["dialogue_enabled"]
+    assert dialogue["final_top10"] == {"hits": 199, "n": 200, "rate": .995}
+    assert dialogue["three_dialogue_rounds"]["hits"] == 198
+    assert dialogue["partial_dialogue_with_top10"]["hits"] == dialogue["failed_without_result"]["hits"] == 1
+    assert report["continuity"]["all"]["final_top10"]["n"] == 400
+    assert report["continuity"]["dialogue_disabled"]["final_top10"]["hits"] == 200
+    partial, = [row for row in report["rows"] if row["status"] == PARTIAL_OUTCOME]
+    failed, = [row for row in report["rows"] if row["status"] == "failed"]
+    assert partial["final_top10_available"] and partial["georecall"]["10"]["500"]
+    assert partial["failure_cause"] == TECHNICAL_END and partial["completed_rounds"] == 1
+    assert failed["failure_cause"] == "RELEASE_UNVERIFIED" and failed["georecall"]["10"]["50"] is False
+    assert report["summary"]["D1-O1-V1"]["georecall"]["10"]["50"]["n"] == 50
+
+
+def test_development_block_keeps_official_reference_loader_closed(tmp_path):
+    from src.tfg_phase0.factorial_execution import DEVELOPMENT_BLOCK, plan_campaign
+
+    cohort, catalog = fixture()
+    case = [{**cohort[0], "location_id": "H31"}]
+    runtime = {"fixture": "eight-arms"}
+    options = dict(catalog=catalog, runtime=runtime, execute=fixture_adapter(catalog), development=True)
+    assert run_campaign(tmp_path, cohort=case, **options) == {"finished": 8, "new": 8, "planned": 8}
+    assert read(tmp_path / "manifest.json")["contract"] == DEVELOPMENT_BLOCK
+    report = read(tmp_path / "operations.json")
+    assert report["campaign_contract"] == DEVELOPMENT_BLOCK
+    assert [row["terminal_sha256"] for row in report["rows"]] == read(tmp_path / "completion.json")["terminal_sha256"]
+    assert report["continuity"]["final_top10"] == {"hits": 8, "n": 8, "rate": 1.0}
+    assert report["continuity"]["three_dialogue_rounds"]["n"] == 4
+    assert sum(row["top1_changed"] for row in report["rows"]) == 4
+    assert not any(row["top10_membership_changed"] for row in report["rows"])
+    (tmp_path / "operations.json").unlink()
+    (tmp_path / "completion.json").unlink()
+    assert export_operations(tmp_path, catalog=catalog) == report
+    assert read(tmp_path / "operations.json") == report
+    assert run_campaign(tmp_path, cohort=case, **options)["new"] == 0
+    with pytest.raises(ValueError, match="Campaña, protocolo o catálogo"):
+        evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: pytest.fail("Referencias abiertas"))
+    with pytest.raises(ValueError, match="escena admitida"):
+        plan_campaign([{**case[0], "location_id": "H38"}], catalog, runtime, development=True)
+    with pytest.raises(ValueError, match="50 identificadores"):
+        plan_campaign(case, catalog, runtime)
 
 
 def test_interruption_is_terminal_and_never_reexecuted(tmp_path):
@@ -55,6 +172,31 @@ def test_interruption_is_terminal_and_never_reexecuted(tmp_path):
     terminal = read(tmp_path / "runs/000/terminal.json")
     assert terminal["error"]["type"] == "Interrupted"
     assert terminal["elapsed_seconds"] is None
+
+
+def test_factorial_fallback_is_only_valid_for_refinement(tmp_path):
+    cohort, catalog = fixture()
+    execute = fixture_adapter(catalog)
+
+    def dialogue_fallback(job, text):
+        result = execute(job, text)
+        for stage in result["stages"]:
+            if stage["name"] == "dialogue":
+                stage["status"] = "fallback"
+        return result
+
+    result = run_campaign(tmp_path, cohort=cohort, catalog=catalog, runtime={"fixture": "test/v1"},
+                          execute=dialogue_fallback, maximum_new=8)
+    assert result == {"finished": 8, "new": 8, "planned": 400}
+    jobs = read(tmp_path / "manifest.json")["jobs"]
+    for index, job in enumerate(jobs[:8]):
+        terminal = read(tmp_path / "runs" / f"{index:03d}" / "terminal.json")
+        if job["modules"]["dialogue"]:
+            assert terminal["status"] == "failed"
+            assert terminal["result"] is None
+            assert terminal["error"]["type"] == "ValueError"
+        else:
+            assert terminal["status"] == "succeeded"
 
 
 def test_manifest_binds_description_and_rejects_reference_in_adapter(tmp_path):
@@ -98,3 +240,33 @@ def test_runtime_pause_preserves_start_and_records_coverage_on_resume(tmp_path):
     terminal = read(tmp_path / "runs/000/terminal.json")
     assert terminal["status"] == "coverage_missing" and terminal["elapsed_seconds"] == 4.5
     assert terminal["diagnostic"]["session_id"] == "runtime-session"
+
+
+def test_factorial_export_recovers_legacy_partial_csv_and_preserves_a_conflict(tmp_path):
+    from src.tfg_phase0.factorial_execution import export_report, sealed
+
+    rate = {"hits": 1, "n": 2, "rate": 0.5}
+    report = sealed({"summary": {"D0-O0-V0": {
+        "recall": {"1": rate}, "georecall": {"1": {"25": rate}},
+    }}})
+    csv_path = tmp_path / "metrics.csv"
+    json_path = tmp_path / "evaluation.json"
+    export_report(tmp_path, report)
+    expected = csv_path.read_bytes()
+    stored = json_path.read_bytes()
+    assert b"D0-O0-V0,GeoRecall,1,25,1,2,0.5" in expected
+
+    export_report(tmp_path, report)
+    assert csv_path.read_bytes() == expected
+
+    csv_path.write_bytes(expected[:-4])
+    export_report(tmp_path, report)
+    assert csv_path.read_bytes() == expected
+    assert json_path.read_bytes() == stored
+
+    conflict = expected.replace(b"0.5", b"0.8")
+    csv_path.write_bytes(conflict)
+    with pytest.raises(ValueError, match="output existente diferente"):
+        export_report(tmp_path, report)
+    assert csv_path.read_bytes() == conflict
+    assert json_path.read_bytes() == stored

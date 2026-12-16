@@ -1,0 +1,46 @@
+--- a/research/dq_pilot_gb10_runtime_v1.py
++++ b/research/dq_pilot_gb10_runtime_v1.py
+@@ -121,6 +121,16 @@
+
+ def concise_request_messages(request):
+     from research.dq_pilot_e1_multivisual import adaptive_messages, grouped_messages
++    from src.tfg_phase0 import dq_iterative_context as observer
++
++    if request.get("observer_context_version") == observer.UNNUMBERED_OBSERVER_VERSION:
++        anchored = {**request, "observer_context_version": observer.ANCHORED_OBSERVER_VERSION}
++        native = concise_request_messages(anchored)
++        task = observer.unnumbered_observer_prompt(native, request)
++        native.update(observer_context_version=observer.UNNUMBERED_OBSERVER_VERSION,
++                      system_prompt_sha256=sha256_bytes(native["messages"][0]["content"].encode()),
++                      instruction_sha256=sha256_bytes(task.encode()))
++        return native
+
+     images = request["images"]
+     profile = multi_profile(request.get("session_id"))
+--- a/research/dq_pilot_flexible_v1.py
++++ b/research/dq_pilot_flexible_v1.py
+@@ -154,16 +154,24 @@
+     questions = split_interrogatives(block, maximum=maximum)
+     if (request.get("observer_context_version") in {
+             "dq-flexible-physical-observer-v3", "dq-flexible-physical-observer-v4",
++            "dq-flexible-physical-observer-v6",
+         }
+             and any(not question.startswith("¿") for question in questions)):
+         raise DQPilotHostError(["question:incomplete"])
+
+     # Heurística de forma. La revisión de la escena resuelve correferencia y plausibilidad.
+     previous = {_question_key(part) for row in history for part in re.findall(r"[^?]*\?", row)}
++    contextual = request.get("observer_context_version") == "dq-flexible-physical-observer-v6" and index > 0
++    if contextual:
++        from src.tfg_phase0.dq_iterative_context import contextual_repeat
++
++        prior = [part for row in history for part in re.findall(r"[^?]*\?", row)]
+     for pos, question in enumerate(questions):
+         key = _question_key(question)
+         if key in previous:
+             raise DQPilotHostError(["question:redundant"])
++        if contextual and contextual_repeat(question, prior, request["iterative_context"]):
++            raise DQPilotHostError(["question:contextual_repeat"])
+         if pos and not CLARIFICATION_START.match(question.lstrip("¿")):
+             raise DQPilotHostError(["question:clarification_unlinked"])
+         previous.add(key)

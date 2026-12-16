@@ -9,13 +9,12 @@ import math
 from pathlib import Path
 import re
 import statistics
-import time
 from typing import Any, Mapping, Sequence
 
 from .f4_evaluation import assign_reference, haversine_m, query_dataset_id
 from .f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
 from .f57_experimental_evaluation import COORD_RE, INTERNAL_RE, RELATIONS, audit_variants, canonical_bytes
-from .f59_human_streetview import GALLERIES, _validate_results
+from .f59_human_streetview import GALLERIES, _collect_rankings, _dataset_id, _ranking_id
 
 
 KINDS = ("es_original", "es_cartographic", "en_conventional", "en_toponym_preserved", "en_cartographic")
@@ -35,8 +34,7 @@ class F59ExtensionError(ValueError): pass
 
 
 def dataset_id(document: Mapping[str, Any]) -> str:
-    identity = {key: document[key] for key in ("contract_version", "protocol", "catalogs", "observations", "limitations")}
-    return DATASET_PREFIX + hashlib.sha256(canonical_bytes(identity)).hexdigest()
+    return _dataset_id(document, DATASET_PREFIX)
 
 
 def build_dataset(spec: Mapping[str, Any], catalogs: Mapping[str, Any]) -> dict[str, Any]:
@@ -108,17 +106,14 @@ def build_plan(dataset: Mapping[str, Any], sidecar: Mapping[str, Any], run: Mapp
 
 
 def run_rankings(plan: Mapping[str, Any], retriever: Any) -> dict[str, Any]:
-    rows, checkpoint = [], None
-    for control in plan["controls"]:
-        started = time.perf_counter(); response = retriever.retrieve_many(gallery_ids=GALLERIES, query_id=control["control_id"], text=control["text"], language=control["language"], k=10); elapsed = (time.perf_counter() - started) * 1000; current = response["model"]["checkpoint_sha256"]; checkpoint = current if checkpoint is None else checkpoint
-        if checkpoint != current: raise F59ExtensionError("checkpoint cambió")
-        for retrieval in response["retrievals"]: _validate_results(retrieval["results"]); rows.append({"source_query_id": control["source_query_id"], "control_id": control["control_id"], "kind": control["kind"], "source": control["source"], "language": control["language"], "text_sha256": control["text_sha256"], "gallery_id": retrieval["gallery_id"], "top_k": 10, "results": retrieval["results"], "retrieval_ms": response["timings_ms"]["total"], "pipeline_elapsed_ms": elapsed})
+    rows, checkpoint = _collect_rankings(plan, retriever, F59ExtensionError("checkpoint cambió"))
     expected = {(f"H{i:02d}", kind, gallery) for i in range(3, 11) for kind in KINDS for gallery in GALLERIES}; observed = {(row["source_query_id"], row["kind"], row["gallery_id"]) for row in rows}
     if observed != expected or len(rows) != len(observed): raise F59ExtensionError("producto cartesiano de rankings incompleto")
     doc = {"schema_version": "1.0", "contract_version": "f59-oriented-rankings-v1", "ranking_id": "", "checkpoint_sha256": checkpoint, "gallery_ids": list(GALLERIES), "ranking_method": "exhaustive_cosine", "top_k": 10, "rows": rows, "limitations": ["coordinates_heading_pitch_not_used_for_retrieval", "no_prefiltering", "no_reranking", "frozen_embeddings"]}; doc["ranking_id"] = ranking_id(doc); return doc
 
 
-def ranking_id(document: Mapping[str, Any]) -> str: return RANKING_PREFIX + hashlib.sha256(canonical_bytes({key: document[key] for key in document if key != "ranking_id"})).hexdigest()
+def ranking_id(document: Mapping[str, Any]) -> str:
+    return _ranking_id(document, RANKING_PREFIX)
 
 
 def evaluate(dataset: Mapping[str, Any], rankings: Mapping[str, Any], *, dataset_sha256: str, plan_sha256: str, rankings_sha256: str) -> dict[str, Any]:

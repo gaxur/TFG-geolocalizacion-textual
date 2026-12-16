@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-v9b-cohort-requirements-v1",
+  "status": "BLOCKED_NO_ELIGIBLE_CASES",
+  "target_cases": 6,
+  "case_id_pattern": "^NDEV-[0-9]{3}$",
+  "required_per_case": {
+    "description": {
+      "language": "es",
+      "source": "human_observation",
+      "literal_preservation": true,
+      "created_before_model_outputs": true,
+      "provenance_required": true,
+      "human_review_required": true
+    },
+    "ranking": {
+      "gallery_id": "madrid-50m",
+      "candidate_count": 253,
+      "ranking_method": "exhaustive_cosine",
+      "variant": "es_original",
+      "ground_truth_used": false,
+      "reference_used": false,
+      "full_scores_required": true,
+      "sha256_required": true
+    },
+    "visual_evidence": {
+      "provider": "Mapillary",
+      "minimum_distinct_candidates": 2,
+      "preferred_distinct_candidates": 4,
+      "initial_images_per_candidate": 1,
+      "selection_windows": [10, 20, 50],
+      "cache_sha256_required": true,
+      "license_and_attribution_required": true,
+      "sequence_deduplication": true,
+      "pre_question_review_required": true,
+      "pixels_selected_before_question_generation": true,
+      "additional_images_after_question_generation": false
+    },
+    "osm": {
+      "f3_bundle_required": true,
+      "association_is_not_visibility": true,
+      "missing_association_is_not_contradiction": true
+    }
+  },
+  "diversity_targets": [
+    "road_straight_or_curved",
+    "intersection_configuration",
+    "square_or_street_continuity",
+    "facade_or_architecture",
+    "slope_or_stairs",
+    "permanent_urban_structure"
+  ],
+  "forbidden_sources": [
+    "H11-H37",
+    "H38-H61",
+    "I01-I20_reserved_independent_evaluation",
+    "synthetic_descriptions",
+    "model_generated_human_descriptions",
+    "renamed_historical_cases"
+  ],
+  "current_inventory": {
+    "eligible_cases": 0,
+    "H30_H32_H34_H35": "INELIGIBLE_PREVIOUS_DEVELOPMENT_NO_EXHAUSTIVE_RANKING_REVIEW_PENDING",
+    "H11_H25": "INELIGIBLE_PREVIOUS_USE_TOP10_ONLY",
+    "I01_I20": "RESERVED_AND_ZERO_ELIGIBLE_DO_NOT_REPURPOSE",
+    "H38_H61": "SEALED_UNOPENED"
+  }
+}

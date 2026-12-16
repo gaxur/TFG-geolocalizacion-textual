@@ -114,6 +114,43 @@ def question_review(client,sid):
     return call(client,public(sid)+'/question-reviews',data=review_body(**{k:row[k] for k in ('generation_sha256','panel_sha256','image_sha256s')}, checks={k:True for k in QUESTION_CHECKS}))
 
 
+@pytest.mark.parametrize("permuted", [False, True])
+def test_materialization_keeps_the_ranks_of_a_sparse_adaptive_panel(tmp_path, monkeypatch, permuted):
+    from research.dq_pilot_e1_multivisual import request_image_layout
+    from scripts import prepare_dq_pilot52_visual as materializer
+
+    request = {"session_id": "dq-dev-b-flexible-" + str(uuid4()), "round_index": 0,
+               "visual_profile": "B_adaptive", "missing_candidate_refs": ["C8"], "images": []}
+    layout = request_image_layout(request)
+    media = tmp_path / "source"
+    media.mkdir()
+    for index, (image_ref, candidate_ref) in enumerate(layout):
+        buffer = BytesIO()
+        Image.new("RGB", (10, 10), (index * 23, 80, 110)).save(buffer, format="JPEG")
+        raw = buffer.getvalue()
+        fingerprint = file_digest(raw)
+        (media / f"{fingerprint}.jpg").write_bytes(raw)
+        request["images"].append({"image_ref": image_ref, "candidate_ref": candidate_ref,
+                                  "logical_path": f"media/{image_ref}.jpg",
+                                  "size_bytes": len(raw), "sha256": fingerprint})
+    if permuted:
+        request["images"][-2:] = reversed(request["images"][-2:])
+    inputs = {"request": request, "request_sha256": file_digest(native_bytes(request))}
+    expected = {"component": "dq_pilot", "stage": "E0", "ground_truth_used": False,
+                "session_id": request["session_id"], "input": inputs, "input_sha256": digest(inputs)}
+    monkeypatch.setattr(materializer, "load_and_validate_request",
+                        lambda path: (request, file_digest(path.read_bytes())))
+    output = tmp_path / "packet"
+    if permuted:
+        with pytest.raises(ContractError, match="orden de medios divergente"):
+            materialize_native(expected, media=media, output=output)
+        assert not output.exists()
+    else:
+        assert materialize_native(expected, media=media, output=output).is_file()
+        assert {file.stem for file in (output / "media").iterdir()} == {ref for ref, _ in layout}
+        assert not (output / "media/I8.jpg").exists()
+
+
 def test_translation_prompt_uses_the_documented_dq25_contract():
     assert sha256(TRANSLATION_PROMPT.encode()).hexdigest() == '92932151922ae229ed4631e1f432b1313064afa75720edd676ae87e9d216064f'
 

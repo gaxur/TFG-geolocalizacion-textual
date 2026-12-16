@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 from typing import Any, Mapping
 
+from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes
 from research.dialogue_visual_uncertainty_d106 import UNCERTAINTY_SUFFIX
 
 
@@ -27,10 +27,6 @@ V1_INSTRUCTION = (
 
 class D109ContractError(ValueError):
     pass
-
-
-def canonical_bytes(value: Any) -> bytes:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 def digest(value: Any) -> str:

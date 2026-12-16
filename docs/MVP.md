@@ -103,10 +103,14 @@ probabilidades. Un lock cubre transformación y retrieval completos.
 | Inferencia fallida | 503 | `INFERENCE_FAILED` |
 | Error inesperado | 500 | `INTERNAL_ERROR` |
 
-Las respuestas no exponen trazas, rutas privadas ni detalles CUDA e incluyen
-`X-Request-ID`. Para diagnóstico aislado se conservan
-`scripts/run_mvp1_api_docker.sh` y `scripts/smoke_mvp1_stack.sh`; no son el
-procedimiento de despliegue principal.
+Las respuestas incluyen `X-Request-ID` y omiten trazas, rutas privadas y detalles CUDA.
+La [comprobación HTTP](../fases/04_integracion_ia/Backend/verificar_http.py)
+atiende ambos modos del piloto. [MVP.1](../scripts/smoke_mvp1_stack.sh) usa
+`--api-only` con dos consultas independientes en español, una por galería,
+y comprueba la repetición de cada Top-10. [MVP.3](../scripts/smoke_mvp3_stack.sh)
+añade la aplicación web y la transformación de texto. Las referencias inglesas
+de F4.4 se conservan como evidencia histórica de otra entrada. El perfil de
+dos galerías es distinto del catálogo ampliado de 1.671 candidatos.
 
 ### Seguimiento observable de la consulta
 
@@ -417,7 +421,7 @@ http://127.0.0.1:8080/
 
 El wrapper y Compose directo publican por defecto en todas las interfaces para
 permitir acceso desde la LAN. Desde otro dispositivo autorizado se utiliza la IP
-local de la PGX, por ejemplo `http://192.168.12.219:8080/`. La IP puede cambiar;
+local de la PGX, por ejemplo `http://IP_PRIVADA:8080/`. La IP puede cambiar;
 se consulta con `ip -4 -brief address show scope global`.
 
 Si el puerto está ocupado:
@@ -535,14 +539,16 @@ docker compose -f compose.mvp.yaml --profile test run --rm browser-check npm run
 docker compose -f compose.mvp.yaml --profile test run --rm browser-check npm run test:browser:real
 ```
 
-La primera prueba usa una API y eventos SSE simulados solo en el servidor de
-test. Si `MVP_MAP_ASSETS_DIR` contiene recursos válidos, Chromium consume PMTiles
-y GeoJSON F1 locales reales; si faltan, usa fixtures sintéticas para comprobar
-el fallback. Verifica Top-10, selección tarjeta-marcador, persistencia del mapa,
-responsive y ausencia de llamadas a proveedores cartográficos externos. No
-valida FastAPI ni inferencia.
-La segunda recorre navegador, Nginx, FastAPI, CrossText2Loc y GPU reales cuando se
-ejecuta desde un host preparado con el stack.
+La primera prueba usa un servidor HTTP de prueba con rankings controlados.
+Comprueba el Top-10 en dos galerías, selección entre tarjeta y marcador,
+escritorio y móvil, error transitorio, cancelación y ausencia de peticiones
+cartográficas externas. Con los montajes `MVP_MAP_ASSETS_DIR` y
+`MVP_MAP_CONTEXT_DIR` compatibles, Chromium lee GeoJSON F1 y PMTiles locales.
+La imagen ordinaria compila únicamente la entrada pública y Nginx enlaza
+las dos URLs históricas de contexto con el PMTiles y su procedencia canónicos.
+La segunda prueba recorre navegador, Nginx, FastAPI, CrossText2Loc y GPU desde
+un host preparado con el stack. Las comprobaciones SSE y 3D de la interfaz de
+diálogo constan en la [entrega del 6 de diciembre](TFG_COMPLETION_ROADMAP.md#continuación-del-6-de-diciembre-de-2026-hasta-las-2100-cet).
 
 ### Regresión
 
@@ -558,7 +564,7 @@ El antiguo contrato HTTP permitió ejecutar pares ingles-español de F4.5. F5.11
 acepta una descripción original española y compara Sin LLM frente a Qwen
 `en_cartographic`, por lo que aquel script ya no es una prueba operativa del MVP.
 Resultados y límites históricos:
-[PHASE4_LINGUISTIC_ROBUSTNESS.md](PHASE4_LINGUISTIC_ROBUSTNESS.md#check-http-histórico-del-mvp).
+[PHASE4_LINGUISTIC_ROBUSTNESS.md](../fases/05_experimentos/Qwen/README.md#hist-phase4-linguistic-robustness).
 
 ## Estado de evaluación y métricas
 
@@ -652,7 +658,7 @@ Estas cifras **no son resultados del MVP en Madrid**. El evaluador oficial usa l
 coordenada real para seleccionar los 100 vecinos más cercanos antes del ranking,
 mientras que el MVP busca exhaustivamente en una galería de Madrid sin utilizar
 ground truth. Los protocolos no son directamente comparables. Detalles:
-[CROSSTEXT2LOC.md](CROSSTEXT2LOC.md#resultado-de-la-reproducción-oficial).
+[CROSSTEXT2LOC.md](../fases/04_integracion_ia/CT2L/README.md#docs-crosstext2loc-resultado-de-la-reproducción-oficial).
 
 ### Trabajo necesario para obtener métricas de Madrid
 
@@ -665,7 +671,7 @@ ground truth. Los protocolos no son directamente comparables. Detalles:
 5. Congelar dataset, checkpoint, galerías, código y rankings antes de abrir las
    referencias reservadas.
 6. Ejecutar el evaluador independiente descrito en
-   [PHASE4_EVALUATION.md](PHASE4_EVALUATION.md).
+   [PHASE4_EVALUATION.md](../fases/05_experimentos/CT2L/README.md#hist-phase4-evaluation).
 7. Publicar conteos y casos sin ranking junto con Recall, GeoRecall y errores,
    sin seleccionar consultas después de observar resultados.
 

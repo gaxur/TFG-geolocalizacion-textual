@@ -53,7 +53,11 @@ def test_application_nginx_is_loopback_allowlist_not_broad_api_proxy():
 
 
 def test_application_core_is_separate_from_scientific_core():
-    source=(ROOT/'backend/atlas_api/main.py').read_text();assert source.count('policy_config=application_core_policy')==1
+    source = (ROOT / 'backend/atlas_api/application_main.py').read_text()
+    launcher = (ROOT / 'scripts/run_mvp1_api.sh').read_text()
+    assert source.count('policy_config=application_core_policy') == 1
+    assert 'application) atlas_entrypoint=backend.atlas_api.application_main:create_app' in launcher
+    assert 'mvp) atlas_entrypoint=backend.atlas_api.main:create_app' in launcher
     scientific=json.loads((ROOT/'config/interactive_dialogue_freetext_v1.json').read_text());application=json.loads((ROOT/'config/interactive_dialogue_freetext_application_v1.json').read_text());assert scientific['full_e0_e3_required'] is True;assert application['full_e0_e3_required'] is False and application['early_stop_when_no_valid_question'] is True
 
 

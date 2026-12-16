@@ -12,4 +12,18 @@ class TopNPromotionTests(unittest.TestCase):
   base=self.baseline()[:20];aggregate={'candidates':[{'candidate_id':'c11','positive_evidence':1.,'valid_verdicts':2,'coverage_status':'available'}]};policy=freeze_policy(enabled=True,input_top_n=20,positive_weight=1.,minimum_positive_evidence=.5,max_promotions=1,opened_blocks=((11,20),));doc=apply_promotion(base,aggregate,policy);self.assertIn('c11',doc['final_top10_candidate_ids']);self.assertFalse(doc['policy']['discard']['available']);self.assertFalse(doc['protocol']['discard_used'])
  def test_zero_positive_evidence_is_not_eligible_with_nonzero_guard(self):
   base=self.baseline()[:50];aggregate={'candidates':[{'candidate_id':'c11','positive_evidence':0.,'valid_verdicts':8,'coverage_status':'available'}]};policy=freeze_policy(enabled=True,input_top_n=50,positive_weight=.2,minimum_positive_evidence=.01,max_promotions=10,opened_blocks=((11,20),(21,50)));doc=apply_promotion(base,aggregate,policy);decision=next(row for row in doc['candidate_decisions'] if row['candidate_id']=='c11');self.assertFalse(decision['eligible_for_promotion']);self.assertEqual(doc['operations'],[])
+from importlib import import_module
+evaluate_promotion = import_module("fases.06_analisis_documentacion.evaluate_topn_geographic_ceiling").evaluate_promotion
+
+
+class TopNPromotionEvaluationTests(unittest.TestCase):
+
+    def test_promotion_can_improve_distance(self):
+        base = [{'rank': i, 'candidate_id': f'c{i}', 'latitude': 40.0, 'longitude': -3.01 if i <= 10 else -3.0, 'cosine_similarity': 1 - i / 1000} for i in range(1, 101)]
+        aggregate = {'candidates': [{'candidate_id': 'c11', 'positive_evidence': 1.0, 'valid_verdicts': 3, 'coverage_status': 'available'}]}
+        doc = apply_promotion(base, aggregate, freeze_policy(enabled=True, positive_weight=1.0, minimum_positive_evidence=0.5, max_promotions=1, opened_blocks=((11, 20),)))
+        result = evaluate_promotion(doc, reference_latitude=40.0, reference_longitude=-3.0, reference_candidate_id='c11')
+        self.assertTrue(result['transition']['improved'])
+        self.assertTrue(result['transition']['relevant_promoted'])
+
 if __name__=='__main__':unittest.main()

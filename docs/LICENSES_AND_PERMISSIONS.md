@@ -40,7 +40,7 @@ todas esas acciones estén autorizadas.
 | Qwen3-8B | [Hugging Face](https://huggingface.co/Qwen/Qwen3-8B) | Transformación textual local experimental F5.2 | Apache-2.0 en ficha y snapshot | Snapshot local de revisión `b968826d...`; 5 shards verificados por SHA-256, fuera de Git | No redistribuir pesos desde este repositorio; conservar licencia y procedencia | VALIDADO PARA USO LOCAL CON CONDICIONES | Mantener revisión/hashes; revisar de nuevo antes de redistribuir o cambiar modelo. |
 | Qwen3-VL Instruct 2B/4B/8B | [Hugging Face](https://huggingface.co/collections/Qwen/qwen3-vl-68d2a7c1b8a8afce4ebd2dbe) y [repositorio oficial](https://github.com/QwenLM/Qwen3-VL) | VLM local candidato para verificación visual | Apache-2.0 declarado en fichas y repositorio | Solo 2B descargado y ejecutado localmente en revisión `89644892...`; 4B/8B no descargados | No redistribuir pesos; conservar licencia, revisión y hash | 2B VALIDADO SOLO PARA SMOKE LOCAL; INTEGRACIÓN BLOQUEADA | Mejorar calidad de evidencia antes de ampliar; no autoriza reranking. |
 | LM Format Enforcer | [GitHub](https://github.com/noamgat/lm-format-enforcer) | Generación JSON guiada experimental F5.3b | MIT | Dependencia Python opcional, versión 0.11.3; no contiene pesos | Sí, conservando licencia MIT | VALIDADO PARA USO LOCAL CON CONDICIONES | Mantener versión fijada y shim documentado para Transformers 5.9. |
-| DialogueVPR/DQ-pilot | Publicación/repositorio oficial | Extensión de diálogo | No auditada aquí | Pesos/datos por revisar | No redistribuir por defecto | NO CONFIRMADO | Auditoría específica antes de integrar. |
+| DialogueVPR y DQ-Pilot | [Código oficial fijado](https://github.com/Graysonggg/DlgPR/blob/61f101cd7078d97e592dc3730310c4187929ba12/LICENSE), [checkpoint fijado](https://huggingface.co/graysonggg/dlgpr/blob/cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40/README.md) | Generación de preguntas y comparación con el evaluador original | MIT para el código y Apache-2.0 declarado para el checkpoint SFT+GRPO | Inferencia local con pesos fijados. Las fotografías del TFG se revisan por su procedencia y licencia propia. | Conservar atribución, licencia y procedencia por recurso | USO LOCAL VALIDADO CON CONDICIONES | Revisar por separado los términos de DlgQuest-Cities y GSV-Cities antes de usar sus datos. |
 | TOL/TOLoc | [GitHub](https://github.com/WHU-USI3DV/TOL) | Refinamiento opcional | No localizada en revisión previa | Pesos/datos por revisar | No copiar o redistribuir por defecto | PENDIENTE DE AUTORES | Solicitar autorización si se integra. |
 | MLLM Retriever | Publicación/recurso oficial pendiente de normalizar | Alternativa opcional | No auditada | Por revisar | Por revisar | NO CONFIRMADO | Identificar artefactos y licencia antes de uso. |
 
@@ -167,7 +167,7 @@ bajo CC BY-SA 4.0, licencia que permite reproducción y adaptación, pero eso no
 sustituye las condiciones de acceso de la API. El proyecto implementó solo el
 cliente de metadatos y la medición offline: no ha registrado una aplicación,
 configurado un token, llamado a la API ni descargado imágenes. La guía
-[MAPILLARY_COVERAGE.md](MAPILLARY_COVERAGE.md) fija el punto de autorización, la
+[MAPILLARY_COVERAGE.md](../fases/03_catalogo/Mapillary/README.md) fija el punto de autorización, la
 protección de credenciales y la trazabilidad. Mapillary permanece condicionado
 hasta revisar los términos efectivos de aplicación y medir cobertura real.
 
@@ -176,6 +176,29 @@ piloto conserva una selección de 24 IDs y exige `--confirm-terms-reviewed`. La
 persona titular proporcionó esa confirmación y las 24 miniaturas se adquirieron.
 Mapillary continúa **CONDICIONADO** para la futura inferencia IA y cualquier
 ampliación o publicación.
+
+### Fuentes públicas de calibración del 6 de diciembre
+
+Las fotografías de contraste de Enrique II, Plaza de la Paja y
+Palacio de Cristal conservan autor, fecha, revisión de Commons,
+licencia y huellas por archivo. Para el marcado, las láminas
+privadas atribuyen los recortes y señalan las anotaciones. Los
+originales, derivados y ortofotos utilizados para el contraste
+permanecen en custodia, fuera del contexto de construcción y de
+las galerías de inferencia. Las condiciones de atribución y de
+reutilización se consultan por activo antes de cualquier entrega
+externa. El metadato de geolocalización se conserva por separado de
+la evaluación de precisión.
+[Fuentes y método](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#segunda-lectura-del-estanque-grande-enrique-ii-y-palacio-de-cristal) ·
+[Plaza de la Paja](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#acceso-meridional-de-plaza-de-la-paja-antes-de-la-reforma).
+
+El suplemento preparado para custodia liga cada variante de exclusión
+con su página y revisión de Commons. Cinco originales coinciden con
+el SHA-1 del proveedor. Para las tres miniaturas del Palacio de
+Cristal se conserva el SHA-256 de los bytes usados y el SHA-1 del
+original publicado como metadato separado. Los derivados de prueba
+se usaron en el cotejo local con el filtro perceptual.
+Registro de procedencia del suplemento (evidencia local).
 
 ### Revisión final previa a las miniaturas Mapillary
 
@@ -276,7 +299,7 @@ También deben conservarse la fecha de descarga, la consulta o área utilizada, 
 | Visualización pública con datos OSM | Requiere atribución visible, legible y próxima al mapa o resultado mostrado. |
 | Generación de imágenes cartográficas para F4 | Requiere revisar datos, estilo, proveedor, caché, almacenamiento y redistribución. |
 
-El cierre [PHASE3_CLOSURE.md](PHASE3_CLOSURE.md) acepta F3 para uso interno y
+El cierre [PHASE3_CLOSURE.md](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md) acepta F3 para uso interno y
 continuidad técnica, no como paquete público autónomo. Los bundles F3 identifican
 su snapshot fuente por ID y hash, pero una futura distribución deberá añadir un
 README o NOTICE externo con la atribución y las condiciones aplicables; no se

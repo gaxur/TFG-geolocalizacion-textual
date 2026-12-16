@@ -10,7 +10,7 @@ import struct
 
 from .append_jsonl_checkpoint import checkpoint_writer_lock, finalize_json_atomic
 from .pgx_host_launch_policy import launch_argv, launcher_request, verified_unit
-from .pgx_supervisor_dispatch import bounded_file, decode, digest, must, serve
+from .pgx_supervisor_dispatch import bounded_file, decode, digest, must, serve, valid_session
 
 
 SO_PEERPIDFD = getattr(socket, "SO_PEERPIDFD", 77)
@@ -47,13 +47,14 @@ def serve_launcher(path, supervisor_uid, launcher):
 class RestrictedLauncher:
     """Ejecuta la política de lanzamiento contra un registro y un gestor de confianza."""
 
-    def __init__(self, state, *, resolve_launch, launch, inspect, signal):
+    def __init__(self, state, *, resolve_launch, launch, inspect, signal, resolve_preflight=None):
         self.state = Path(state)
         info = self.state.lstat()
         must(self.state.is_absolute() and self.state.resolve(strict=True) == self.state
              and stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
              and stat.S_IMODE(info.st_mode) == 0o700, "PGX_UNTRUSTED_LAUNCH_STATE")
         self.resolve_launch, self.launch, self.inspect, self.signal = resolve_launch, launch, inspect, signal
+        self.resolve_preflight = resolve_preflight
 
     @staticmethod
     def _read(path):
@@ -69,6 +70,15 @@ class RestrictedLauncher:
             if intent is not None:
                 must(intent["session_id"] == session and intent["dispatch_sha256"] == key,
                      "PGX_LAUNCH_SESSION_DIVERGENT")
+            if action == "preflight":
+                must(intent is None and identity is None and self.resolve_preflight is not None,
+                     "PGX_LAUNCH_PREFLIGHT_UNAVAILABLE")
+                native_id, probe = self.resolve_preflight(session, key)
+                must(valid_session(native_id), "PGX_NATIVE_SESSION_DIVERGENT")
+                unit = f"atlas-dq56-{native_id}.service"
+                must(self.inspect(unit)["LoadState"] == "not-found", "PGX_LAUNCH_UNIT_PREEXISTS")
+                must(probe() is True, "PGX_LAUNCH_ISOLATION_UNVERIFIED")
+                return {"status": "PREFLIGHT_OK", "operation_sha256": key}
             if action != "launch":
                 must(intent is not None and identity is not None, "PGX_LAUNCH_OUTCOME_UNKNOWN")
                 return self._owned(action, intent, identity)

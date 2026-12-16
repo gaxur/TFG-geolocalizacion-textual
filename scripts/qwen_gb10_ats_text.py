@@ -12,6 +12,7 @@ from scripts.prepare_dq_pilot52_visual import digest, read, require
 ROOT = Path(__file__).resolve().parents[1]
 F53_SOURCE = ROOT.with_name(f"{ROOT.name}-maplibre-pgx")
 DECODER_CODE = F53_SOURCE / "scripts/run_osm_extraction_supervised.py"
+TEXT_PREFILL_MLP_TOKENS = 256
 
 
 def decoder_module(path=DECODER_CODE):
@@ -38,10 +39,11 @@ def arguments(expected, decoder_root=None, decoder_code=DECODER_CODE):
         config = blocks.generation_config(GEN, inp)
     else:
         from src.tfg_phase0 import f53_budgeted_contract as bounded
+        from src.tfg_phase0 import f53_selector_contract as selector
 
         decoder = decoder_module(decoder_code)
         require(inp["constrained_decoding"] == decoder.CONSTRAINED_DECODING
-                and inp["native_format"] in {"f53-compact-literal-v1", *bounded.VERSIONS.values()}
+                and inp["native_format"] in {"f53-compact-literal-v1", selector.FORMAT, *bounded.VERSIONS.values()}
                 and digest(inp["native_schema"]) == inp["native_schema_sha256"],
                 "Contrato nativo F5.3 divergente")
         if inp["native_format"] in bounded.VERSIONS.values():
@@ -51,6 +53,9 @@ def arguments(expected, decoder_root=None, decoder_code=DECODER_CODE):
                         inp["native_base_schema"], inp["native_observations"], inp["generation"]["max_new_tokens"],
                         native_format=inp["native_format"]),
                     "Contrato de presupuesto F5.3 divergente")
+        if inp["native_format"] == selector.FORMAT:
+            require(expected.get("f53_independent_runtime") is not None, "El selector F5.3 requiere sello independiente")
+            selector.validate_selection_input(inp)
         config = {**GEN, "max_new_tokens": inp["generation"]["max_new_tokens"]}
     return config, {key: config[key] for key in GENERATION_KEYS}
 
@@ -97,6 +102,20 @@ def generate(torch, model, tokenizer, expected, trace, *, decoder_root=None, sta
             sys.path.insert(0, str(decoder_root))
         constraint = f53_constraint(tokenizer, inp, decoder_code)
         kwargs["prefix_allowed_tokens_fn"] = constraint
+    active_fidelity = expected.get("cartographic_fidelity")
+    if active_fidelity is not None:
+        from src.tfg_phase0 import qwen_cartographic_normalization as textual
+
+        binding = textual.format_binding(inp["request"])
+        require(decoder_root is None and active_fidelity["format"] == binding,
+                "Gramática contextual divergente")
+        if "input_tokens" in active_fidelity:
+            require(active_fidelity["input_tokens"] == size
+                    and active_fidelity["input_ids_sha256"] == f53_tokenization(inputs, size),
+                    "Tokens del E0 de referencia divergentes")
+        textual_constraint = textual.constrained.constraint(textual.constrained.tokenizer_data(tokenizer),
+                                                            textual.grammar(inp["request"]))
+        kwargs["prefix_allowed_tokens_fn"] = textual_constraint
     if static_cache is not None:
         from transformers import StaticCache
 
@@ -114,6 +133,17 @@ def generate(torch, model, tokenizer, expected, trace, *, decoder_root=None, sta
         kwargs["past_key_values"] = StaticCache(config=model.config, max_cache_len=capacity)
         kwargs.update(use_cache=True, disable_compile=True)
         trace("generation_cache_selected", **static_cache)
+    if prefill_tokens := expected.get("text_prefill_mlp_tokens"):
+        from run_qwen3_gb10_load_worker import block_prefill_mlp
+        from transformers.models.qwen3.modeling_qwen3 import Qwen3MLP
+
+        modules = [layer.mlp for layer in model.model.layers]
+        require(active_fidelity is not None and prefill_tokens == TEXT_PREFILL_MLP_TOKENS
+                and modules and all(type(module) is Qwen3MLP and not module.training for module in modules),
+                "Bloques MLP fuera del perfil Qwen textual BF16")
+        for module in modules:
+            block_prefill_mlp(module, torch, tokens=prefill_tokens)
+        trace("text_prefill_mlp_blocked", tokens=prefill_tokens)
     inputs = inputs.to("cuda:0")
     first = None
 
@@ -163,12 +193,22 @@ def generate(torch, model, tokenizer, expected, trace, *, decoder_root=None, sta
             })
         require(parser["parser_can_end"] and parser["observed_eos_allowed"]
                 and validation["json_validation"] == "valid", "Terminación F5.3 fuera del contrato nativo")
+    format_proof = {}
+    if active_fidelity is not None:
+        format_proof = {**binding, **f53_parser_state(textual_constraint.token_enforcer, inputs["input_ids"][0].tolist(),
+                                                     completion, telemetry["eos_token_id"], config["eos_token_id"]),
+                        "stop_reason": telemetry["stop_reason"]}
+        if completion_receipt is not None:
+            completion_receipt({**telemetry, **format_proof, "raw_output": raw})
+        textual.verify_format(inp["request"], raw, format_proof)
     require(first is not None and telemetry["stop_reason"] == "eos" and not reasoning,
             "La generación Qwen CUDA no terminó con una salida nativa completa")
     trace("generation_finished", input_tokens=size, generated_tokens=len(completion),
           generation_seconds=finished - started, ttft_seconds=first - started)
     return dict(raw_output=raw, input_tokens=size, generation_seconds=finished - started,
                 ttft_seconds=first - started, **telemetry, forwards=None, generations=1,
+                **({"text_prefill_mlp_tokens": prefill_tokens} if prefill_tokens else {}),
+                **({"format_proof": format_proof} if format_proof else {}),
                 **({"static_cache": static_cache, "input_ids_sha256": token_sha256}
                    if static_cache is not None else {}))
 
@@ -203,7 +243,10 @@ def validate_f53_json(raw, schema, *, inp=None):
     from jsonschema import Draft202012Validator
     from src.tfg_phase0.compact_osm_extraction import expand_compact_output
     from src.tfg_phase0 import f53_budgeted_contract as bounded
+    from src.tfg_phase0 import f53_selector_contract as selector
 
+    if inp is not None and inp.get("native_format") == selector.FORMAT:
+        return selector.validate_selection_output(raw, schema)
     if inp is not None and inp.get("native_format") in bounded.VERSIONS.values():
         return expand_compact_output(bounded.to_compact(raw, inp), inp["native_base_schema"])
     Draft202012Validator(schema).validate(json.loads(raw))

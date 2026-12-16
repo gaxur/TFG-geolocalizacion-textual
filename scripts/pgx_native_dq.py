@@ -13,10 +13,14 @@ from scripts.dq_gb10_sequential_backend import (
 from scripts.prepare_dq_pilot53_worker import pending_native_documents
 from scripts import pgx_mount_worker as mounted, pgx_native_dq_worker as derivative
 from scripts.pgx_native_qwen import (
-    Adapter as HostAdapter, digest, host, isolation, launch_mounted, native_bytes, publish, read, require,
+    Adapter as HostAdapter, digest, host, isolation, launch_mounted, mounted_resources_clear,
+    native_bytes, publish, read, require,
 )
 
 
+from src.tfg_phase0.dq56_ordinary_gate import CONTRACT as ORDINARY_GATE
+from src.tfg_phase0.dq_question_admission import native_rejection
+from src.tfg_phase0.dq_recovery_policy import DIRECTED_OBSERVATION_VERSIONS
 from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file
 
 
@@ -45,10 +49,48 @@ class Port(ClosingHostPort):
                          python=Path(runtime["executable"]))
         self.document, self.fingerprint = root / "mount.json", fingerprint
         self.cancelled = cancelled
+        if "dq_supervised_close" in plan["files"]:
+            require("cuda_context_close" in plan["files"], "El cierre supervisado requiere liberar el contexto CUDA")
+            self.supervised_close = True
+            self.memory_monitor_version = "atlas-dq56-memory-monitor-v4-close-v2"
 
     def extra_assets(self):
-        return {**source_files(host.ROOT), "mvp_launcher": PROJECT / "backend/atlas_api/dialogue_native.py",
-                "host_close_monitor": PROJECT / "scripts/dq56_host_close.py"}
+        assets = {**source_files(host.ROOT), "mvp_launcher": PROJECT / "backend/atlas_api/dialogue_native.py",
+                  "host_close_monitor": PROJECT / "scripts/dq56_host_close.py"}
+        if "cuda_context_close" in self.plan["files"]:
+            assets["cuda_context_close"] = PROJECT / "scripts/pgx_cuda_context_close.py"
+        if "dq_supervised_close" in self.plan["files"]:
+            assets["dq_supervised_close"] = WORKER
+        return assets
+
+    def _exited_worker(self, identity):
+        if "dq_supervised_close" not in self.plan["files"]:
+            return super()._exited_worker(identity)
+        # La vista montada permite escribir el recibo en la salida. El
+        # supervisor conserva la confirmación en el directorio de control.
+        try:
+            data = bounded_file(self.output / "worker-exited.json", os.geteuid(), limit=4096)
+        except FileNotFoundError:
+            return None
+        receipt = json.loads(data)
+        armed = json.loads(bounded_file(self.control / "armed", os.geteuid(), limit=4096))
+        if not isinstance(receipt, dict) or not isinstance(armed, dict):
+            raise ValueError("El cierre de DQ-Pilot requiere dos objetos JSON")
+        worker_pid = armed.get("host_worker_pid")
+        # El bootstrap local proyecta el worker a PID 1. La identidad
+        # exterior sigue siendo la de la unidad que vigila el supervisor.
+        require(armed == identity or (
+            type(worker_pid) is int and worker_pid > 1 and worker_pid != identity["pid"]
+            and armed == {**identity, "contract": ORDINARY_GATE, "pid": 1,
+                          "host_unit_pid": identity["pid"], "host_worker_pid": worker_pid}
+        ), "Gate de cierre de DQ-Pilot divergente")
+        require(receipt["contract"] == derivative.CLOSE_VERSION
+                and receipt["operation_sha256"] == identity["operation_sha256"]
+                and type(receipt["pid"]) is int and receipt["pid"] == armed["pid"]
+                and type(receipt["monotonic_ns"]) is int
+                and type(receipt["exit_code"]) is int and receipt["exit_code"] in (0, 2),
+                "Recibo de cierre de DQ-Pilot divergente")
+        return receipt, sha256(data).hexdigest()
 
     def arguments(self):
         packet, control = self.packet, self.control
@@ -88,8 +130,7 @@ class Port(ClosingHostPort):
         claim = read(self.lease.owner)
         require(plan == self.plan and not self.cancelled.is_set()
                 and claim["operation_sha256"] == plan["operation_sha256"] and claim["operation_id"] == plan["operation_id"]
-                and host._unit(self.unit)["LoadState"] == "not-found"
-                and not host.ollama_models() and not host._cuda_pids() and host._other_pipeline_absent(),
+                and mounted_resources_clear(self),
                 "Recursos o StageLease divergentes al lanzar DQ-Pilot")
         self.control.mkdir(mode=0o700)
         self.output.mkdir(mode=0o700)
@@ -120,12 +161,45 @@ class Supervisor(visual.VisualSupervisor):
                     artifact = output / name
                     require(artifact.resolve(strict=True) == artifact, "Ruta de respuesta no canónica")
                     bounded_file(artifact, os.geteuid(), limit=1024**2)
-            except (OSError, ValueError):
+                packet = read(output.parent/"pending.json")
+                require(packet["expected"] == expected, "Paquete de cierre de DQ-Pilot divergente")
+                if "cuda_context_close" in packet["plan"]["files"]:
+                    proof = json.loads(bounded_file(output/"cuda-close.json", os.geteuid(), limit=65536))
+                    require(proof["operation_sha256"] == digest(expected)
+                            and proof["device_reset_return_code"] == 0 and proof["before_ns"] < proof["after_ns"],
+                            "Cierre propio de DQ-Pilot sin acreditar")
+            except (OSError, ValueError, KeyError, TypeError):
                 verdict = {"status": "FAILED", "stop_reason": "untrusted_worker_outputs"}
         return visual.VisualSupervisor._terminal(expected, verdict, observed, output)
 
 
 class Adapter(HostAdapter):
+    def _result(self, key, record, expected, terminal, port, cancelled):
+        release = super()._result(key, record, expected, terminal, port, cancelled)
+        if (release["status"] == "FAILED"
+                and expected["input"]["request"].get("question_recovery", {}).get("version")
+                in DIRECTED_OBSERVATION_VERSIONS):
+            operation = terminal["operation_sha256"]
+            try:
+                decision = json.loads(bounded_file(self.state / operation / "decision.json", os.geteuid()))
+                observed = decision["postflight"]
+                if (decision["terminal"] == terminal
+                        and terminal["evidence"]["postflight_sha256"] == digest(observed)
+                        and observed["stop_reason"] is None and observed["timed_out"] is False
+                        and observed["process"]["exit_code"] == 2 and observed["process"]["oom_killed"] is False
+                        and observed["cuda_pids"] == [] and observed["resource_release_verified"] is True
+                        and observed["worker_close_verified"] is True):
+                    issue = native_rejection(
+                        bounded_file(port.output / "terminal-commit.json", os.geteuid()),
+                        bounded_file(port.output / "host-decision.json", os.geteuid()),
+                        port.plan["request_sha256"],
+                    )
+                    if issue:
+                        return {**release, "status": "INVALID_QUESTION", "question_issue": issue}
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        return release
+
     @staticmethod
     def project(terminal, port):
         from research.dq_pilot_flexible_v1 import split_interrogatives
@@ -148,7 +222,7 @@ class Adapter(HostAdapter):
                 and plan == expected_plan(expected, files=plan["files"], image_id=None), "Plan DQ fuera del alcance")
         auth_bytes = (folder / "authorization.operator.json").read_bytes()
         require(sha256(auth_bytes).hexdigest() == scope["native_approval_sha256"], "Permiso nativo divergente")
-        port = Port(root=folder, expected=expected, plan=plan, lease=self.lease,
-                    cancelled=cancelled, fingerprint=scope["mount_sha256"])
+        port = self.create_port(Port, key, record, expected, root=folder, expected=expected, plan=plan,
+                                lease=self.lease, cancelled=cancelled, fingerprint=scope["mount_sha256"])
         supervisor = Supervisor(state=self.state, inbox=folder / "inbox", lease=self.lease, worker=port)
         return supervisor, port, expected, plan, json.loads(auth_bytes)

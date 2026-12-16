@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import heapq
-import json
 import math
 from typing import Any, Mapping, Sequence
+
+from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes
 
 
 POLICY_CONTRACT = "mapillary-evidence-selector-v2-policy-v1"
@@ -20,10 +21,6 @@ FORBIDDEN_KEYS = {
 
 class MapillaryEvidenceSelectorV2Error(ValueError):
     pass
-
-
-def canonical_bytes(value: Any) -> bytes:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
 def digest(value: Any) -> str:

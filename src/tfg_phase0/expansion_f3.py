@@ -13,7 +13,8 @@ from .osm_snapshot import validate_osm_xml
 from .provenance import sha256_json
 
 
-def load_expansion_f3_inputs(staging: Path, snapshot: Path, source: Path, rules: Path, *, region: str):
+def load_expansion_f3_inputs(staging: Path, snapshot: Path, source: Path, rules: Path, *,
+                             region: str, seed_directory: Path | None = None):
     if region not in {"centro", "retiro"}:
         raise F3InputError("Región ampliada desconocida")
     config_path = staging / "f1" / f"{region}-region.json"
@@ -22,7 +23,9 @@ def load_expansion_f3_inputs(staging: Path, snapshot: Path, source: Path, rules:
     provenance = json.loads((snapshot / "provenance.json").read_bytes())
     source_provenance = source / "provenance.json"
     pinned = json.loads(source_provenance.read_bytes())
-    seed = staging / "osm" / f"{region}-source.osm.pbf"
+    seed = (staging / "osm" if seed_directory is None else seed_directory) / f"{region}-source.osm.pbf"
+    if seed_directory is not None and seed.resolve(strict=True) != seed.absolute():
+        raise F3InputError("La semilla regional debe estar en el directorio OSM verificado")
     raw_path = snapshot / "source.osm"
     raw = raw_path.read_bytes()
     raw_hash = sha256(raw).hexdigest()

@@ -1,0 +1,552 @@
+"""Contratos de las entregas del operador. No publican órdenes de host ni consultan la cuenta."""
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, call
+from uuid import uuid4
+
+import pytest
+
+from scripts import pgx_development_session as entry
+from scripts import pgx_session_supply as flow
+from src.tfg_phase0.factorial_observer import ObserverFailure
+from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
+
+
+def test_v05_draft_links_three_profiles_without_issuing(tmp_path):
+    source = Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json"
+    template = json.loads(source.read_bytes())
+    original = deepcopy(template)
+    fixed = {name:digest(name) for name in ("observer_manifest", "observer_budget", "closed_photo_pool",
+             "photo_exclusion", "custody_receipt", "scene_seal", "namespace", "catalogue")}
+    values = dict(issuer=digest("custodian"), mounts=digest("profiles"), release=digest("code"),
+                  assets=dict(dq_runtime={"test":True}), work=tmp_path, fixed=fixed)
+    sid = str(uuid4())
+    doc = entry.draft(template, sid, **values)
+    assert template == original
+    assert doc["status"] == "DRAFT" and not doc["campaign_authorized"]
+    assert doc["operation_types"]["panel"]["photos_min"] == 0
+    assert doc["operation_types"]["panel"]["photos_max"] == 10
+    assert doc["limits"]["retries"] == 0 and doc["limits"]["observer_calls"] == 3
+    assert doc["fixed_inputs"]["operator_work"] == digest(str(tmp_path))
+    for key in ("issuer", "mounts", "release"):
+        new = entry.draft(template, sid, **{**values,key:digest("changed")})
+        assert new["fixed_inputs"]["native_scope"] != doc["fixed_inputs"]["native_scope"]
+    with pytest.raises(Denied):
+        entry.draft(template, sid, **{**values, "fixed":{**fixed, "unregistered":"x"*64}})
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("reason,tries", [("OBSERVER_BUDGET_UNVERIFIED",2),
+                                           ("OBSERVER_BUDGET_EXHAUSTED",1),
+                                           ("OBSERVER_GENERATION_FAILED",1)])
+def test_v05_quota_failure_never_submits_answers(monkeypatch, reason, tries):
+    monkeypatch.setattr("time.sleep", lambda _:None)
+    client = Mock()
+    client._call.side_effect = ObserverFailure(reason)
+    with pytest.raises(ObserverFailure, match=reason):
+        entry.check_observer(client)
+    assert client._call.call_args_list == [call({"action":"preflight"})]*tries
+    client.respond.assert_not_called()
+
+
+def panel_record():
+    ranking = dict(gallery_id="Madrid", results=[dict(candidate_id=str(i),rank=i) for i in range(1,11)])
+    sid = str(uuid4())
+    payload = dict(gallery_id="Madrid", session_id=sid, round=0, ranking_sha256=digest(ranking),
+                   candidates=ranking["results"], visual_profile="B_adaptive",minimum_images=0,
+                   visual_token_budget=flow.BUDGET)
+    rows = [dict(**row,visual_status="unavailable",image_ref=None,missing_reason="NO_ELIGIBLE_LOCAL_IMAGE",
+                 association=None) for row in ranking["results"]]
+    result = dict(images=[],profile="B_adaptive",ranking_sha256=digest(ranking),minimum_images=0,
+                  candidates=rows,image_count=0,candidate_count=10)
+    op = dict(session_id=sid,round=0,stage="panel",source="supervised",operation_id=str(uuid4()),
+              input_sha256=digest(payload))
+    terminal = dict(**op,result=result,released=True,status="SUCCEEDED")
+    state = dict(id=sid, rankings=[dict(ranking=ranking)],panels=[dict(result,round=0)],
+                 workers=[dict(operation=op,terminal=terminal,status="SUCCEEDED")])
+    history = [dict(operation=dict(slot_id="ct2l-e0"),
+                    terminal=dict(status=flow.ADMIT,output_sha256=digest(state["rankings"][0])))]
+    return state, history, payload
+
+
+def test_panel_requires_released_ranking_and_stage():
+    state, history, payload = panel_record()
+    assert flow.checked_panel(state,history,0) == (payload, state["workers"][0]["terminal"])
+    with pytest.raises(flow.PendingEvidence):
+        flow.checked_panel(dict(state,panels=[],status="panel"),history,0)
+    state["workers"][0]["terminal"]["released"] = False
+    with pytest.raises(Denied,match=flow.PANEL):
+        flow.checked_panel(state,history,0)
+    state["workers"][0]["terminal"]["released"] = True
+    history[0]["terminal"]["output_sha256"] = digest("foreign")
+    with pytest.raises(Denied,match=flow.PANEL):
+        flow.checked_panel(state,history,0)
+
+
+def test_outdoor_pixel_binding_is_idempotent_and_rejects_substitution(tmp_path):
+    folder = tmp_path / "operations/panels" / digest("panel")
+    folder.mkdir(parents=True,mode=0o700)
+    media = folder / "I2.jpg"
+    media.write_bytes(b"test")
+    pin = sha256(media.read_bytes()).hexdigest()
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    source = digest("source")
+    owner = dict(sessions=str(tmp_path/"sessions"),runner_uid=os.geteuid(),assets=dict(views={pin:source}))
+    image = dict(rank=2,logical_path=media.name,source="mapillary",sha256=pin,source_sha256=source,size_bytes=4)
+    panel = dict(media_directory=str(folder),images=[image])
+    for _ in range(2):
+        flow.panel_images(owner,panel,inbox,"panel-q1")
+    assert (inbox/"panel-q1.I2.jpg").read_bytes() == b"test"
+    for change in (dict(rank=1),dict(logical_path="../I2.jpg"),dict(source_sha256=digest("other")),dict(size_bytes=3)):
+        with pytest.raises(Denied,match=flow.PANEL):
+            flow.panel_images(owner,dict(panel,images=[{**image,**change}]),inbox,"panel-q1")
+    media.write_bytes(b"fake")
+    with pytest.raises(Denied,match=flow.PANEL):
+        flow.panel_images(owner,panel,inbox,"panel-q1")
+    assert len(list(inbox.iterdir())) == 1
+
+
+def test_closure_requires_three_turns_and_four_whole_rankings():
+    def closed(slot, pin):
+        return dict(operation=dict(slot_id=slot),terminal=dict(status=flow.ADMIT,output_sha256=pin))
+    results = [dict(candidate_id=str(n),rank=n+1,score=0.1) for n in range(1671)]
+    native = dict(ranking=results,ground_truth_used=False)
+    ranking = dict(results=results,candidate_count=1671,gallery_id="Madrid",native_ranking=native)
+    queries = [dict(text=f"text {n}",state_sha256=digest(n)) for n in range(4)]
+    states = [dict(query=q,round=k,reserve=results[:50],ranking=ranking) for k,q in enumerate(queries)]
+    turns = [dict(round=k,answer="No puedo confirmarlo.",question=f"¿Ves {k} bancos?",clarifications=[])
+             for k in range(1,4)]
+    history = []
+    panels = []
+    for k,item in enumerate(states):
+        if k:
+            panel = dict(images=[],round=k-1)
+            panels.append(panel)
+            history.append(closed(f"panel-q{k}",digest(dict(images=[]))))
+            history.append(closed(f"observer-q{k}",digest(turns[k-1])))
+        history.extend((closed(f"qwen-e{k}",queries[k]["state_sha256"]),closed(f"ct2l-e{k}",digest(item))))
+    rows = [dict(row,ct2l_rank=row["rank"]) for row in results[:10]]
+    final = dict(text="text 3",round=3,final=True,gallery_id="Madrid",results=rows)
+    sid = str(uuid4())
+    origin = dict(session_id=sid,ground_truth_used=False,dialogue_enabled=True,stop_code="MAX_ROUNDS",
+                  catalog_size=1671,reserve_size=50,gallery_id="Madrid")
+    source = dict(ground_truth_used=False,results=results)
+    transfer = dict(original_description="calle",final_stage="E3",reviewed_text_blocks=3,
+                    human_questions=[t["question"] for t in turns],human_answers=[t["answer"] for t in turns],
+                    cartographic_description="text 3",reserve_top_n=[r["candidate_id"] for r in results[:50]],
+                    original_ct2l_ranking=source,last_valid_ranking=source)
+    handoff = dict(provenance=origin,refinement_result=transfer)
+    state = dict(id=sid,status="completed",stop_code="MAX_ROUNDS",round=3,queries=queries,
+                 rankings=states,reserve_size=50,turns=turns,panels=panels,final_ranking=final,
+                 refinement=dict(visible_top10=[str(n) for n in range(10)]), refinement_handoff=handoff,
+                 description="calle",text_state=3)
+    output = flow.completed_handoff(state,history)
+    assert output["top10"] == rows and output["top50"] == results[:50]
+    for change in (dict(dialogue_continuation={}),dict(round=2),dict(turns=turns[:2]),
+                   dict(prefix_reuse={}),dict(panels=[dict(panels[0],images=[1]),*panels[1:]]),
+                   dict(final_ranking=dict(final,results=[dict(rows[0],score=0.99),*rows[1:]])),
+                   dict(final_ranking=dict(final,results=results[1:11])),dict(stop_code="EARLY")):
+        with pytest.raises(Denied,match=flow.END):
+            flow.completed_handoff({**state,**change},history)
+    for change in (dict(human_answers=[]),dict(reviewed_text_blocks=1),dict(last_valid_ranking={}),
+                   dict(original_ct2l_ranking={}),dict(reserve_top_n=[]),dict(final_stage="E0")):
+        modified = dict(handoff,refinement_result={**transfer,**change})
+        with pytest.raises(Denied,match=flow.END):
+            flow.completed_handoff(dict(state,refinement_handoff=modified),history)
+    turns[1]["answer"] = "Una respuesta distinta."
+    with pytest.raises(Denied,match=flow.END):
+        flow.completed_handoff(state,history)
+
+
+def text_scope(variant):
+    template = json.loads((Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json").read_bytes())
+    return entry.draft_control(template, str(uuid4()), variant=variant, issuer=digest("issuer"),
+            mounts=digest("mounts"), release=digest("release"), assets={"qwen":{}, "ct2l":{}},
+            fixed={name:digest(name) for name in ("custody_receipt","scene_seal","namespace","catalogue")})
+
+
+@pytest.mark.parametrize("variant", ["V01","V02","V03","V04"])
+def test_e0_scope_rejects_dialogue_reuse_and_swapped_refiners(variant):
+    from scripts.pgx_publish_reserved_operation import native_scope
+    from scripts.prepare_pgx_text_scope import check_development_trajectory
+    from src.tfg_phase0.pgx_trajectory_scope import validate_budget
+
+    doc = text_scope(variant)
+    assert validate_budget(doc) == dict(qwen=1, ct2l=1, handoff=1)
+    assert doc["limits"]["observer_calls"] == 0 and not doc["campaign_authorized"]
+    scope = native_scope(doc,digest("issuer"),digest("mounts"))
+    assert scope["stages"] == ["qwen-text","ct2l-text"] and scope["maximum_launches"] == 1
+    assert digest(scope) == doc["fixed_inputs"]["native_scope"]
+    for field in ("limits", "operation_types", "stage_order", "fixed_inputs", "variant"):
+        changed = deepcopy(doc)
+        if field == "limits":
+            changed[field]["observer_calls"] = 1
+        elif field == "stage_order":
+            changed[field][1]["requires"] = []
+        elif field == "operation_types":
+            changed[field]["ct2l"]["reserve"] = 10
+        elif field == "fixed_inputs":
+            changed[field]["observer_budget"] = digest("observer")
+        else:
+            changed[field] = "V05"
+        with pytest.raises(Denied):
+            validate_budget(changed)
+    modules = entry.CONTROL_MODULES[variant]
+    check = dict(interactive_modules=modules, turns=[], panels=[])
+    check_development_trajectory(check,doc,0,"divergence")
+    for difference in (dict(prefix_reuse={}),dict(turns=[{}]),dict(panels=[{}]),
+                       dict(interactive_modules=dict(modules,osm=not modules["osm"])),
+                       dict(interactive_modules=dict(modules,vlm=not modules["vlm"])),
+                       dict(interactive_modules=dict(modules,dialogue=True))):
+        with pytest.raises(Denied):
+            check_development_trajectory({**check,**difference},doc,0,"divergence")
+    with pytest.raises(Denied):
+        check_development_trajectory(check,doc,1,"divergence")
+
+
+def test_e0_control_stops_before_loading_or_reading_responses():
+    from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
+
+    store = Mock()
+    args = dict(campaign_sha=digest("campaign"), text_control=True)
+    for extra in (dict(responses=Path("answers")),dict(observer=Mock()),dict(reuse_prefixes=True)):
+        with pytest.raises(ValueError):
+            FactorialSessionAdapter(store,Mock(),**args,**extra)
+    adapter = FactorialSessionAdapter(store,Mock(),**args)
+    with pytest.raises(ValueError,match="sin diálogo"):
+        adapter.execute({"modules":dict(qwen=True,ct2l=True,dialogue=True)},"texto")
+    assert not store.mock_calls
+
+
+def example_control(variant, stage):
+    sid = str(uuid4())
+    items = [dict(candidate_id=str(i),rank=i+1) for i in range(1671)]
+    ids = [row["candidate_id"] for row in items[:50]]
+    text = {"events":[]}
+    query = dict(text="street",state_sha256=digest(text))
+    ranking = dict(round=0,query=query,reserve=items[:50],ranking=dict(candidate_count=1671,
+        native_ranking=dict(ranking=items,ground_truth_used=False),gallery_id="Madrid",results=items))
+    history = [dict(operation=dict(slot_id=slot),terminal=dict(status=flow.ADMIT,output_sha256=digest(obj)))
+               for slot,obj in (("qwen-e0",text),("ct2l-e0",ranking))]
+    handoff = dict(provenance=dict(session_id=sid,ground_truth_used=False,dialogue_enabled=False,stop_code="DIALOGUE_DISABLED",
+                                   catalog_size=1671,reserve_size=50,gallery_id="Madrid"),
+                   refinement_result=dict(original_description="calle",cartographic_description="street",final_stage="E0",
+                         human_answers=[],human_questions=[],reserve_top_n=ids,reviewed_text_blocks=text,
+                         original_ct2l_ranking=dict(results=items,ground_truth_used=False),
+                         last_valid_ranking=dict(results=items,ground_truth_used=False)))
+    state = dict(id=sid,description="calle",turns=[],panels=[],round=0,queries=[query],rankings=[ranking],
+                 interactive_modules=entry.CONTROL_MODULES[variant],text_state=text,reserve_size=50,
+                 refinement_handoff=handoff)
+    if stage is None:
+        final = dict(text=query["text"],round=0,final=True,gallery_id="Madrid",
+                     results=[dict(row,ct2l_rank=row["rank"]) for row in items[:10]])
+        state.update(status="completed",stop_code="DIALOGUE_DISABLED",final_ranking=final,refinement=dict(visible_top10=ids[:10]))
+    else:
+        scope = dict(operation=dict(stage=stage,round=0,session_id=sid),handoff_sha256=digest(handoff))
+        state.update(status="awaiting_authorization",workers=[dict(approval_scope=scope)])
+    return state, history
+
+
+@pytest.mark.parametrize("variant,stage", [("V01",None),("V02","osm"),("V03","vlm"),("V04","osm")])
+def test_e0_handoff_distinguishes_final_ranking_from_pending_refinement(variant,stage):
+    state,history = example_control(variant,stage)
+    result = flow.control_handoff(state,history,variant)
+    if stage is None:
+        assert result["top10"] == state["final_ranking"]["results"] and "pending_refinement" not in result
+        state["final_ranking"]["results"].reverse()
+    else:
+        assert result["pending_refinement"] == stage and "top10" not in result
+        state["workers"][-1]["approval_scope"]["handoff_sha256"] = digest("substitution")
+    assert result["top50"] == state["rankings"][0]["reserve"]
+    with pytest.raises(Denied,match=flow.END):
+        flow.control_handoff(state,history,variant)
+
+
+def local_issuer(tmp_path, doc, materialize, verify, *, auth=None):
+    from src.tfg_phase0.pgx_derived_ledger import DerivedLedger
+    from src.tfg_phase0.pgx_operational_registry import SessionIssuer
+
+    doc["status"] = "SEALED_FOR_APPROVAL"
+    auth = auth or dict(approved=True, manifest_sha256=digest(doc), session_id=doc["session_id"],
+                authority_sha256=digest("issuer"), expires_at=(datetime.now(timezone.utc)+timedelta(hours=2)).isoformat())
+    state, registry = tmp_path/"state", tmp_path/"registry"
+    state.mkdir(mode=0o700,exist_ok=True)
+    registry.mkdir(exist_ok=True)
+    registry.chmod(0o2750)
+    ledger = DerivedLedger(state,doc,auth,approved_manifest=digest(doc),approved_permission=digest(auth),
+                           custody_sha256=doc["fixed_inputs"]["custody_receipt"],
+                           materialize=materialize,verify_result=verify)
+    return SessionIssuer(ledger,registry,permission_sha256=digest(auth),issuer_sha256=auth["authority_sha256"])
+
+
+def synthetic_material(kind):
+    from src.tfg_phase0.pgx_derived_ledger import PROFILES
+
+    data = dict(profile=PROFILES[kind][0],input_sha256=digest(["input",kind]),plan_sha256=digest(["plan",kind]))
+    if PROFILES[kind][-1]:
+        data.update(native_operation_sha256=digest(kind),native_approval_sha256=digest([kind,1]),
+                    mount_sha256=digest([kind,2]))
+    return data
+
+
+def synthetic_release(issued, output):
+    slot = issued["operation"]["slot_id"]
+    terminal, release = digest([slot,"terminal"]),digest([slot,"release"])
+    decision = dict(status=flow.ADMIT,output_sha256=output,native_terminal_sha256=terminal,
+                    release_sha256=release,validated_decision_sha256=digest([slot,"checked"]))
+    if not issued["dispatch"]:
+        return decision,None
+    receipt = dict(status="SUCCEEDED",operation_sha256=issued["dispatch"]["approval"]["operation_sha256"],
+                   output_sha256=digest([slot,"native"]),terminal_sha256=terminal,release_sha256=release,
+                   reservation_sha256=digest([slot,"reserved"]))
+    return decision,flow.signed(receipt)
+
+
+@pytest.mark.parametrize("variant,stage",[("V01",None),("V02","osm"),("V03","vlm"),("V04","osm")])
+def test_local_control_reopens_after_reserved_handoff(tmp_path,monkeypatch,variant,stage):
+    """Solo se sustituyen los resultados físicos y la lectura del directorio del ejecutor."""
+    data,parents = example_control(variant,stage)
+    doc = text_scope(variant)
+    doc["session_id"] = data["id"]
+    from scripts.pgx_publish_reserved_operation import native_scope
+    doc["fixed_inputs"]["native_scope"] = digest(native_scope(doc,digest("issuer"),digest("mounts")))
+    monkeypatch.setattr(flow,"checkpoint",lambda runner,ledger:data)
+    inbox = tmp_path/"inbox"
+    inbox.mkdir(mode=0o700)
+    closure = doc["stage_order"][-1]
+    calls = []
+
+    def materialize(row,history,fixed):
+        if row["kind"] != "handoff":
+            return synthetic_material(row["kind"])
+        item,_ = flow.cpu_entry(row,history,issuer.ledger,dict(runner_uid=os.geteuid()),inbox)
+        flow.put(inbox/"handoff.input.json",item)
+        return item["material"]
+
+    def verify(issued, reserved):
+        slot = issued["operation"]["slot_id"]
+        if slot != "handoff":
+            parent, = [p for p in parents if p["operation"]["slot_id"] == slot]
+            return synthetic_release(issued,parent["terminal"]["output_sha256"])
+        item = json.loads((inbox/"handoff.input.json").read_bytes())
+        return flow.finish_cpu(issued,reserved,item,closure,issuer.ledger._history(slot),issuer.ledger,
+                               dict(runner_uid=os.geteuid()),inbox)
+
+    def publish(slot,issued,reserved):
+        calls.append(slot)
+        if slot == "handoff":
+            assert issued["dispatch"] is None
+            flow.put(inbox/"handoff.ready.json",dict(reservation_sha256=reserved["sha256"],
+                                                     issued_sha256=issued["sha256"]))
+            raise InterruptedError
+
+    issuer = local_issuer(tmp_path,doc,materialize,verify)
+    with pytest.raises(InterruptedError):
+        issuer.supply(publish)
+    assert calls == ["qwen-e0","ct2l-e0","handoff"]
+    assert not (tmp_path/"state/handoff.cpu.json").exists()
+    for _ in range(2):
+        issuer = local_issuer(tmp_path,doc,materialize,verify,auth=issuer.ledger.approval)
+        assert issuer.supply(lambda *args:pytest.fail("segunda publicación")) == dict(status="SETTLED",slots=3)
+    output = "top10.json" if stage is None else "e0.json"
+    assert (tmp_path/"state/top10.json").exists() != (tmp_path/"state/e0.json").exists()
+    result = json.loads((tmp_path/"state"/output).read_bytes())
+    proof = json.loads((tmp_path/"state/handoff.cpu.json").read_bytes())
+    assert result == flow.control_handoff(data,parents,variant) and proof["output_sha256"] == digest(result)
+    assert not any(path.name.startswith("observer") for path in tmp_path.rglob("*"))
+
+
+def test_integrated_review_plan_matches_operator_and_public_question(tmp_path,monkeypatch):
+    """El clasificador se detiene antes del arranque. Ni pesos, ni Docker, ni observador."""
+    from scripts import personal_review_runtime as cpu
+    from src.tfg_phase0 import pgx_reviewed_trajectory as reviewed
+
+    state,_,_ = panel_record()
+    sid = state["id"]
+    root,inbox,work = tmp_path/"job",tmp_path/"inbox",tmp_path/"work"
+    for folder in (root,inbox,work):
+        folder.mkdir(mode=0o700)
+    panel = state["workers"][0]["terminal"]["result"]
+    panel["media_directory"] = str(root/"operations/panels"/digest("empty"))
+    state["panels"][0] = dict(panel,round=0)
+    state.update(status="awaiting_question_review",round=0,description="Veo una plaza.",
+                 queries=[dict(text="I see a square.")],turns=[])
+    profile = digest("exterior")
+    assets = dict(worker=cpu.fingerprint(Path(cpu.__file__).with_name("personal_review_worker.py")),
+                  model=digest("inert"))
+    runner = dict(sessions=str(root/"sessions"),runner_uid=os.geteuid(),assets=dict(review_files=assets,views={}))
+    fixed = {name:digest(name) for name in ("observer_manifest", "observer_budget", "closed_photo_pool",
+             "photo_exclusion", "custody_receipt", "scene_seal", "namespace", "catalogue")}
+    path = Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json"
+    document = entry.draft(json.loads(path.read_bytes()),sid,issuer=digest("issuer"),mounts=digest("mounts"),
+                           release=profile,assets=dict(dq_runtime={},**runner["assets"]),work=work,fixed=fixed)
+    monkeypatch.setattr(flow,"checkpoint",lambda runner,ledger:state)
+    slot = "review-a1-q1"
+    deliveries = {}
+    public = dict(round=1,question="¿Hay bancos?",clarifications=[])
+
+    def materialize(stage,history,fixed):
+        if stage["kind"] == "panel":
+            delivery,_ = flow.cpu_entry(stage,history,issuer.ledger,runner,inbox)
+        elif stage["kind"] == "review":
+            delivery = flow.review_delivery(stage,history,issuer.ledger,runner,inbox)
+        else:
+            return synthetic_material(stage["kind"])
+        deliveries[stage["id"]] = delivery
+        return delivery["material"]
+
+    def verify(issued,reserved):
+        name = issued["operation"]["slot_id"]
+        if name == "panel-q1":
+            return flow.finish_cpu(issued,reserved,deliveries[name],document["stage_order"][2],
+                                   issuer.ledger._history(name),issuer.ledger,runner,inbox)
+        if name == "ct2l-e0":
+            return synthetic_release(issued,digest(state["rankings"][0]))
+        if name == "qwen-e0":
+            return synthetic_release(issued,digest("text"))
+        assert name == "dq-a1-q1"
+        result,dq = synthetic_release(issued,digest(public))
+        op = dict(session_id=sid,operation_id=str(uuid4()),stage="question",round=0,
+                  input_sha256=issued["operation"]["input_sha256"])
+        data = dict(main_question=public["question"],clarifications=[],panel_sha256=digest(panel))
+        projection = dict(**data,native_terminal_sha256=dq["terminal_sha256"])
+        scope = dict(projection=projection,round_sha256=digest(projection),previous_turns=[],images=[],
+                     description_initial=state["description"],description_accumulated=state["queries"][0]["text"],
+                     operation_id=op["operation_id"],reviewer=reviewed.REVIEWER,admission_policy=reviewed.VERSION,
+                     ground_truth_used=False)
+        directory = root/"operations"/op["operation_id"]
+        directory.mkdir(mode=0o700,parents=True)
+        flow.put(directory/"question-review.request.json",scope)
+        state["workers"].append(dict(operation=op,status="SUCCEEDED",terminal=dict(**op,status="SUCCEEDED",
+             result=data,released=True,telemetry=dict(supervisor_terminal=dq,pgx_authority_sha256=issuer.permission))))
+        return result,dq
+
+    def publish(name,issued,reserved):
+        if name == "panel-q1":
+            flow.put(inbox/(name+".ready.json"),dict(reservation_sha256=reserved["sha256"],
+                                                    issued_sha256=issued["sha256"]))
+        elif name == slot:
+            raise InterruptedError
+
+    issuer = local_issuer(tmp_path,document,materialize,verify)
+    with pytest.raises(InterruptedError):
+        issuer.supply(publish)
+    delivery = deliveries[slot]
+    monkeypatch.setattr(cpu,"model_directory",lambda:tmp_path)
+    monkeypatch.setattr(cpu,"verified_assets",lambda _:dict(model=assets["model"]))
+    for _ in range(2):
+        folder = flow.prepare_review(inbox,slot,work,os.geteuid(),delivery,profile)
+        assert not (folder/"execution").exists()
+        scope = delivery["scope"]
+        expected,files,_ = cpu.prepare_review(folder,session="dq-iterative-"+sid,scope_hash=digest(scope),
+                                               worker=Path(cpu.__file__).with_name("personal_review_worker.py"))
+        plan = cpu.build_plan(expected,files=files,image_id=cpu.IMAGE)
+        assert files["dialogue"] == cpu.verify_review_dialogue(folder,scope)
+        assert digest(plan) == delivery["material"]["plan_sha256"]
+        grant = json.loads(reviewed.review_approval(delivery,flow.expiry(issuer.ledger.approval["expires_at"])))
+        assert grant["operation_sha256"] == digest(expected) and grant["maximum_launches"] == 1
+        assert json.loads((folder/"input/dialogue.json").read_bytes()) == dict(
+            description=state["description"],turns=[],question=public["question"],image_refs=[])
+    assert not list(inbox.glob("observer*")) and not (folder/"approval.json").exists()
+
+
+def test_native_catalog_rejects_stale_code_before_another_reservation(tmp_path):
+    """Una vista de otra revisión falla aunque tenga los mismos bytes."""
+    from importlib import import_module
+
+    infra = "fases.04_integracion_ia.Infraestructura."
+    installer = import_module(infra + "instalar_supervisor_operativo")
+    session = import_module(infra + "sesion_exterior_pgx")
+    base, tree = tmp_path / "base", tmp_path / "current"
+    files = {"scripts/main.py": b"main", "src/helper.py": b"helper"}
+    entrypoint = "scripts/main.py"
+    bindings = [dict(source=str(tree / name), target=str(base / name), type="file") for name in files]
+    profile = dict(bindings=bindings, entry=str(base / entrypoint), entry_sha256=sha256(files[entrypoint]).hexdigest())
+
+    def check():
+        session.verify_code_sources(installer, base, tree, files, {"qwen-text": profile})
+
+    check()
+    stale = tmp_path / "previous/src/helper.py"
+    stale.parent.mkdir(parents=True)
+    stale.write_bytes(files["src/helper.py"])
+    bindings[1]["source"] = str(stale)
+    with pytest.raises(ValueError, match="otra revisión"):
+        check()
+    bindings[1]["source"] = str(tree / "src/helper.py")
+    profile["entry_sha256"] = sha256(b"changed").hexdigest()
+    with pytest.raises(ValueError, match="Entrada nativa"):
+        check()
+    bindings.pop(0)
+    with pytest.raises(ValueError, match="Falta la entrada"):
+        check()
+
+
+def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp_path, monkeypatch):
+    """Los dos ajustes son inseparables. No se toca el gestor de servicios real."""
+    from contextlib import nullcontext
+    from importlib import import_module
+
+    infra = "fases.04_integracion_ia.Infraestructura."
+    session = import_module(infra + "sesion_exterior_pgx")
+    require = import_module(infra + "instalar_supervisor_operativo").require
+    base, tree, home = (tmp_path / name for name in ("base", "current", "case"))
+    (home / "lib").mkdir(parents=True)
+    (base / "outbox").mkdir(parents=True)
+    paths = {unit: tmp_path / unit / "zz-atlas-sesion.conf" for unit in ("launcher", "supervisor")}
+    for path in paths.values():
+        path.parent.mkdir()
+
+    def write(path, raw, mode):
+        assert path in paths.values() and mode == 0o600 and not path.exists()
+        path.write_bytes(raw)
+
+    config = dict(lease_root=str(tmp_path), outbox=str(base / "outbox"))
+    installer = SimpleNamespace(
+        require=require, protected=lambda *a, **k: None, read_root_json=lambda _: config,
+        idle_lease=lambda _: nullcontext(), save=write, override_path=paths.__getitem__,
+        LAUNCHER="launcher", UNIT=Path("supervisor"),
+    )
+    assets = dict(gallery=[], runtime={"supervisor":[]})
+    args = installer, base, tree, assets, home
+    restart = Mock(side_effect=[RuntimeError("reinicio"), None, None, None])
+    monkeypatch.setattr(session, "restart", restart)
+    retired = Mock(side_effect=ValueError("pendiente"))
+    with pytest.raises(ValueError, match="pendiente"):
+        session.service_window(*args, enable=True, retired=retired)
+    restart.assert_not_called()
+    retired.side_effect = None
+    with pytest.raises(RuntimeError, match="reinicio"):
+        session.service_window(*args, enable=True, retired=retired)
+    assert restart.call_count == 2 and not any(p.exists() for p in paths.values())
+    session.service_window(*args, enable=True, retired=retired)
+    launcher = paths["launcher"].read_bytes()
+    assert b"MemoryAccounting=yes" in launcher and b"MemoryPressureWatch=skip" in launcher
+    assert b"/lib:/usr/lib" in launcher and b"/usr/lib" not in paths["supervisor"].read_bytes()
+    paths["launcher"].write_bytes(launcher + b"\n")
+    with pytest.raises(ValueError, match="Cambio de perfil"):
+        session.service_window(*args, enable=False)
+    assert paths["supervisor"].exists() and restart.call_count == 3
+    paths["launcher"].write_bytes(launcher)
+    session.service_window(*args, enable=False)
+    assert restart.call_count == 4 and not any(p.exists() for p in paths.values())
+    # Una recuperación posterior exige ambos canales restituidos y el registro todavía válido.
+    bindings = {"launcher":"", "supervisor":""}
+    installer.systemctl = lambda verb, unit, *args: "active" if verb == "is-active" else bindings[unit]
+    verify = Mock()
+    session.restore_retired_channels(*args, verify)
+    verify.assert_called_once_with()
+    assert restart.call_count == 4
+    bindings["launcher"] = f"{tmp_path}/other/launcher.json:{base}/pgx/launcher.json:rbind"
+    with pytest.raises(ValueError, match="sesión vinculada"):
+        session.restore_retired_channels(*args, verify)
+    paths["launcher"].write_bytes(launcher)
+    with pytest.raises(ValueError, match="incompleto"):
+        session.restore_retired_channels(*args, verify)
+    assert restart.call_count == 4

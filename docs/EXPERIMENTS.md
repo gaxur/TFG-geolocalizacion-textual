@@ -1,5 +1,3362 @@
 # Registro de experimentos
 
+## Sonda del lanzador en la unidad de sistema
+
+**16 de diciembre, 17:53 CET.** Se cotejó el expediente con la retirada de la tercera reserva de E0, sin terminal ni arranque del trabajador y con todos los roles terminados. Se leyó la marca de operaciones. El procedimiento administrativo comprueba las dos marcas antes de emitir las actas de sonda. La cuenta de trabajo carece de lectura directa de concesiones.
+
+| Aislamiento de desarrollo | Resultado | Tiempo | PSI |
+|---|---|---:|---|
+| Submontajes de biblioteca y cgroup | Rechazo esperado | 6,943 s | Disponible |
+| Proyección corregida de 3.111 entradas | Admitida | 7,164 s | Disponible |
+
+Sin ajustes temporales en lanzador y supervisor. Cinco unidades activas, StageLease libre y cuatro respuestas HTTP 200 en el frontal. Las duraciones corresponden al preflight. Mantener las estimaciones previas de 128,25 y 39,70 horas hasta medir suficientes operaciones protegidas.
+
+## Redistribución física y reanudación de E0
+
+**16 de diciembre de 2026, Madrid.** Comprobación técnica en desarrollo sobre `76a29c0f44285443eac47ca37a58c8c9b7d54c79` y cambios locales. Se recuperaron las 2.326 fuentes iniciales a partir del índice anterior (evidencia local). La [guía del corte](../fases/06_analisis_documentacion/Reproducibilidad/README.md) detalla las rutas, dependencias bloqueadas, conteos y recuperación en un destino vacío. El índice nuevo (evidencia local) vincula las fuentes y el balance local (evidencia local).
+
+| Comprobación | Resultado observado |
+|---|---|
+| Restauración e inventario | 2.305 rutas verificadas por SHA-256, modo y destino. El CSV cubre los seis directorios y los movimientos entre fases. Coinciden las ayudas de los 60 programas trasladados. |
+| Instalación sin activos | Python 3.12.3, 44 paquetes de ruedas locales, `uv pip check` correcto. Selección de 148 entradas en 145 archivos. 3.211 pruebas y 269 subpruebas superadas, 32 omitidas. |
+| Con siete activos locales cotejados | 3.214 pruebas y 269 subpruebas superadas, 29 omitidas. Se recuperan tres controles cartográficos. |
+| Frontal y composición | Node 24.15.0, `npm ci --offline --ignore-scripts --no-fund --no-audit`, `npm test` y `npm run build`. 75 pruebas y una omisión sin el mapa, 76 superadas con él. Vite avisa del tamaño de los paquetes. Siete configuraciones de Compose validadas sin levantar contenedores. |
+| Ejecutor | Se reconstruyó el candidato de desarrollo con 36 entradas compartidas y 99 archivos. 18 pruebas de integración, ocho combinaciones simuladas, cero autorizaciones emitidas, llamadas nativas, ejecuciones protegidas o accesos al GT. |
+| Catálogo y servicios | `python3 -IB fases/03_catalogo/verificar_activos_madrid.py --local` comprobó 1.726 archivos. La autorización de migración sigue desactivada. Cinco servicios Atlas en marcha, unidad de usuario de 8080 activa, portada, salud, disponibilidad y actividad HTTP 200. |
+
+La regresión es dirigida. Las 29 omisiones comunes corresponden a tres casos de DQ6, once de DQ36, dos de artefactos v4, cinco de historiales de desarrollo H27/H28, una de H26, tres del calendario geográfico y cuatro de su esquema de referencias. El lector compartido distingue entre un archivo ausente y un archivo inválido. Se conservan las comprobaciones históricas que requieren sus expedientes originales.
+
+**Colección histórica.** Al ejecutar por separado los archivos trasladados se observaron siete errores de importación dependientes del orden. Después de importar explícitamente desde `tests` se comprobaron nueve archivos de forma aislada, con 88 pruebas superadas y ocho omisiones incluidas también en la selección general. El [grupo y su dependencia Git](../fases/06_analisis_documentacion/Reproducibilidad/README.md#comprobación-independiente-de-las-pruebas-trasladadas) solo utilizan una copia temporal del contrato histórico.
+
+La colección de `tests` y `fases` en una restauración sin expedientes locales, con el objeto Git verificado, restringió las lecturas a la copia y el intérprete, y bloqueó conexiones y subprocesos. El número de módulos con errores descendió de 29 a 25. Ningún módulo que se recogía antes dejó de hacerlo. Permanecen 23 con dependencias de expedientes temporales y dos con dependencias de configuración o ejecución ausentes. Este diagnóstico deja abierta la colección histórica completa. No se ejecutó esa batería global.
+
+**Incidencias reproducidas y corregidas.** La [prueba del cliente](../tests/test_pgx_supervisor_client.py) fallaba en tres casos al exceder el límite del socket Unix al crecer el nombre del directorio de pytest. Se reprodujo el caso con una base larga y un directorio temporal independiente por socket. En el [orquestador de desarrollo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) se detectó una interrupción posible después de la primera marca de retirada. Once [pruebas locales](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py) comprueban orden, identidad del acta, causa, ausencia de arranque, validación previa y repetición sin doble emisión. Se utilizó el método real de retirada de `SessionIssuer` sobre un libro sintético y directorios temporales. Se simularon únicamente los canales, la validación del expediente externo y la frontera con el proceso emisor. El grupo de retirada, registro operativo y suministro superó 41 pruebas y nueve subpruebas. El paquete administrativo fijado y las unidades en ejecución se conservaron.
+
+**NDEV.** Dos pruebas fallaban antes y después de cambiar la ruta del documento. Los árboles de fuentes locales `dq-flex-es-spatial-validator-01/source`, `dq-flex-es-stop-multivisual-c2/source` y `dq-flex-batch-development/source` de `.runtime` contienen las mismas plantillas bloqueadas. Se comprobaron los requisitos `718690f4c1823565b724cb52888669a82d6c292ecc7ebc87fc90d47f77862de8`, la petición sin aprobar `6c5198d6d5ec454053d2c1b26f7825c26f83d7ee11f8df967c9ed7c9b453f445` y el protocolo `eb5661a4e96edfc205cd1623bc6d56c5f1182ea9ae7144a4122eeb7b5cb4384a`. Tras la recuperación, cinco pruebas superadas y elegibilidad 0/6.
+
+**Alcance científico.** Se preservan las tres reservas fallidas de Centro. La [conciliación de la tercera](PGX_ACTIVACION_OPERATIVA.md#sesión-protegida-de-centro) requiere una terminal de administración autenticada. El horario del trabajo autónomo llega hasta el 17 de diciembre a las 14:00 CET. No se extendieron permisos del observador. Continúan pendientes las acreditaciones físicas y la revisión independiente.
+
+## Reservas nativas de Centro en desarrollo
+
+**16 de diciembre de 2026, CET.** Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` más cambios locales. Caso de desarrollo autorizado, sin acceso al GT del recorrido. [Perfiles y separación de roles](PGX_ACTIVACION_OPERATIVA.md#sesión-protegida-de-centro). Se usa el libro de la sesión para distinguir una reserva de un trabajo iniciado y de una entrega liberada.
+
+| Hora | Comprobación en PGX |
+|---|---|
+| 12:21 | El titular ejecutó la primera actualización (evidencia local). Se vinculó una V05 con el permiso compuesto y la ventana de coexistencia. La primera verificación del observador terminó en `OBSERVER_BUDGET_UNVERIFIED`. |
+| 12:25:36 | Una nueva lectura previa verificó el 85 % disponible de `codex/primary`. Sin otra ventana informada. Se mantuvo la concesión original para tres respuestas como máximo hasta las 15:52:11. No se imputa la diferencia respecto al 89 % anterior a esta intervención. |
+| 12:26:05 | Primera reserva nativa de Qwen E0. La preparación había creado prematuramente los directorios vacíos que el supervisor exige ausentes. Se corrigió el [materializador](../scripts/pgx_materialize_operation_mount.py) y se comprobó el rechazo incluso si un destino previo está vacío. El emisor retiró la reserva a las 13:17:07 sin arranque nativo. |
+| 13:17:19 y 13:17:50 | Supervisor actualizado y segunda reserva. Se reutilizó por error un catálogo intermedio con 117 orígenes Qwen de una revisión sin instalar. Se corrigieron también 118 orígenes CT2L y 104 DQ. La retirada de las 13:23:47 confirmó ausencia de ejecución. |
+| 13:23:54 y 13:24:25 | Tercera sesión y reserva con los orígenes cotejados sobre el árbol activo. A las 13:25:10, `WORKER_INTERRUPTED` durante la admisión de Qwen E0. Sin ranking, panel, turno ni recibo del observador. El cierre del cliente no equivale a un terminal del supervisor. |
+
+**Cierre de la ventana.** El tercer expediente registró la salida de los tres procesos a las 13:52:02 CET. Comprobación de servicios y registros (evidencia local). El emisor terminó con código 0, el productor y el ejecutor con código 1. El código de salida del emisor también cubre una ventana agotada. Cero terminales nativos y ninguna reclamación de StageLease por las tres operaciones. La comprobación desde el operador no da acceso a los archivos privados de concesiones. La revocación de la tercera reserva y la restitución de los canales requieren autenticación administrativa.
+
+**Contrastes sin despacho.** La ventana física (evidencia local) admitió un contexto de 170 MiB con uso instantáneo del 0 %. Las tres sondas del trabajador (evidencia local) pasaron con 3.111, 169 y 3.108 entradas de Qwen, CT2L y DQ. Una unidad de usuario no pudo aplicar todo el perfil de privilegios del servicio. En espacios privados bajo UID 1000 (evidencia local) se reprodujo el error 22 en las líneas 262 y 276 del trabajador al introducir por separado los dos submontajes. Con ambas condiciones corregidas se verificaron las 3.111 entradas en 7,231 s. Se mantuvieron PSI y la sonda de aislamiento. Cero órdenes de modelo. Es una reproducción de condiciones de fallo. La atribución del fallo del servicio requiere la sonda de sistema.
+
+**Controles del suministro.** V01–V05 (evidencia local) recuperaron el plan inicial con el intérprete instalado sin conectar el despacho. Las pruebas de entrega (evidencia local) incluyen recuperación de los controles sin diálogo y una revisión Q1 con autoridad temporal de prueba. Se contrastaron paneles de cero (evidencia local) y una vista (evidencia local) en preparación aislada. El segundo usa una ordenación de control. La relectura del historial ordinario (evidencia local) cotejó cuatro rankings, tres paneles y la entrega y rechazó seis alteraciones. Los recibos reconstruidos para la prueba carecen de valor experimental.
+
+**Piloto y calibración.** Se cotejaron las 17 liberaciones de Centro-placa (evidencia local). Q1 y Q3 fueron propias y Q2 seleccionada tras dos descartes. La serie histórica mantiene las tres actualizaciones posteriores a respuesta. Los 36 turnos previstos (evidencia local) incluyen los bloqueados en el denominador. La alternativa de toma exterior (evidencia local) mejora la geometría de dos apoyos casi alineados en Retiro. La separación de puntos de apoyo nunca se usa como prueba de posición de cámara. Pendientes la devolución independiente, la admisión de dos expedientes y seis posiciones medidas.
+
+**Repetibilidad sin reutilización.** El [cotejo de 33 expedientes ordinarios](LATENCIA_Y_RESIDENCIA_1312.md#repetibilidad-de-los-rankings-ordinarios-de-desarrollo) encontró 27 coincidencias completas de ranking E0, seis de E1 y una de E2 por igualdad de literal y etapa disponible. Cero pares en E3. Conservar los estados íntegros, los dos grupos de diálogo y las diferencias de política. No hay un bloque protegido comparable.
+
+**Regresión dirigida desde una copia nueva.** La reconstrucción de 2.326 rutas (evidencia local) verificó el incremento, rechazó tres corrupciones y ejecutó 411 pruebas y nueve subpruebas de Atlas, el adaptador y los controles relacionados. Se añadieron 33 pruebas y dos subpruebas de contratos HTTP, módulos trasladados y archivo. Las 14 omisiones corresponden a tres comprobaciones DQ6 y once DQ36 que requieren actas históricas ausentes. Incluye la sonda de aislamiento real sin inferencia y la restitución de montajes ante un fallo simulado del reinicio. El ensayo del relevo de sistema pendiente no se acredita mediante estas pruebas.
+
+**Límite experimental.** El tiempo entre reserva y parada mide espera y preflight. Excluirlo de las medidas de inferencia. Mantener las [estimaciones previas](LATENCIA_Y_RESIDENCIA_1312.md#estimación-del-15-de-diciembre-con-las-operaciones-de-pgx) hasta completar el bloque pareado. El [control B-11](FACTORIAL_SIMULATED_OBSERVER.md#orden-del-control-protegido-pendiente) requiere además refinamiento y conciliación independiente.
+
+## Controlador exterior y suministro nativo en PGX
+
+**16 de diciembre de 2026, horas CET.** Base Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales. Desarrollo exclusivo. Perfil instalado `de661c833ee885ed98efedd0ce1b6fdff52ce26e080d8ff575e3ab70ce1cd986`. [Procedimiento y retirada](PGX_ACTIVACION_OPERATIVA.md#fuentes-posteriores-a-la-instalación). No se repitió la prueba del observador.
+
+| Verificación | Resultado y alcance |
+|---|---|
+| Primer intento | El control previo de la unidad temporal terminó con código 1. Se mantuvieron los procesos de las 09:58. Se reprodujo el fallo al buscar un temporal (evidencia local) en una vista sin destino de escritura. La salida original del subproceso no permite atribuirle la causa con certeza. |
+| 10:54 | El titular ejecutó la revisión con temporal privado. UID 994 validó el perfil y las nueve fuentes. El estado de las unidades (evidencia local) sitúa los arranques de supervisor y observador a las 10:54:19 y 10:54:20. Sin cambio del lanzador. Cero llamadas y cero operaciones emitidas. Presupuesto de tres respuestas sujetas a concesión hasta las 15:52:11 CET. |
+| Apertura con datos de desarrollo | UID 1000, intérprete de la entrega, descripción proyectada de Centro, galería de Madrid, diálogo solo y puertos protegidos sin cliente de despacho. Estado y plan (evidencia local) idénticos al reabrir. Petición inicial de Qwen, un lanzamiento máximo, cero reintentos, 240 s. La pausa se produjo antes de la autorización. Sin consulta, ranking ni pregunta experimental. |
+| Evidencia exterior | 64 JPEG en caché (evidencia local), 7.996.330 bytes, cero copias duplicadas y dos comprobaciones de 0,920 y 0,799 s en almacenamiento temporal. Seis originales (evidencia local) coincidieron en alguna escala con las huellas de imágenes reescaladas del índice histórico. Los recuentos por escala se solapan. Dos comprobaciones de actas (evidencia local) con una vista acreditada y otra excluida, reapertura idéntica y veto al cambio de ranking. Sin ranking real ni extrapolación a la cobertura del panel. |
+| Entrega posterior | Dos construcciones idénticas con perfil `644196d8…` (evidencia local), 56 diferencias y 300 archivos (evidencia local). Se comprobaron importaciones, cinco entradas, apertura y cotejo exterior en directorios efímeros. En memoria se propusieron ocho identidades diferentes para la descripción de Centro, con V05 primero, Qwen y CT2L obligatorios y sin otorgar permisos. La prueba de planificación empleó una descripción de canales para validación. El manifiesto de ejecución de UID 994 aún debe vincular los canales reales. Sin instalar. |
+| Regresión | Primera restauración (evidencia local) con un fallo por una huella ficticia de manifiesto. La prueba ahora usa el sello calculado y exige rechazar la huella ficticia. Copia restaurada (evidencia local) con 568 pruebas y nueve subpruebas correctas en 52,00 s. La regresión final (evidencia local) superó 569 pruebas y nueve subpruebas en 51,98 s. Incluye cortes de entrega, caducidad, revocación, rechazo, recuperación y cotejo independiente de cierres con datos artificiales. Se rechazó una entrada DQ con imágenes, historial o cierre previo distintos. El lector recuperó el rechazo archivado una vez y vetó el duplicado y la ronda incorrecta. Retirada y dos fallos inducidos (evidencia local) sobre una copia aislada de la configuración. |
+
+**Resultado experimental.** Sin intercambio B-11, bloque protegido o nueva medición de cuota. La lectura del 89 % y la latencia de 9,392 s pertenecen a la prueba técnica anterior. El estado de E0 no autoriza a transcribir un resultado histórico ni a derivar un permiso por cuenta del ejecutor. Mantener la [previsión de sensibilidad](LATENCIA_Y_RESIDENCIA_1312.md#sensibilidad-a-la-latencia-de-terra) hasta medir el bloque. Quedan fuera de este control la congelación, PR 1 y las ejecuciones oficiales.
+
+## Activación de Terra en PGX
+
+**16 de diciembre de 2026, horas CET.** Base Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales. Solo desarrollo. El operador de trabajo revisó el host y el titular ejecutó las órdenes administrativas en su terminal privada. Los porcentajes y el resumen de consumo proceden de su salida agregada. Se preservan los archivos privados del observador.
+
+| Momento | Resultado |
+|---|---|
+| Antes de las 09:34 | El intérprete ordinario (evidencia local) y el del entorno virtual (evidencia local) resuelven al mismo Python 3.12. La unidad de la prueba no existía, sin eventos desde las 06:00, directorio de estado ni reserva activa. No se encontró indicio de generación. Falta una lectura de cuota contemporánea al Ctrl+C. |
+| Transporte | En la orden anterior el padre se interrumpió escribiendo en stdin. Se reprodujo el bloqueo al entregar 66.763 bytes a una tubería de 65.536 sin lector activo. El titular no vio un aviso de contraseña. El estado exacto del hijo tras la interrupción es desconocido. Se separó la autenticación en TTY, se preparó un archivo anónimo rebobinado y se acotó la espera. Ensayo de transporte (evidencia local) con 72.634 bytes. |
+| 09:40:11 | UID 995, ChatGPT Pro y 89 % disponible en `codex/primary`. Se guardó la intención y la prueba terminó en `ValueError`. El ensayo local reprodujo un aviso de ejecución de código deshabilitada antes del turno que el lector rechazaba. La causa de esa respuesta concreta no se pudo certificar sin el flujo original. El lector solo admite ese aviso exacto una vez y antes del turno. Se conservó la intención sin resultado y sin reintento. |
+| 09:44:30–42 | Tras conciliar la intención, una pregunta diferente con un antecedente fijo. Una generación real sobre una imagen sintética. Se eligió el enunciado correcto sobre cantidad, posición, forma y color y se dejó sin confirmar el material. Tiempo de llamada 9,392 s. 11.617 tokens de entrada, 22 de salida, cero de caché y de razonamiento. Lecturas anteriores y posteriores (evidencia local) del 89 %. El redondeo impide deducir consumo nulo. La salida no incluye la duración de esa ventana. |
+| 09:52–09:58 | [Dos reversiones y promoción](PGX_ACTIVACION_OPERATIVA.md#activación-del-observador-en-pgx). El instalador cotejó el recibo de la prueba con el archivo privado. El observador de desarrollo entró en modo autorizado a las 09:58:44. La promoción no ejecutó inferencias. |
+
+**Alcance.** Codex CLI 0.172.0, proveedor OpenAI, Terra Low, sin saldo de créditos detectado. SHA-256 del recibo técnico `716a9406626490e5e0f1bd76ceb6b97412982c048abbb083c367b6c0c28671b6`. El historial de la prueba estaba dado de antemano. Aún no se ha contrastado la continuidad entre tres respuestas reales ni el reconocimiento de materiales visibles en el escenario. B-11 permanece en 0/3.
+
+## Integración de Atlas del 16 de diciembre
+
+**Regresión posterior a la promoción.** 550 pruebas y nueve subpruebas (evidencia local) superadas. Las tres omitidas por ser optativas se ejecutaron después con los montajes reales (evidencia local) y pasaron. Sin la simulación de 400 filas. Los casos del [emisor](../tests/test_pgx_reviewed_trajectory.py) incluyen la derivación de una pregunta sin nueva entrega manual, una pregunta ya suministrada por custodia, alteración tras la reserva, omisión y sustitución del cierre de observación y reapertura de las tres rondas. Se usaron datos artificiales para estas operaciones. El [servicio fotográfico](../tests/test_observer_private_recovery.py) conserva la respuesta aunque falle la medición de cuota posterior. Las modificaciones del ejecutor, el emisor y el registro de cuota posteriores a las 09:58 se comprobaron en fuentes. No se reinició la versión activa para incorporarlas.
+
+**Reapertura contra el supervisor.** La prueba del dictamen (evidencia local) comprueba espera, publicación y reapertura de la misma decisión. Las pruebas alteran por separado el perfil y la autoridad. El publicador rechaza ambas sustituciones. Las fuentes restauradas (evidencia local) superaron 554 pruebas y nueve subpruebas (evidencia local) con los tres controles opcionales de montaje activados. La restauración usó el entorno de dependencias de desarrollo existente. No constituye una instalación de sistema desde cero.
+
+**Contraste con los activos de PGX.** A las 10:31 CET seguían activos los cinco servicios, sin cambios de instancia, sin operaciones registradas y con StageLease libre. El cotejo de 275 módulos (evidencia local) distingue cuatro adaptaciones del empaquetado y nueve cambios de fuentes posteriores. La proyección textual del ejecutor (evidencia local) coincide con los sellos de desarrollo. Se validaron en memoria las ocho combinaciones para la galería de 1.671 ubicaciones, con Qwen y CT2L obligatorios. No se emitieron permisos ni se ejecutaron variantes.
+
+### Antecedentes de las 06:00
+
+**Ámbito.** Desarrollo en PGX. Se restauró el corte de 2.331 rutas (evidencia local) y se comprobó su igualdad al inicio, incluidos los permisos. Código base `76a29c0f44285443eac47ca37a58c8c9b7d54c79` más los cambios locales. Se mantuvieron congelados los modelos. No se generaron respuestas de la cuenta ni se volvieron a ejecutar inferencias individuales.
+
+### Estado de la cuenta de UID 995 a las 06:00
+
+El titular comunicó que la segunda intervención completó el inicio por dispositivo, con un 91 % semanal disponible y un 9 % usado. El estado leído por el operador (evidencia local) conserva `--custody-only`, red privada y solo AF_UNIX en la unidad permanente. La autorización general de PGX no permite al proceso UID 1000 iniciar una unidad como otra identidad sin autenticación personal. La cuota de cierre no se deduce de la lectura del titular.
+
+La comprobación de integridad (evidencia local) acreditó la configuración y las huellas de la prueba de generación. La [orden de uso incluido](../fases/04_integracion_ia/Observador/README.md#comandos-para-el-titular-después-del-aprovisionamiento-autorizado) estaba pendiente a esa hora. El servicio candidato comprueba los puertos de los controles de LAN y de salida externa por separado, enlaza la sonda de la propia entrega y vuelve a cotejar el recibo y la concesión después de la consulta de cuota. Se deshabilitaron las aplicaciones del CLI en la generación y se limita el registro de uso a contadores válidos.
+
+### Suministro condicional y reanudación
+
+El [ensayo de trayectoria v3](../tests/test_pgx_reviewed_trajectory.py) recorre la rama de 21 posiciones con entregas artificiales. Incluye once despachos de prueba distintos, tres revisiones, tres sobres, una abstención y el cierre. Interrupciones después de la revisión y de la respuesta, dos reaperturas del cierre y alteración de una respuesta con el sello envolvente recalculado. Se rechazó el turno divergente. La consulta de custodia relee dos cierres existentes. El emisor no puede utilizar el socket exclusivo del ejecutor. Un recibo aprobado puede depositarse antes de recibir E0.
+
+La prueba del productor interrumpe el depósito tras el enlace del permiso y comprueba la conservación del mismo archivo. También corta tras la proyección y antes del terminal de la revisión. Incluye revocación, directorio de estado demasiado abierto, fallo, parada de memoria y tiempo agotado. El resultado dirigido (evidencia local) no implica que existan permisos reales. No se ha certificado la alimentación de paquetes y cierres de sistema.
+
+### Entrega reproducida y catálogo
+
+Dos construcciones del paquete (evidencia local) reprodujeron el mismo SHA-256 `74a387d9bfdc1749c08d6fdefa85b43e4f2b34a39e58b3ff833c0bd661a1d00f` y el mismo manifiesto. La extracción temporal (evidencia local) cargó nueve CLI, comprobó las 103 rutas declaradas del ejecutor y validó la configuración del productor con la raíz de StageLease provisionada. La relectura (evidencia local) conservó el dictamen B anterior, el léxico y los ocho controles de cuatro vistas liberadas. La entrega sigue sin instalar.
+
+La primera adaptación de CLIP cambió la huella del trabajador personal y produjo un fallo en la regresión (evidencia local). Se recuperó el original y se trasladó la adaptación al destino de montaje. El primer arranque del productor separado aún buscaba Git (evidencia local). La entrega corregida vincula la raíz de la unidad y contrasta el directorio real del modelo. La pasarela 8080 (evidencia local) coincide con el arranque de v14. En disco, sus 17 fuentes coinciden con el corte de las 23:30, que ya difería de la versión cargada en `personal_review_runtime.py`. Se mantuvo la unidad activa sin reinicio.
+
+El cotejo de galería (evidencia local) produjo la misma huella de orden y matriz. La entrega extraída (evidencia local) validó los 38 destinos y leyó los 29 archivos cartográficos en solo lectura en un montaje privado sin el árbol de trabajo. Se verificaron 1.671 candidatos y sus geometrías. La prueba del entorno de CT2L (evidencia local) usó Python 3.12.3 aarch64, los orígenes de diez módulos, cuatro bibliotecas ELF, la procedencia e instalación de CLIP y la rueda montada. Se ejecutó la comprobación abreviada del entorno. No se volvieron a calcular los hashes de todos los archivos de cada distribución, no se cargaron pesos y CUDA permaneció sin inicializar.
+
+### Regresión y límites científicos
+
+La instalación limpia sin red (evidencia local) recuperó las dependencias CPU fijadas y pasó 2.846 pruebas y 250 subpruebas. Quedó sin ejecutar la comprobación de AppArmor que requiere el perfil instalado. Se mantuvieron aparte cuatro pruebas de rama, tres de cartografía, tres del PBF, 23 del léxico y 18 de integración. Ocho variantes simuladas (evidencia local), cero llamadas a modelos, cero recorridos protegidos y sin GT. Se validaron siete configuraciones Compose, 76 pruebas de interfaz y la compilación. No se repitieron las 400 filas. El entorno mínimo (evidencia local) omitió dos controles de DQ40. Se recuperaron ambos en el entorno local de CPU con Transformers 5.9.0. Cuatro pruebas DQ40 (evidencia local) incluida la materialización de un modelo diminuto sintético y la equivalencia de 203 tokens con los seis ficheros de configuración y tokenización de Qwen cotejados con el inventario. Se reconstruyó la petición con la prueba de contrato DQ32. No se usaron pesos de Qwen ni se recuperaron los bytes del intento 3.
+
+Se resolvieron las referencias de 140 documentos de DialogueVPR mediante los [objetos de Git verificados](../fases/05_experimentos/DialogueVPR/README.md#registro-de-documentos-del-worktree-operativo) y las once referencias al árbol de MapLibre mediante nueve archivos cotejados en la revisión `fe194650`. Se mantienen diferenciados el código histórico y el actual.
+
+La recepción de las calibraciones (evidencia local) continúa sin posiciones. Se corrigió el caso de seis discos con alguno enteramente fuera del catálogo. La [alternativa de planificación](../fases/05_experimentos/Calibraciones/README.md#alternativa-de-superficie-del-16-de-diciembre) mejora la selección de apoyos antes de medir. Se verificaron las huellas del anexo del contraste independiente, sin obtener otra revisión humana ni abrir reservas. Sin cambios en los umbrales de DialogueVPR. La [descomposición por prefijo](LATENCIA_Y_RESIDENCIA_1312.md#qué-prefijo-explica-la-diferencia-de-tiempo) conserva los supuestos de latencia del 15 de diciembre.
+
+## Continuación del 15 de diciembre en PGX
+
+**Ventana hasta las 23:30 CET.** Conciliación de ocho operaciones (evidencia local) del operador de desarrollo, con expedientes propios y comprobación posterior de la liberación. Se conservaron los fallos, el contexto externo, los límites del host y los controles de cada montaje. Los tiempos de las operaciones supervisadas incluyen el arranque y el cierre. La comprobación de sistema del observador se documenta por separado.
+
+| Operación | Resultado | Alcance comprobado |
+|---|---|---|
+| 03104a9 (evidencia local) | Qwen3-8B · 124,14 s | Traducción admitida (evidencia local) sin cambios, 32 tokens en el control CLIP. La fuente es la de desarrollo del veto anterior. |
+| 30a6e4a (evidencia local) | CT2L · 24,82 s | CPU, modelo congelado, texto de ese E0 y perfil promovido. 1.671 candidatos, reserva de 50 y diez primeros. SHA-256 canónico del ranking `2729f8e085f3f4e5a5ad98f130bae654a6a7e46ff268863a4e87b5d05035e721`. |
+| 12a4769 (evidencia local) | DQ · STOPPED_MEMORY | El trabajador detectó contexto ajeno. Cero generaciones. Se mantuvo la vigilancia del host y se separó la vista de procesos del trabajador. |
+| 0322563 (evidencia local) | DQ · STOPPED_MEMORY | Dos vetos de estabilidad previos al consumo. Error al cargar el backend sin caché temporal, antes de generar. Se perdió la última muestra del cgroup. |
+| fbd9c20 (evidencia local) | DQ · 116,17 s | Repetición del intento 3 de Q1 de v14, sin imágenes, tras los rechazos ya documentados. Coinciden salida en bruto, pregunta, ranking y panel de su antecedente. |
+| Revisión independiente del proceso DQ (evidencia local) | 20ce5fe · 27,48 s | Inferencia CPU en contenedor, enlazada con la nueva generación. Código B y resultado idéntico al de referencia salvo tiempo. La revisión es automática. |
+| 1c1ff1f (evidencia local) | VLM · FAILED | Cuatro vistas procesadas, publicación por enlace duro denegada. Sin resultado utilizable. |
+| d80cdcf (evidencia local) | VLM · 144,16 s | Qwen3-VL-8B con las cuatro vistas anteriores de desarrollo, 750 tensores. Cuatro admisiones y ocho dictámenes válidos, tres compatibles y cinco sin verificar. Igualdad salvo tiempo, con el validador específico de v14. |
+
+### Conciliación de PGX y seguimiento
+
+Se cotejaron los ocho terminales (evidencia local) con la intención, la liberación, el proceso y la salida del grupo de control. La lectura posterior a la retirada de siete unidades transitorias propias (evidencia local) coincidió byte a byte. Cuatro unidades retenían la salida correcta con `RemainAfterExit` y tres mostraban su fallo. Se comprobó el PID principal a cero, la identidad de la invocación, el código de salida y la ausencia de acciones de parada antes de retirarlas. Conservados los tres fallos y sus pruebas. El revisor ya había liberado su contenedor. Estado del sistema (evidencia local) a las 23:27:11 CET tras 21 muestras entre las 18:33:28 y las 23:27:00 CET. Se comprobó el frontend ordinario con una petición de lectura, sin iniciar consultas.
+
+### Enlaces efectivos y límites del contraste
+
+La corrección semántica se limita a posición explícita dentro del parque y material de la fachada con antecedente singular inequívoco. Pruebas del comparador (evidencia local) y relectura del caso (evidencia local). Se conserva el dictamen antiguo.
+
+El extractor y OSM (evidencia local) recibieron la fuente literal y el ranking de la pareja nueva. La unidad de usuario CPU tardó 5,14 s de etapa y registró 462.316 KiB de máximo. Cero consultas a modelos en la extracción determinista. Se obtuvo una relación espacial de interior de parque tras deduplicar y quedaron tres cláusulas sin resolver espacialmente. La rama visual identificó cuatro afirmaciones y tres detalles. OSM revisó 36 candidatos de Centro y 14 de Retiro, con 18 compatibles y 32 sin verificar. Cambió el Top-10. No se midió precisión. Esta unidad auxiliar se distingue de las ocho operaciones supervisadas.
+
+DQ y revisor comparten otro expediente. El VLM reproduce un tercer caso, con vistas ya custodiadas. No se reunieron estas operaciones en una trayectoria ficticia. No cuentan para el piloto, B-11, las ocho variantes protegidas o la cohorte oficial. Los pesos, las fotografías y los terminales individuales se mantienen en el almacenamiento local.
+
+La [reconstrucción del supervisor](PGX_ACTIVACION_OPERATIVA.md#paquete-de-contraste-de-v14) detectó que el validador visual y el revisor actuales diferían de los utilizados en v14. Con ambas huellas fijadas, el archivo verificado permitió releer el dictamen B y los ocho contrastes visuales en un directorio aislado. No se instaló en PGX.
+
+El [consumidor de reservas de revisión](PGX_ACTIVACION_OPERATIVA.md#reserva-y-cierre-del-revisor) pasó 129 pruebas y nueve subpruebas (evidencia local) junto con el registro, el transporte, las trayectorias y el observador. Se reprodujeron cortes al publicar éxito, fallo, parada de memoria y tiempo agotado. Al reabrir no hubo un segundo intento. Solo el éxito dejó dictamen. Son pruebas de contrato sin llamadas físicas.
+
+El cotejo dentro del paquete de cierre (evidencia local) releyó el diálogo del revisor físico y comparó la entrada, la solicitud y el plan. 35 pruebas (evidencia local) comprueban entre otros casos una descripción ausente, alteraciones del texto, la pregunta, los turnos o las referencias y la admisión de un panel vacío. El ensayo conserva el origen de desarrollo de la revisión. No convierte su proyección anterior en un despacho de sistema.
+
+El recorrido de decisiones (evidencia local) comparó el emisor con una enumeración separada del orden esperado. Para cada ronda se admiten cero, uno o dos rechazos previos a una pregunta aceptada. Hay tres tipos de intento sin aceptación, por estructura, por revisión o por memoria. Solo se permite recuperar una parada de memoria por ronda. Resultan 12 secuencias aceptables por ronda, 1.728 recorridos de tres rondas y de 21 a 33 posiciones. Los 11.307 prefijos distintos se detuvieron al faltar el resultado o recibir un veto. Se verificaron además 3.140 cierres por agotamiento y 785 por una segunda parada de memoria, sin observación en la ronda vetada. Son transiciones puras en memoria, sin descripciones ni autoridades emitidas. La recuperación de archivos se contrasta por separado.
+
+### Restauración cartográfica y OSM sin el árbol histórico
+
+El contraste inicial de índices y galería pasaba aunque el árbol local careciera de la procedencia común del PBF. En una instalación sin el directorio de trabajo original, el intento de refinamiento (evidencia local) se detuvo al abrir `provenance.json`. El archivo de 1.025 bytes ya existía en la fuente de Geofabrik. Se incorporó su huella al [índice de fase 2](../fases/02_cartografia_osm/madrid-20261014.json). El [verificador](../fases/03_catalogo/verificar_activos_madrid.py) exige la pareja original, dos semillas, dos procedencias regionales, dos sumarios y dos XML. Cada procedencia regional debe enlazar el mismo PBF y su propio recorte.
+
+La comparación completa (evidencia local) abarcó 1.760 archivos de origen y 1.726 locales. Se reprodujeron las 21 sustituciones y se conservaron las otras cuatro rutas. Coincidieron la geometría, los 1.671 identificadores e imágenes, el orden `87f283a0049968e4fd543402b5790acbfbc60edb7aa13ba32d54c8deb63a3b30` y los bytes de la matriz `be4ae3956ebe50d297f382df92b57c35d819afdde9fd6ecec808aaa953fa8192`.
+
+El ensayo aislado (evidencia local) reconstruyó las fuentes e instaló las dependencias bloqueadas sin red. En un espacio de montajes privado se ocultó el repositorio original. Solo se montaron en lectura las tres carpetas de datos procesados y los dos archivos de Geofabrik. Se suministraron la entrada y el ranking de desarrollo ya verificados. El resultado (evidencia local) reprodujo el orden de los 50 candidatos, las puntuaciones, la evidencia, la decisión de respaldo y la extracción visual literal. Cero inferencias nuevas. 87 pruebas dirigidas (evidencia local). El montaje de los servicios sigue pendiente.
+
+Lectura íntegra por PyOsmium 4.3.2 (evidencia local) del PBF Geofabrik ya disponible de 85.306.514 bytes. Se comprobaron 8.771.004 nodos, 1.345.682 vías y 30.557 relaciones en orden dentro de cada tipo. Se verificaron caja, fecha de réplica, SHA-256 y declaración ODbL. Las dos pruebas antiguas (evidencia local) simulaban la salida de un proceso externo y no aportaban la huella al lector actual. Las [tres pruebas corregidas](../tests/test_verify_f4_osm_pbf.py) usaron archivos PBF temporales con PyOsmium y pasaron (evidencia local) en el entorno cartográfico. En un entorno sin PyOsmium se identifican como dependientes del entorno de cartografía.
+
+### Red y cuenta del observador
+
+El titular ejecutó la [intervención agrupada](../fases/04_integracion_ia/Observador/README.md#intervención-agrupada-de-pgx). Según su salida, el UID 995 verificó dos destinos permitidos, dos denegaciones, DNS limitado, dos rechazos SNI y ocultación de sockets. Resumen aportado (evidencia local) y contraste de unidades, inodos y huellas (evidencia local). El control externo se obtuvo de una segunda dirección resuelta para un destino ya necesario, fuera de las direcciones expuestas al observador. Ningún cambio al DNS general.
+
+`run-u917` terminó correctamente. El paso de cuenta `run-u919` terminó con `226/NAMESPACE` al montar el directorio privado, antes de comprobar la cuenta. Se preparó un directorio de ejecución temporal para el montaje. Pendiente su prueba en sistema. No se verificaron autenticación, cuota ni uso incluido y no se efectuaron llamadas al modelo de observación.
+
+### Verificación de desarrollo y recepción digital
+
+**Instalación y regresión dirigidas.** La reconstrucción (evidencia local) restauró 2.331 rutas. Se instaló Python 3.12 con las 44 dependencias bloqueadas disponibles sin red. Se verificaron los manifiestos y las huellas de desarrollo de la evaluación histórica sin consultar GT. El primer intento carecía del calendario y del perfil temporal de simulación. Se recuperaron los insumos históricos verificados y se reconstruyó el perfil fuera del árbol operativo.
+
+| Comprobación | Resultado | Alcance |
+|---|---|---|
+| Selección de CPU (evidencia local) | 2.749 pruebas y 250 subpruebas | 111 entradas de selección (evidencia local) sobre la reconstrucción. |
+| Geografía adicional (evidencia local) | 44 pruebas y 12 subpruebas | Siete módulos más, sin interfaz de red externa. |
+| Rama personal (evidencia local) | Cuatro pruebas | Mismas fuentes comprobadas, con recursos CLIP y H30 locales. |
+| Cartografía (evidencia local) y PBF (evidencia local) | Tres y tres pruebas | Entorno geográfico existente, sin omisiones. |
+| Configuraciones (evidencia local) | Siete validaciones de Compose | Sin iniciar servicios. |
+| Frontend (evidencia local) | 76 pruebas y compilación (evidencia local) | Instalación aislada de 41 paquetes desde la caché local. |
+
+No sumar las selecciones como si fueran casos científicos independientes. El resumen (evidencia local) no presenta códigos de error. Falta la regresión del despliegue integrado.
+
+La primera comparación del perfil detectó la persistencia del léxico archivado en la plantilla. Se vinculó el léxico contrastado a las dos generaciones nuevas mediante las huellas del origen y el sucesor. Perfil de ensayo (evidencia local), 99 fuentes y 36 compartidas. Huella `def88d08d4a72844688d334daa2254e78924bef2a2fb025384212f1d297c6162`. Respecto del ensayo previo solo cambiaron el productor de revisiones y el verificador de sus liberaciones. 23 casos de semántica seleccionados (evidencia local) y 18 pruebas de integración (evidencia local). El contraste de recuperación (evidencia local) conserva las ocho ramas y 104 alteraciones comprobadas, tres esperas de revisión y tres revisiones escritas. Cero despachos protegidos, GT o llamadas a modelos. No se volvió a ejecutar el lote de 400 filas.
+
+**Contraste científico.** Se cotejaron las huellas de seis ortofotos, la exclusión inactiva, 24 antecedentes y once exclusiones. Diez de once filas de serie tienen miniatura, sin cerrar la serie restante ni las particiones reservadas. Se conservan las limitaciones de los dos expedientes (evidencia local). Las [dos opciones de apoyo topográfico](../fases/05_experimentos/Calibraciones/README.md#seis-referencias-alternativas-de-la-red-topográfica-de-madrid) sirven para planificar las seis tomas. No aportan nuevas cámaras, testimonios o acreditaciones.
+
+## Coexistencia física en desarrollo y promoción de Madrid
+
+**15 de diciembre de 2026, 16:47–17:24 CET.** El titular comunicó la conformidad del administrador. Se revisó el alcance con [la intervención del observador](../fases/04_integracion_ia/Observador/intervencion_pgx.sh) en modo de previsión. Se emitieron autorizaciones individuales de desarrollo como operador UID 1000, con unidades transitorias de usuario. La comprobación de sistema UID 994 sigue pendiente. No se emitieron permisos raíz ni se reutilizó el ticket V04. Se mantuvieron el aislamiento de cada montaje, DQ56, StageLease, MemoryGuard, los límites del cgroup, la supervisión y la comprobación de salida. El perfil AppArmor de CUDA estaba en modo obligatorio. No se cambió su política.
+
+### Ejecuciones y liberaciones
+
+Se cotejaron los ocho cierres y sus huellas (evidencia local) con las reservas, la identidad de ejecución, el terminal, el estado posterior y la desaparición del cgroup. Los ID abreviados identifican operaciones distintas. Todos los cgroups se retiraron. No hubo ningún `oom_kill`. Solo los cuatro éxitos acreditan conformidad. Los máximos de memoria son muestras de `memory.current`, sin sumar la memoria del contexto ajeno ni atribuir a la GPU toda la memoria unificada.
+
+| Operación | Resultado | Medida y alcance |
+|---|---|---|
+| `15d3ff8` · sonda inicial | `STOPPED_MEMORY` | CUDA sin dispositivo visible. Faltó la última muestra de cgroup tras salir el proceso. Se conservó el veto y se verificó la liberación. |
+| `53a344e` · sonda corregida (evidencia local) | `SUCCEEDED` | Una inicialización de 0,0281 s, cero modelos, cero tokens. GB10 12.1, BF16, controlador 580.196.07, PyTorch 2.11.0+cu130. |
+| `cbb0c4c` · E0 | `FAILED` | Tras esperar estabilidad sin consumir la reserva inicial, se denegó el enlace duro del primer registro. Se conservó la restricción y se adoptó publicación atómica sin reemplazo. |
+| `6df3084` · E0 | `FAILED` | El checkpoint pasó la verificación. Falló la importación de PyTorch. El nuevo montaje usa su propio tmpfs para TorchInductor, sin depender de passwd. |
+| `c6c6c09` · E0 físico (evidencia local) | `SUCCEEDED` y veto semántico | 124,04 s bajo supervisión, 32 muestras, máximo de 1.688,29 MiB y mínimo disponible de 109,09 GiB. Generación de 9,86 s, primer token a los 3,66 s. 473 tokens de entrada y 47 de salida. |
+| `29e6c5d` · CT2L | `FAILED` | PyTorch no pudo localizar el UID aislado. Se fijó la misma caché temporal antes de importar el runtime CPU. |
+| `7853058` · CT2L CPU (evidencia local) | `SUCCEEDED` | 24,86 s supervisados y 5,73 s en el proceso. Una carga y una codificación FP32, cuatro hilos, cero CUDA. Nueve muestras, máximo de 420,65 MiB. |
+| `fd7ae0d` · revisor local (evidencia local) | `SUCCEEDED` | 27,43 s de revisión con supervisión, 8,70 s de procesamiento. Once muestras, máximo de 1.479,18 MiB. Código B y mismo contenido que el antecedente salvo la duración. |
+
+El [montaje CUDA](../scripts/pgx_mount_worker.py) expone trece archivos individuales de detección en solo lectura. Se comprobaron los negativos de la [sonda](../scripts/pgx_cuda_driver_probe.py), 63 pruebas (evidencia local) y el montaje independiente de Qwen de 3.100 entradas (evidencia local). En E0 se observaron uno y dos contextos, con el fondo de 170 MiB presente y utilización agregada máxima del 96 %. El proceso verificó el cierre de su propio contexto. La serie de PGX registra PSI de memoria avg10 de cero. El uso agregado no permite atribuir actividad a un PID ni medir el efecto en otros proyectos fuera del muestreo.
+
+### Admisión, paridad y reutilización
+
+El [comparador](../src/tfg_phase0/qwen_cartographic_normalization.py) aceptó la estructura. Dejó sin cubrir las relaciones de interior del parque y material de la fachada. El veredicto `lack_of_coverage` se conservó también en la relectura del perfil seleccionado (evidencia local). No se reformuló la consulta ni se envió esa salida a CT2L. Cada operación de la tabla tuvo un máximo de un lanzamiento. Se mantuvieron los parámetros, el checkpoint congelado y la ausencia de GT.
+
+Se utilizó otra consulta de desarrollo ya admitida y con liberación verificada, conservando el texto exacto. El [montaje CT2L](../scripts/pgx_native_ct2l.py) promovió las 21 rutas del perfil, sus cuatro ficheros auxiliares de embeddings y el perfil mismo. Las otras cuatro rutas del perfil se conservaron. No hubo entradas cartográficas de `.runtime` en la nueva vista. El cotejo en profundidad (evidencia local) recorrió 1.757 archivos en origen y 1.723 en destino, con las mismas celdas, regiones, representaciones, orden, matriz e integridad. Se contrastaron además los bytes del ranking íntegro, incluidos los resultados, las coordenadas, la reserva de 50 y el Top-10.
+
+| Identidad | SHA-256 |
+|---|---|
+| Perfil de desarrollo promovido | `e8a4f2cf4cb879883755910bc884b3c4eeadff874921494ea341723aa13602ab` |
+| 1.671 candidatos ordenados | `87f283a0049968e4fd543402b5790acbfbc60edb7aa13ba32d54c8deb63a3b30` |
+| Matriz de embeddings | `be4ae3956ebe50d297f382df92b57c35d819afdde9fd6ecec808aaa953fa8192` |
+| Archivo de ranking anterior y nuevo | `5d5fb01f2d97c3e0306e7bfdf048b3ea6796bc216201f1d654d61ee751dae7f0` |
+
+El revisor Qwen3-VL-2B local repitió una Q1 histórica de desarrollo del tercer intento, con la misma imagen de contenedor y quince archivos sellados. Se comprobó la [equivalencia de entradas y procedencia](../scripts/development_review_cache.py) de dos revisiones nativas directas. Fue una prueba de repetibilidad del dictamen de una contingencia. No acredita generación propia de la pregunta. Las tres mediciones proceden de tareas separadas. Sumar sus tiempos, multiplicar por ocho o atribuirlos a 400 filas introduciría un sesgo. Faltan duración por variante, turnos y respuestas, espera, recuperación y almacenamiento de un bloque completo.
+
+### Reutilización y tiempos observados en el archivo de desarrollo
+
+El contraste de entradas y liberaciones (evidencia local) abarcó 26 sesiones completas con el perfil de correcciones de desarrollo, sin GT ni permiso de campaña. Se verificaron 126 operaciones nativas generativas de DQ-Pilot, con 110 claves. En los 16 pares entre sesiones con clave y continuidad de modelo idénticas coincidieron tanto el literal nativo como la pregunta pública. Se exigió revisión en cada proyección. Dos sesiones carecían de despachos reutilizables y otra no superó el filtro de origen completo sin proyección previa. Se conservaron 90 revisiones nativas directas con 81 claves. Las nueve claves observadas en varias sesiones reprodujeron el mismo contenido salvo la duración. Se excluyeron 14 recibos sin identificador directo de operación.
+
+Los tiempos del archivo ordinario (evidencia local) proceden de una base más amplia de 120 sesiones de desarrollo completadas, desde el primer evento en cola hasta el estado final. Mezclan versiones, escenas, contingencias y costes incrementales de reutilización. Hay sesgo de supervivencia y tamaños muy desiguales. Las duraciones son descriptivas y no permiten atribuir causalidad a los factores.
+
+| Variante | Sesiones | Mínimo (s) | Mediana (s) | Máximo (s) |
+|---|---:|---:|---:|---:|
+| V01 | 13 | 80,18 | 88,24 | 153,11 |
+| V02 | 9 | 81,30 | 93,53 | 209,01 |
+| V03 | 5 | 196,50 | 207,25 | 207,51 |
+| V04 | 11 | 89,80 | 209,43 | 252,50 |
+| V05 | 69 | 328,03 | 1.243,88 | 3.685,20 |
+| V06 | 4 | 349,24 | 1.133,19 | 1.492,76 |
+| V07 | 5 | 414,48 | 1.017,83 | 1.719,32 |
+| V08 | 4 | 362,83 | 1.259,63 | 1.624,46 |
+
+Medianas de 97,63 s en los 16 despachos DQ coincidentes y 31,45 s en las 90 revisiones directas. Las 205 esperas de respuesta dieron 2,69 s y las 611 estancias en cola 0,09 s de mediana. Se trata de respuestas del entorno de desarrollo, sin medición del observador Codex. Los 16 despachos DQ suman 1.556,65 s. No descontar ese tiempo sin medir comprobaciones, coordinación y reservas de destino. Conservar el [escenario provisional de recursos](#estimación-de-recursos-tras-la-serie-v14) hasta disponer de bloques protegidos. La igualdad observada solo apoya reutilización por identidad exacta y liberación demostrada. No se extendió ese permiso a la campaña.
+
+### Red y reconstrucción
+
+Dos DNS configurados en PGX (evidencia local) respondieron por TCP y UDP. El control LAN del propio TFG (evidencia local) respondió desde el host. El ensayo sin privilegios (evidencia local) creó un namespace temporal sin ruta al exterior. Se comprobaron DNS por ambos transportes, certificados TLS 1.3 de los dos nombres y negativas para LAN, otro SNI y otro nombre DNS. Se retiró al salir. Faltan la IPv4 pública de control autorizada, la ejecución administrativa y el cotejo UID 995. El comprobador de cuenta (evidencia local) salió con código 4 sin autenticar. Cero llamadas a modelos externos.
+
+Regresión dirigida desde una base limpia (evidencia local) con Python 3.12.3, 44 dependencias locales, 2.328 rutas y montajes reales. Pasaron 768 pruebas y 11 subpruebas en 55,86 s. Se omitieron las baterías ordinarias ya cerradas y el simulacro de las 400 filas. La regresión global se reserva para el cierre.
+
+## Infraestructura y permisos del 15 de diciembre
+
+**Continuación desde las 16:06 CET.** Host y servicios (evidencia local) Linux aarch64, GB10, controlador 580.196.07, Python 3.12.3, base Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales. Los cuatro servicios de Atlas siguieron activos. No se modificaron servicios, AppArmor, pesos ni la aplicación ordinaria.
+
+### CUDA y aislamiento del observador
+
+- Ocupación (evidencia local) de 16:10:59 a 16:12:06. Mismo fondo de 170 MiB en 65 muestras y mínimo de 112,81 GiB disponibles. El cotejo de las 16:33:18 aún lo atribuía a `unsloth-studio`. StageLease libre, sin modelos en Ollama y sin otro pipeline detectado. Los dos alcances (evidencia local) se reconstruyeron sin paquetes de ejecución. La preparación exclusiva (evidencia local) tardó 22,77 s y la compartida (evidencia local) 23,00 s. Cada una cotejó 2.975 enlaces de montaje y dos cierres del operador, directo y en unidad de usuario. Sin inicialización CUDA, permisos nuevos, inferencia ni liberación de modelo. V04 continúa consumida y liberada tras el error 304. Su causa no se deduce de la ocupación.
+- Ensayo aislado (evidencia local) con un contenedor local sin red, sin capacidades, UID 65534, montaje de lectura y sin acceso a los expedientes o gestores. Dos denegaciones efectivas por falta de ruta. DNS y TLS simulados. Controles de UID, namespace y resolutor divergentes. La verificación estática de systemd (evidencia local) aceptó las 12 directivas de red y las 16 de cuenta sobre unidades de prueba con comando inocuo. No se arrancaron esas unidades. Las tres modalidades de previsualización (evidencia local) usan direcciones de ejemplo sin tráfico. El control de cuenta (evidencia local) cotejó tres binarios o scripts instalados y devolvió 4 por ausencia de namespace, resolutor y manifiesto. El operador sin privilegios no pudo crear el namespace de red ni montar la unidad aislada. El aprovisionamiento real sigue pendiente de PGX. Sin login, lectura de cuota, generación ni gasto.
+- La [prueba del emisor](../tests/test_pgx_reviewed_trajectory.py) contrasta recorridos de 21, 25 y 33 posiciones, rechazo, parada de memoria y agotamiento. El primer dictamen se simula con el lector de salida real, corrupción de proyección, corte y dos reaperturas. Una aceptación publica una pregunta. El rechazo abre el segundo intento. Un veto reabierto no vuelve a despachar. Las ramas se ejercitaron con recibos artificiales. No se acreditaron inferencias, reinicio de la máquina ni B-11.
+
+### Control de fuentes y preparación del bloque
+
+La regresión reconstruida (evidencia local) pasó **805 pruebas y 11 subpruebas** en 52,92 s, con 44 dependencias idénticas al lock, instalación offline, sin acceso a CUDA para modelos y pruebas reales de montaje con el perfil existente. En el primer pase (evidencia local) falló una prueba que entregaba un objeto vacío a la fábrica del supervisor. Se sustituyó por telemetría tipada y se contrastaron autoridad correcta y ajena. Se amplió la selección a custodia de evaluación, proyecciones y recuperación. Los recuentos se solapan y no se suman. Es regresión de las áreas afectadas. Sigue pendiente la regresión global del candidato instalado.
+
+La nueva huella del observador justificó cotejar solo el recorrido afectado del espejo de simulación (evidencia local), sus ocho ramas y doce controles. Se comprobó de nuevo la huella sin repetir el recorrido tras ajustar el emisor. No se repitió la simulación de 400 filas. La matriz de preparación (evidencia local) verifica 50 bloques y 400 combinaciones sin cargar texto ni referencias de campaña.
+
+Transición de Madrid (evidencia local) con las 21 sustituciones comprobadas por bytes y cuatro rutas conservadas. Auditoría de los dos perfiles (evidencia local) con 1.757 y 1.723 archivos, misma matriz, linaje, celdas, regiones y orden de 1.671 candidatos. Los diez recursos HTTP del servicio activo (evidencia local) coinciden con el perfil sucesor. La configuración activa conserva el anterior. Falta la promoción y nueva calificación de los servicios.
+
+Se cotejaron 42 y 41 huellas de los paquetes científicos (evidencia local). La revisión de contenido (evidencia local) contrastó 48 pares de etiquetas frente a 24 antecedentes, 11 exclusiones y la propuesta de exclusión inactiva. No constan coincidencias exactas para los dos casos ni ratificación. De 11 entradas de serie, diez tienen miniatura, incluidas las dos propuestas. Las seis ortofotos conservan su huella. Los seis sectores caen dentro de la extensión WMS, pero solo una etiqueta está cubierta por el índice de levantamiento de precisión. Ninguno aporta incertidumbre acreditada de cámara. La plantilla agrupada (evidencia local) solicita cámara, perspectiva y contraste reservado de los dos casos actuales. La recepción de calibración (evidencia local) sigue con cero posiciones declaradas, 15 pares sin datos y cero trazas completas. No se abrieron particiones reservadas. No se han inferido posiciones de cámara de la cartografía o de etiquetas de los objetos.
+
+**Presupuesto sin nueva muestra protegida.** La [serie ordinaria reciente](#estimación-de-recursos-tras-la-serie-v14) extrapola 90,29 h con 600 respuestas de 30 s y 18,04 GiB parciales, excluyendo el archivo privado del observador y evidencias adicionales de Atlas. El [modelo de planificación anterior](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-provisional-de-los-50-bloques) incluía transferencias y márgenes distintos, con 103,20–163,52 h secuenciales. No fusionar series. Los 97,46 GiB libres en el último control no acreditan el margen final. Para actualizarlo hacen falta ocho cierres protegidos del mismo bloque, latencias por etapa, llamadas, reanudaciones, espera de cuota, liberaciones y bytes asignados por área. Ninguna de estas estimaciones fija la duración oficial.
+
+## Automatización protegida del 15 de diciembre
+
+**Corte posterior a las 15:25 CET.** Base Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales identificados por el inventario del corte (evidencia local). Estado del host (evidencia local) con GB10, controlador 580.196.07 y los cuatro servicios activos. No se repitieron consultas ordinarias, la simulación de 400 filas ni una operación autorizada anterior. Se mantiene la información de la serie v14.
+
+| Prueba | Resultado y alcance |
+|---|---|
+| Aislamiento de GPU | AppArmor en modo obligatorio. El primer ensayo falló por descriptores desconectados tras crear el namespace. La [corrección](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#candidato-de-aislamiento-del-15-de-diciembre) cubre el registro y las dos rutas del nombre principal. Dos montajes (evidencia local) con 2.975 enlaces del entorno, cambio del nombre del hilo y ocho controles negativos. El diario conserva denegaciones iniciales de atributos del intérprete y cinco aperturas de escritura rechazadas. Las otras tres quedan bajo el montaje de solo lectura. |
+| Controlador CUDA | El inventario inicial rechazó el ejecutable de Python actualizado. Se comprobaron por separado la huella nueva y el cierre anterior de 22.172 archivos. El alcance nuevo (evidencia local) quedó sin emitir. A las 16:01:55 permanecía un contexto externo de 170 MiB. StageLease libre, Ollama sin modelos y paquete ausente. Cero inicializaciones e inferencias nuevas. |
+| Permisos | [Recorrido de desarrollo](../tests/test_pgx_trajectory_scope.py) de 18 posiciones con interrupción tras la primera publicación, once despachos simulados distintos, tres concesiones y cuatro posiciones locales. Dos reaperturas del cierre y revocación en ambos buzones. El ensayo no emite credenciales reales. Falta integrar los productores custodiados y las ramas de revisión en el perfil protegido. |
+| Observador | Precomprobación (evidencia local) con tres huellas instaladas correctas y tres recursos de red ausentes. La prueba de proyección usó 50 expedientes artificiales, una sola pregunta local y lectura de caché. Los originales permanecieron fuera de la entrega. Se comprobaron soporte alterado, veto de gasto adicional, plazo y límite. El CLI 0.172.0 (evidencia local) reconoció las siete funciones desactivadas (evidencia local) con HOME temporal. Sin conexión de cuenta ni generación real. |
+| Interrupciones | El [controlador](../tests/test_factorial_runtime_adapter.py) recuperó un inicio persistido tras la muerte del hijo de prueba. El límite de un alta pasó a cero. Se rechazaron reinicio sin delegación, revocación, OOM simulado, cancelación y salida definitiva. La indisponibilidad de transporte y cuota conserva el margen de cierre. |
+| Regresión desde directorio nuevo | Registro de ejecución (evidencia local) con 44 paquetes instalados sin red y versiones cotejadas (evidencia local). Pasaron 602 pruebas y nueve subpruebas. El control de admisión por cuota descubrió una prueba con manifiesto vacío. La primera integración también reveló dos vistas de prueba sin dispositivos, una sin permiso y una lectura incorrecta de la reserva inicial. Se corrigieron y se repitió el conjunto. |
+| Equivalencia parcial | El espejo actualizado (evidencia local) incorpora el ejecutor y el control de texto. El anterior permitía un identificador reservado en un literal de prueba. Pasaron doce comprobaciones adicionales y ocho cierres recuperados (evidencia local) con 104 alteraciones rechazadas, reutilización de prefijos admitidos, cero modelos y cero autorizaciones. No se midió una duración física de campaña. |
+
+### Promoción cartográfica aislada
+
+El [perfil de fase 3](../fases/03_catalogo/perfil-madrid-20261014.json) resuelve 25 referencias en `data/processed`. Las 21 sustituciones verificadas preservan los demás campos. Comprobación de contenido (evidencia local) de 1.757 archivos en el recorrido con orígenes y 1.723 en el local. Se comprobó el PBF, las dos extracciones OSM regionales y los derivados. Se mantuvieron orden, celdas, regiones, matriz FP32 de 1.671 × 768 y linaje. SHA-256 de la matriz `be4ae3956ebe50d297f382df92b57c35d819afdde9fd6ecec808aaa953fa8192`.
+
+El ensayo (evidencia local) arrancó tres instancias sucesivas del backend real con almacenes temporales y consulta de aprobaciones desactivada. Un contenedor Nginx sin red externa, sin puertos publicados y sin capacidades consultó por socket Unix la salud y configuración y sirvió las diez capas con el contenido previsto. Secuencia de perfil original, sucesor y original. La primera comparación encontró la diferencia de huella esperada. Se exigió la huella correspondiente a cada arranque y la igualdad de los demás campos. Se retiraron los contenedores temporales. Sigue pendiente la selección en el despliegue protegido. No se alteró el 8080.
+
+### Custodia científica y recuperación de fuentes
+
+Las valoraciones humanas recibidas se conservan. Los controles de las seis bandas y los 15 pares se probaron con datos de prueba y 19 archivos sintéticos. La hoja recibida (evidencia local) carece de posiciones. La independencia de los dos expedientes exteriores y las cámaras siguen sin ratificar. No se consultaron las particiones reservadas.
+
+Se integraron tres ficheros de pruebas y se añadieron un perfil y un comando de cuenta. El cotejo cubre 2.264 archivos regulares, 57 enlaces, 84 Markdown y 11 guías de 21 apartados. Se detectaron 10.054 relaciones estáticas y ningún cuerpo de prueba idéntico bajo el criterio del analizador. La ausencia de una referencia estática no justificó ninguna baja. La revisión de fuentes (evidencia local) y el incremento (evidencia local) quedan en el área privada. La reconstrucción parte del corte de recuperación anterior y excluye memoria, activos externos, pesos y credenciales. Sigue pendiente la regresión final tras la calificación.
+
+## Validación de personal-psi-v14 en Chromium
+
+15 de diciembre de 2026, hora de Madrid. La serie nueva comenzó después del corte de las 14:00. Se comprobaron las huellas desplegadas (evidencia local) y del cliente de prueba (evidencia local). Se usó Chromium 159.0.8154.6 en la LAN. El coste incluye desde el envío hasta que se ve el resultado en el navegador. La recarga y el contraste posterior se temporizan aparte.
+
+| v14 | Alta y entrega | Tiempo hasta Top-10 | Liberaciones | Incidencia conservada |
+|---|---:|---:|---:|---|
+| V05 | 1/1 | 1.549,145 s | 19 | Falta de cobertura y dos preguntas seleccionadas |
+| V01 | 1/1 | 145,721 s | 2 | Falta de cobertura |
+| V02 | 1/1 | 146,571 s | 2 | Falta de cobertura y OSM sin señal efectiva |
+
+**Estabilidad ordinaria cerrada en desarrollo.** Los tres envíos (evidencia local) dieron tres altas y tres entregas parciales en la misma versión. Las 23 operaciones tienen terminal correcto y liberación verificada. Se mantuvo la advertencia y el resultado en el navegador. El [balance anterior](#balance-del-15-de-diciembre) de 15 entregas en 30 altas de 33 envíos, incluidas 3/4 en v13, queda separado. Las ocho variantes ya tienen al menos dos entregas ordinarias considerando el historial funcional. Solo tres se ensayaron con la política actual. El tamaño de la serie no permite estimar disponibilidad a largo plazo.
+
+**Consultas sucesivas.** V01 y V02 se ejecutaron en una misma pestaña con las descripciones b1 y b2, sin diálogo ni VLM. Entre ambas se verificaron formulario limpio, ausencia de candidatos y respuestas anteriores y cambio de selector. OSM informó `no_effective_osm_signal` en V02 y se conservó el orden de entrada. El aviso transitorio de variación de memoria fue seguido por una ventana válida de 60,487 s y 33 muestras. Se cotejaron los estados reabiertos (evidencia local) frente a las respuestas originales. V05 y V01 ya archivadas, V02 todavía servida por su controlador. El 8080 respondió en local y LAN, Atlas mantuvo sus cuatro servicios activos y StageLease quedó libre.
+
+**Muestreo adicional.** Los 920 registros independientes (evidencia local) abarcan de 14:50:11 a 15:20:49 CET desde parte de la admisión inicial de V05. Mínimo de 108,18 GiB disponibles. Entraron 169 páginas de swap, sin salidas, recuperación directa ni muertes por OOM. Los acumulados PSI de memoria `some` y `full` crecieron 1 µs cada uno. Sus medias de diez segundos permanecieron en 0,00. Las observaciones del host no atribuyen la actividad a un proceso concreto.
+
+**V05.** Se abrió otra sesión con la misma descripción y ficha de desarrollo de la V05 detenida. Se conservaron literalmente los tres pares pregunta–respuesta al pasar de E0 a E3. Hubo cuatro consultas nuevas de Qwen y cuatro recuperaciones físicas de CrossText2Loc. En cada etapa se verificaron las 1.671 entradas únicas y ordenadas, la reserva de 50 y la ausencia de GT. La captura del mapa (evidencia local) conserva el Top-10 final. El aviso de falta de cobertura de E0 mantiene el resultado parcial. No se midió precisión.
+
+Las ocho operaciones de DQ dieron cinco propuestas vetadas por `unsupported_modifier`, dos preguntas seleccionadas y una generada con guía y admitida. En Q1 se vetó la referencia a la escultura «en el centro de la plaza». La evidencia vinculaba la escultura a «centro» y la plaza aparecía en otra oración. En Q2 y Q3 persistieron vetos incluso con «en el centro». El filtro puede ser conservador. La pregunta final sobre el material prescindió de ese complemento. La última V08 previa tuvo dos generaciones admitidas y una selección tras vetar un atributo sin verificar y una relación no respaldada. No se ajustó el revisor con estas consultas.
+
+Se verificaron tres revisiones automáticas. Las preguntas publicadas versaron sobre disposición de las farolas, forma de los balcones y material de la escultura. La ficha carecía de soporte para las tres. El auxiliar aislado de desarrollo respondió «No puedo confirmarlo.» en cada turno. Se recuperó el borrador tras recargar Q1. Estas respuestas no acreditan B-11 ni añaden expedientes independientes a DialogueVPR.
+
+Los [cierres de Q2](MEMORYGUARD_GB10_AUDIT.md#contraste-prospectivo-de-v05-con-personal-psi-v14) verifican salida, acuse, liberación y desaparición de procesos y cgroups. El caso del 1 % residual sigue sin una repetición física. La consulta v13 se conserva detenida en E1. No hubo cambios de política ni reintentos de llamadas consumidas.
+
+### Automatización y límites del ensayo
+
+El [perfil mínimo de hilos](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#candidato-de-aislamiento-del-15-de-diciembre) superó el análisis de sintaxis. El ensayo anterior a su carga en el kernel dio 55 pruebas correctas y una omitida. La negativa en namespace real conserva el veto. No se repitió la reserva. El perfil sigue pendiente de prueba positiva, sonda CUDA supervisada sin pesos y recalificación.
+
+La comprobación local del observador usó un doble de `codex exec` para Q1–Q3 con recuperación de la respuesta en cada reinicio y rechazo de herramientas, recibos incompletos y alteraciones del registro de campo. Se cotejaron el binario de Codex 0.172.0 y el inspector de cuota del release. La unidad sigue activa en modo de custodia. No estaban disponibles el namespace de salida ni su fichero de resolución. Faltan el [egreso verificado](PGX_ACTIVACION_OPERATIVA.md#entrega-sellada-para-revisión-de-red), la autenticación y la cuota del observador separado, tres concesiones y recibos reales. Cero intercambios acreditados en esta intervención.
+
+El [contraste de separación](../fases/05_experimentos/Calibraciones/validar_separacion.py) se amplió para admitir una tabla privada de otras posiciones, conservando el umbral de 25 m para las seis nuevas y 100 m de separación. Se probaron distancias de frontera, radios grandes, datos faltantes y rechazo de campos ajenos. El conjunto de 122 controles (evidencia local) es de software. No acredita la posición de ninguna cámara.
+
+
+### Instalación y equivalencia de desarrollo
+
+El ensayo en limpio (evidencia local) restauró el árbol propio fuera del repositorio y reconstruyó un entorno de Python 3.12.3 sin red con 44 paquetes. El listado instalado coincidió con el bloqueo original y pasó la comprobación de dependencias. Se verificaron 767 pruebas y 32 subpruebas de memoria, pasarela, aislamiento, observador, permisos, prefijos, latencia, recuperación, calibraciones y dobles de extracción. La prueba positiva del perfil de GPU quedó omitida. Esta selección abarca el cambio actual. La regresión global del candidato protegido sigue pendiente.
+
+El perfil de simulación (evidencia local) `c15de12c50a97b880257187654810d6490a981c5f70cd3e34f23fc57e866ca1f` conserva la selección y los tres ajustes con 96 archivos y 36 compartidos. La prueba de integración separada (evidencia local) recuperó ocho terminales, tres reinicios con revisión pendiente y tres tras escribirla. V02–V04 y V06–V08 aprovecharon prefijos en el ensayo. Se verificaron reserva de 50, Top-10 y 104 rechazos ante alteraciones. La parte sintética de B-11 usó una galería de 256 y tres respuestas. Cero modelos, concesiones reales, filas protegidas y accesos al GT. No se repitió la simulación de 400 filas. Falta acreditar equivalencia física y autorización de reutilización en el bloque real.
+
+### Estimación de recursos tras la serie v14
+
+La serie v14 aislada (evidencia local) carece de cinco brazos para una proyección completa. Como escenario de planificación se tomó el tiempo de la entrega ordinaria más reciente de cada variante, v14 en V01, V02 y V05, versiones previas en los otros cinco brazos. Son descripciones distintas y solo entregas. No se combinan tasas de finalización. El cálculo reproducible (evidencia local) conserva las huellas y costes por variante (evidencia local).
+
+Multiplicar la suma de las ocho duraciones por 50 da **85,60 h** secuenciales sin reutilización. Sustituir 0,31 h de espera local por 600 respuestas de 30 s da **90,29 h**. Los ocho directorios de consulta y sus recibos de StageLease ocupan 387.485.696 bytes asignados, unos **18,04 GiB** para 50 repeticiones. Se excluyen pesos, activos comunes, archivos del observador, evidencias adicionales de Atlas, copias, fallos y tiempos sin permiso o cuota. No es una medición de ocho variantes pareadas ni un compromiso de duración o espacio máximo. Sustituirla por la medida del primer bloque protegido con el [monitor de fase 6](../fases/06_analisis_documentacion/latencia_factorial.py).
+
+## Presión de memoria y continuidad del 8080 en GB10
+
+14 y 15 de diciembre de 2026, horas de Madrid. [Auditoría de señales, umbrales, cierres y recuperación](MEMORYGUARD_GB10_AUDIT.md). Los ensayos se limitan al desarrollo ordinario del [8080](http://IP_PRIVADA:8080/#dialogue). Se conservan las reservas protegidas en su estado previo. No se usaron las 50 descripciones oficiales ni se inició la campaña.
+
+### Balance del 15 de diciembre
+
+En la auditoría de 30 altas de los dos días (evidencia local) cada entrega tiene el recorrido físico de E0 o de E0–E3, 1.671 candidatos, reserva de 50, Top-10, recarga y mapa. La síntesis (evidencia local) distingue el coste de las consultas fallidas. Las dos cancelaciones deliberadas y las sondas aisladas se llevan aparte. Las 15 entregas conservan el indicador parcial de cobertura o refinamiento. No se midió acierto geográfico. Cada sesión nueva se cuenta de forma independiente, incluidas las abiertas después de cambiar una regla.
+
+| Alcance | Envíos | Rechazo previo | Altas | Fallos tras alta | Entregas | Entregas por alta | Liberaciones |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 de diciembre | 21 | 1 | 20 | 12 | 8 | 40,0 % | 121 |
+| 14 y 15 de diciembre | 33 | 3 | 30 | 15 | 15 | 50,0 % | 213 |
+| Solo v13, incluida arriba | 4 | 0 | 4 | 1 | 3 | 75,0 % | 32 |
+
+En ambos días, 15/33 envíos entregados (45,5 %). Siete STOPPED_MEMORY, tres FAILED, tres revisiones no disponibles, una interrupción de trabajador y una entrada inválida de la primera versión del observador de prueba. Los fallos y rechazos previos costaron 114,64 minutos. Los recibos de reserva son distintos y no se solapan. De once ventanas agotadas se recuperaron nueve operaciones en siete sesiones. Tres de esas sesiones llegaron al mapa. En el día 15 se recuperaron siete operaciones en cinco sesiones, con una de esas sesiones entregada. Tres liberaciones de los dos días necesitaron conciliación posterior, dos de ellas el día 15. La liberación por sí sola no convierte una consulta en entrega.
+
+| Etapa | Terminales correctos hoy | Terminales correctos en ambos días | Mediana de ocupación de la reserva hoy |
+|---|---:|---:|---:|
+| Qwen de texto | 32/35 | 57/60 | 38,11 s |
+| CrossText2Loc CPU FP32 | 29/31 | 52/55 | 17,26 s |
+| DQ-Pilot | 30/33 | 54/57 | 37,67 s |
+| Revisor local de preguntas | 15/17 | 30/32 | 19,40 s |
+| VLM final | 5/5 | 8/9 | 48,04 s |
+
+Solo en las entregas se verificaron 36 pares nativos de Qwen y CT2L, 15 preguntas generadas aceptadas y seis seleccionadas tras revisión. Se comprobaron tres preguntas propias en V06 9252c522 y V07 1f9f52ff. V05 y V08 siguen sin cumplir ese criterio. Una propuesta válida para el trabajador puede ser vetada semánticamente. En f400f2b7 se conservó el resultado de E1 tras detenerse Q2. El observador funcional estaba aislado con una ficha de prueba previa. El [servicio protegido de observación](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#recuperación-de-servicios-el-15-de-diciembre) sigue en modo de custodia.
+
+### Latencias del 15 de diciembre
+
+Segundos de cada estado, con esperas incluidas. La columna de revisión incluye la espera de dictamen. El total va desde el envío hasta la vista de resultado e incluye cola, espera de respuesta y actualización del navegador. La verificación adicional de la recarga se hizo después.
+
+| Sesión | Alta | Qwen | CT2L | Panel | DQ | Revisión | Respuesta | OSM | VLM | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V01 7c5dc1a5 | 63,9 | 55,0 | 26,6 | — | — | — | — | — | — | 147,54 |
+| V02 b274816c | 74,0 | 54,6 | 26,5 | — | — | — | — | 0,1 | — | 158,56 |
+| V03 df03ae2b | 63,6 | 55,2 | 26,5 | — | — | — | — | — | 125,8 | 271,89 |
+| V04 f8fe1baf | 66,0 | 57,1 | 26,5 | — | — | — | — | 0,1 | 157,5 | 307,99 |
+| V04 3218c0a2 | 63,7 | 64,6 | 26,6 | — | — | — | — | 0,1 | 103,1 | 258,89 |
+| V06 d76cbdd7 | 66,5 | 355,0 | 105,9 | 20,7 | 811,3 | 90,8 | 5,4 | 0,3 | — | 1457,51 |
+| V07 1f9f52ff | 66,4 | 368,3 | 107,0 | 22,1 | 303,8 | 89,0 | 4,6 | — | 110,8 | 1074,42 |
+| V08 d776ecb1 | 66,4 | 345,6 | 107,0 | 21,1 | 509,5 | 91,8 | 6,8 | 0,4 | 108,2 | 1258,84 |
+
+El presupuesto actualizado (evidencia local) suma las medias de las entregas de cada variante y multiplica por 50. Da 81,24 h con los tiempos locales de respuesta y 85,93 h al sustituirlos por 30 s por respuesta. La suma de los extremos observados da 74,14–88,34 h. No es un intervalo de confianza. Si se imputase por brazo el coste fallido admitido por entrega del periodo de depuración, añadiría 50,49 h. No se prevén esos reintentos como política experimental. Mantener el [presupuesto secuencial de planificación](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-provisional-de-los-50-bloques) hasta medir un bloque protegido.
+
+### Publicación y recuperación del 15 de diciembre
+
+A las 13:28 CET se publicó la v14 ordinaria tras el [contraste de MemoryGuard](MEMORYGUARD_GB10_AUDIT.md#evidencia-al-cerrar-las-inferencias). Se conservaron la copia anterior (evidencia local), las huellas (evidencia local) y el registro de publicación (evidencia local). Se verificaron arranque y disponibilidad en local y en la LAN. Los ocho envíos de comprobación de la publicación fueron simulados. Las últimas cuatro consultas con inferencias correspondieron a la v13. No se hizo otra consulta real antes del cierre.
+
+Después de retirar los controladores y publicar el cambio, se leyeron desde la LAN los 30 expedientes archivados (evidencia local). Se cotejaron identificador, descripción, módulos, estado, código de parada, rondas, turnos y rankings contra la última respuesta obtenida en Chromium. Coincidieron los 15 Top-10 completos y el estado conservado de V05 tras E1. No hubo envíos al modelo ni recuperación de permisos.
+
+**Regresión local.** La extracción temporal de fuentes (evidencia local) conservó las seis fases. Pasaron instalación y compatibilidad de las dependencias fijadas, 46 puntos de entrada, cohorte sintética, cartografía, siete configuraciones Compose, pruebas y compilación del frontend. El lanzamiento conjunto (evidencia local) quedó con salida distinta de cero. El paquete de fuentes carecía del contexto Git y del fichero histórico que una prueba extrae de Git. Cuatro comprobaciones de integración necesitan CLIP o el archivo H30 local. Se resolvieron las incidencias de entorno por separado, sin modificar pruebas ni volver a ejecutar la batería completa.
+
+- Contraste en exportación (evidencia local). Se inicializó un Git temporal y se suministró la versión histórica a través de su fixture de pruebas con SHA-256 verificado. Pasaron el control de raíz común de StageLease y los tres casos históricos.
+- Integración local (evidencia local). Pasaron las cuatro comprobaciones con sus dependencias locales y la de raíz común en el checkout real.
+- Ocho variantes simuladas (evidencia local). Se reconstituyó por huella el perfil de simulación `0cc5fdcf…` con 30 diferencias frente al árbol ordinario (evidencia local), incluida la identidad del socket en el supervisor. Se comprobaron también los datos de prueba de carga E0 en CPU. La versión instalada de Atlas y la integración protegida del candidato quedan fuera de esta regresión.
+- Informe (evidencia local), archivos del día (evidencia local), salud del servicio (evidencia local) y corte incremental (evidencia local) de uso local. La restauración requiere el paquete de base del 13 de diciembre. El material privado queda fuera de Git.
+
+### Correspondencia entre la interfaz y el ejecutor
+
+El 15 de diciembre se generó en una carpeta temporal el perfil de simulación 7c59743e (evidencia local) a partir de la plantilla original y del código posterior a la publicación de la v14. Ambos controladores de desarrollo generaron las mismas 36 fuentes compartidas. Se comprobó la prohibición de despacho. Frente a la referencia 0cc5fdcf (evidencia local) cambió el contexto generado de DQ. Frente al perfil 1ad53cbd del 13 por la noche coinciden los 96 archivos, las 36 fuentes y los tres ajustes. Solo cambia en la receta la huella de `personal_8080_case.py`.
+
+Se recuperaron los ocho cierres de simulación (evidencia local), con las mismas respuestas de prueba, reaperturas, proyecciones y rechazos ante 104 alteraciones de los recibos y los estados. Las 110 alteraciones del día 13 corresponden a otra prueba, la del contrato del perfil. El ejecutor simulado conserva el supervisor de la plantilla, anterior al ajuste de la identidad del socket. No hubo permisos, GT, llamadas a modelos ni despachos protegidos.
+
+La comparación de fuentes de las sesiones (evidencia local) comprende las 15 entregas y la V05 f400f2b7 detenida. Se cotejaron los hashes de los ficheros vinculados por el controlador principal. La presencia de un fichero en el alcance no prueba que llegase a ejecutarse.
+
+| Sesiones ordinarias | Fuentes idénticas | Distintas | Fuera de esa modalidad |
+|---|---:|---:|---:|
+| Ocho sin diálogo | 33 | 1 | 2 del revisor |
+| Cuatro con diálogo del 14 | 31 | 5 | 0 |
+| Cuatro con diálogo del 15, incluida la parada | 30 | 6 | 0 |
+
+Se reprodujeron exactamente las 52 diferencias (evidencia local) contabilizadas entre sesiones. Proceden del espaciado JSON compacto de Qwen, el vocabulario y la admisión de preguntas, el revisor y, el día 15, su imagen CPU y su supervisión. La V06 matinal incluía el ajuste de espera. Las tres sesiones posteriores incluían también el de cierre. Estas transformaciones pueden cambiar una salida. Se conserva la selección del candidato experimental y queda pendiente contrastar el recorrido autorizado con sus propias fuentes. No trasladar automáticamente los resultados ordinarios a ese perfil.
+
+### PGX compartida el 15 de diciembre
+
+Se partió de un contexto previo de 170 MiB con ocupación de GPU y memoria observadas del 0 %. El [análisis de recursos](MEMORYGUARD_GB10_AUDIT.md#15-de-diciembre-de-2026--coexistencia-del-8080-ordinario) detalla la exclusividad por perfil, las lecturas de swap, las versiones de Python y NVIDIA y los cambios de criterio. Cada envío tiene un identificador nuevo. Solo se contabilizan como entregas las sesiones terminadas con ranking confirmado y representación en el mapa.
+
+| Envío V04 | Total s | Resultado | Reservas liberadas |
+|---|---:|---|---:|
+| 6e36f8fb | 269,40 | HTTP 409 durante la espera de admisión, sin sesión de modelo | 0 |
+| a1b5bc89 | 259,40 | Qwen liberado. CT2L interrumpido antes del despacho | 1 |
+| 05a0e249 | 153,18 | STOPPED_MEMORY en el monitor histórico de CT2L | 2 |
+| 4f555ad5 | 147,11 | FAILED por la huella de Python en CT2L | 2 |
+| f8fe1baf | 307,99 | Resultado parcial de E0, diez puntos y mapa tras recarga | 3 |
+
+El cotejo de f8fe1baf (evidencia local) confirmó 66,03 s hasta la admisión. Qwen generó durante 12,61 s. CT2L ejecutó una carga y una codificación. OSM no obtuvo señal efectiva y VLM estudió dos vistas sin ajuste discriminante. Los tres intervalos entre claim y liberación fueron 41,33, 17,22 y 95,04 s. Se verificaron 1.671 candidatos, reserva de 50 y orden final conservado. Una segunda pestaña sin canal de eventos observó el avance (evidencia local) mediante consultas de estado. Se verificaron 22 interrupciones de la conexión, cero POST desde esa pestaña y reconexión. La vista principal acreditó el resultado y la recarga.
+
+La comprobación de CPU del ejecutor, recuperación, B-11, supervisor, observador, revisor y cartografía pasó 346 pruebas. Las dos sondas optativas de montaje pasaron al habilitarlas en la ejecución aislada de nueve pruebas (evidencia local). La sonda GPU acredita que el perfil anterior sigue denegando la operación de nombrado de hilo. Sigue pendiente resolver esa restricción en un candidato de Atlas y comprobar CUDA bajo supervisión.
+
+### Segunda serie en la PGX compartida
+
+La auditoría intermedia (evidencia local) conserva cada envío con su versión. Las paradas se investigaron antes de lanzar otra sesión. Los cambios de la sonda de DQ, el contenedor y las comprobaciones de salida se detallan en la [auditoría de recursos](MEMORYGUARD_GB10_AUDIT.md#la-comprobación-de-dq-antes-de-cargar-pesos).
+
+| Sesión | Variante | Admisión s | Total s | Resultado | Liberaciones |
+|---|---|---:|---:|---|---:|
+| 1fd717e2 | V08 | 63,72 | 252,64 | E0 guardado. Veto de DQ antes de cargar Q1 | 3 |
+| 6ef1a1e1 | V08 | 66,15 | 269,82 | Q1 generada, faltaba la imagen local del revisor | 3 |
+| 139109bf | V08 | 66,45 | 120,98 | Entrada de página tras el acuse de Qwen, E0 sin validar | 1 |
+| 0fbbd935 | V06 | 66,15 | 283,95 | Entradas de páginas al salir el revisor de Q1 | 4 |
+| d76cbdd7 | V06 | 66,46 | 1457,51 | E3 y mapa, tres respuestas, OSM sin señal efectiva | 18 |
+| 02245564 | V08 | 63,85 | 1079,33 | E2 guardado, postflight fallido del revisor de Q3 | 14 |
+| cfbd42f4 | V08 | 66,29 | 676,53 | Dos respuestas. Qwen E2 se detuvo tras dos lecturas del host y se mantuvo el ranking de E1 | 9 |
+| d776ecb1 | V08 | 66,37 | 1258,84 | E3 y mapa, dos preguntas generadas y una elegida. OSM y VLM preservaron el orden | 17 |
+| b274816c | V02 | 74,04 | 158,56 | E0 y mapa. OSM sin señal efectiva | 2 |
+| 7c5dc1a5 | V01 | 63,94 | 147,54 | Repetición literal con las mismas primeras 50 y diez finales | 2 |
+| 6d000024 | V07 | 75,81 | 128,52 | Lectura de 96 KiB durante Qwen E0, sin ranking | 1 |
+| b8bb30c7 | V07 | 66,28 | 541,92 | E1 preservado. El postflight de DQ tras Q2 detectó 53 entradas y el supervisor concilió | 7 |
+| 1f9f52ff | V07 | 66,41 | 1074,42 | E3, tres generaciones de DQ admitidas, tres respuestas, VLM y Top-10 tras recarga | 15 |
+| f400f2b7 | V05 | 74,27 | 968,63 | Una respuesta y E1. Al salir DQ en Q2 se observó 1 % de GPU sin descriptores propios | 11 |
+| df03ae2b | V03 | 63,55 | 271,89 | Un ajuste positivo en dos vistas, las mismas diez ubicaciones en el mismo orden | 3 |
+| 3218c0a2 | V04 | 63,68 | 258,89 | E0 y mapa, sin señal de OSM ni ajuste discriminante de VLM | 3 |
+
+En d76cbdd7 maduraron las tres ventanas que inicialmente agotaron 63 s. Hubo cuatro pares físicos de Qwen y CT2L y siete operaciones de DQ. Se aceptó la primera generación. Las propuestas de Q2 y Q3 encontraron vetos por modificador, atributo o redundancia y terminaron en selección controlada. Las tres respuestas permiten comprobar la continuidad de E0 a E3. Solo una pregunta cuenta como generación admitida.
+
+En el cotejo hasta V07 (evidencia local), d776ecb1 completó E0–E3 con cuatro pares nativos, cinco operaciones de DQ, tres revisiones y una operación del VLM final. Dos avisos separados en DQ de Q1, por dos y una páginas, quedaron confirmados a los 1,048 y 1,056 s sin otro lanzamiento. En V01 se comprobaron dos UUID independientes, cuatro huellas de operación distintas y la misma huella del Top-10 ordenado `dfd44ddd52e85946a14be625cc747e7297c7ad97935a8619cc25a74d90f3e033`.
+
+### Cancelación, reanudación y simulación de planificación
+
+La cancelación de prueba de V01 f0f50800 recibió HTTP 200 durante la preparación textual. La condición de vigencia mezclaba identidad con cancelación y la sesión terminó en WORKER_INTERRUPTED a los 90,50 s. El expediente se conserva. La [pasarela](../scripts/serve_personal_8080.py) comprueba la secuencia de cancelación, la identidad de la operación, el plan y montaje sellados, el conjunto de archivos y la ausencia de intención, unidad, ejecución y reserva antes de aceptar ese cierre histórico. La primera verificación del alias de sesión no coincidió con la ruta física del acta. Ahora se comprueba la ruta original del controlador.
+
+En las consultas nuevas se distingue ese caso de una divergencia de identidad. La segunda prueba (evidencia local) de V01 0dd26477 terminó con USER_CANCELLED y sin resultado ni reserva. La recarga mantuvo la cancelación y Chromium aceptó el cambio a V08. Estas dos pruebas intencionales quedan fuera de la tasa de entrega.
+
+El ensayo sintético (evidencia local) reprodujo la planificación de 50 bloques ficticios con ocho brazos cada uno, 25 por región y reparto 8/9/8. Se pausó en 17, sin operación abierta, y se retomaron 383. La reapertura no generó filas. Coincidieron por huella los 803 archivos de manifiesto, inicios, terminales y cierres. Se comprobó aparte el bloqueo transitorio que registra el PID y las horas de cada acceso. La evaluación y el informe de latencia se hicieron sobre datos simulados sin modelos, credenciales ni ubicaciones oficiales. El [plan de desarrollo](../fases/05_experimentos/Evaluacion_factorial/README.md) distingue esa prueba de recuperación de las acreditaciones pendientes.
+
+### Primera serie de inferencias tras la recalibración
+
+Chromium 159.0.8154.6 en la LAN. Versión base del repositorio `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales. Los manifiestos de la auditoría identifican el código efectivo. Los resultados privados por operación (evidencia local) contienen los identificadores completos, hashes, tiempos de preflight, ejecución, postflight y liberación, procedencia de preguntas, módulos y advertencias. Se conservaron las entradas y fichas previas (evidencia local) y el segundo observador (evidencia local). El observador de desarrollo sin acceso a los rankings responde desde las fichas o se abstiene. No es el testigo acreditado.
+
+| Versión ordinaria | Variante y sesión | Admisión s | Total s | Resultado del envío | Operaciones liberadas |
+|---|---|---:|---:|---|---:|
+| v1 | V06 9252c522 | 66,91 | 946,36 | E3, tres preguntas generadas. OSM sin señal efectiva | 14 |
+| v1 | V08 b697de8c | 64,17 | 412,48 | STOPPED_MEMORY en el cierre de CT2L E1 | 6 |
+| v2 | V08 249266f4 | 66,46 | 761,02 | INVALID_TEXT. Segunda respuesta reiterada por el primer observador | 10 |
+| v2 | V08 172cd944 | 64,13 | 1.394,51 | E3, dos generadas y una elegida. OSM y VLM sin ajuste | 18 |
+| v2 | V01 b3947d82 | 63,88 | 146,71 | E0 y recarga durante la interpretación | 2 |
+| v2 | V03 c853a807 | 64,08 | 261,40 | E0 y VLM sin ajuste discriminante | 3 |
+| v2 | V05 146d081f | 64,82 | 1.234,83 | E3, dos generadas y una elegida | 16 |
+| v2 | V02 4ab21a5a | 63,65 | 156,74 | E0, 49 ajustes positivos OSM | 2 |
+| v2 | V07 de2a95a1 | 64,31 | 1.387,95 | E3, dos generadas y una elegida. VLM sin ajuste | 18 |
+| v2 | V04 7139a9dc | 64,18 | 246,96 | STOPPED_MEMORY en VLM. Conciliación automática | 3 |
+| v3 | V04 0299d1e4 | Sin alta | 36,92 | HTTP 503 al inicializar NVML | 0 |
+| v3 | V04 e01d4260 | Sin alta | 269,48 | HTTP 409 por presión real durante la espera | 0 |
+
+**Balance del 14 de diciembre.** Siete resultados entre doce envíos (58,3 %) y entre diez sesiones admitidas (70 %). Hubo dos fallos previos al alta y tres terminales detenidos. La mediana de las siete entregas fue 946,36 s. Las cuatro con diálogo superaron el objetivo de 600 s. Las doce solicitudes incluyen cambios de versión durante el diagnóstico. Estas proporciones no estiman la fiabilidad de v3. Todos los resultados entregados figuran como `partial` por avisos de texto o refinamiento. No miden exactitud geográfica.
+
+- En los siete cierres funcionales hubo 19 pares físicos Qwen y CT2L sin proyecciones. Los cuatro diálogos conservaron E0–E3, tres respuestas literales y cuatro rankings por sesión. Hubo 1.671 candidatos distintos por ranking, 50 en reserva y diez en la presentación final. Se verificaron mapa, recarga y procedencia de cada actualización.
+- De doce preguntas servidas, nueve fueron generadas y tres elegidas por DQ-Pilot tras rechazos semánticos. En V05, V07 y V08 hubo selección, registrada como `dq_selected`. Solo V06 acreditó las tres generaciones. Los paneles autorizados de V05 tenían siete imágenes por ronda. Los otros tres diálogos completos usaron paneles vacíos permitidos por el perfil de desarrollo. Se conservaron los avisos del verificador, los vetos y las abstenciones. Tras la reiteración del primer observador se comprobó la correspondencia con el atributo solicitado y la no repetición antes de responder.
+- Hubo dos recuperaciones previas al claim, Qwen E3 en V08 y Q3 en V05. Hubo además una conciliación automática posterior al fallo de V04. Esta última liberó la reserva sin transformar el fallo en éxito. La V03 5d210da2 conciliada al comienzo era previa a la serie.
+- De las 92 operaciones se verificaron 90 terminales correctos y dos paradas de memoria. Las 92 tuvieron registros distintos, sin solapes, con proceso terminado, cgroup retirado y liberación cotejada. Incluyen 25 Qwen, 24 CT2L, 24 DQ-Pilot, cuatro VLM y 15 revisiones de pregunta. Las 15 revisiones tienen recibos independientes del monitor de las otras 77 operaciones.
+
+### Latencias de los casos entregados
+
+Segundos acumulados según el estado de cada etapa, incluidas sus esperas. Las revisiones, la interacción del navegador y la admisión se contabilizan aparte. Las duraciones de cierre de la última columna ya forman parte del recorrido. Se midieron de la escritura del veredicto a la publicación de la liberación. No se suman de nuevo al total.
+
+| Variante | Texto | Recuperación | Panel | Preguntas | OSM | VLM | Cierres |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V01 | 55,9 | 25,4 | — | — | — | — | 16,1 |
+| V02 | 60,3 | 25,4 | — | — | 5,8 | — | 16,1 |
+| V03 | 54,1 | 25,4 | — | — | — | 116,9 | 24,1 |
+| V05 | 353,4 | 102,2 | 21,7 | 587,6 | — | — | 129,0 |
+| V06 | 356,6 | 102,7 | 13,1 | 311,6 | 0,3 | — | 112,9 |
+| V07 | 359,7 | 102,4 | 32,1 | 600,6 | — | 131,5 | 145,2 |
+| V08 | 363,0 | 102,4 | 16,0 | 622,3 | 0,4 | 131,8 | 145,2 |
+
+### Comprobaciones y recuperación de la pasarela
+
+El contraste ampliado (evidencia local) conserva 202 operaciones liberadas y 5.120 muestras del 14 de diciembre. Sobre las mismas lecturas v4 habría vetado nueve operaciones y v3 cinco. V07 confirmó en vivo uno de los cuatro cambios de decisión. No hay un resultado contrafactual completo para las otras tres. De 140 ventanas reconstruibles, 131 cumplían el criterio anterior y 140 el nuevo. Faltan muestras completas de otras 29. Las pruebas sobre v3 cubrieron 167 casos y 19 subpruebas, incluida la comprobación entre series de postflight. La regresión de referencia dio 351 pruebas, 58 subpruebas y 76 pruebas del frontend. Las suites se solapan.
+
+El 15 de diciembre a las 09:29 CET, Nginx respondía 502. El día anterior la pasarela agotó el límite de cinco arranques al no poder abrir un temporal. El kernel registró avisos de OOM entre las 17:39:32 y las 17:40:32 sin identificadores del 8080 en esas líneas. No se atribuye causalidad a un proceso concreto. La última consulta de la serie había finalizado antes de las 17:21. Se restauró la pasarela con directorios temporales utilizables y 99 GiB libres en disco. La [configuración de usuario](../config/systemd/atlas-dialogue-personal-8080.service.d/40-reintento.conf) espacia los reintentos de la pasarela de 100 ms a 30 s. Se verificó la configuración efectiva y se observó un segundo arranque correcto tras 30,21 s en una unidad aislada. El arranque del servicio no envía peticiones ni recupera permisos consumidos.
+
+Para restablecer el intervalo anterior se puede retirar únicamente el archivo `40-reintento.conf` de la carpeta de complementos de la unidad del usuario y ejecutar `systemctl --user daemon-reload`. Se conserva la unidad original (evidencia local). El estado HTTP de la pasarela y la disponibilidad de la GPU se verifican por separado.
+
+## Uso repetido del 8080 en Chromium
+
+14 de diciembre de 2026, horas CET. [Puerta de estabilidad](TFG_COMPLETION_ROADMAP.md#prioridad-obligatoria-del-14-de-diciembre--estabilidad-interactiva) abierta. En [el frontend de la LAN](http://IP_PRIVADA:8080/#dialogue), Chromium envía descripciones exteriores de desarrollo sin GT. Se excluyen conjuntos sellados y la futura cohorte. Ninguna ejecución cuenta para las 400. La prueba mide funcionamiento y trazabilidad. No estima exactitud geográfica.
+
+### Estado de partida
+
+- El relevo hizo una comprobación de ausencia de restos después de crear su propio entorno temporal. Se conservó la publicación y se conciliaron los servicios. La continuación consumió una autorización. Qwen falló al inicializar CUDA (304) en el entorno protegido. El indicio de escritura denegada en `/proc` procede de una reproducción independiente. La causa exacta de CUDA en ese montaje sigue abierta. Duración 41,927 s, cero consultas y ningún paso de CT2L. [Constancia de V04](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#cierre-del-14-de-diciembre-de-2026).
+- Se comprobaron en lectura reserva, terminal sin salida, postflight, retirada del cgroup y liberación. El diario conserva el SHA-256 del checkpoint del custodio `782d06510e37614b65a837b130ef08dc77172b42502c0f0062e770769bfa6801`. No se repitió ninguno de los bloques ni se reutilizó el permiso.
+- En la aplicación ordinaria, la [incidencia de presión de memoria](#estabilidad-del-frontend-ordinario-del-8080) ya se había conciliado. Quedaban controladores de sesiones cerradas. Ahora se cotejan identidad, unidad, cgroup, terminales y liberaciones antes de retirar un controlador. La consulta archivada permanece accesible. Las lecturas de continuidad pueden usar una decisión de estado mientras el checkpoint conserve su identidad y metadatos. Los recibos se verifican de nuevo al cerrar.
+- Se acota la espera de admisión con información de estabilidad y se conserva el borrador. Una liberación textual diferida permite volver a comprobar el mismo postflight supervisado sin lanzar inferencia. Se mantienen los criterios de memoria, concurrencia, seguridad y tiempo de los modelos.
+
+### Comprobación inicial anterior al cambio de perfil
+
+Cuatro envíos consecutivos de desarrollo en una pestaña recuperaron 1.671 candidatos por consulta y mostraron diez resultados. Los cuatro conservaron avisos del comparador textual. El verificador OSM indicó falta de señal efectiva en V02 y V04. El VLM final no encontró ajuste discriminante en V03 ni V04. En ambos casos hubo inferencia física. Las cuatro recargas y la lectura posterior al cierre de controladores coincidieron con el resultado inicial.
+
+| Variante | Admisión (s) | Envío a resultado observado (s) |
+|---|---:|---:|
+| V01 | 65,146 | 155,680 |
+| V02 | 67,267 | 166,851 |
+| V03 | 93,340 | 301,976 |
+| V04 | 67,047 | 283,817 |
+
+El primer control adicional de V05 recuperó Q1 y el borrador, aceptó una respuesta y terminó E1. Una segunda pestaña recibió HTTP 409 y conservó su descripción y configuración. Al cancelar mientras se preparaba Q2, el controlador devolvió `WORKER_INTERRUPTED` antes de publicar la intención de despacho. Se conservó el resultado parcial. El nuevo adaptador distingue la cancelación previa al despacho de una divergencia de identidad, de modalidad o de vigencia. Se restableció el cliente acotado de fotografías en el perfil ordinario tras detectar que heredaba la restricción a caché del ensayo. Los dos paneles de esta primera V05 tenían cero imágenes.
+
+### Método de las dos baterías
+
+La evidencia privada (evidencia local) incluye guion, capturas, peticiones, identificadores, estados y auditoría de recibos. Las fichas y reglas de respuesta se fijaron por SHA-256 antes de la primera pregunta. El observador de prueba recibe únicamente la pregunta, su ficha de escena y sus respuestas previas en un proceso aislado sin acceso a red ni a archivos tras activar seccomp. Devuelve una frase de la ficha o se abstiene. Es una prueba técnica independiente del observador oficial.
+
+Para cada combinación se comprueban las operaciones supervisadas de texto y recuperación, las salidas físicas, el conjunto completo de identificadores únicos, la reserva dinámica de 50 y los diez resultados antes y después de los refinadores. DQ-Pilot genera las preguntas. El clasificador local de admisibilidad de preguntas se contabiliza aparte del VLM final. Una recarga no equivale a un envío. Se contrastan las activaciones por UUID y por operación con las evidencias del supervisor, sin mezclar sondas ni pruebas simuladas.
+
+## Estabilidad del frontend ordinario del 8080
+
+14 de diciembre de 2026, horas CET. Consulta personal de desarrollo sin GT ni autorización de campaña. El origen del mensaje fue `ScopedStore.start` en la línea 199 de `personal-referentes/serve.py` de la plantilla `dialogue-variable-v11-gb10-observation-ledger-v3`, reproducido en los dos expedientes sin sesión. La [pasarela](../scripts/serve_personal_8080.py) anterior repetía el conflicto literal cada dos segundos durante un máximo de 100 s. El [frontend](../frontend/src/dialogue-session.js) acababa mostrando ese texto.
+
+### Causa y recuperación
+
+La V04 personal se detuvo a las 09:21:25 en Qwen3 VL. MemoryGuard de DQ56 detectó `host_psi_stall_above_isolated_limit`. Los contadores PSI del host avanzaron 3.987 µs en `some` y 3.965 µs en `full`. La presión local del cgroup se mantuvo estable, sin OOM ni recuperación directa. Terminó el proceso y se retiró su cgroup. El primer control de salida todavía observaba un pico de PSI avg10 de 0,18 frente al límite estricto de 0,10. El supervisor registró `STOPPED_MEMORY` y el [adaptador de refinamiento](../backend/atlas_api/dialogue_refinement_native.py#L310) devolvió `RELEASE_UNVERIFIED`. La reserva siguió en StageLease. El [monitor](../backend/atlas_api/dialogue_passive_window.py#L177) descartaba cada observación antes de acumular tiempo. Los dos envíos siguientes carecían de sesión, operación y lanzamiento. El propietario correspondía al proceso visual ordinario. Las operaciones administrativas de PGX tenían otras identidades.
+
+A las 09:33:29 se cotejaron 170 archivos, plan, intención, propietario, unidad, ejecución y terminal. Con admisión excluida, sin proceso, contexto CUDA, cgroup ni modelos de Ollama, se llamó a `VisualSupervisor.reconcile`. La nueva observación dio PSI 0 y deltas bloqueantes vacíos. StageLease publicó la liberación y preservó la decisión original. Se conservan el fallo y su comprobante posterior. Los nuevos controladores personales [sellan la corrección](../scripts/personal_8080_case.py) y efectúan hasta tres [comprobaciones de salida](../scripts/personal_8080_stability.py) tras pausas de 2, 6 y 12 s. No se repite la inferencia. Si el cierre no se acredita, el sistema mantiene la exclusión.
+
+### Duración y criterios
+
+Se exigen al menos 31 muestras cada 2 s, una extensión de 60 a 63 s, huecos máximos de 3 s, última muestra de hasta 2 s y captación de cada muestra en hasta 2 s. Se mantienen el arranque y la revisión de StageLease, sin propietario, cgroups anteriores, contextos de cómputo ni modelos Ollama. La desviación entre relojes entre muestras es como máximo de 10 ms. Se requieren al menos 40 GiB disponibles y una oscilación máxima de 1 GiB. PSI `some` y `full` deben tener avg10 inferior a 0,10 y totales constantes. Se exige estabilidad de la swap utilizada, `pswpin`, `pswpout`, `pgscan_direct`, `pgsteal_direct` y `oom_kill`. Después sigue el preflight nativo.
+
+Con el propietario liberado, 31 observaciones que abarcaban 59,996 s a las 09:34:41 aún no bastaban. A las 09:34:43 se acreditaron 60,001 s y la ventana permaneció válida hasta finalizar la observación a las 09:36:01. El contador visible usa los tiempos monotónicos de las muestras y solo da una estimación condicional. La lectura del progreso utiliza el UUID del envío y carece de efectos sobre el monitor.
+
+### Validación en Chromium
+
+El primer control atravesó la ventana y se detuvo durante Qwen textual por nueva presión de memoria. El supervisor acreditó la liberación. Se solicitó al sistema desalojar páginas limpias de seis archivos auxiliares inactivos mediante `POSIX_FADV_DONTNEED`. La memoria libre pasó de 2,9 a 7,6 GiB sin modificar esos archivos, vaciar la caché global ni tocar umbrales.
+
+Una consulta nueva de plaza peatonal mediante el formulario publicado obtuvo HTTP 202 en 65,006 s, incluido el arranque. A los 272,596 s del envío se mostraron diez candidatos. Texto, CrossText2Loc, OSM y VLM terminaron con `SUCCEEDED` y liberación. El resultado fue parcial por falta de señal OSM efectiva y de ajuste visual discriminante. El Top-10 se conservó tras recargar, con un único POST y sin errores de página.
+
+Se generaron en un directorio efímero los 16 controladores ordinarios de las ocho variantes con plazo vencido y el lanzador deshabilitado. Coincidieron módulos, scripts y sumas de comprobación. Se verificaron los ocho selectores y los ocho cuerpos de envío en [Chromium con respuestas simuladas](../frontend/scripts/browser-personal-8080.mjs). En 8080 se reabrió una sesión supervisada real por combinación con diez candidatos, cero rondas en V01–V04 y tres en V05–V08. La revisión local encontró 90 sesiones completas, 45 detenidas y 27 canceladas. Se conservó una cancelación previa al lanzamiento que aún indicaba la etapa prevista. La pasarela exige el evento de cancelación, la espera inmediatamente anterior y los trabajadores liberados para considerarla cerrada. Los 11 preparativos sin sesión no tienen trabajo pendiente.
+
+El cotejo posterior al intento protegido contó 3.013 reservas históricas de StageLease, 3.011 ejecuciones con recibo de liberación y dos cancelaciones acreditadas antes del arranque. Se retiraron los ocho controladores de los dos envíos bloqueados y los dos de validación. Se retiraron también 32 cgroups vacíos tras comprobar estado de salida, identificador de invocación, unidad transitoria, PID 0 y liberación. La segunda lectura dio cero cgroups residuales. El registro del 2 de diciembre con perfil `custody-probe` sin terminal pertenece al [caso consumido del control de custodia](../scripts/pgx_admin_custody.py#L260). Se conservó como prueba. El registro operativo tiene el terminal correspondiente al único consumo.
+
+Las pruebas locales de pasarela, ventana, refinamiento, permisos, supervisor, memoria y factorial sumaron 510 casos y 57 subpruebas correctas, incluidos los montajes reales de prueba con y sin los tres nodos GPU. Quedó fuera el control opcional de H27 por falta de su expediente local. Node completó 76 casos.
+
+### Paridad tras la incidencia
+
+Se preparó una copia nueva con [el generador del perfil factorial](../scripts/prepare_factorial_development_candidate.py) y la base de desarrollo v11. El sello de la copia fue `0b0999a0860fff55c9378e037c4f07b2422cc2aa0e31905f5771d53622b83cc7`. Frente al último perfil del día 13 solo cambió la identidad de `scripts/personal_8080_case.py` en la selección. Las 36 fuentes compartidas coincidieron. Se probaron los dos controladores de cada variante con reloj vencido y lanzamiento inhabilitado. Se rechazaron 96 cambios de código, tres de configuración, siete de entorno y cuatro de autoridad. En la copia se superaron 311 pruebas y 39 subpruebas. Las ocho variantes recuperaron sus cierres. Cero permisos emitidos, inferencias y ejecuciones protegidas en esta simulación. B-11 real sigue pendiente.
+
+## CUDA en el montaje protegido de V04
+
+14 de diciembre de 2026. El [E0 protegido](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md#cierre-del-14-de-diciembre-de-2026) pasó el preflight y se detuvo en `torch.cuda.init()` con error 304. Solo se registraron el comienzo y fin del cotejo del checkpoint y el comienzo de CUDA. El terminal carece de salida y confirma liberación, PID 0 y proceso terminado. Se restauró Atlas. Esta operación es independiente del fallo de memoria de la consulta ordinaria.
+
+En una vista temporal de prueba con los tres nodos GPU de PGX, filtros DQ56, permisos eliminados y sin modelo, se reprodujo el 304 en `cuInit(0)`. El último acceso fallido al iniciar el controlador fue la apertura de `/proc/self/task/<tid>/comm` para escribir el nombre de un hilo propio, con `EROFS`. La prueba con los indicadores de topología CPU y de memoria virtual en lectura siguió dando 304 en el mismo punto. La captura corresponde al proceso de prueba. Se mantiene la distinción con el proceso protegido original. El [antecedente de desarrollo](VALIDACION_FUNCIONAL_ORDINARIA.md#e0-en-gb10-con-el-montaje-corregido) alcanzó CUDA con otra vista.
+
+El [bootstrap candidato](../scripts/pgx_mount_worker.py) comprueba la apertura de `comm` de un hilo propio sin escribir ni truncar. El [lanzador candidato](../scripts/pgx_launcher_service.py) exige la prueba positiva cuando hay dispositivos GPU. La comprobación de CPU sigue independiente. No se ha ampliado el acceso a `/proc`, modificado el release instalado ni repetido E0. El control es necesario pero insuficiente para certificar CUDA.
+
+La regresión con namespaces reales se ejecuta en el host de desarrollo con los dispositivos y el perfil de aislamiento preparados.
+
+```bash
+ATLAS_PGX_REAL_MOUNT_TEST=1 PYTHONPATH=.:src:backend:scripts:tests \
+  python3 -B -m pytest -q -p no:cacheprovider tests/test_pgx_mount_worker.py tests/test_pgx_launcher_service.py
+```
+
+El 15 de diciembre se amplió la prueba del candidato. Durante la vida del hilo se intenta abrir para escritura, sin truncar ni escribir, su archivo de nombre. También se exige que no se puedan abrir de esa forma el nombre del proceso y los dos archivos `oom_score_adj` del proceso y el hilo. Se rechazan controles ausentes o que no sean archivos regulares. El lanzador exige dos booleanos verdaderos para GPU. En la vista real de desarrollo con los tres nodos se comprobó la denegación de los controles y también el veto al nombre del hilo. Las 50 pruebas (evidencia local) de montaje, cliente y lanzador incluyen las dos con namespaces reales. Se trata de verificaciones puntuales, insuficientes para certificar todas las rutas de un perfil nuevo. Sin instalación, consumo de permisos ni inicialización de CUDA.
+
+## Aislamiento del cgroup del lanzador de V04
+
+14 de diciembre de 2026. La sonda de las 23:59 del día 13 terminó en las líneas 340, 301, 189, 124, 108 y 104 de `pgx_mount_worker.py` con errno 22. Con un submontaje de `memory.pressure` en una unidad de usuario se obtuvo la misma secuencia. Sin el submontaje, el mismo programa sellado completó la sonda de 3.130 entradas en 6,208 s de unidad. Ambas pruebas leyeron los indicadores `some` y `full` del proceso y del host. Se comprobó la identidad de la propuesta de prueba con el generador del proyecto sobre el release instalado y el rechazo de siete alteraciones. Pasaron siete simulaciones del cliente sin modelos, 18 comprobaciones del diagnóstico y tres ciclos con supervisor desechable y lanzador simulado. Falta la prueba privilegiada del relevo.
+
+## Primera publicación protegida de V04
+
+13 de diciembre de 2026. La [recuperación](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md) terminó con una reserva publicada y consultada por el runner. El cotejo posterior confirmó dos entradas de registro, montaje y ausencia de evidencia de lanzamiento. El emisor ya había terminado. Esta medición acredita la publicación.
+
+A las 23:02 CET el intento real de E0 terminó interrumpido sin consumo. Se reprodujo el fallo de visibilidad desde la raíz de la unidad y se contrastó el adaptador instalado con una simulación de las lecturas permitidas. Las 179 lecturas (30.548.633 bytes) reconstruyeron el plan. Retirar el sello hizo fallar la comprobación. Se probaron once casos locales del cliente y seis escenarios de instalación y restauración en carpetas temporales. En PGX se comprobó la proyección inicial de las 179 lecturas. El supervisor se detuvo antes de la prueba con el lanzador.
+
+Se reprodujo la persistencia del socket de la versión instalada tras una conexión que cambió su fecha de acceso. Con la corrección del proyecto se verificaron dos ciclos limpios y 20 pruebas de despachador y cliente. El nuevo procedimiento se ensayó además con procesos reales del servidor instalado en unidades desechables de usuario. Se rechazaron el PID incorrecto, el socket activo y la sustitución del inodo. En los tres ensayos de ciclo se simularon la configuración de sistema y el despacho. No hubo inferencia. A las 23:35 CET se verificó la restauración de la unidad de sistema. La ejecución nativa sigue pendiente.
+
+El lanzador recibió actividad antes de crear la sonda de aislamiento. El proceso de sistema carecía de `CAP_SETUID` en sus conjuntos permitido y efectivo. Se comprobó el resolutor del registro V04 y se ejecutó el montaje de prueba de 3.130 entradas con DQ56 en un espacio de nombres desechable bajo el UID 1000. El recorrido local con `NoNewPrivileges` y `AF_UNIX` duró 5,92 s, con 3,00 s en el hijo de aislamiento. No se inició un modelo. El gestor de usuario no pudo reproducir todos los límites de la unidad de sistema (salida 218). La comprobación administrativa posterior se describe a continuación. Pasaron 20 pruebas de lanzador y cliente, 18 comprobaciones de construcción y lectura de la sonda y cinco ciclos con supervisor de usuario desechable, lanzador simulado y sin despacho. Las pruebas no acreditan el consumo de V04.
+
+A las 23:50 CET dos pruebas de sistema reprodujeron `EPERM` al bajar de UID. La tercera confirmó UID y gestor, pero el hijo de aislamiento falló sin registrar su excepción. En el ensayo aislado con una máscara de directorio bajo `/usr/lib/modules`, el montaje no recursivo falló con `EINVAL` en la línea 124 de `pgx_mount_worker.py`. El mismo programa pasó con un árbol único sin módulos y de solo lectura en una unidad de usuario con `NoNewPrivileges` y `AF_UNIX` (6,245 s en total). Los tres ciclos simulados de rechazo, éxito y fallo del cliente concluyeron sin restos. No se midió inferencia.
+
+Seis ensayos del cliente en una copia aislada, con supervisor simulado y sin llamadas a modelos. Un control llegó a la petición de autorización de CT2L. Una traducción de prueba del relato del parque produjo `TEXT_UNVERIFIED` sin consulta. Se conservaron el veto de memoria y los rechazos por ticket utilizado, autoridad divergente y margen insuficiente. No atribuir estos terminales a PGX ni a una salida real de Qwen.
+
+En una copia privada del perfil factorial de desarrollo se contrastó la posición interior del observador y la atribución del material a la fachada de un único edificio. El comparador previo dejó sin verificar las tres formulaciones inglesas de prueba. El parche aislado `comparador-e0.patch` (SHA-256 `6c5912a515e9cd94ea87ea224c2fe827efdc8e63dbce13e5847a7b97b107e3bb`) superó cuatro reproducciones con posiciones literales, seis combinaciones de otros espacios y materiales y 30 controles sin admisión estricta, además de 358 pruebas y 158 subpruebas previas. Son ejemplos de desarrollo. El cambio no está desplegado, no altera la selección ni autoriza a reinterpretar el terminal de V04.
+
+## Desbloqueo local y revisión ciega
+
+13 de diciembre de 2026. Perfil de simulación `1ad53cbd5e62f7022d9cd4ba44b3dd5ca5da0759879b5414091c2f8200d8738a`, 36 fuentes compartidas y 110 alteraciones rechazadas. Las pruebas focalizadas con montajes reales de ensayo pasaron en 636 casos y 9 subpruebas. La copia factorial pasó 311 casos y 39 subpruebas. Recuperó ocho cierres, con tres respuestas de prueba y cero llamadas a modelos. B-11 sigue sin acreditarse. En la vista aislada de Qwen, TorchInductor falló al importar con una cuenta sin entrada de usuario. La entrada de desarrollo con directorio de caché 0700 privado en el montaje efímero permitió cargar las clases sin pesos ni CUDA inicializada. Persisten avisos de topología de CPU. No se ejecutó el trabajador sobre la GPU.
+
+[Contraste semántico](../fases/05_experimentos/DialogueVPR/README.md#contraste-de-oclusiones-y-referentes). Se verificó la evidencia visual de ambos relatos, con nueva revisión para Retiro al retirar «ancha». Los 24 antecedentes y once exclusiones accesibles no mostraron conflictos. El [cotejo cartográfico](../fases/06_analisis_documentacion/Reproducibilidad/README.md#transición-cartográfica-y-reversión) reproduce desde XML las 9.448 y 1.827 entidades. La prueba de Nginx en red aislada cubrió diez ficheros, doce respuestas 206 y cuatro 416. En PGX permanecen los montajes anteriores. La evidencia privada se conserva fuera del repositorio en `tfg-desbloqueo-1312`.
+
+## 2026-12-12 · Relectura de C1 con los prefijos originales y el registro de StageLease
+
+Se cotejaron nueve expedientes V05, 32 huellas de perfiles y las 95
+liberaciones. Se mantuvieron separados los tiempos de las seis aperturas
+iniciales y de las tres recuperaciones. C1 utilizó el respaldo personal de
+nivel B tras un veto previo a la carga. Su liberación posterior está
+acreditada. Falta revisión protegida de ese mecanismo. R3 conserva una
+parada terminal en CT2L E1. El contraste de las 18 posiciones y de los
+22 textos admitidos no ejecutó modelos. El perfil candidato señaló C3 E0
+por proximidad y R1 E3 por confusión de referentes al conservar el historial.
+Se calcularon dos escenarios independientes de latencia sobre las cinco
+trazas completas. Ninguno alcanza 600 s.
+
+[Informe](EXPERIMENTS.md#cortes-de-desarrollo-del-12-y-13-de-diciembre) · Balance (evidencia local)
+· Recibos (evidencia local)
+· Cotejo textual (evidencia local)
+· Reproducción (evidencia local)
+
+## 2026-12-11 · Última comparación de DialogueVPR y refinamiento exterior
+
+Se preservaron las seis trayectorias sintéticas de referencia, se ensayó la intención y la redacción en una sola inferencia y se evaluó el perfil conservado desde el formulario de Docker 8080. Cada serie dispone de transcripciones, recibos nativos, cotejo independiente y denominador propio. En CPU se probaron la extracción independiente de DQ, el propietario de los atributos OSM y la conservación de tres rankings a partir de veredictos visuales archivados. [Informe de DialogueVPR](../fases/05_experimentos/DialogueVPR/README.md#hist-cierre-funcional-1211) · [Extractor, OSM, VLM y coordinación](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-validacion-exterior-1211).
+
+
+<!-- inicio cierre cuantitativo -->
+
+El perfil seleccionado obtuvo 2 E3 con Top‑10 entre 4 expedientes iniciados de seis previstos, 10 preguntas legítimas de 11 publicadas, 1 falsa admisión y 4 falsos vetos confirmados. DQ redactó 1 de las 10 preguntas válidas. Se verificaron 10/10 pares Qwen–CT2L después de responder y 30/30 liberaciones DQ en GB10. El punto 4 permanece abierto científicamente y se da por terminada la intervención generativa. El cotejo VLM de V04 dio 15/16 en cuatro vistas. Las 50 celdas de transferencia OSM se preseleccionaron por huella y se contrastaron por identidad y geometría. Mediciones por configuración y consulta (evidencia local).
+
+<!-- fin cierre cuantitativo -->
+
+## 2026-12-10 · Separación de la evidencia española para OSM y VLM
+
+Tres consultas nuevas pasaron por Chromium en Docker 8080 con OSM y VLM solicitados. En la consulta del canalón, el aviso acompañó la traducción de «abollado» como *corrugated*. OSM admitió una sola contribución de «Estoy dentro de un parque» y ajustó tres candidatos. VLM evaluó «fuente ornamental» en cuatro vistas y ajustó uno. En la consulta contradictoria, las dos afirmaciones sobre el balcón quedaron fuera del plan visual. OSM ajustó tres candidatos con la contención literal y VLM evaluó cuatro vistas de la fuente sin producir ajuste. La consulta de incertidumbre devolvió el mismo Top‑10 de CT2L y no hizo inferencia visual. Se cotejaron las seis liberaciones de Qwen y CT2L y dos liberaciones nativas de VLM. OSM empleó validación y geometría sin inferencia generativa adicional en los tres casos. Las dos primeras ejecuciones usaron las revisiones sucesivas y la tercera el perfil de cierre. El perfil de cierre reprodujo las mismas evidencias sobre los tres expedientes al cambiar por completo el campo inglés. Protocolo de casos (evidencia local) · Resultados y liberaciones (evidencia local).
+
+En dos historiales archivados se reconstruyeron los ocho estados E0–E3 con el perfil de cierre. Las citas de OSM y VLM coinciden con sus tramos españoles. Un control de E3 añadió una observación confirmada en una respuesta, conservó la contención de E0 una sola vez y dejó las entidades exclusivas de las preguntas fuera de las evidencias. La regresión incluye fallos simulados de cada etapa opcional con liberación, así como el bloqueo si falta esta o actúa la protección de memoria. El código de prueba de publicación híbrida admitía v9 en la comprobación de perfil y lo vetaba en su propia lista de versiones. Se alinearon ambas listas. Relectura E0–E3 (evidencia local) · Regresión (evidencia local) · Fuentes selladas (evidencia local).
+
+## 2026-12-10 · Continuidad de Qwen ante incidencias semánticas
+
+La versión publicada v11 hereda la gramática y los controles nativos. El comparador conserva sus dictámenes. Con el perfil sellado se reconstruyeron los ocho estados E0–E3 de patio y mural a partir de sus recibos nativos de GB10. Los ocho conservaron el original y los eventos anteriores. Siete incorporaron texto utilizable con advertencia. La respuesta «No lo sé» del mural en E3 mantuvo las unidades anteriores. Los casos se generaron bajo la versión v10 y esta relectura empleó sus salidas y pruebas de formato originales. Un control de E1 con una respuesta repetida también conservó el estado previo y guardó la salida de Qwen en el recibo. Relectura con el perfil publicado (evidencia local) · Control de repetición (evidencia local) · Liberaciones previas de patio y paseo (evidencia local) · Liberaciones previas de mural (evidencia local).
+
+En tres consultas E0 nuevas, Chromium obtuvo un resultado completo y dos parciales con el perfil de continuidad. La puerta roja quedó admitida. «Paseo» dejó una advertencia de ambigüedad. La consulta que afirmaba y negaba distinguir un mismo balcón dejó una advertencia de contradicción y omitió OSM y VLM aunque estaban solicitados. En las tres se recuperó un Top‑10 sobre 1.671 candidatos y se acreditó la liberación de Qwen y CT2L. La publicación final reprodujo en CPU las mismas decisiones y presentó las tres sesiones al reabrirlas en Chromium. Tres controles sintéticos de salida (JSON truncado, EOS ausente y E0 sin unidades) se clasificaron como fallidos antes de CT2L. Ejecuciones y liberaciones (evidencia local) · Verificación de la publicación (evidencia local) · Controles de formato (evidencia local).
+
+## 2026-12-10 · Fidelidad de Qwen y continuidad ante falta de cobertura
+
+En doce E0 de desarrollo con referencia pública, el dictamen con procedencia oculta encontró doce traducciones fieles de Qwen y once del auxiliar. La evaluación de paráfrasis la realizó el agente. El comparador anterior detuvo once propuestas fieles de Qwen. La configuración autorizada conserva cada dictamen estricto junto al aviso y permite incorporar las unidades al estado textual. En relectura completa de admisión, propuesta y reconstrucción del estado, continuaron las doce, once con aviso. Entre las 24 alteraciones preparadas de esa reserva, 22 también pasaron con aviso. Dos quedaron fuera de la gramática. Se preservan por separado las pruebas de contradicción y de formato. Dictámenes y procedencia (evidencia local) · Controles y relectura (evidencia local).
+
+En Chromium se abrieron dos consultas de desarrollo desde el formulario de Docker en 8080. Cada una produjo un Top‑10 entre 1.671 candidatos y mostró la advertencia tras recargar. En la primera, Qwen convirtió «carril adoquinado» en *paved sidewalk*. En la segunda conservó los tres maceteros y la incertidumbre sobre un desagüe detrás del menor. El formulario había pedido aclarar «paseo» antes de crear esta segunda sesión. Se conservan el envío original y su aclaración. Un tercer envío, «Distingo la ventana. No distingo la ventana.», terminó con `TEXT_CONFLICT` sin invocar recuperación. Lectura de la primera traducción (evidencia local) · Lectura de la segunda (evidencia local) · Aclaración (evidencia local) · Control de contradicción (evidencia local).
+
+## 2026-12-10 · Qwen por grupos nominales y referencias entre turnos
+
+En GB10, la prueba preseleccionada de las columnas terminó con admisión. Los dos E0 posteriores de la hilera y del parque se rechazaron. En la primera serie del sucesor, la pasarela alcanzó E2 y falló en E3. «No veo ningún cartel» produjo «no sign» como argumento de un predicado ya negativo. El controlador conservó el bruto. La siguiente preparación detectó tuplas que se transformaban en listas al serializar los atributos y detuvo el montaje antes de la inferencia. Contraste de las columnas (evidencia local) · Serie A (evidencia local) · Veto previo a la ejecución (evidencia local).
+
+El sucesor E serializa los papeles antes del montaje y conserva el indicador de negación en el predicado. En las expresiones cubiertas, Qwen puede elegir entre las realizaciones inglesas de cada argumento que respetan su número y atributos. El cotejo semántico vuelve a analizar la salida y conserva los límites de cada complemento. Una consulta V01 nueva de desarrollo recorrió la vía normal de la API privada. Qwen generó una hilera a la izquierda, fachadas grises, dos balcones y ventanas protegidas por rejas negras. CLIP admitió el texto y CrossText2Loc devolvió el Top‑10 entre 1.671 candidatos. Se cotejaron los dos recibos de liberación y se retiró el controlador privado. Resultado integrado (evidencia local) · Cierre (evidencia local).
+
+En CPU, el cotejo del perfil E admite los siete pares archivados, reproduce 379 realizaciones distintas y rechaza ocho mutaciones de sentido. La prueba dirigida del historial admite dos usos inequívocos de una torre y rechaza cinco controles con cambios de relación, competencia referencial, negación, incertidumbre o una orientación previa. La regresión cargó los módulos sellados bajo los dos nombres de paquete que usan los tests. El conjunto ejecutado en ese momento dio 360 pruebas y 74 subpruebas aprobadas. Cotejo por descripción (evidencia local) · Variación y mutaciones (evidencia local) · Referentes (evidencia local) · Regresión (evidencia local).
+
+En la siguiente serie E alcanzó E3 una de tres trayectorias. La plazoleta conservó sus referentes y los seis estados admitidos por el conjunto pasaron CLIP. Se mantuvieron los vetos de paseante en E0 y surtidor en E2. En la serie J, museo y sendero alcanzaron E3 a la primera. En casa, el verificador rechazó en E2 la traducción fiel de la entrada porque el análisis de la posesión y el de la introducción nominal consultaban vocabularios distintos. En L ambos resuelven los núcleos del genitivo con el mismo léxico. El bruto original y una construcción posesiva alternativa se admiten en CPU. Se rechazan seis alteraciones o antecedentes dudosos. Serie E (evidencia local) · CLIP por estado (evidencia local) · Fallo de casa (evidencia local) · Cotejo íntegro de L (evidencia local).
+
+En el primer conjunto de traducciones libres, el sucesor pasó de 2/10 a 9/10 fieles en relectura. En doce ejemplos posteriores J admitió 2/12 fieles y L, con localizaciones predicadas y alcance de la percepción, 4/12. Ambos conjuntos conservaron los 22 vetos a traducciones alteradas. Se ensayó la transferencia sintáctica completa de Apertium en las dos direcciones y se contrastaron equivalencias nominales entre Apertium, WordNet inglés y el Multilingual Central Repository. Añadir temporalmente los 553 nombres físicos con sentidos coincidentes y sin colisiones dio las mismas 44 decisiones. Los dos ensayos conservan sus recursos y licencias en los expedientes privados de desarrollo. Reserva y relectura (evidencia local) · Transferencia ES/EN (evidencia local) · Contraste del léxico (evidencia local) · [MCR y condiciones de uso](https://github.com/omwn/omw-data/blob/main/wns/mcr/LICENSE) · [WordNet de Princeton](https://wordnet.princeton.edu/license-and-commercial-use).
+
+La serie L dio 1/3 diálogos nuevos completados. La casa completó además los dos estados que tenía pendientes. La segunda reserva ciega en CPU dio 5/12 fieles y 1/24 alteradas admitidas con NLI contrastivo, frente a 6/12 y 2/24 con probabilidad de traducción bidireccional. Estos resultados conservaron los modelos estadísticos fuera del flujo público. L y sus liberaciones (evidencia local) · NLI (evidencia local) · Marian (evidencia local).
+
+MetricX‑24 sobre CPU rechazó las doce traducciones fieles nuevas, las 24 alteradas y los dos errores nativos de L con el corte obtenido solo en desarrollo. Su resultado es independiente del de NLI o Marian. Preselección y resultados (evidencia local) · [Pesos originales de Google](https://huggingface.co/google/metricx-24-hybrid-large-v2p6-bfloat16).
+
+Las continuaciones de la pasarela y el surtidor alcanzaron E3 con tres nuevas operaciones y tres verificaciones CLIP. La reanudación conservó los E2 y E1 originales respectivamente. Pasarela (evidencia local) · Surtidor (evidencia local).
+
+Dos reservas públicas de doce descripciones de Tatoeba conservaron autores, textos, licencias y clave de alteraciones en el registro local. R admitió 0/12 fieles y 0/24 alteradas en la primera. En la segunda, obtenida después de sellar U, U admitió 1/12 fieles y 0/24 alteradas. [Referencias y resultados](../fases/05_experimentos/Qwen/README.md#hist-checkpoint-1210-punto-3).
+
+## 2026-12-10 · Conservación de observaciones en Qwen E0–E3
+
+Qwen3-8B completó en GB10 dos controles textuales de cuatro etapas. Una tercera trayectoria alcanzó E3 tras reanudarla desde el E0 sellado y corregir el poseedor y la perspectiva del testigo en E1. Los E3 conservaron todas las observaciones admitidas y el tokenizador real verificó 30, 30 y 47 posiciones. La primera integración por API detectó que el subproceso CLIP importaba otro comparador. El auditor vinculado al expediente recuperó ese E0 y rechazó la manipulación de su estado. En una V01 nueva, la API v7 completó la admisión, el paso por CLIP y la recuperación de 1.671 candidatos con las dos liberaciones verificadas. Sobre siete pares ES/EN archivados, la admisión completa pasó de uno a cuatro. Un último E0 espacial añadió el agua como composición del chorro. El cotejo lo rechazó. El sucesor separa los papeles durante la preparación del prompt y tiene un contraste CPU y una entrada prospectiva preseleccionada. Los resultados prospectivos, las relecturas de salidas nativas y las mutaciones se registran por separado en el checkpoint. [Resultados, procedencia y comandos de reproducción](../fases/05_experimentos/Qwen/README.md#hist-checkpoint-1210-punto-3).
+
+## 2026-12-10 · Revisión local A/B/C en el 8080 personal
+
+La primera ejecución nativa del revisor visual Qwen3-VL-2B en BF16 activó MemoryGuard. Desactivar las páginas enormes solo para ese proceso no bastó. Se convirtieron los pesos ya presentes en PGX a GGUF Q4_K_M con el proyector visual en FP16 y se conservaron los umbrales de memoria. El modelo se carga una vez por pregunta. Revisa primero el texto y, para las preguntas válidas, examina el panel de fotos de DQ-Pilot. Procedencia de pesos y ejecutables (evidencia local).
+
+En la primera V05 por Chromium, una B llegó al campo de respuesta y la consulta produjo dos Top-10. El revisor también admitió por error una pregunta sobre la presencia de la farmacia que ya constaba en la descripción. Un ensayo intermedio con una decisión adicional de novedad rechazó en exceso una pregunta válida sobre el tipo de edificio. El perfil publicado conserva la clasificación original en dos pasos y comprueba la repetición literal de una presencia afirmada. Las pruebas cubren también la negación, la incertidumbre, la rectificación y las preguntas por una propiedad o una ubicación nueva. Primera consulta (evidencia local) · [Pruebas de regresión](../tests/test_personal_question_review.py).
+
+El revisor publicado clasificó A un control visual de color con un dibujo de acera gris en I2 y roja en I7. La pregunta era literal de DQ-Pilot. Con fotos reales, aceptó B la pregunta sobre el tipo de edificio y calificó C la confirmación de una farmacia que el testigo ya había mencionado. La inferencia, incluida la carga del modelo, tardó 9,6 s, 13,0 s y 5,5 s respectivamente. En el panel real de los árboles, con relato sintético nuevo, admitió como B una pregunta que la revisión anterior había considerado A. Ambos grados permiten responder. Los controles comprueban el funcionamiento del flujo de desarrollo. Color conocido (evidencia local) · Edificios (evidencia local) · Redundancia (evidencia local) · Árboles (evidencia local).
+
+Chromium comprobó el flujo con el mismo emisor sellado y publicado. La primera pregunta B recibió «No sé.», la recarga conservó ambos textos y se calcularon dos Top-10. El primer intento de Q2 se rechazó por redundancia, el segundo produjo una salida inválida y el cierre parcial publicó el ranking disponible. Se cotejaron las nueve liberaciones nativas de la sesión. Cierre e identidades (evidencia local).
+
+## 2026-12-10 · Preguntas de DQ-Pilot ancladas a observaciones admitidas
+
+### Ensayo prospectivo de recuperación literal en tres V08
+
+Se sellaron el literal, las exclusiones y la configuración antes de ejecutar tres consultas nuevas. R-D4B2 cerró en E0 tras 56,67 s. H28 obtuvo un ranking inicial de 1.671 candidatos, una Q1 B en el primer intento y una respuesta real del testigo de desarrollo. Cerró en E1 tras 328,34 s, por falta de cobertura de la relación «al otro lado de la calle» y la incertidumbre sobre la entrada. H32 cerró en E0 tras 58,21 s, con «locales comerciales» y «commercial premises» sin verificar. Los tiempos transcurren desde el inicio aceptado. La serie registra una pregunta respondida, cero E3 y cero oportunidades de aplicar la recuperación literal. Las seis operaciones nativas liberaron recursos. Checkpoint con el estado, los tiempos y la procedencia de cada operación (evidencia local).
+
+En R-D4B2, el español «Al fondo se ven árboles» y la salida inglesa nativa «Trees are visible in the background» expresan la misma visibilidad con distinto orden. El nuevo análisis conserva por separado la entidad con su número y atributos, el predicado de visibilidad y el complemento de lugar. Aplicado en CPU al terminal archivado, admitió el E0 entero, conservó la salida literal y pasó CLIP con 9 de 300 posiciones. En controles con otras entidades, rechazó inversiones de orientación y alteraciones del número, referente o modalidad. El fallo prospectivo de R-D4B2 conserva su registro original. Terminal y reproducción CPU (evidencia local) · Cambio acotado y controles (evidencia local).
+
+En un control V01 separado se fijó antes de inferir la cláusula H31 «A mi derecha se ve una cafetería». Qwen generó «To my right, there is a café.». Tanto la política anterior como el candidato por visibilidad detectaron la pérdida del predicado perceptual. Se conservaron dos incidencias técnicas anteriores al único forward, la liberación y el rechazo automático. El caso dio cero rankings y puso de manifiesto un error de generación distinto del fallo de análisis de R-D4B2. V01 H31, comparación de ambas políticas y cierres (evidencia local).
+
+La última V01 utilizó una observación nueva de desarrollo redactada sobre una vista excluida de H26. La gramática del decodificador exigía una construcción afirmativa de visibilidad para la cláusula española acreditada y dejaba libres los argumentos ingleses. El tokenizador real y el terminal de generación acreditaron la gramática. Qwen comenzó con una proposición existencial y cumplió después el requisito de visibilidad añadiendo detalles de claridad y perspectiva. La decisión formal fue `TEXT_UNVERIFIED/lack_of_coverage`. Hubo una generación, cero despachos CT2L y cero rankings. Se descarta esta versión del decodificador. Cierre de H26 (evidencia local) · Controles de activación en CPU (evidencia local).
+
+### Comparación previa de las tres rondas por separado
+
+Se preseleccionaron tres estados archivados para reproducir Q1, Q2 y Q3 con diez vistas reales por estado. Cada petición fijó el fragmento español admitido, su referente y una propiedad física pendiente. Se conservaron los literales del modelo y la revisión ciega de Codex. Los tres estados proceden de escenas distintas.
+
+| Estado | Primer intento | Segundo intento | A/B por vía nativa |
+| --- | --- | --- | ---: |
+| H34, Q1 | Fallo de formato. La pregunta pública literal sobre el acceso exterior de la farmacia obtuvo B al recuperarla en CPU. | Sin ejecutar | 0/1 |
+| H36, Q2 | C. Pidió describir «la imagen» al testigo. | Fallo de formato. La pregunta literal recuperable obtuvo C por redacción. | 0/2 |
+| H27, Q3 | C. Hizo referencia a «la imagen». | B nativa. «¿Qué tipo de bolardos se pueden ver en el entorno?» | 1/2 |
+
+Hubo 0/3 admisiones nativas al primer intento y 1/2 al segundo. La Q3 tardó 16,44 s en generarse. La revisión aceptó su utilidad limitada y consignó que el tipo de bolardo era más amplio que el material solicitado. La máscara interceptó en CPU las dos referencias históricas a la imagen. Ninguna generación nueva alcanzó esos prefijos. Las cinco operaciones terminaron y liberaron GB10 con THP desactivado solo en DQ-Pilot y máximo muestreado de `anon_thp` igual a cero. Dos ventanas previas con presión global aplazaron el despacho. El contraste generó cero respuestas y cero trayectorias nuevas E0–E3. Resultados, revisiones y tiempos por intento (evidencia local).
+
+Durante la preparación del segundo intento, dos enlaces simbólicos de la copia experimental propagaron temporalmente cambios al decodificador y al runner del árbol vivo. Se restituyeron los dos archivos contra sus SHA-256 sellados y se materializaron los directorios del candidato antes del siguiente despacho. En ese intervalo había cero inferencias afectadas y la sesión personal seguía sin iniciar. Verificación de las fuentes restituidas (evidencia local).
+
+## 2026-12-09 · Contraste por cláusulas y referente explícito
+
+Qwen v6 alinea cada unidad inglesa con un fragmento español. En la reproducción de tres generaciones archivadas verificó 6 de 15 cláusulas (H28 1/5, H29 5/5, H36 0/5). Seis cambios de contenido en el control H29 quedaron rechazados. El límite reapareció en cuatro V08 preseleccionadas e iniciadas desde E0. En las cuatro terminó y liberó el worker, y el comparador devolvió `TEXT_UNVERIFIED` antes de recuperar candidatos.
+
+| Caso | Generación Qwen | Solicitud aceptada → terminal público | Incluida la admisión inicial de estabilidad |
+| --- | ---: | ---: | ---: |
+| H30 | 14,52 s | 62,85 s | 87,75 s |
+| R-D4B2 | 12,10 s | 60,99 s | 125,18 s |
+| H32 | 20,25 s | 68,73 s | 132,91 s |
+| H35 | 10,21 s | 60,87 s | 125,06 s |
+
+La revisión lingüística automatizada posterior, con las parejas anonimizadas, consideró fieles las traducciones de H32 y R-D4B2. En H30 señaló la unión gramatical de «surrounded by» y en H35 la diferencia entre encontrarse frente a un edificio y estar orientado hacia él. Las cuatro permanecen en el denominador con cero resultados completos o parciales y cero rondas intentadas. Cierre con huellas por caso (evidencia local) · Dictamen sobre los literales (evidencia local).
+
+En el componente DialogueVPR se mantuvieron relato H31, panel y modelo. Con la instrucción v9 acotada al referente acreditado y a una propiedad pendiente, DQ-Pilot generó «¿Qué color es el exterior del edificio de varias plantas?». La revisión ciega la admitió como B en el primer intento frente al C archivado del perfil v8. La generación duró 10,75 s, con liberación verificada, cero vetos y cero incremento muestreado de PSI. Pregunta, revisión y tiempos (evidencia local).
+
+### Clasificador Qwen en sombra
+
+Se barajaron seis traducciones nativas archivadas y seis alteraciones de esas mismas fuentes. La clave y un segundo dictamen automatizado se fijaron antes de inferir y concordaron en los doce pares. El modelo solo recibió los literales. Qwen admitió **1/6 fieles** y **0/6 alteradas**. Los cinco falsos rechazos impiden superar el mínimo de 5/6. Predijo «adición» en diez clasificaciones. Una de las doce salidas presentó evidencia inválida. De los seis pares alterados, solo uno identificó el tipo de error y citó un intervalo que incluía el pasaje predefinido, citando la frase completa.
+
+Con una carga de Qwen BF16, doce clasificaciones ocuparon 36,46 s en el worker, con mediana 2,57 s por par. El lote completo con estabilidad y liberación duró 136,99 s. El máximo del cgroup fue 1,65 GiB, con 15,26 GiB de pesos mapeados por ATS y 151 MiB de pico en el asignador CUDA. Son medidas de ámbitos distintos. Cero vetos. Se descarta integrar este clasificador. El coste de otro despliegue por estado requeriría su propio reloj. La serie y el flujo de un pase por estado conservaron sus resultados. Resultado y recibos por par (evidencia local).
+
+Un contraste CPU independiente examinó si un diccionario bilingüe bidireccional, con análisis morfológico único y traducción nominal recíproca, aumentaba la cobertura sin añadir equivalencias particulares. Se extrajeron localmente los paquetes Apertium ES/EN 0.8.1-2 y lttoolbox 3.7.6. Se fijó la regla antes de abrir un segundo conjunto ciego escrito para esta prueba. En los doce pares archivados, la regla vigente y la candidata admitieron 3/6 fieles y 0/6 alterados. En otros doce pares sintéticos independientes de calle y parque ambas admitieron 2/6 fieles y 0/6 alterados. Reconocer más nombres dejó sin resolver el alcance, los argumentos y las modalidades de las frases. Se descarta incorporar la dependencia. Regla y contraste archivado (evidencia local) · Segundo contraste ciego (evidencia local).
+
+El cotejo CPU de coordinación sobre H28, H29, H30 y H36 verificó 6 de 17 fragmentos con v6. En los once restantes, ningún par de cortes entre las 397 combinaciones candidatas verificó todos los miembros, incluso explorando la inversión de orden como diagnóstico. Nueve controles con cambios de referente, modalidad, omisiones o elipsis quedaron rechazados. En H36 seguían sin verificar el predicado de movimiento de las personas y las relaciones de la fachada con los balcones tras separar las coordinadas. Se conserva el comparador vigente. Cotejo de predicados (evidencia local).
+
+### Control funcional breve de H34
+
+En una sesión independiente, el literal «Veo una farmacia. Hay edificios con balcones.» se fijó antes de inferir a partir de dos observaciones de desarrollo. Qwen admitió E0 y CrossText2Loc ordenó 1.671 candidatos. DQ-Pilot, con diez vistas, produjo en el primer intento «¿Qué tipo de señalización se puede ver en la calle?», aceptada como B. El testimonio de desarrollo permitió responder «Veo una cruz luminosa azul.». Qwen generó «I see a bright blue cross.» y el comparador se abstuvo en E1. La expresión inglesa también puede designar un azul intenso. No hubo readmisión. El cierre registra un ranking inicial, una ronda respondida, cero Q2/Q3 presentadas y cero Top-10 finales publicados. Los cuatro despachos nativos terminaron con recursos liberados. Desde la aceptación de la solicitud hasta el cierre público transcurrieron 349,55 s, de los que 37,95 s corresponden a revisión y 20,61 s a espera de respuesta. La generación de Q1 ocupó 15,68 s y su despacho completo 116,49 s, con 56,50 s de espera de estabilidad. Control y tiempos (evidencia local) · Liberación (evidencia local).
+
+En el extractor visual, la corrección por cláusula conservó cinco afirmaciones en cuatro de cinco estados reales (H28 E1, H36 E2, H33 E3, H27 E3 y H34 E0). Las salidas antes y después son idénticas. En seis controles CPU con salida de modelo simulada, se recuperaron tres presencias legítimas cuando otra cláusula contenía duda o negación, con abstención ante el referente común y la disyunción. El candidato pasó 30 pruebas específicas. Su publicación en las rutas de la sesión personal queda diferida para conservar su sello. Cinco estados reales (evidencia local) · Controles y cotejo de integración (evidencia local).
+
+### Verificación de la continuación personal
+
+El circuito de prueba HTTP usó una sesión sintética y un directorio temporal para verificar la concurrencia. Dos confirmaciones simultáneas dieron un solo recibo y un único encolado. El tokenizador CLIP instalado contó 14 tokens de contenido y dos especiales, y ligó la consulta preparada al recibo de confirmación y a la liberación nativa. Se rechazaron el envío obsoleto y el cgroup sin retirar. En el terminal real archivado H30, una lectura verificó su liberación y reprodujo una oferta de dos unidades sin confirmarla. En el permiso del parque, el envío de la consulta, las respuestas y la decisión bilingüe son del titular. Controles HTTP y CLIP (evidencia local).
+
+## 2026-12-09 — Primer intento dirigido de DialogueVPR
+
+El contraste sellado de H31 Q1 fijó literal, historial vacío, diez
+vistas de referencia, DQ-Pilot, BF16, DQ56, StageLease y THP desactivado
+solo en el proceso del modelo. El control v8 generó con la consigna
+neutra del primer intento. La candidata recibió un referente explícito
+y una propiedad física pendiente, con redacción libre de DQ-Pilot. Cada
+brazo ejecutó una generación. La revisión recibió las dos preguntas
+con IDs opacos, el mismo relato y el panel, sin el testimonio de respuesta.
+
+| Primer intento | Generaciones | A/B admitidas | Revisión | Generación | Máximo cgroup muestreado |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Dirigido | 1 | 0 | C | 10,84 s | 1,866 GiB |
+| Control v8 | 1 | 0 | C | 16,40 s | 1,862 GiB |
+
+Ambos terminaron técnicamente, con cero vetos y cero incrementos
+muestreados de PSI local y global. Las dos unidades fueron retiradas
+y se comprobó la liberación. El intento dirigido preguntó por un
+color físico y atribuyó al edificio una posición relativa confirmada
+solo para la cafetería. El control también presupuso un referente a
+la derecha sin confirmación. Este par muestra menor tiempo de generación
+en el brazo dirigido y mantiene 0/1 admisiones en cada brazo. El
+contraste de THP por proceso es un experimento separado.
+Par y revisión ciega (evidencia local) ·
+Contraste de THP anterior (evidencia local).
+
+El diagnóstico de componente de H29 partió de su E0 breve ya liberado.
+El primer intento dirigido preguntó por la forma del arco de piedra,
+con referente explícito y propiedad pendiente. La revisión ciega lo
+admitió como B. El tramo de generación duró 10,78 s con THP local
+desactivado y el worker liberó sus recursos sin veto. Se hizo un
+intento, sin aportar respuesta ni reabrir la V08 prospectiva.
+Diagnóstico de Q1 H29 (evidencia local).
+
+### Repetición emparejada de THP en el primer intento neutro
+
+El segundo contraste H31 conservó la misma consigna neutra, las diez
+vistas, la configuración, los límites y el modelo. El cambio del
+backend de proceso desactiva THP mediante `PR_SET_THP_DISABLE` y
+verifica el resultado mediante `PR_GET_THP_DISABLE`. El estado THP
+global permaneció en `madvise`.
+
+| THP de DQ-Pilot | Cierre nativo | `anon_thp` máximo | PSI local some/full | PSI global some/full | Generación completa |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Desactivado en el proceso | `SUCCEEDED` | 0 MiB | 0/0 µs | 0/0 µs | 16,40 s |
+| Por defecto | `STOPPED_MEMORY`, presión del cgroup | 112 MiB | 11.762/11.762 µs | 9.213/9.213 µs | Interrumpida |
+
+Los máximos muestreados de memoria total del cgroup fueron 1,86 y
+0,89 GiB respectivamente. El segundo brazo se cerró antes de completar
+la generación. La última fase registrada al veto era `weights_mapped`.
+El prefill y el primer token quedaron en la traza de cierre. Ambos máximos
+corresponden a recorridos de distinta duración. Se verificaron la retirada de las dos unidades y la
+liberación de StageLease y GPU. La ventaja operativa con THP local se
+repite en H31. El orden de lanzamiento y la presión del host limitan
+la atribución causal. El perfil queda disponible en desarrollo con las
+guardas vigentes. Contraste emparejado (evidencia local).
+
+### Serie prospectiva con relatos completos desde E0
+
+H28, H29 y H36 entraron con relatos humanos más extensos que los
+recortes ya usados de esas escenas urbanas. El registro fijó orden,
+literales y perfil antes del primer E0. La muestra autorizada con
+testigo carecía de una escena de parque para incorporar a la serie.
+Qwen v5 generó y liberó GB10 en las tres consultas, con cero vetos
+técnicos. El mismo comparador devolvió `TEXT_UNVERIFIED` por falta de
+cobertura en cláusulas compuestas de los tres relatos. Ninguna llegó
+a CT2L, Q1 o Top-10. No hubo readmisiones.
+
+| Caso | Tiempo de aceptación HTTP 202 a SSE terminal | Cláusulas fuera de cobertura ES/EN |
+| --- | ---: | ---: |
+| H28 | 70,41 s | 4/5 |
+| H29 | 69,55 s | 4/4 |
+| H36 | 71,74 s | 5/5 |
+
+La serie cerró con 0/3 trayectorias completas y 0/3 parciales con
+Top-10. Las tasas de admisión por intento de DialogueVPR usan solo
+generaciones, así que los tres casos aportan cero oportunidades a
+esa métrica. Los tiempos de la tabla son latencias hasta fallo.
+Registro sellado (evidencia local) ·
+Resultados y liberaciones (evidencia local).
+
+El replay de H28 aisló una equivalencia de un paso de peatones y sus
+franjas entre «formado por franjas» y «marked by stripes». La corrección
+admite ambos órdenes con los mismos atributos. Los controles que
+cambian color u orientación o suprimen las franjas se rechazan. La
+relectura del terminal completo conserva `lack_of_coverage` con
+cuatro cláusulas sin analizar en cada idioma. Los tres contrastes de
+incertidumbre de H27 se reproducen con `keep_previous` en el flujo
+ordinario. Replay H28 (evidencia local) ·
+Cotejo Qwen H27 (evidencia local).
+
+### Recuperación del informe operativo factorial
+
+La prueba desatendida con fixture y catálogo de 1.671 candidatos
+cerró tres filas y completó las otras cinco al reanudar. Tras apartar
+los dos informes en el directorio temporal, `export-operations`
+recompuso ambos byte a byte a partir de los ocho terminales. La prueba
+de 400 filas sintéticas conservó los denominadores y comprobó el
+orden de verificación del cierre antes de abrir el GT de prueba.
+El archivo de H33 conserva sus ocho rankings privados pareados y doce
+contrastes con huella idéntica en la relectura. Son dos contratos
+distintos de evidencia de desarrollo. Recibo de recuperación (evidencia local) ·
+Cotejo H33 (evidencia local).
+
+### VLM sobre el handoff archivado de H28 E1
+
+El lote conservó la afirmación de farmacia y los dos activos de la
+selección sellada del intento anterior. El perfil GB10 ordinario
+supervisado completó un lanzamiento y liberó el cgroup en 103,58 s.
+El gate de calidad aceptó 2/2 vistas y ambos veredictos declararon la
+afirmación no verificable. Se registró el fallback
+`no_discriminating_visual_adjustment`, con cero ajustes, cambios de
+reserva o movimientos de Top-1 y Top-10. El ensayo usa el ranking y
+el handoff liberados de E1 de una sesión anterior. La nueva V08 de H28
+conserva su cierre independiente. Recibo de proyección (evidencia local).
+
+## 2026-12-09 — Segunda serie prospectiva desde E0
+
+H26, H29 y H37 se preseleccionaron en ese orden. Se fijaron Qwen v5
+segmentado, DQ-Pilot v8 y dos intentos por ronda. Se asignaron los
+roles de revisión ciega y preparación de respuesta antes del inicio.
+Ninguna pregunta de esta serie alcanzó la revisión semántica. Los dos
+intentos de H29 quedaron vetados en carga y liberaron sus recursos.
+H26 y H37 se detuvieron en Qwen E0. H29 publicó E0 y, tras agotar Q1,
+cerró con un Top-10 parcial. Preselección y huellas (evidencia local).
+
+| Caso | Último estado admitido | Rondas completas | Desde HTTP 202 |
+| --- | --- | ---: | ---: |
+| H26 | Veto de memoria en Qwen E0 | 0 | 56,29 s |
+| H29 | Top-10 final parcial desde E0 | 0 | 453,30 s |
+| H37 | Veto de memoria en Qwen E0 | 0 | 56,57 s |
+
+H29 ejecutó OSM y VLM después del diálogo parcial. El extractor
+condicionado encontró dos cláusulas con cobertura y cero afirmaciones
+OSM elegibles. OSM conservó las 50 posiciones. VLM consumió 119,66 s
+y obtuvo una señal favorable y cinco indeterminadas. Conservó el
+orden de las 50 ubicaciones, el Top-1 y el Top-10. El terminal del
+worker GB10 acredita la liberación. El resultado parcial cuenta en
+la serie y conserva sus cero rondas completas. H29 (evidencia local).
+
+En los seis vetos históricos de H28 y H36, cinco se activaron en
+`weights_mapped` antes de iniciar la generación por PSI local y uno
+tras el primer token por PSI global. La muestra alrededor del mapeo
+correlaciona los siete vetos locales de H28, H36 y H29 con asignaciones
+de páginas enormes anónimas. Cuatro mapeos adicionales mostraron
+asignaciones similares con PSI local cero. La comparación orienta
+un ensayo por proceso. Cronología (evidencia local) ·
+Páginas enormes y PSI (evidencia local).
+
+### Control Qwen v5 E0–E3 desde estado vacío
+
+El control textual de H33 generó de nuevo los cuatro estados en GB10
+BF16 con el perfil segmentado. Las respuestas proceden de una
+trayectoria histórica admitida. E1 añadió un hecho afirmativo ligado
+al referente. E2 y E3 admitieron incertidumbre y conservaron las
+unidades previas y el historial literal. Se cotejaron los cuatro
+estados y sus liberaciones. La primera comprobación de E0 se aplazó
+por reclaim global antes del claim. La siguiente ventana permitió
+la única inferencia E0 autorizada.
+
+La generación interna duró 9,07 s en E0, 7,11 s en E1, 7,36 s en E2
+y 6,61 s en E3. El control corresponde al componente textual, con
+cero nuevas llamadas CT2L y sin generación de preguntas. [Secuencia
+textual y liberaciones](../.runtime/mvp-general-development/qwen-v5-e0-e3-independiente-1209/resultado-secuencia.json).
+
+### Contraste de páginas enormes en el proceso de DialogueVPR
+
+H31 cotejó el mismo panel, los mismos mensajes y la misma política v8
+del control archivado. El contraste deshabilitó THP exclusivamente
+en el proceso del modelo, con protección y presupuesto iguales. El
+cgroup pasó de un máximo archivado de 160 MiB de páginas enormes
+anónimas a cero. La operación terminó y liberó recursos. La pregunta
+obtuvo B en revisión ciega sin consultar el testimonio.
+
+El tiempo hasta el primer token fue 7,44 s frente a 6,67 s. La
+generación duró 12,35 s frente a 10,43 s. El control archivado tuvo
+PSI global y reclaim en prefill. Un par de ejecuciones deja abierta
+la atribución de la diferencia al THP o a la estabilidad del host.
+Contraste y liberación (evidencia local) ·
+Revisión ciega (evidencia local).
+
+H27 amplió el contraste a una V08 nueva desde E0 con THP deshabilitado
+solo en el proceso de DQ-Pilot. Q1 generó en los dos intentos sin veto.
+El primero se rechazó por referencia ambigua. El segundo recibió B y
+Chromium guardó la respuesta independiente con HTTP 202. Qwen terminó
+y liberó E1. El comparador detuvo la sesión por falta de cobertura de
+la incertidumbre sobre el pavimento de la acera. La corrección exige
+la acera observada como referente y conserva las unidades activas.
+La continuación readmitió exactamente el terminal E1 anterior y publicó
+un ranking con las 1.671 filas y puntuaciones de E0. Q2 también obtuvo
+B en el segundo intento, tras el rechazo de una pregunta repetida.
+Chromium guardó la segunda respuesta con HTTP 202. Una equivalencia
+acotada de incertidumbre sobre la anchura de la misma acera permitió
+readmitir el terminal Qwen E2 liberado y publicar el siguiente ranking.
+Q3 obtuvo B en el segundo intento y su formulario recibió HTTP 202.
+La tercera readmisión conservó la incertidumbre sobre el color de la
+acera y utilizó el mismo terminal E3. Los tres primeros intentos se
+descartaron y los tres segundos fueron B, con seis generaciones y
+cero vetos de memoria en DialogueVPR. La trayectoria concluyó con
+`MAX_ROUNDS` y tres rondas completas.
+
+Las cuatro recuperaciones conservaron las mismas 1.671 filas y
+puntuaciones. CT2L ejecutó E0 y E1. E2 y E3 reutilizaron E1 con
+identidad comprobada. OSM dejó cuatro cláusulas pendientes y cero
+elegibles. VLM tuvo cero afirmaciones admitidas y cero inferencias.
+El Top-10 final y la reserva se conservaron. Se midieron 1.944,58 s
+desde la admisión hasta el evento SSE final, con 584,42 s de pausas
+de recuperación del servidor. Las tres readmisiones no relanzaron Qwen.
+Protocolo H27 (evidencia local) ·
+Cierre inicial (evidencia local) ·
+Respuesta Q1 (evidencia local) ·
+Respuesta Q2 (evidencia local) ·
+Respuesta Q3 (evidencia local) ·
+Cierre H27 (evidencia local).
+
+## 2026-12-09 — Cobertura de evidencias, interfaz y contraste factorial
+
+En tres expedientes reales archivados, la extracción visual pasó de
+un caso con afirmaciones elegibles a tres. H28 recuperó la farmacia
+explícita y H36 recuperó la presencia de balcones. El asfalto de ambos
+casos y el metal de la barandilla de H36 quedaron registrados con
+procedencia para su comprobación. El contraste geométrico usó el
+catálogo real de 1.671 candidatos y la reserva de 50. H33 obtuvo tres
+apoyos entre 50 candidatos y modificó 16 posiciones de la reserva,
+con Top-10 idéntico. H28 y H36 conservaron las 50 posiciones.
+
+Los terminales previos del selector con menú material se cotejaron
+contra la galería real archivada de H33. Los dos órdenes del menú
+resoluble condujeron a la misma decisión y los mismos tres apoyos. El
+control ambiguo conservó todo el ranking. Las formulaciones de control
+se prepararon a partir del caso de desarrollo. [Recibo de cobertura y
+geometría](../.runtime/mvp-general-development/refinamiento-evidencias-1209.MNXsHHyE/cotejo-evidencias-geometria.json).
+
+El lote H28 selló dos fotografías para la afirmación de farmacia.
+Tres problemas de preparación se resolvieron antes del arranque.
+El único worker arrancado falló al importar `research`, con cero
+cargas de modelo, cero veredictos y liberación verificada. La sonda
+aislada posterior confirmó los imports sin dispositivos ni modelos
+tras ligar la raíz del runtime y una caché privada de TorchInductor.
+Terminal H28 (evidencia local) ·
+Sonda de imports (evidencia local).
+
+Chromium recuperó H29 mientras se ejecutaba Q1, con diez candidatos
+de la recuperación E0 real, barra en 1/12, etapa activa, tiempo, SSE
+y mapas 2D y 3D a 1.440 y 390 píxeles. La reproducción de tres cierres
+reales archivados verificó refinamientos aplicados, fallback exacto y
+progreso parcial. H29 en vivo (evidencia local) ·
+[Frontend](../fases/04_integracion_ia/Frontend/README.md#progreso-y-estados-con-expedientes-reales).
+
+H37 se inició desde el formulario de Chromium a las 21:10:07 CET con
+el UUID y el literal de la preselección, los tres módulos activados y
+HTTP 202. Cuatro comprobaciones de estabilidad anteriores devolvieron
+HTTP 409 y quedaron como aplazamientos. El proxy temporal usó el
+socket del controlador real y publicó en loopback durante la prueba.
+Inicio de H37 (evidencia local).
+
+El bloque pareado privado de H33 materializó 8/8 Top-10 con el mismo
+literal y 1.671 candidatos. Reutilizó los tramos liberados de H33
+cuando sus dependencias coincidían, ejecutó OSM CPU en E0 y lanzó un
+lote VLM GB10 BF16 nuevo en E0. El lote pasó cuatro gates y obtuvo ocho
+veredictos. V04 reutilizó las cuatro tareas exactas de su subconjunto
+tras excluir la afirmación ya puntuada por OSM. V07 reutilizó los
+veredictos E3 y recalculó su orden visual partiendo de CT2L.
+
+| Componente | Evidencia y cambio de ranking en H33 |
+| --- | --- |
+| OSM en E0 | Cinco de 50 candidatos con apoyo, 25 posiciones de reserva modificadas, Top-10 exacto. |
+| OSM en E3 | Tres de 50 candidatos con apoyo, 16 posiciones de reserva modificadas, Top-10 exacto. |
+| VLM en E0, V03 | Un veredicto favorable y siete indeterminados. Cuatro posiciones de reserva modificadas, Top-10 exacto. |
+| VLM en E0, V04 | Cuatro veredictos indeterminados del subconjunto. Fallback exacto al orden que entregó OSM. |
+| VLM en E3, V07 y V08 | Dos posiciones cambiaron en el Top-10, incluido el Top-1. Se conservaron los diez miembros. |
+
+El contraste usa una descripción de desarrollo y contabiliza un lote
+físico VLM nuevo. Las filas protegidas y oficiales siguen en cero.
+Bloque H33 (evidencia local) ·
+Lote E0 liberado (evidencia local).
+
+## 2026-12-09 — Serie prospectiva en el carril supervisado
+
+H27, H28 y H36 arrancaron desde E0 en ese orden con protocolos sellados,
+Qwen v5 y DQ-Pilot v8. La columna de tiempo mide desde el POST aceptado
+hasta el evento terminal observado en SSE. La segunda cifra incluye
+la ventana inicial de estabilidad. Las tres sesiones liberaron Qwen.
+
+| Caso | Último estado admitido | Causa del cierre | Tiempo SSE |
+| --- | --- | --- | --- |
+| H27 | Interpretación Qwen de E0 | Veto de cierre de CT2L CPU | 83,23 s / 147,42 s |
+| H28 | Ranking E0, 1.671 candidatos y nueve vistas | Ruta de medio adaptativa en el empaquetado Q1 | 104,49 s / 168,69 s |
+| H36 | Ranking E0 y panel admitido | La comprobación CPU del procesador carecía del argumento de medición | 91,82 s / 156,01 s |
+
+El veto de H27 registró 10.084.352 bytes de reclaim directo global con
+un máximo de 8.388.608, unos 92 GB de memoria disponible, PSI medio
+de diez segundos en cero y cero contextos CUDA. Se verificó la
+liberación. El adaptador conserva la muestra decisiva y clasifica el
+resultado como `STOPPED_MEMORY`. El materializador DQ conserva las
+posiciones del panel adaptativo y valida el orden y las huellas. El
+preparador coteja el ranking de 1.671 candidatos y la reserva Top-50.
+El procesador puede medir el layout adaptativo en CPU y verifica la
+expectativa sellada antes de la ejecución.
+
+La serie original acumula 0 llamadas DQ-Pilot, 0 preguntas evaluables,
+0 rondas respondidas, 0/3 diálogos completos y 0/3 cierres parciales con
+Top-10 final. Las tasas de admisión por intento y ronda evaluable carecen
+de denominador. Dos de tres sesiones publicaron un ranking intermedio.
+Chromium observó la sesión real H28 y su ranking E0 con el mapa a
+1.440 y 390 píxeles. La comprobación del navegador hizo cero escrituras.
+Protocolos (evidencia local) ·
+H27 (evidencia local) ·
+H28 (evidencia local) ·
+H36 (evidencia local) ·
+Chromium (evidencia local).
+
+### Recuperación del E0 liberado de H28
+
+La continuación conservó los terminales Qwen y CT2L de E0, el orden
+de las nueve imágenes y las exclusiones. Los fallos de empaquetado
+previos a la reserva se registraron aparte. Una vez vinculadas las
+mismas fuentes nativas que en el contraste acreditado, Q1 consumió
+dos intentos operativos, ambos liberados. El primero paró durante la
+carga. La muestra decisiva registró 2.714 µs de PSI local `some/full`,
+2.321/2.320 µs globales y cero eventos locales de límite y OOM. Entre
+las dos muestras tampoco hubo tráfico adicional de swap.
+
+El segundo intento generó «¿Qué tan ancha es la calle donde se encuentra
+la farmacia?» y pasó el cierre. La revisión de desarrollo dio B por
+una propiedad física comprensible y pendiente. La única pregunta
+evaluable fue admitida, con 1/2 intentos operativos y 1/1 ronda
+intentada admitida. Chromium mostró el formulario real en 1.440 y
+390 píxeles, cambió entre 2D y 3D y envió una vez la respuesta de
+incertidumbre validada por el testigo de desarrollo en un contenedor
+sin red. La API devolvió HTTP 202 y persistió el turno. Qwen E1 se
+interrumpió al vincular su raíz textual, antes de reservar recursos.
+El ranking quedó en E0 y este recorrido sigue incompleto.
+Cotejo de la continuación (evidencia local) ·
+Verificación del formulario real (evidencia local).
+
+Un mismo agente medió el dictamen de la pregunta y la preparación de
+la respuesta del testigo. El agente había leído el testimonio H28
+cuando calificó Q1. El alcance del resultado es funcional de desarrollo.
+La acreditación de revisión y observación autónomas sigue pendiente.
+
+La preparación de E1 cotejó la misma identidad textual de E0 antes de
+despachar. Qwen v5 ejecutó, terminó por EOS y liberó la GB10. Su salida
+conservó la incertidumbre sobre la anchura de la calle asociada a la
+farmacia. El verificador devolvió `TEXT_UNVERIFIED` ante esa formulación.
+La corrección comprueba una sola farmacia y una sola calle en la fuente
+y en las unidades admitidas. Acepta el literal de incertidumbre y
+mantiene la consulta anterior. Los controles rechazan el cambio de
+referente, la pérdida del anclaje y una anchura no observada.
+La relectura cotejó el mismo terminal y devolvió
+`keep_previous / NO_NEW_OBSERVATION / observer_uncertainty` con cero
+inferencias adicionales.
+Terminal E1 (evidencia local) ·
+Relectura E1 (evidencia local).
+
+El controlador readmitió E1 y el puerto CT2L CPU FP32 de cuatro hilos
+produjo el ranking sobre las 1.671 ubicaciones. Se verificó la
+liberación y se publicaron ambos checkpoints. Las 1.671 filas de E1
+coincidieron con E0, incluida la salida Top-10. Qwen E1 midió 7,43 s de
+generación y 46,81 s de despacho. CT2L E1 midió 24,77 s de despacho.
+El primer intento de
+preparación de Q2 se detuvo antes de reclamar recursos porque encontró
+el protocolo copiado de la recuperación anterior. El nuevo alcance de
+Q2 usa el protocolo vinculado a su propia huella y mantiene Q1, su
+respuesta y los dos rankings.
+Ranking E1 y recibos (evidencia local).
+
+El primer despacho de Q2 paró en carga con 2.360 µs de PSI local
+`some/full` y 1.973/1.972 µs globales. La muestra registró cero eventos
+locales de límite y OOM y cero swap propio. El cotejo inicial conservó
+StageLease con el PSI medio del host en 0,39. Una conciliación posterior
+acreditó la retirada del cgroup y liberó la reserva. El terminal
+conserva `STOPPED_MEMORY` y computa como el primer intento de Q2.
+Cotejo del veto reconciliado (evidencia local).
+
+El segundo intento de Q2 también recibió un veto en carga y liberó sus
+recursos. El controlador activó la continuidad autorizada y publicó
+`DIALOGUE_PARTIAL_RANKING` desde E1. Las diez posiciones finales
+coincidieron con el Top-10 admitido. OSM completó su etapa con
+`f53_coverage_blocked` y cero llamadas al selector. VLM completó su
+etapa con `no_admitted_visual_claim` y cero workers visuales. Se
+acredita el fallback y queda pendiente el refinamiento con evidencia
+elegible. Chromium mostró el Top-10, el mapa y la etiqueta «Diálogo
+parcial» en escritorio y móvil. La última solicitud aceptada hasta el
+evento SSE final duró 123,09 s. El acumulado de H28 incluye las
+pausas de recuperación y de evaluación.
+
+La continuación de H28 cerró con 1/1 preguntas evaluables admitidas,
+1/4 intentos operativos, 1/2 rondas intentadas y una ronda completada
+de tres previstas. La única pregunta admitida recibió B. Los otros
+tres intentos terminaron por veto técnico antes de producir pregunta.
+Cierre H28 (evidencia local) ·
+Chromium con Top-10 final (evidencia local).
+
+### Recuperación del E0 liberado de H36
+
+H36 conservó los terminales Qwen y CT2L de E0 y las diez vistas. Se
+admitieron dos preguntas B, una sobre una fuente junto a la acera y
+otra sobre el trazado de la calle. El testimonio independiente de
+desarrollo carecía de confirmación para ambas. El primer intento de
+Q2 recibió un veto en carga y el segundo produjo el literal admitido.
+Las respuestas se registraron como incertidumbre con los recibos del
+testigo local sin red.
+
+Qwen E1 ejecutó y fue admitido. CT2L CPU FP32 de cuatro hilos
+produjo E1 con las mismas 1.671 filas que E0. Qwen E2 ejecutó y
+liberó con una interpretación fiel de la incertidumbre sobre el
+trazado. La verificación semántica necesitó reconocer esa formulación
+y cotejar la misma calle en la fuente y el estado admitido. La
+readmisión conservó las unidades anteriores y los dos turnos. CT2L
+proyectó E2 desde el origen físico de E1 tras comparar las dependencias.
+El ranking quedó idéntico con cero lanzamientos y forwards nuevos de
+CT2L para E2.
+Recibos hasta el cierre inicial de E2 (evidencia local) ·
+Relectura E2 (evidencia local).
+
+Los dos intentos de Q3 se detuvieron por presión de memoria y
+liberaron sus recursos. La sesión publicó `DIALOGUE_PARTIAL_RANKING`
+desde E2 con el orden exacto del Top-10 admitido. OSM completó la
+etapa con `no_effective_osm_signal` y VLM con
+`no_admitted_visual_claim`. No hubo llamadas a los modelos de
+refinamiento. La última solicitud aceptada hasta el cierre SSE
+duró 244,69 s. H36 obtuvo 2/2 preguntas evaluables, 2/5 intentos
+operativos y 2/3 rondas intentadas admitidas. Completó dos rondas.
+
+Las continuaciones de H28 y H36 sumaron 3 B, 0 A y 0 C, con
+3/3 preguntas evaluables, 3/9 intentos operativos, 3/5 rondas
+intentadas admitidas y dos Top-10 finales parciales. Los seis
+intentos sin pregunta publicable terminaron por veto de memoria.
+Las continuaciones conservan sus propios tiempos y permisos.
+Cierre H36 (evidencia local).
+
+### Contraste de Qwen v5 en E3
+
+Se reutilizaron el checkpoint E2 y el literal E3 ya custodiado del
+expediente de desarrollo H33. Qwen v5 ejecutó una vez la interpretación
+en GB10 y completó la generación en 6,31 s. El cotejo admitió
+`keep_previous / NO_NEW_OBSERVATION / observer_uncertainty` y los tres
+segmentos previos conservaron identidad. StageLease verificó la
+liberación. El contraste tuvo cero inferencias de CT2L y corresponde
+a una prueba de componente con un turno histórico.
+Plan, terminal y admisión E3 (evidencia local).
+
+## 2026-12-09 — Recepción del supervisor operativo y regresión de continuidad
+
+El arranque protegido acreditó las denegaciones de los siete canales.
+El 8080 de custodia devolvió dos HTTP 200 en Chromium con MapLibre a
+1.440 y 390 px y cero escrituras. La comprobación de corte local cotejó
+el contenedor, la imagen y la build. Se reutilizó el recibo de la sonda
+instalada. La lectura y la regresión hicieron cero llamadas a modelos.
+Lectura efectiva (evidencia local) ·
+Chromium (evidencia local).
+
+El revisor y el publicador de decisiones v8 clasifican como C una
+interrogativa incomprensible según el dictamen independiente y envían
+ese motivo al segundo intento de DQ-Pilot. Se conservó la admisión A/B
+cuando la pregunta es comprensible y aporta información aunque su
+discriminación sea limitada. El corte acepta un rechazo semántico nativo
+con recibo de liberación y una única recuperación final válida. El
+informe reconoce el diálogo parcial cuyo Top-10 se publica desde E0.
+Los controles focalizados pasaron 203 pruebas y 9 subpruebas.
+Regresión (evidencia local).
+
+La reproducción offline de H28 E1 y H31 E0 comprobó el presupuesto de
+dos intentos liberados, el recibo de continuidad y la igualdad del último
+Top-10 admitido con el ranking técnico. Queda por acreditar la ejecución
+real de los refinamientos y la publicación parcial protegida.
+Reproducción (evidencia local).
+
+El contraste H31 v8 terminó con 384/380 µs de PSI global `some/full` y
+1.024 páginas de reclaim directo global. Se observaron cero eventos de
+límite u OOM y PSI local en cero en la muestra decisiva. H37 Qwen v5
+tuvo un delta global de 105/105 µs, con PSI y reclaim directo del cgroup
+en cero. El host y el cgroup miden ámbitos distintos. Ambos cierres
+conservaron el veto y se acreditó su liberación. La serie nueva requiere
+ventana madura, el plan efectivo y su permiso propio.
+H31 (evidencia local) ·
+H37 (evidencia local).
+
+## 2026-12-09 — Cierre funcional Atlas, Qwen y DialogueVPR
+
+El contraste acotado de H31 ejecutó DQ-Pilot v8 con diez vistas autorizadas
+cotejadas. Generó una pregunta completa sobre el material del edificio en
+10,42 s. El parser nativo la aceptó. MemoryGuard vetó la operación al cierre
+por PSI y 1.024 páginas de reclaim directo global. Se cotejaron la retirada
+propia del cgroup, CUDA y StageLease. El contraste aporta una observación
+lingüística y un veto operativo. La serie histórica mantiene 2/5 intentos
+evaluables admitidos, 2/7 operativos y 0/3 trayectorias completas desde E0.
+Contraste sellado (evidencia local) ·
+Preselección prospectiva (evidencia local).
+
+El nuevo contraste Qwen H37 E1 usó el montaje actual cotejado, v5, GB10 y
+BF16. Emitió 26 tokens con EOS en 7,97 s. El cotejo semántico de diagnóstico
+conservó «históricos», varias plantas y dos observaciones independientes
+sobre balcones y locales. DQ56 cerró por PSI global repetido a los 52,52 s
+con liberación acreditada. El resultado diagnóstico queda fuera de las
+readmisiones operativas. Recibo Qwen (evidencia local).
+
+Chromium verificó el 8080 servido en escritorio y móvil. MapLibre apareció
+en ambos tamaños y el navegador registró cero escrituras. La API respondió
+`ready` con perfil `supervised` y sin etapas protegidas. Chromium comprobó
+por separado el estado parcial con Top-10 visible y ronda agotada usando
+una API sintética. La regresión focalizada cubrió 169 pruebas Python,
+76 Node y la build de Vite. Lectura de 8080 (evidencia local) ·
+Chromium parcial (evidencia local) ·
+Regresión de continuidad (evidencia local).
+
+El cotejo F5.3 con los handoffs permitidos H33 y H28, ambos con 1.671 filas,
+confirmó la ruta determinista y la cobertura insuficiente, respectivamente.
+En seis sesiones alcanzadas de las últimas dos series faltaba aún el
+handoff de refinamiento. El recibo local de los controles directo e inverso
+del contexto ampliado conserva la misma relación y el control ambiguo
+se abstuvo. La aceptación con galería requiere todavía el menú material
+protegido. Handoffs geográficos (evidencia local) ·
+Controles del selector (evidencia local).
+
+El cotejo ampliado leyó 96 snapshots de desarrollo H26–H37 con 19
+handoffs en el catálogo de 1.671 candidatos. Los snapshots incluyen
+continuaciones de una misma sesión. Ocho handoffs usaron la ruta
+determinista y once presentaron cobertura insuficiente. Se observaron
+cero menús materiales con ranking geográfico. Inventario ampliado (evidencia local).
+
+## 2026-12-09 — Serie de continuidad con DQ-Pilot v7 y Qwen segmentado
+
+La serie selló H28 → H31 → H37 desde E0 con el mismo perfil, dos
+intentos máximos de DQ-Pilot por ronda, 33 minutos por caso y cinco
+de drenaje. Se reutilizó la cohorte preseleccionada de desarrollo
+para comprobar regresiones. Qwen textual, DQ-Pilot, el selector y
+VLM conservan sus perfiles GB10. CT2L usa CPU FP32 con cuatro hilos.
+El controlador vigente, el prompt contextual, el runtime del worker
+y el decodificador cotejado en CPU quedaron ligados por huellas. Los
+testigos locales se usan mediante el adaptador aislado.
+Registro (evidencia local).
+
+H28 publicó un cierre parcial en E1 a los 797,08 s. El segundo
+intento Q1 fue B. El testigo conservó «No puedo confirmarlo» y Qwen
+mantuvo las proposiciones de E0. En Q2, el segundo intento recibió C
+por volver a pedir la presencia visible de la farmacia, ya afirmada
+en el relato inicial. Los primeros intentos Q1 y Q2 terminaron con
+vetos de MemoryGuard por presión del host, con liberación verificada.
+Hubo 1/2 intentos evaluables admitidos y 1/4 intentos operativos
+admitidos. Se conciliaron diez unidades del caso y la auditoría
+confirmó cero coincidencias en 18 usos de nueve fotografías públicas.
+Cierre H28 (evidencia local) ·
+Identidad y montajes (evidencia local) ·
+Exclusión fotográfica (evidencia local).
+
+H31 cerró en E0 a los 387,72 s con dos C y cero vetos técnicos.
+El decodificador dejó pasar una interrogativa compuesta con «y cuándo».
+La revisión rechazó la formulación, que pedía a la vez un color y una
+relación espacial formulada como pregunta temporal. En el segundo
+intento se verificó la identidad exacta del mensaje preparado en CPU y
+el mensaje nativo. Ambos contenían el literal rechazado, el motivo
+`human_answerable` y la instrucción para pedir un solo dato físico.
+DQ-Pilot preguntó por la presencia de una fuente y dio por existente
+una plaza ausente del relato. Recibió C por el referente espacial.
+Cierre H31 (evidencia local) ·
+Identidad y montajes (evidencia local).
+
+H37 admitió Q1 como B y recibió «No puedo confirmarlo» del testigo.
+Qwen E1 devolvió y liberó una incertidumbre explícita sobre la anchura
+de la calle peatonal descrita. El comparador carecía de cobertura
+para ese eco y detuvo la sesión antes de CT2L E1. El primer bloque
+de admisión agotó su espera de estabilidad. La continuación de la
+espera admitió el mismo UUID y la misma solicitud antes de consumir
+recursos. El cierre registró 314,29 s desde esa admisión y 180,15 s de
+espera inicial. La exclusión de la serie contó 37 usos de 28 vistas
+distintas y cero coincidencias.
+Cierre H37 (evidencia local) ·
+Exclusión (evidencia local).
+
+La serie completó 0/3 V08. DQ-Pilot registró dos B y tres C en
+cinco intentos evaluables. Con los dos vetos liberados, el recuento
+operativo fue 2/7. Se alcanzaron cuatro rondas, dos con pregunta
+admitida y una con respuesta, texto y ranking admitidos. Qwen liberó
+cinco generaciones y el comparador admitió cuatro. El diseño y el
+tamaño de la cohorte limitan la inferencia sobre la campaña oficial.
+Resumen y recibos (evidencia local).
+
+La continuación separada de H28 conservó la misma operación Q3
+que había quedado interrumpida antes de reservar recursos. DQ-Pilot
+repitió en el primer intento la pregunta por una escalera. El segundo
+preguntó cuántos carriles tenía la calle y obtuvo B. Qwen tradujo la
+incertidumbre de cantidad y liberó E3. El comparador dejó el resultado
+pendiente de cobertura. El cotejo posterior readmitió E3 en memoria
+con cero unidades nuevas y reprodujo las 1.671 filas y el Top-50 del
+CT2L físico E1. La proyección vetó los controles con texto o ranking
+alterados. Una rama privada readmitió E3 con el mismo terminal y
+publicó un Top-10 tras las tres rondas. OSM aplicó un fallback de
+cobertura y VLM ejecutó en GB10 con cuatro vistas admitidas, cuyos
+veredictos no justificaron cambiar el orden. Ambos refinamientos
+conservaron el ranking exacto. Las cuatro vistas pasaron las dos
+listas de exclusión. Desde la admisión inicial transcurrieron
+16.424,75 s, incluidos 15.422,04 s de pausa de recuperación. El caso
+queda separado de la serie desde E0 y de la referencia de 916,73 s.
+Continuación H28 (evidencia local) ·
+Readmisión y proyección E3 (evidencia local) ·
+Top-10 recuperado (evidencia local).
+
+La rama de H37 readmitió en la API privada el terminal Qwen E1 de
+anchura. Repitió CT2L E1 en CPU con el mismo texto y pasó a Q2. El
+primer intento presupuso varias calles y el segundo preguntó de forma
+válida por una señal de tráfico roja en la calle descrita. La respuesta
+de incertidumbre se conservó. Al preparar Qwen E2, la comprobación de
+identidad detectó que el normalizador cargado desde el directorio
+privado no correspondía a su ruta canónica. La rama se cerró antes de
+crear una reserva o iniciar Qwen E2.
+Readmisión H37 (evidencia local) ·
+Cierre de la rama (evidencia local).
+
+Con el normalizador adoptado en su ruta canónica, otra copia
+ejecutó la operación Qwen E2 original, que aún carecía de despacho.
+Admitió la incertidumbre sin añadir unidades y CT2L proyectó las
+1.671 puntuaciones de E1. Al preparar Q3 detectó un protocolo de
+preguntas copiado de la rama previa y se detuvo antes de reservar.
+Los terminales anteriores y la ausencia de despacho Q3 quedaron
+cotejados.
+Cierre H37 E2 (evidencia local).
+
+La continuación conservó el UUID de Q3 y reconstruyó el protocolo
+ligado a su ventana. DQ-Pilot generó primero una pregunta genérica
+que permitía repetir el relato. El segundo intento volvió a pedir
+la misma señal roja ya preguntada en Q2. Ambos recibieron C. El
+expediente cerró en E2 con dos rondas completas y conservó su último
+ranking admitido.
+Cierre H37 Q3 (evidencia local).
+
+Un diagnóstico separado repitió una sola generación de H31 en GB10
+con los diez JPEG, los mismos mensajes y los 3.359 tokens. El worker
+montó el decodificador canónico cotejado en CPU y registró 29 pasos
+de máscara. Sustituyó «y cuándo» por «y cuándruple» y mantuvo la
+pregunta compuesta. El resultado fue C. Este control acredita el
+montaje y muestra que el veto léxico no garantiza una pregunta válida.
+El comparador incorpora también el caso de H37 «que has visto» cuando
+la coletilla no cambia la ubicación ni la propiedad preguntada.
+Control en GB10 (evidencia local).
+
+## 2026-12-09 — Segunda ventana hasta las 14:00 CET
+
+La serie de desarrollo preseleccionó H28 → H31 → H37 con el mismo
+presupuesto de dos generaciones máximas por ronda y la admisión
+flexible A/B/C. El perfil `dq-flexible-admission-v6` propone a
+DQ-Pilot un referente singular extraído de una observación afirmativa
+y una dimensión física pendiente. Se cotejan propiedades ya descritas,
+preguntas anteriores y el literal rechazado cuando hay un segundo
+intento. El modelo puede elegir otro detalle observable y genera toda
+la pregunta. El entorno, la política de exclusión y los perfiles
+computacionales se conservaron. La preselección limita cada sesión a
+28 minutos con seis de drenaje y admite otra escena con al menos
+24 minutos de margen antes de las 14:00 CET.
+Registro sellado (evidencia local) ·
+Cotejo previo (evidencia local).
+
+H28 admitió Q1 como B a la primera. El testigo en el contenedor
+aislado dejó incierto el color de la acera. Qwen generó una
+incertidumbre pasiva en inglés y el comparador devolvió
+`TEXT_UNVERIFIED`. El cierre conservó E0 y liberó GB10 a los
+318,15 s desde la admisión. La corrección candidata comprueba la
+propiedad, el referente y su contexto literal antes de asociar el
+terminal a la respuesta incierta. El replay CPU readmite el
+terminal liberado con cero unidades nuevas y las unidades
+activas de E0 intactas. Las salidas que alteran el alcance, el
+referente, la propiedad o el grado de certeza se vetan.
+Cierre H28 (evidencia local) ·
+Readmisión en CPU (evidencia local).
+
+Una copia operativa de H28 readmitió E1 a partir del terminal liberado.
+DQ-Pilot preguntó en Q2 si había una escalera visible en la calle
+de la farmacia y obtuvo B al primer intento. El testigo dejó incierto
+ese detalle y Qwen produjo una incertidumbre sin añadir unidades.
+E1 y E2 conservaron las 1.671 puntuaciones y la reserva de E0. La
+preparación de Q3 se detuvo por el margen mínimo de 500 s del
+worker, antes de generar la pregunta. El checkpoint recuperado
+conserva dos rondas completas, 18 usos nuevos de nueve fotografías
+públicas y cero coincidencias con las dos listas de exclusión.
+Cierre de la continuación (evidencia local) ·
+Cotejo fotográfico (evidencia local).
+
+En H31, Q1 al primer intento pidió a la vez el color y la relación
+con la cafetería. El reintento cambió el foco al material visible y
+obtuvo B. Qwen admitió la respuesta sobre fachada y piedra gris y CT2L
+actualizó E1. Q2 fue B al verificar de forma neutral si la cafetería
+estaba en el edificio. La incertidumbre preservó el texto y E2
+proyectó exactamente las 1.671 puntuaciones de E1. El primer Q3
+repitió Q2 añadiendo «que ves» y recibió C por equivalencia. El
+reintento preguntó por el acceso exterior al edificio y obtuvo B.
+El testigo dejó incierto ese acceso. Qwen produjo una incertidumbre
+en inglés y el comparador detuvo la sesión en E3 antes de CT2L.
+Se conservó E2. H31 cerró a los 1.052,15 s desde la admisión.
+Cierre H31 (evidencia local) ·
+Replay de E3 (evidencia local).
+
+La readmisión operativa de E3 en una copia de H31 conservó la misma
+operación textual, el terminal liberado y las observaciones confirmadas.
+El primer arranque de la copia fue rechazado porque los recibos de
+CT2L se copiaron con permisos de grupo. La segunda copia se preparó
+con modo `0600` y completó `MAX_ROUNDS`. CT2L proyectó E3 con la consulta
+idéntica, en 0,028 s de etapa. Las 1.671 puntuaciones y la reserva
+Top-50 quedaron iguales entre E1, E2 y E3. E1 había cambiado la
+primera posición, ocho posiciones del Top-10 y 20 entradas de la
+reserva. El extractor de E3 quedó sin cobertura en dos cláusulas.
+El verificador OSM y la rama visual conservaron el orden por
+fallback exacto. Se publicó un Top-10 de diez candidatos, sin
+despachos adicionales de Qwen, DQ-Pilot, selector o VLM. Se
+conservaron las 30 vistas ya cotejadas de H31 sin añadir fotos. La
+publicación SSE llegó a 1.475,29 s desde la admisión inicial, con
+421,92 s de pausa de recuperación. Es una V08 de desarrollo
+recuperada en E3. El recuento prospectivo conserva el cierre original.
+Primer cierre de la copia (evidencia local) ·
+V08 H31 recuperada (evidencia local) ·
+Recursos (evidencia local) ·
+Exclusión (evidencia local).
+
+La serie obtuvo 4 B y 2 C, 4/6 intentos evaluables y operativos,
+4/4 rondas alcanzadas y 4/6 de las dos escenas iniciadas. Fueron
+0/2 V08 completas en la serie y quedó una escena de las tres
+preseleccionadas sin iniciar. H37 quedó fuera por el margen mínimo
+predeclarado. Las preguntas y sus recibos conservan el orden. La
+diferencia frente a la serie anterior es descriptiva porque cambia
+el conjunto de rondas alcanzadas. El controlador histórico que se
+montó rechazó la repetición de Q3, pero omitió el motivo que debía
+recibir el segundo intento. El controlador vigente sí lo reproduce
+con el mismo literal. También se probó en CPU un veto del
+decodificador para una segunda pregunta enlazada por conjunción.
+El control bloquea el Q1 compuesto de H31 y conserva preguntas
+únicas y opciones de una sola propiedad.
+Resultados y denominadores (evidencia local) ·
+Cotejo del controlador (evidencia local) ·
+Controles del decodificador (evidencia local).
+
+Una prueba aislada de Qwen en GB10 usó el E1 sellado de H37 y
+presentó la respuesta en dos fragmentos consecutivos, conservando
+sus bytes y la gramática. Qwen produjo dos unidades, retuvo
+`historical` en la proposición de edificios de varias plantas y
+mantuvo balcones y locales como existencias separadas. La
+admisión fue `faithful_translation` y la comprobación CLIP dio
+`READY_FOR_CT2L`. El worker liberó su contexto y cgroup. El ensayo
+de una generación corresponde al expediente histórico H37 E1.
+Terminal real y liberación (evidencia local) ·
+Cotejo CPU y negativos (evidencia local).
+
+El selector semántico candidato ordenó las alternativas por atributos
+literales y restauró el identificador original al validar la elección.
+En GB10 escogió el mismo referente en los dos órdenes resolubles y
+admitió dos decisiones de desarrollo por control. En el caso ambiguo
+también eligió una alternativa, pero el cotejo locativo independiente
+encontró cero apoyos y vetó la selección. Se conservaron cero decisiones
+publicadas en los tres controles y se conciliaron sus workers.
+Cotejo de la permutación en CPU (evidencia local) ·
+Orden directo (evidencia local) ·
+Orden inverso (evidencia local) ·
+Ambigüedad (evidencia local).
+
+Un candidato sucesor expuso además la aclaración locativa literal
+del mismo bloque para las relaciones abiertas. El campo quedó
+vacío en el caso ambiguo. En GB10 el modelo devolvió `?` en ese
+caso y mantuvo la misma plaza en ambos órdenes resolubles.
+El handoff ordinario reprodujo los tres terminales liberados con
+los mismos bytes de entrada y sus sellos. Entregó para verificación
+una afirmación geométrica `inside` por control resoluble y cero
+para el ambiguo. Los testigos de control carecen de ranking
+geográfico asociado y el replay termina antes de computar la
+geometría. Quedan pendientes el handoff en Atlas y su aceptación
+protegida. Los tres workers quedaron liberados.
+Orden directo (evidencia local) ·
+Orden inverso (evidencia local) ·
+Ambigüedad (evidencia local) ·
+Replay del handoff (evidencia local).
+
+La reconstrucción limpia del PR local detectó que el comprobador
+de publicación de 8080 desconocía el perfil `dq-flexible-admission-v6`.
+Se añadió su valor exacto a las dos comprobaciones del candidato.
+La regresión valida la coincidencia del perfil y sigue rechazando
+C en el recibo protegido. La publicación y el valor por defecto
+conservan su configuración.
+[Comprobación de aceptación](../tests/test_pgx_operational_transport.py).
+
+## 2026-12-09 — Reactivación de GB10 y serie H28 → H31 → H37
+
+El primer controlador H28 rechazó el alcance antes de admitirlo por dos
+huellas históricas. Con las referencias actualizadas, la primera sesión
+admitida falló al importar el módulo del selector desde el montaje textual.
+El modelo no llegó a cargar y el cierre liberó todos los recursos. Se
+acotó el import al plan del selector y se conservó el intento anterior.
+Cierre de la primera sesión (evidencia local).
+
+En la serie sucesora, Qwen3-8B BF16 admitió E0 de H28 con las dos
+proposiciones originales, la farmacia visible y el pavimento de asfalto.
+El worker produjo 28 tokens para 449 de entrada, con 8,80 s de
+generación y cierre CUDA acreditado. CrossText2Loc recuperó 1.671
+candidatos, reserva de 50 y un panel de nueve vistas. DQ-Pilot generó dos
+preguntas liberadas en Q1. La primera exigía confirmar el forjado del metal.
+La segunda preguntó por un edificio de la calle sin identificar cuál.
+Ambas recibieron C. El cierre técnico conservó el Top-10 de E0 y tardó
+420,45 s desde la admisión y 484,64 s desde el primer envío. Los dos
+intentos fueron evaluables, ninguna ronda fue admitida y se registraron
+cero vetos técnicos de memoria en esa sesión.
+Registro sucesor (evidencia local) ·
+Cierre de H28 (evidencia local) ·
+Exclusión (evidencia local).
+
+H31 admitió E0 y una traducción incremental E1. El primer Q1 atribuyó
+al edificio una posición respecto de la cafetería, aunque el relato solo
+ubicaba la cafetería a la derecha del observador. El segundo Q1 fue B y
+el testigo aportó la fachada beige y la piedra gris de la planta baja.
+Qwen interpretó el aporte con un bloque nuevo y conservó el anterior. Q2
+repitió Q1 añadiendo «que ves». Su reintento volvió a presuponer la posición
+relativa de la cafetería. Los dos Q2 recibieron C. El Top-10 técnico de E1
+quedó publicado a los 733,41 s desde la admisión. Los cuatro intentos DQ
+fueron evaluables y los recursos quedaron conciliados.
+Cierre de H31 (evidencia local) ·
+Exclusión acumulada (evidencia local).
+
+H37 admitió E0 y una Q1 de nivel B al primer intento. El testigo aportó
+letras blancas sostenidas por cables sobre la calle. El E1 nativo tradujo
+los tres atributos y liberó sus recursos. La admisión rechazó ambos
+literales por falta de cobertura del comparador. La serie conservó este
+cierre a los 316,50 s desde la admisión. La ampliación del léxico compara
+la posición, el color y el soporte. Un replay del terminal liberado
+clasificó la traducción como fiel y conservó el texto nativo. Los controles
+rechazan las pérdidas de soporte y los cambios de color, posición o
+polaridad. La readmisión operativa usa una copia del checkpoint E1.
+Cierre de H37 (evidencia local) ·
+Replay de E1 (evidencia local).
+
+La continuación readmitió E1 en la API con la misma operación Qwen y el
+mismo recibo de liberación. CrossText2Loc generó el ranking E1. La primera
+Q2 produjo salida nativa, pero el postflight registró tres páginas leídas
+desde swap y emitió `FAILED` con liberación nativa incompleta. Se conciliaron
+el cgroup y StageLease. La pregunta quedó fuera de admisión y la rama cerró
+con dos rankings admitidos, sin Top-10 final ni crédito desde E0.
+Readmisión y cierre (evidencia local) ·
+Exclusión (evidencia local).
+
+La serie cerró con 0/3 V08 completas, 2 B y 5 C. Se admitieron 2/7
+intentos evaluables y operativos, 2/4 rondas alcanzadas y 2/9 rondas
+previstas. No hubo vetos de memoria dentro de esta serie. Los 38 usos
+de fotos públicas correspondieron a 31 JPEG distintos, con cero
+coincidencias en ambos inventarios de exclusión.
+Tasas y cierres (evidencia local) ·
+Exclusión final (evidencia local).
+
+El selector vigente se probó en tres controles de desarrollo con los
+mismos testimonios y referencias independientes preseleccionados. Qwen
+eligió `?` en los dos órdenes del caso resoluble y también en el ambiguo.
+Los tres terminales se liberaron y dejaron cero decisiones OSM. El caso
+ambiguo acreditó abstención nativa. Los dos positivos quedaron sin
+calificar. El primer arranque del control directo había fallado antes de
+cargar el modelo por una importación del backend en el intérprete aislado.
+Positivo directo (evidencia local) ·
+Positivo inverso (evidencia local) ·
+Ambiguo (evidencia local).
+
+### Control del selector con contexto literal contiguo
+
+Una variante aislada del selector añadió las cláusulas contiguas del
+mismo bloque al paquete. Se mantuvieron el menú, el modelo y el control
+independiente. El cotejo CPU verificó que el contexto procedía del
+testimonio y que todos los identificadores y alternativas coincidían.
+En GB10, el orden inverso eligió `2` y la admisión local acreditó dos
+decisiones de extracción. El orden directo devolvió `?` donde se esperaba
+`1`. El caso ambiguo se abstuvo. Los tres workers terminaron y liberaron
+sus recursos. La variante queda como prueba de desarrollo. La elección
+positiva dependió del orden y falta su calificación en un handoff ordinario
+y protegido.
+Preselección (evidencia local) ·
+Directo (evidencia local) ·
+Inverso (evidencia local) ·
+Ambiguo (evidencia local).
+
+## 2026-12-09 — Contraste final V08 de H33
+
+Una sesión nueva desde E0 completó las tres preguntas B al primer intento
+y publicó el Top-10. Las cuatro recuperaciones de 1.671 candidatos
+coincidieron en orden y puntuación con la referencia H33. CrossText2Loc
+ejecutó E0 y E1 en CPU y proyectó E2 y E3 tras las respuestas inciertas.
+Q3 acreditó el consumo del recibo E2. En Q1 se sustituyó una foto y se
+revisó el panel de nuevo. Q2 y Q3 conservaron exactamente sus paneles.
+Las tres observaciones se comprobaron con el testigo aislado. Qwen admitió
+dos traducciones fieles y dos resultados de incertidumbre. No se hallaron
+coincidencias de exclusión en 30 usos de panel y las cuatro vistas VLM.
+Registro sellado (evidencia local) ·
+Proyección E2/E3 y Q3 (evidencia local) ·
+Exclusiones (evidencia local).
+
+| Componente | Referencia desde admisión (s) | Contraste (s) |
+|---|---:|---:|
+| Qwen textual | 375,42 | 389,42 |
+| CrossText2Loc | 51,26 | 51,20 |
+| Paneles | 25,40 | 41,65 |
+| DialogueVPR | 338,77 | 319,36 |
+| Extractor determinista y OSM | 6,11 | 6,27 |
+| VLM | 106,50 | 107,44 |
+| Pared hasta el Top-10 desde admisión | 916,73 | 978,45 |
+| Pared desde el primer envío | 980,92 | 1.090,81 |
+
+El contraste incluyó 306,64 s de esperas de estabilidad ya contabilizadas
+en sus etapas. Dentro de sus tramos, Qwen verificó pesos en 37,71 s,
+mapeó en 1,18 s y generó en 29,90 s. DQ-Pilot registró 28,47 s de carga
+y 43,45 s de generación. La revisión y la observación ocuparon 32,59 y
+29,52 s. El tramo automático con coordinación fue de 915,93 s, 11,92 s
+por encima de la referencia. La pausa de recuperación fue cero y el
+Top-10 llegó por SSE 0,38 s después del terminal. Los tiempos dependen
+también de la foto sustituida, las ventanas y la intervención local.
+
+El extractor resolvió la evidencia de este handoff mediante reglas.
+OSM aplicó tres bonificaciones y VLM admitió cuatro veredictos, uno
+confirmatorio. El Top-10 conservó el orden final de la referencia.
+Los recibos verifican la procedencia y la comprobación de duplicados.
+La comparación no mide precisión geográfica. Es una V08 de desarrollo
+fuera de la serie H28 → H31 → H37 y de la aceptación protegida.
+Desglose y paridad (evidencia local) ·
+Liberación y conciliación (evidencia local).
+
+## 2026-12-09 — Prospectiva v3 H28, H31 y H37
+
+Las tres escenas usaron el perfil v3 con proyección exacta habilitada
+y soporte físico cuando falte identidad. Los tres recorridos se
+detuvieron en E1 antes de una segunda recuperación. Se admitieron
+tres B y se rechazaron dos C. El primer intento admitió 1/3 y el segundo
+2/2. Hubo cero vetos técnicos de DQ-Pilot, cero V08 completas y cero
+coincidencias de las 28 fotos con los inventarios de exclusión.
+Registro (evidencia local) ·
+Resultados y tiempos (evidencia local).
+
+H28 y H31 fallaron por falta de cobertura de traducciones fieles.
+H37 perdió en inglés el carácter histórico de los inmuebles y el
+veto se mantiene. El candidato combinado readmitió en CPU solo H28 E1
+y H31 E1 dentro de los 88 terminales liberados verificados. Las demás
+86 evaluaciones coincidieron por completo. La readmisión posterior
+conserva los expedientes de la serie en su cierre original.
+Cohorte de fidelidad (evidencia local).
+
+### Continuación H28 hasta el Top-10
+
+La cadena de readmisiones recuperó E1 y E2 físicamente. Entraron
+seis candidatos nuevos en el Top-10 E1 y ocho en E2. Las preguntas
+admitidas fueron B en Q1 y Q2 al segundo intento y en Q3 al primero.
+El testigo dejó incierto el color del letrero en Q3. El comparador
+calificado registró el turno con cero unidades nuevas. En la cohorte
+de 92 terminales, solo cambió la admisión de H28 E3.
+
+La proyección E3 desde E2 liberada copió las 1.671 puntuaciones
+y la reserva de 50 en 0,044 s. Se publicó un Top-10 definitivo
+idéntico al de E2. F5.3 bloqueó la cobertura y OSM conservó el
+orden. VLM conservó el orden al carecer de afirmaciones visuales
+admitidas. La rama final tardó 4,02 s desde su materialización.
+El reloj de la sesión original incluye 2.782,00 s de pausas entre
+ramas. Este cierre queda fuera de las tres trayectorias prospectivas.
+Cohorte E3 (evidencia local) ·
+Top-10 y cierre (evidencia local).
+
+### H28 independiente con el comparador actualizado
+
+La repetición con el perfil v3 fijo y las tres correcciones de cobertura
+incorporadas partió de E0 en una sesión nueva. Recuperó las mismas
+1.671 puntuaciones y las nueve vistas en el mismo orden. Las dos
+generaciones Q1 devolvieron la misma pregunta. La primera conservó
+el juicio C cotejado y la segunda quedó en C por repetición literal.
+El cierre agotó los dos intentos a los 330,70 s de la admisión,
+con E0 como recuperación válida. El cotejo de exclusión obtuvo cero
+coincidencias. La comparativa quedó fuera de la serie prospectiva.
+Registro previo (evidencia local) ·
+Cierre desde E0 (evidencia local).
+
+El segundo paquete Q1 contenía la pregunta rechazada en el reintento
+semántico. El veto nativo solo consultaba las preguntas de rondas
+previas, lista vacía en Q1. Un diagnóstico privado enlazó ese literal
+al veto existente. Conservó los mensajes, nueve vistas y 3.125 tokens
+del paquete donante. En un único despacho liberado en 171,28 s,
+DialogueVPR generó una pregunta B sobre si había un edificio de tres
+plantas con ventanas grandes y balcones. El ensayo dejó intacto
+el cierre original y produjo cero respuestas y publicaciones.
+Cotejo CPU (evidencia local) ·
+Contraste nativo y liberación (evidencia local).
+
+El replay posterior usó los identificadores nativos de 13 terminales
+liberados. Conservó íntegros los tres reintentos B históricos y bloqueó
+el cierre de la C repetida de H28. La C reformulada de H31 mantuvo su
+secuencia. La B del diagnóstico y la B prospectiva de H28 comparten
+exactamente los 101 identificadores generados. El replay caracteriza
+el efecto del veto sobre secuencias registradas.
+Cohorte v3 (evidencia local) ·
+Paridad de identificadores (evidencia local).
+
+### H28 independiente con el veto literal
+
+La última comparativa mantuvo la variante de decodificación durante
+toda la sesión. Recuperó el mismo ranking E0 y ocho de las nueve
+vistas de referencia. La posición restante usó otra fotografía del
+mismo candidato. Cada pregunta recibió una revisión nueva. Q1
+obtuvo C por pedir una comprobación visual de hierro forjado y C
+por preguntar por un edificio sin identificar. La segunda pregunta
+fue una paráfrasis de la C histórica y difirió del primer intento
+de la sesión. El cierre agotó los dos slots y publicó el ranking
+técnico de E0 a los 418,20 s desde la admisión. El cambio de foto
+impide aislar el efecto del veto en esta comparativa en frío.
+Cotejo de la sustitución fotográfica (evidencia local) ·
+Cierre de la comparativa con veto (evidencia local).
+
+### Diagnóstico H37 E1
+
+El diagnóstico privado de H37 conservó E0 y la Q1 admitida. El
+preflight reconstruyó un plan ordinario con una instrucción sobre
+modificadores nuevos. La primera ventana se vetó por PSI global
+antes del claim. La segunda pasó con el mismo paquete. La única
+generación terminó con EOS en 54,53 s de despacho y liberó GB10.
+La frase en inglés seguía omitiendo «históricos» y asociaba los
+balcones y locales al grupo de edificios. El veto semántico mantuvo
+la recuperación E0. La instrucción queda fuera del perfil activo.
+Preflight CPU (evidencia local) ·
+Terminal y liberación (evidencia local).
+
+## 2026-12-09 — V08 H33 v3 con E2 y E3 desde E1
+
+La sesión `ID_LOCAL` completó los tres
+turnos y publicó el Top-10 en 916,731 s desde la admisión y 980,922 s
+desde el primer intento de inicio. Las tres preguntas B pasaron a la
+primera. Las revisiones y observaciones se reutilizaron tras verificar
+identidad de literales, historial, paneles y contexto. La revisión
+ocupó 7,160 s y la observación 5,132 s. La pared automática con
+coordinación fue de 904,004 s. No hubo pausas de recuperación.
+Las esperas de estabilidad sumaron 309,031 s dentro de esa pared.
+Qwen dedicó 37,731 s a verificar pesos y 30,381 s a generar. CT2L
+midió 12,036 s en sus dos trabajadores físicos dentro de los 51,258 s
+de sus estados. Son intervalos parciales ya incluidos en la pared.
+Sesión y latencias (evidencia local) ·
+Desglose de los recibos (evidencia local).
+
+CT2L ejecutó E0 y E1 físicamente. E2 y E3 proyectaron directamente
+el mismo E1 liberado. Q3 se preparó y se liberó con la huella de E2.
+El estado E2 pasó de 25,576 s en el contraste con E3 ya proyectado
+a 0,204 s. Ahorró 25,372 s (99,20 %). E3 ocupó 0,350 s. Coincidieron
+los turnos, fotografías, consultas, 1.671 puntuaciones por ronda,
+reservas y el Top-10 definitivo. OSM aplicó el mismo criterio con
+tres bonificaciones y VLM evaluó las cuatro mismas vistas. La nueva
+pared reduce la mejor marca previa en 50,956 s (5,27 %). En esa
+comparación cambiaron también los tiempos de revisión y coordinación.
+Pruebas E2, E3 y Q3 (evidencia local) ·
+Paridad de resultados (evidencia local).
+
+## 2026-12-09 — Validación local del cierre sin GB10
+
+- Qwen textual reprodujo tres salidas archivadas. Las salidas de
+  torre/muro y puerta/banco conservaron el rechazo. La de plaza,
+  asientos y cruce se admitió con el normalizador. La serie
+  H28–H31–H37 se verificó con exclusiones y la ventana futura en
+  memoria. Qwen (evidencia local) ·
+  DialogueVPR (evidencia local).
+- El respaldo independiente de la selección locativa se aplicó a
+  tres terminales con sus liberaciones cotejadas. Se mantuvo la
+  elección correcta en los dos órdenes del menú resoluble. El
+  terminal ambiguo produjo abstención y cero decisiones. El
+  resultado nativo histórico del caso ambiguo queda como fallo de
+  selección. Reproducciones y huellas (evidencia local).
+- El frontend comprobó la matriz en dos tamaños y reprodujo la V08
+  liberada de H33. El control de grupo usa posiciones de una fixture
+  sobre geometría pública. El control de recuperación usa la sesión
+  detenida de H31 y un envío rechazado dentro de la API local.
+  [Frontend y evidencias](../fases/04_integracion_ia/Frontend/README.md#validación-de-la-candidata-durante-la-pausa-de-gb10).
+- El ejecutor factorial mantuvo el plan de 50 identidades y ocho
+  combinaciones. La regresión comprueba que un segundo escritor
+  no publica un manifiesto durante una campaña activa. Se
+  reprodujo el evaluador exploratorio F5.9 por su alias histórico.
+  Sus 24 rankings y el HTML coincidieron con el archivo anterior.
+  Regresión (evidencia local) ·
+  F5.9 (evidencia local).
+
+## 2026-12-09 — Selección F5.3 y control de ambigüedad de H33
+
+El candidato privado distingue la incertidumbre geométrica de la
+identidad del referente. Con el lugar expreso, eligió la plaza en los
+dos órdenes del mismo menú y superó la validación común. Sin esa frase,
+eligió una opción que la referencia había dejado indeterminada. Se
+conserva el resultado negativo y el candidato queda en desarrollo.
+El primer arranque del control ambiguo terminó antes de cargar el
+modelo porque el trabajador aislado importó una dependencia del
+controlador. Se limitaron esas importaciones a la preparación y la
+evaluación y se verificó la entrada con el intérprete nativo.
+Terminales y cierres (evidencia local).
+
+El control CPU acepta una selección locativa si un referente único
+coincide con la posición explícita al final del mismo bloque. Catorce
+pruebas cubren cambios de orden, dos lugares homónimos, negación,
+rectificación y cambio de bloque, entre otros. En la repetición de OSM
+con la reserva archivada, los dos positivos repitieron los tres
+ajustes y el mismo orden. El control ambiguo de respaldo conservó
+las 50 posiciones y produjo cero decisiones OSM.
+Controles locativos (evidencia local) ·
+Repetición OSM (evidencia local).
+
+## 2026-12-09 — V08 H33 v3 con proyección exacta de CT2L E3
+
+La sesión `ID_LOCAL` completó los tres
+turnos y publicó el Top-10. Las tres preguntas admitidas fueron B.
+Q1 prosperó en su primer intento y Q2 y Q3 en el segundo después de
+un veto de memoria por ronda. Los tres paneles de diez vistas, los
+turnos, las consultas y las 1.671 puntuaciones y 50 posiciones de
+reserva de cada ronda coincidieron con la referencia v3 fijada.
+Qwen E0–E3 y CT2L E0–E2 se ejecutaron con supervisión. CT2L E3
+proyectó las puntuaciones de E2 tras acreditar identidad computacional,
+mismos activos y liberación del origen. El estado E3 pasó de 25,885 s
+a 0,343 s, con un ahorro de 25,542 s (98,68 %). El envoltorio tardó
+0,022 s y no abrió una operación nativa de destino.
+Cierre de la sesión (evidencia local) ·
+Recibo de proyección (evidencia local).
+
+El recorrido tardó 1.478,143 s desde la admisión y 1.542,336 s desde
+el primer inicio. Incluyó 1.083,012 s automáticos y de coordinación,
+124,898 s de revisión, 16,746 s de observación y 252,959 s de pausa
+por recuperación. La referencia conserva 967,687 s desde la admisión.
+F5.3 determinista admitió el contexto, OSM aplicó tres bonificaciones
+y cambió 16 posiciones de la reserva en 6,356 s. VLM evaluó cuatro
+vistas en 103,881 s, sustentó una y permutó las dos primeras posiciones.
+El cotejo fotográfico cubrió 30 usos del panel, 18 vistas de panel
+distintas y cuatro de VLM. Las dos referencias excluidas permanecieron
+ausentes. El alcance se mantuvo en desarrollo.
+Exclusión (evidencia local) ·
+Identidad de mensajes Q1–Q2 (evidencia local).
+
+## 2026-12-09 — Serie prospectiva v5
+
+H26, H29 y H33 se registraron desde E0 con el mismo sistema, perfil,
+decodificador y presupuesto de dos intentos por ronda. La hipótesis
+era que alinear las instrucciones de sistema y usuario con la
+admisión flexible permitiría avanzar con preguntas físicas nuevas.
+El filtro de repetición del segundo intento pasó su calificación CPU.
+El contraste mantuvo las detenciones en sus expedientes originales.
+Protocolo y registro (evidencia local).
+
+| Caso | A | B | C | Admisión textual posterior | Última recuperación |
+|---|---:|---:|---:|---|---|
+| H26 | 0 | 1 | 0 | E1 dejó incierto el alcance de «uso» frente a «tipo específico» | E0 |
+| H29 | 0 | 0 | 2 | Agotó Q1 por dos presuposiciones | E0 |
+| H33 | 0 | 1 | 1 | E1 dejó sin cubrir el matiz rojizo y la prominencia visual | E0 |
+
+Pasaron 2/5 preguntas, 40,00 %, con 1/3 al primer intento y 1/2 al
+segundo. Los cinco intentos se evaluaron en Q1 y ninguno sufrió un
+veto técnico. Q2 y Q3 quedaron sin ejecutar. Se completaron 0/3
+trayectorias. La v4 registró 3/5 evaluables y la referencia histórica
+19/28. El ranking de E0 coincidió entre v4 y v5 en los tres casos.
+H26 conservó las diez vistas en el mismo orden y H29 y H33
+compartieron nueve vistas cada uno. Los mensajes v5 cambiaron por
+diseño. Las dos políticas de exclusión cotejaron 30 usos de vistas,
+28 JPEG públicos distintos, sin coincidencias registradas.
+Resumen y parciales (evidencia local) ·
+Contraste de entradas (evidencia local) ·
+Exclusión fotográfica (evidencia local).
+
+La evaluación del segundo Q1 de H29 v5 y la histórica asignaron C y
+B al mismo literal. La revisión inicial había interpretado la plaza
+como marco observacional. La actual exige confirmación para situar en
+la plaza el arco ya identificado. Ambas etiquetas quedan ligadas a
+sus recibos. La construcción interrogativa también aparece en dos B
+con referente sustentado, por lo que su forma no basta para vetarla.
+Cotejo de siete revisiones (evidencia local).
+
+El cierre de Q3 de H36 se cotejó aparte con su Top-10 E2 fijo.
+Mapillary completó las dos consultas de los candidatos sin vista y
+devolvió 201 y 22 registros. Ninguno superó la geometría y la cobertura
+se mantuvo en ocho vistas. La vista usada antes para el candidato de
+rango 5 abarca también el candidato de rango 8 en E2. El catálogo
+local, veinte índices de caché y el inventario público de Commons
+aportaron cero opciones adicionales compatibles en los dos huecos.
+Reabrir exige una vista nueva o metadatos de cámara verificables que
+permitan una asociación única con uno de los candidatos.
+Cotejo de cobertura reproducido en CPU (evidencia local).
+
+## 2026-12-09 — Validación nocturna de DialogueVPR y F5.3
+
+La serie fijó H33, H29 y H26 antes de E0, con DQ-Pilot, la misma
+apertura interrogativa y la política `dq-flexible-admission-v4`. Los
+tres casos usan testigos de desarrollo verificados y la misma exclusión
+fotográfica. Los cierres se registran dentro de la serie. Las
+readmisiones se evalúan en sus propios expedientes.
+Preselección y huellas (evidencia local).
+
+H33 y H29 admitieron la primera pregunta como B y A respectivamente.
+H33 consumió su primer intento por un veto PSI del host. En ambos
+casos Qwen E1 completó su operación y la admisión textual detectó
+cobertura insuficiente. La corrección candidata conserva el color
+rojizo y la visibilidad de la torre de H33. Su posición dentro de la
+plaza queda incierta. En H29 conserva los componentes y los colores
+observados de la fachada. La reproducción abarcó 68 terminales
+liberados y cambió dos decisiones de parada a admisión.
+H33 (evidencia local) ·
+H29 (evidencia local) ·
+Reproducción (evidencia local).
+
+| Escena | A | B | C | Fallos de generación sin pregunta evaluable | Último ranking válido |
+|---|---:|---:|---:|---:|---|
+| H33 | 0 | 1 | 0 | 1 veto de memoria | E0 |
+| H29 | 1 | 0 | 0 | 0 | E0 |
+| H26 | 0 | 1 | 2 | 0 | E1 |
+
+La admisión fue 60,00 % entre preguntas evaluables y 50,00 % sobre
+los seis intentos. El primer intento admitió 2/3 preguntas evaluables
+y el segundo 1/2. Q1 admitió 3/3. H26 conservó las 1.671
+puntuaciones tras la respuesta incierta y agotó Q2 al repetir la
+presencia del edificio de esquina. La serie cerró en 0/3
+trayectorias completas. La comparación de tasas con el 67,86 %
+anterior es descriptiva.
+Estadísticas finales (evidencia local).
+
+Un contraste singular conservó la entrada de la segunda Q2 de H26,
+incluidas diez vistas, 3.305 tokens y el ranking E1 liberado. El
+decodificador candidato recibió el rechazo de la misma ronda y
+vetó el cierre de la reformulación con otro artículo. DQ-Pilot generó
+una pregunta sobre la unicidad del edificio en la intersección. Se
+clasificó como B por solicitar un dato nuevo con cobertura visual
+limitada. El expediente original conserva su cierre técnico.
+Calificación de tokens (evidencia local) ·
+Terminal y revisión (evidencia local).
+
+El cotejo de las Q1 históricas de H33 confirmó identidad de mensajes,
+cinco tensores CPU y generación sin muestreo. El perfil declarado usa
+BF16 con SDPA. Una fuente de contexto tiene huellas distintas en los
+dos planes. El runtime usa modo de evaluación e inferencia. Las trazas
+carecen del estado aleatorio y del kernel SDPA efectivo, por lo que la
+causa exacta queda abierta.
+Recibo de comparación (evidencia local) ·
+[Reproducibilidad de PyTorch](https://docs.pytorch.org/docs/stable/notes/randomness.html).
+
+El camino crítico de la mejor V08 H33 trata los 259,04 s de
+estabilidad como parte de sus 967,69 s. Otras partidas de la pared
+fueron 28,07 s de preflight nativo, 76,46 s de preparación CPU,
+530,63 s del resto automático, 72,96 s de observación y revisión y
+0,53 s de transporte. La observación de estabilidad ya coincidió
+con 63,15 de los 67,13 s de preparación en los seis despachos que
+aún esperaban madurez. La reproducción de ocho ventanas y 88
+controles negativos mantuvo las reglas de despacho. Acelerar solo
+esas seis preparaciones conservaría la misma hora de madurez si el
+host mantiene la misma secuencia de muestras.
+Camino crítico de H33 (evidencia local).
+
+El alcance singular H28 completó su generación. La lectura final de
+telemetría perdió el cgroup del proceso secuencial durante su salida.
+El supervisor emitió `STOPPED_MEMORY` y acreditó el cgroup retirado y
+la liberación. La prueba consumió el único lanzamiento autorizado de
+ese alcance. La salida queda en el expediente de diagnóstico.
+Cierre H28 (evidencia local) ·
+Cotejo de la última muestra (evidencia local).
+
+El alcance singular H33 ligó los 52 activos y el testimonio de
+desarrollo con la referencia independiente favorable a la plaza.
+Qwen procesó 196 tokens y generó 11. La generación
+tardó 5,51 s y el controlador, 38,59 s. El terminal `SUCCEEDED`
+emitió `p29=?` y el control común devolvió `coverage_blocked`.
+El caso acredita la abstención y el cierre supervisado. La
+selección ordinaria positiva sigue pendiente. La cláusula explícita
+de contención sostuvo tres intersecciones en un contraste CPU sobre
+la reserva archivada. El despacho singular publicó cero decisiones
+OSM. StageLease quedó libre y el cgroup fue retirado.
+Selección y cobertura (evidencia local) ·
+Control CPU (evidencia local) ·
+Cierre de recursos (evidencia local).
+
+Un control adicional de concordancia ligó «ella» a la calle del
+testigo H28. El control de admisión CPU conservó ese referente al
+invertir el orden de las menciones. `?` y la supresión del antecedente
+dejaron cero decisiones. El menú contiene una sola extracción
+material y el calificador ordinario exige dos. La relación de
+proximidad quedó pendiente de revisión geométrica y semántica. El
+control solo consumió CPU.
+Cotejo de concordancia (evidencia local).
+
+## 2026-12-08 — Serie prospectiva de referentes sustentados
+
+Se registró H31, H33 y H36 antes del primer envío. Los tres conservaron
+el perfil computacional común y la política `dq-flexible-admission-v3`.
+La revisión se hizo con el literal, las vistas públicas y el historial de
+la sesión. El testigo aislado respondió desde testimonios verificados.
+Los 13 controles archivados conservaron cinco admisiones y ocho
+rechazos. El ensayo prospectivo produjo los siguientes resultados.
+
+| Caso | A | B | C | Fallos de infraestructura en generador | Última recuperación | Cierre |
+|---|---:|---:|---:|---:|---|---|
+| H31 | 0 | 1 | 3 | 0 | E1 | Agotó Q2 tras repetir el marco de referencia incorrecto. |
+| H33 | 0 | 0 | 0 | 2 | E0 | MemoryGuard detuvo los dos intentos de Q1 por presión del host. |
+| H36 | 1 | 1 | 0 | 0 | E2 | La adquisición aportó ocho fotos compatibles frente al mínimo de nueve. |
+
+La admisión fue 3/6 entre las generaciones evaluables, 50,00 %.
+El registro previo admitió 21/43, 48,84 %, y completó 4/13 V08.
+La nueva serie completó 0/3. En primer intento se admitieron 2/4
+generaciones evaluables y en segundo, 1/2. Q1 admitió 2/3 y Q2,
+1/3. Q3 quedó sin ejecución. Dos de los tres C se debieron a un
+referente o relación presupuestos y uno fue la repetición literal
+de un rechazo previo. Las dos detenciones de H33 carecieron de
+una pregunta evaluable. El cotejo posterior reunió las
+liberaciones originales del supervisor y la conciliación de StageLease.
+Preselección y protocolo (evidencia local) ·
+Cotejo por ronda e intento (evidencia local) ·
+Conciliación de H33 (evidencia local).
+
+H36 admitió B en Q1 y A en Q2 al primer intento. Su testigo confirmó
+la presencia de árboles y dejó incierto su tamaño. E1 introdujo dos
+candidatos nuevos en el Top-10 y E2 introdujo otros dos respecto de E1.
+El primer puesto se conservó en ambos tramos. Las equivalencias
+textuales recién cubiertas retuvieron el tono de las fachadas y la
+diferencia entre presencia y tamaño. H31 y H36 readmitieron tres
+terminales Qwen ya liberados con cero generaciones adicionales.
+La comparación de Q1 conservó los 1.671 resultados y las diez
+fotos por orden y huella en H31 y H36. La etapa de preguntas fue
+83,74 s más corta en H36 y 52,60 s más larga en H31, por el
+número de intentos observado en cada escena. H33 compartió nueve
+fotos y quedó sin estimación pareada por las dos detenciones.
+Recorrido H36 (evidencia local) ·
+Comparación controlada de Q1 (evidencia local).
+
+### V08 cartográfica de H33
+
+Este caso quedó preseleccionado por la observación «Me encuentro en una
+plaza». Conservó DQ-Pilot, la política v3 y la misma sesión desde E0
+hasta el Top-10. Las tres preguntas fueron B y se admitieron al primer
+intento. El testigo confirmó una torre alta de ladrillo rojizo y dejó
+inciertos su número de plantas y su forma. E1 introdujo seis candidatos
+nuevos en el Top-10 y cambió el primer puesto. E2 y E3 conservaron los
+1.671 resultados de E1. Una readmisión conservó el terminal Qwen de
+E1 y restauró el matiz «rojizo» a partir del literal. Antes de E3, el
+controlador volvió a cargar la cobertura F5.3 con el mismo checkpoint
+de preguntas, respuestas y rankings. La transferencia duró 2,36 s.
+Preselección cartográfica (evidencia local) ·
+Recorrido desde E0 (evidencia local).
+
+F5.3 acreditó las cinco cláusulas por la ruta determinista. Conservó
+los dos turnos inciertos por separado y emitió un único claim elegible
+para OSM. Tres de las 50 celdas tuvieron intersección compatible en
+EPSG:25830 y recibieron +0,1. Las otras 47 quedaron sin verificar, con
+ajuste cero. OSM reordenó 16 posiciones de la reserva y conservó el
+Top-10. El VLM procesó cuatro fotos, emitió un veredicto sustentado
+y tres sin verificar, y promovió al candidato visual del segundo al
+primer puesto con +0,1. Las diez entradas del Top-10 se conservaron.
+La precisión se evaluará con las descripciones definitivas.
+Cotejo geométrico y ranking (evidencia local) ·
+Reproducción de las 50 puntuaciones y orden VLM (evidencia local).
+
+La comparación de contención frente a visibilidad sobre la reserva
+archivada anterior produjo cinco ajustes y dos nuevas entradas en el
+Top-10. Con el literal de visibilidad conservó puntuaciones y orden.
+Ambas condiciones archivadas se calcularon sobre una única reserva
+de 50. La nueva V08 usó la reserva recalculada por su propio diálogo.
+Contraste de la reserva anterior (evidencia local).
+
+El control H28 prepara una referencia pronominal con dos hechos del
+testimonio verificado. La paráfrasis genera dos opciones y una
+abstención. La anotación previa liga «ella» a la calle, que el
+testimonio distingue de la fachada situada al otro lado de la
+calzada. La opción de referencia acredita cobertura y deja la
+proximidad sin verificación geométrica. El alcance del selector queda
+en `PENDING_OPERATOR_AUTHORIZATION` para un lanzamiento singular.
+Control de referencia y opciones (evidencia local) ·
+Alcance del selector (evidencia local).
+
+Un cotejo en CPU verificó las 54 huellas ligadas al alcance. La
+paráfrasis sellada deja dos antecedentes de «ella». La referencia
+independiente identifica la calle a partir del testimonio que
+precede a la paráfrasis. La validación formal acepta ambos
+identificadores y la abstención conserva la incertidumbre.
+Invertir el orden de las menciones intercambia los identificadores.
+Añadir «Estoy junto a la calle» conserva el menú y aporta una
+aclaración en el propio texto. El contraste usa respuestas
+fijadas para cotejar la admisión. Las variantes carecen de efectos
+en OSM y solo se ensayaron en CPU.
+Ambigüedad y cobertura del control H28 (evidencia local).
+
+La réplica factorial de H33 completó E3 con la misma descripción y
+las mismas tres preguntas y respuestas. Coincidieron por ronda las
+1.671 puntuaciones de CT2L, las puntuaciones de ambos refinamientos
+y el Top-10 final. El primer panel compartió nueve fotografías y
+los otros dos coincidieron en fotos y orden. La réplica ajustó
+automáticamente el color «rojizo» en E1 con las equivalencias
+textuales ya fijadas y guardó los tres recibos del testigo aislado.
+[Reproducción en el factorial local](FACTORIAL_SIMULATED_OBSERVER.md#primera-v08-completa-del-brazo-factorial-v3) ·
+Comparación por etapa (evidencia local).
+
+La reproducción de CPU de la regla de redundancia identificó los
+dos rechazos reales de H29 factorial en Q2. Antes de usarla en la
+serie posterior conservó las 21 preguntas admisibles del archivo
+y otras diez de v3. La prueba incluye un mismo lugar con respuesta
+incierta, atributos cambiados y dos lugares del mismo tipo. El
+contraste mide detección, y la continuación requiere otra pregunta
+válida del generador en el presupuesto de la ronda.
+Cotejo de redundancia (evidencia local) ·
+Regresión integrada (evidencia local).
+
+### Dos cierres por fidelidad con fuentes fijadas
+
+H29 admitió una pregunta B sobre una barandilla al segundo intento.
+El testigo confirmó una ventana con balcón y barandilla negra y
+dejó incierto el hierro forjado. La traducción conservó las tres
+partes y el comparador la rechazó por cobertura. H33 admitió una
+pregunta B sobre el número de plantas. Qwen generó una expresión
+de incertidumbre que tradujo «plantas» como «plants». El comparador
+cerró ambos casos en E0 y se conservaron sus terminales nativos
+liberados. La serie mantuvo las fuentes preseleccionadas.
+H29 y cotejo bilingüe (evidencia local) ·
+H33 y prueba de normalización (evidencia local).
+
+La Q1 de H33 fijo y la de H33 factorial usaron las mismas diez
+fotos por orden y huella, los mismos mensajes y los mismos ajustes
+de generación. La salida nativa cambió de tipo de torre a número
+de plantas. Los recibos de preparación difieren en el identificador
+de solicitud. La revisión de ambos literales mantuvo B. El
+contraste observó variabilidad aun con muestreo desactivado y
+dejó la causa sin aislar. El cierre de H33 fijo impide un cálculo
+pareado de rendimiento completo.
+Identidad de entrada de DQ-Pilot (evidencia local) ·
+Contraste de la réplica fija (evidencia local).
+
+Una candidata acotada preserva la relación entre la ventana, el
+arco, el balcón y la barandilla. La incertidumbre de material
+requiere una observación compatible inmediatamente anterior.
+Para el eco incierto sobre el número de plantas, la candidata
+conserva el literal del testigo y deja intacta la entrada de CT2L.
+La reproducción de CPU con 54 terminales liberados cambió solo
+las dos salidas objeto de la prueba. Se mantienen los puntos de
+cierre de la serie.
+Reproducción de los terminales (evidencia local) ·
+Regresión focalizada (evidencia local).
+
+H27 admitió dos B al primer intento y conservó E1 tras la incertidumbre
+sobre el edificio. El turno posterior preguntó por un poste de luz.
+El supervisor detuvo Qwen E2 por memoria y se comprobaron la
+liberación y la retirada del cgroup. La segunda serie concluyó
+con cuatro admisiones de cinco generaciones y 0/3 V08 bajo el
+mismo perfil. La prueba posterior fija las dos correcciones de
+fidelidad desde E0 y registra dos casos de regresión y un control
+de apertura con H26.
+Serie con fuentes fijadas (evidencia local) ·
+Cotejo de H27 (evidencia local) ·
+Preselección posterior (evidencia local).
+
+En la serie posterior, H29 cerró E0 tras una parada de memoria en
+el primer intento de Q1 y una pregunta compuesta en el segundo.
+H33 completó el diálogo con tres B al primer intento y replicó la
+V08 factorial. Coincidieron por ronda el literal, las respuestas,
+los diez JPEG y su orden, las consultas y las 1.671 puntuaciones.
+También coincidieron las cuatro fotos del lote VLM, los ajustes OSM
+y visual y el Top-10 final. La salida de incertidumbre de Q2 se
+procesó mediante la regla de incertidumbre ya existente. La
+prueba en CPU con el terminal de H33 fijo acredita específicamente
+la corrección del eco que contenía «plants».
+Cierre de H29 (evidencia local) ·
+Paridad de H33 (evidencia local).
+
+H26 descartó en Q1 una pregunta que daba por hecha la presencia de
+árboles. El reintento consultó de forma neutral por un poste de luz
+y se admitió como B. Q2 fue B al preguntar por la parte superior de
+la fachada del edificio de esquina. La fórmula inglesa «The witness
+cannot confirm…» provocó el cierre textual en E1. El checkpoint y las
+cifras de la serie quedaron archivados en ese estado. La tercera
+serie obtuvo cinco admisiones de siete generaciones evaluables y
+una V08 completa de tres.
+Cierre preseleccionado de H26 (evidencia local) ·
+Cifras al cerrar la serie (evidencia local).
+
+La corrección posterior reconoce ese estilo de discurso indirecto
+cuando el testigo solo expresa incertidumbre. Conserva su literal
+y deja vacía la actualización de CT2L. Cambió únicamente el resultado de H26 al
+reproducir 64 terminales liberados. Los controles incluyen
+afirmaciones introducidas y respuestas que cambian la modalidad.
+El supervisor readmitió la salida original de Qwen E2 y
+conservó el literal del testigo. La continuación consta en la
+misma sesión, después del punto de cierre prospectivo.
+Cotejo de los 64 terminales (evidencia local) ·
+Autorización de readmisión ligada a la liberación (evidencia local).
+
+En un contraste sintético de seis ecos con una afirmación añadida,
+cuatro seguían el recorrido de incertidumbre con cero unidades
+admitidas. El control de CPU preparado distingue esas cuatro
+formulaciones, conserva el veto de las otras dos y reproduce los
+64 terminales archivados con la misma decisión y las mismas
+unidades de recuperación. La comprobación de ese control queda
+en desarrollo offline.
+Contraste de ecos con afirmación (evidencia local).
+
+## 2026-12-08 — Comparación archivada de las políticas de admisión
+
+Se reclasificaron diez salidas ya archivadas. El corte incluyó las
+cuatro Q2 diagnósticas del día, las Q3 rechazadas del checkpoint H36 E2,
+tres controles de H27 y la Q3 admitida de H37. Se revisó cada literal
+junto con sus criterios previos. La política estricta admitió 2/10.
+La flexible admite 5/10, con dos A, tres B y cinco C. Tres de los
+ocho rechazos históricos de este corte se debieron al requisito de
+discriminación. La muestra reúne diagnósticos y controles dirigidos,
+por lo que estas proporciones describen solo los diez registros.
+
+| Registro | Admisión estricta | Nivel flexible | Motivo |
+|---|---|---|---|
+| H27 Q2, mediodía | Rechazo | B | El testigo puede inspeccionar la acera. La presencia de un límite fijo es compatible con ambas vistas. |
+| H33 Q2, mediodía | Rechazo | B | Se identifica el borde de la plaza. «Estructura fija» engloba las dos configuraciones comparadas. |
+| H27 Q2, madrugada | Rechazo | B | La densidad del arbolado puede describirse desde el lugar. Las vistas confunden densidad, follaje y encuadre. |
+| H33 Q2, madrugada | Rechazo | C | El borde entre los edificios queda sin identificar. |
+| H36 Q3, primer intento | Rechazo | C | Da por confirmados varios carriles y una separación física. |
+| H36 Q3, segundo intento | Rechazo | C | Repite la presuposición sobre la separación. |
+| H27 Q1 | Admisión | A | El separador de la calzada tiene contraste observable en las vistas. |
+| H27 Q2, primer intento de trayectoria | Rechazo | C | Vuelve a preguntar por la presencia del mismo separador. |
+| H27 Q2, segundo intento de trayectoria | Rechazo | C | Presupone el separador cuya presencia el testigo dejó incierta. |
+| H37 Q3 | Admisión | A | Los fondos de calle presentan rasgos físicos distintos. |
+
+El cotejo consumió cero generaciones. Conserva los recibos y tasas
+originales. H36 permanece en E2 con el presupuesto histórico de Q3
+agotado. La serie prospectiva usa los tres casos preseleccionados antes
+del nuevo despacho, H26, H29 y H31, con el mismo perfil y testimonios
+locales verificados.
+Comparación individual y huellas (evidencia local).
+
+El cotejo ampliado unió las 33 generaciones con traza nativa a los
+cinco registros del corte inicial que esa traza no incluía. Quedaron
+38 generaciones archivadas, con seis A, cuatro B y 28 C. La
+admisión estricta fue 6/38 y la flexible 10/38. Cuatro de los 32
+rechazos estrictos se debieron al requisito de discriminación. Se
+preservó la proyección literal de una principal recuperada en H33,
+con vínculo al mismo terminal y a su revisión. La ampliación
+comparó generaciones archivadas y consumió cero inferencias.
+Clasificación de los 38 registros (evidencia local).
+
+### Readmisión de H29 E1 en la serie prospectiva
+
+H29 admitió la primera pregunta de DQ-Pilot como B en el primer
+intento. La respuesta del testigo describió el tamaño del arco, la
+fachada del edificio y la plaza visible a través del arco. Qwen
+conservó los tres datos. El comparador dejó sin analizar la
+construcción del arco situado bajo el edificio y la línea de visión
+a través del arco. Se añadieron equivalencias acotadas que mantienen
+el tamaño, el color y la línea de visión. Las regresiones conservan
+el veto por cambio de color, inversión de negación o sustitución de
+visibilidad por acceso. El controlador readmitió E1 con el mismo
+terminal liberado y cero llamadas nuevas a Qwen.
+Recibo de readmisión (evidencia local).
+
+### Cierre de H26 desde E0
+
+H26 admitió Q1 al segundo intento con nivel B. El primer intento
+repetía la fachada curva confirmada. La respuesta incierta a Q1
+conservó las 1.671 posiciones de E0 en el mismo orden en E1. Las
+dos Q2 aludieron a una propiedad genérica de la intersección sin
+precisar qué debía mirar el testigo. El backend cerró en E1 con el
+Top-10 de la última recuperación válida y cuatro generaciones
+liberadas. La pared parcial fue de 761,41 s, con 11,27 s para el
+testimonio y 103,79 s para las revisiones de preguntas.
+Etapas, reintentos y cambios de ranking (evidencia local).
+
+Chromium recuperó ese Top-10 técnico y el SSE en 1.440 y 390 px.
+MapLibre renderizó las dos perspectivas. Desde el cierre, el botón
+de añadir observaciones precargó el literal inicial y conservó
+los tres controles del formulario. La reproducción usó el socket
+privado y terminó sin solicitudes POST.
+Recibo de Chromium (evidencia local).
+
+### Resultado de la primera serie y contraste de generación
+
+H26, H29 y H31 iniciaron sesiones independientes desde E0 con
+`dq-flexible-admission-v1`. Las tres admitieron una Q1 de nivel B.
+H26 la admitió en el segundo intento y H29 y H31 al primero. La
+serie generó diez salidas y registró tres B y siete C. Las tres
+sesiones terminaron en E1 al agotar Q2. El patrón común fue
+reproducir la expresión «propiedad física» de la consigna sin
+nombrar un detalle concreto. En H29 y H31 el segundo intento
+repitió literalmente la Q2 ya rechazada.
+
+H31 readmitió E1 con su terminal original liberado. Qwen había
+conservado literalmente la respuesta incierta en español. La
+normalización conserva ese literal en el diálogo y proyecta cero
+unidades nuevas a CT2L. La prueba mantiene el rechazo si el modelo
+añade una afirmación. Los tiempos de H26, H29 y H31 son parciales.
+H26 (evidencia local) ·
+H29 (evidencia local) ·
+H31 (evidencia local) ·
+Readmisión de H31 (evidencia local).
+
+La candidata `dq-flexible-admission-v2` conserva la regla de
+admisión. El mensaje pide nombrar el elemento y solicitar un dato
+concreto. La generación recibe categorías de observación y el
+motivo del reintento. El literal rechazado queda ligado a la
+operación para detectar repeticiones. La segunda serie vuelve a
+partir de E0 en el orden preseleccionado.
+Hipótesis preregistrada (evidencia local) ·
+Regresión previa (evidencia local).
+
+En H26, la descripción, los 1.671 resultados y puntuaciones de
+E0 y las diez fotos por huella y orden coincidieron entre los
+dos perfiles. Q1 pasó de dos despachos (C, B) a uno (B).
+La suma observada de los despachos de Q1 bajó de 165,17 a 92,46 s
+y la generación de 32,45 a 12,62 s. Son intervalos de Q1 y las
+ventanas de estabilidad de los despachos fueron distintas.
+Comparación controlada de entrada y recibos (evidencia local).
+
+En E1 de la segunda H26, Qwen tomó de la pregunta una relación de
+esquina que el testigo había omitido al describir los edificios
+residenciales. La readmisión conservó la observación sobre el uso y
+las plantas y retiró la relación importada. La regla exige la
+pregunta y el literal de origen correspondientes. La regresión
+mantiene el rechazo por cambio de uso, número o información extra.
+La salida nativa queda archivada con su recibo de liberación.
+Recibo de H26 E1 (evidencia local).
+
+### H26 E2 con la variante de generación
+
+H26 admitió Q1 y Q2 al primer intento, ambas de nivel B. La
+respuesta de Q1 cambió el primer candidato y dejó ocho entradas
+nuevas en el Top-10 y 21 en la reserva. Q2 preguntó por la señalización
+de la intersección. El testigo no pudo confirmarla y E2 repitió las
+1.671 posiciones de E1. Las dos Q3 repitieron Q1 con la misma
+errata. La primera quedó rechazada por revisión dirigida y la segunda
+por la comprobación de redundancia exacta. La sesión conservó el
+checkpoint de E2 y su Top-10 técnico. Los tres paneles usaron diez
+fotos. Se verificó la liberación de los diez despachos nativos. Los
+1.092,27 s de pared corresponden a un recorrido parcial.
+Recibo y desglose de H26 E2 (evidencia local).
+
+En la segunda ejecución de H29, E0 reprodujo las 1.671
+puntuaciones y posiciones. Las fotos del panel variaron. Q1
+fue B al primer intento en ambas ejecuciones. Qwen conservó el
+tamaño del arco, la fachada, la relación con el edificio y la
+línea de visión, y volvió a mencionar la piedra que E0 ya
+acreditaba. La normalización descuenta esa mención reiterada solo
+si el estado anterior identifica un único arco de piedra. El
+cotejo conserva el veto por cambios de material, tamaño, color,
+posición o visibilidad. El terminal de E1 se readmitió tras su
+liberación, con cero lanzamientos de Qwen.
+Comparación de Q1 (evidencia local) ·
+Autorización de readmisión (evidencia local).
+
+### V08 completa de H29 con inferencia visual
+
+H29 completó E0–E3 con tres preguntas B y una C. La Q2
+genérica se rechazó y su reintento preguntó por mobiliario
+urbano. Q3 consultó específicamente la presencia de un farol,
+sin darla por hecha. Las dos respuestas inciertas conservaron
+las 1.671 posiciones de E1 en E2 y E3. La respuesta a Q1
+cambió el primer candidato y dejó seis entradas nuevas en el
+Top-10 y 28 en el Top-50. E0 y E1 reprodujeron las puntuaciones
+y el orden completos de la primera serie.
+
+F5.3 determinista examinó seis cláusulas y encontró dos sin
+alternativas. El selector híbrido no era elegible. OSM ejecutó
+la ruta de neutralidad y conservó las 50 posiciones sin ajustes.
+VLM examinó la reserva de 50 y procesó un lote GB10 BF16 de
+cuatro fotos admisibles con dos afirmaciones. Los ocho veredictos
+incluyeron dos soportes y seis no verificables. Dos candidatos
+recibieron un ajuste positivo con β = 0,1. El Top-50 y el Top-10
+conservaron el orden anterior. Se verificaron la asociación
+foto–candidato, las ocho decisiones, la comprobación de
+deduplicación OSM–VLM y los 13 recibos de liberación nativa.
+
+| Tramo medido en H29 | E0 o Q1 | E1 o Q2 | E2 o Q3 | E3 | Total |
+|---|---:|---:|---:|---:|---:|
+| Qwen textual | 57,66 s | 76,12 s | 81,42 s | 76,24 s | 291,43 s |
+| CrossText2Loc CPU | 25,44 s | 25,53 s | 25,53 s | 25,83 s | 102,33 s |
+| DialogueVPR, con el reintento de Q2 | 109,88 s | 209,89 s | 115,67 s | | 435,44 s |
+| Preparación de paneles | 10,13 s | 13,72 s | 1,95 s | | 25,80 s |
+| Respuesta del testigo aislado | 6,35 s | 5,02 s | 4,72 s | | 16,09 s |
+| F5.3 y OSM, intervalo de API | | | | 0,38 s | 0,38 s |
+| VLM, intervalo de API | | | | 124,01 s | 124,01 s |
+
+El envío admitido llegó al Top-10 por SSE en 1.205,22 s.
+La pared del servidor fue de 1.204,95 s, de los que 980,15 s
+fueron procesamiento y coordinación, 96,35 s revisión,
+16,09 s observación y 112,37 s recuperación de E1. El primer
+envío, durante la maduración inicial, quedó 64,19 s antes del
+admitido. Frente a los 1.359,05 s de pared del servidor de H37,
+la diferencia observada es de 154,10 s (11,34 %). Cambiaron la
+escena, el diálogo y las condiciones de refinamiento.
+
+Las esperas de estabilidad instrumentadas sumaron 266,79 s.
+DQ-Pilot ocupó 47,90 s en generación y 37,99 s en carga para
+sus cuatro despachos. Los nueve JPEG de E1 y E2 coincidieron
+por huella y orden. Su adquisición pasó de 13,35 s con ocho
+descargas a 1,54 s con cero descargas. El lote visual preparó
+cuatro fotos en 13,81 s, verificó los pesos en 8,44 s y reutilizó
+el procesador y el tokenizador después de la primera vista.
+Cotejo completo y desglose nativo (evidencia local).
+
+### Comparación de Q1 y readmisión de H31
+
+Las dos sesiones H31 obtuvieron el mismo ranking E0 completo y
+las diez mismas fotos por huella y orden. La primera política
+admitió Q1 al primer intento, con 88,30 s de despacho. La
+variante focalizada produjo una interrogativa precedida por
+«A mi derecha» y la validación la rechazó por forma incompleta.
+Su segundo intento preguntó por la fachada de la cafetería y
+fue B. Los dos despachos sumaron 204,34 s, 116,03 s más que el
+primero en la política anterior. En H26, con paridad de entrada,
+la misma variante había ahorrado un despacho.
+
+El testigo confirmó el letrero negro de la cafetería. Qwen lo
+conservó. El comparador se amplió para cotejar el tipo de
+establecimiento, el color y un solo letrero. Los controles
+rechazan otra entidad, número, posición, color, negación o
+atributo. E1 reutilizó el terminal nativo ya liberado.
+La respuesta cambió la primera posición e incorporó un
+candidato al Top-10 y diez a la reserva. Q2 se detuvo tras
+una pregunta que confundía dos datos de una vía sin identificar
+y una salida que volvió a comenzar con «A mi derecha». El
+Top-10 técnico de E1 quedó accesible. Se verificó la liberación
+de los dos despachos que registraron fallo de formato.
+Comparación de Q1 (evidencia local) ·
+Recibo de H31 E1 (evidencia local) ·
+Cotejo de H31 (evidencia local).
+
+La serie focalizada cerró con seis B y seis C, cuatro
+admisiones al primer intento y dos al segundo. Una de tres
+trayectorias completó V08. H26 y H31 conservaron sus cierres
+en E2 y E1. En las dos series principales se admitieron
+nueve de 22 generaciones (40,91 %). Ambas conservaron
+los testigos e inventarios fotográficos autorizados. Las
+sesiones del mismo caso comparten la escena. El denominador
+describe el desarrollo y deja pendiente la fiabilidad.
+Resumen de las dos series principales (evidencia local).
+
+### Extensión prospectiva H27
+
+H27 completó la V08 en 1.016,63 s desde el envío admitido.
+Admitió B, B y A en el primer intento de las tres rondas.
+La incertidumbre de Q1 mantuvo las 1.671 posiciones. La
+papelera citada en Q2 incorporó cinco candidatos al Top-10
+y 23 a la reserva. En Q3, el contraste entre las fachadas
+contemporáneas y las de ladrillo con remates permitió una
+pregunta A. La descripción de ambos tipos de edificio cambió
+la primera posición e incorporó nueve candidatos al Top-10
+y 34 al Top-50.
+
+E2 readmitió «trash can» como «papelera». Para E3, el comparador
+conservó los dos grupos de edificios, sus materiales, los balcones
+y la posición al fondo. La normalización desambiguó «brick red»
+con el material explícito del testimonio y conservó el literal
+nativo. Los terminales originales de Qwen quedaron ligados a sus
+recibos de liberación. F5.3 volvió a quedar sin cobertura completa.
+OSM conservó las 50 posiciones y VLM se abstuvo por falta de una
+afirmación visual admisible.
+
+La pared del servidor fue de 1.016,15 s. El procesamiento y la
+coordinación ocuparon 775,43 s, la observación 23,67 s, las
+revisiones 68,15 s y la recuperación 148,90 s. La pared disminuyó
+342,90 s (25,23 %) frente a H37 en una comparación descriptiva
+entre escenas. La extensión no cambia el denominador de ninguna
+serie primaria. Contando ambos grupos y la extensión, hubo un
+nivel A, 11 B y 13 C, con 12/25 admisiones y dos V08 completas.
+Cotejo de H27 (evidencia local) ·
+Mediciones comparables (evidencia local) ·
+Resumen con la extensión (evidencia local).
+
+La reproducción de las siete readmisiones de este bloque verificó
+las mismas consultas y tokenizaciones, con un único encolado por
+operación y cero lanzamientos nativos. Los tramos hasta encolar
+oscilaron entre 0,04 y 1,19 s en copias CPU. Chromium cotejó el
+resultado de H29 en 1.440 y 390 px, las cuatro recuperaciones,
+el Top-10 final, el grupo espacial, SSE y MapLibre 2D y 3D.
+Los contenedores temporales quedaron retirados.
+Readmisiones reproducidas (evidencia local) ·
+Chromium de la V08 H29 (evidencia local).
+
+### Control de la apertura interrogativa en H31
+
+Las dos salidas rechazadas de H31 llevaban «A mi derecha» antes
+del signo de apertura. El tokenizador podía emitir el final de
+la etiqueta y la primera letra en un solo token. La variante de
+desarrollo limita ese inicio al signo español y admite espacios
+y saltos de línea. Conserva la redacción a cargo de DQ-Pilot y
+la revisión A/B/C. El control offline bloqueó las dos secuencias
+archivadas y conservó cuatro interrogativas bien formadas.
+
+Un despacho diagnóstico conservó mensajes y fotos en el mismo
+orden y produjo una pregunta B en 107,38 s. Su pregunta acerca
+de la cafetería pide un detalle nuevo del exterior. El
+diagnóstico conservó el sello del checkpoint original y se
+registra fuera de la serie.
+
+El control nuevo desde E0 reprodujo los mensajes, el ranking
+completo y las diez fotos de Q1. Admitió una pregunta B en el
+primer intento tras 134,52 s de despacho. Los dos despachos
+anteriores sumaron 204,34 s. La diferencia de 69,82 s corresponde
+a Q1 y las ventanas de estabilidad fueron distintas.
+Calificación de tokens (evidencia local) ·
+Diagnóstico liberado (evidencia local) ·
+Comparación prospectiva de Q1 (evidencia local).
+
+H31 se registró desde E0 antes de despachar. La secuencia
+H31, H33, H36 se documentó cuando H31 ya había admitido Q1 y
+Q2 seguía en generación. Se fijaron H33 y H36 por diversidad de
+escenas, disponibilidad de testigos separados y paneles cotejados.
+Se mantuvieron la misma política v2 y el mismo código de apertura.
+En H31 se admitieron B, B y A al primer intento. La consulta
+publicó el Top-10 en 1.070,12 s desde el envío admitido. E1
+cambió el primer candidato y añadió una entrada al Top-10. E2
+incorporó dos entradas al Top-10 y quince al Top-50 después de
+readmitir el terminal textual liberado. E3 conservó el orden de
+las 1.671 posiciones tras una respuesta incierta. F5.3 y OSM
+conservaron el orden por cobertura y el VLM empleó el fallback
+exacto por ausencia de afirmaciones admitidas.
+Registro de la secuencia (evidencia local) ·
+Terminal y mediciones de H31 (evidencia local).
+
+H33 completó el segundo recorrido de la secuencia. Q1 y Q3
+entraron al primer intento. Q2 tuvo una C por pedir una
+«propiedad» sin indicar qué observar y una B al preguntar
+por el centro de la plaza. El terminal Qwen E1 conservó el
+detalle de un edificio histórico grande de ladrillo rojizo.
+La readmisión conservó ese detalle y retiró la ubicación
+importada de la pregunta. E1 cambió el primer candidato y
+aportó siete entradas al Top-10 y 25 al Top-50. Las dos
+respuestas siguientes comunicaron incertidumbre y conservaron
+las 1.671 posiciones en los mismos órdenes.
+
+El Top-10 se observó por SSE a los 1.167,59 s del envío admitido.
+F5.3 dejó una cláusula fuera de cobertura y OSM conservó la
+reserva. El VLM procesó cuatro fotos, con un soporte y siete
+veredictos no verificables. El ajuste de +0,05 desplazó un
+candidato del puesto 10 al 5 y modificó seis posiciones del
+Top-10. El primer puesto y los diez miembros se conservaron.
+Recorrido, refinamiento y tiempos de H33 (evidencia local) ·
+Cotejo de pesos y reserva (evidencia local).
+
+H36 agotó Q1. La primera generación presupuso un carril y
+barreras entre este y la acera. La recuperación detectó que
+la segunda repitió la pregunta literalmente. Ambas son C con
+recibos de liberación. La sesión nueva conservó el Top-10
+técnico de E0 y el checkpoint histórico de H36 se mantuvo en
+E2. La secuencia de apertura quedó en dos recorridos
+completos consecutivos de tres, con una A, cinco B y tres C.
+Conserva las tres rondas en los dos recorridos completos y
+mantiene la fiabilidad funcional en validación.
+Cierre de H36 (evidencia local) ·
+Serie de apertura (evidencia local).
+
+### Contraste en la misma escena de la V08 histórica H37
+
+Se mantuvieron el literal de E0, los dispositivos y las
+1.671 posiciones con sus puntuaciones. En E0 y E1 hubo nueve
+fotos por panel, con ocho huellas compartidas por ronda y una
+foto distinta. La política flexible admitió Q1 como B y el
+testigo comunicó incertidumbre. Las dos Q2 quedaron en C por
+referencias internas o ambiguas. La consulta preservó el
+Top-10 técnico de E1. La comparación de latencias completas
+queda sin valor en este contraste de la misma escena.
+Registro previo de H37 (evidencia local) ·
+Cotejo de entradas y cierre (evidencia local).
+
+### Controles dirigidos tras el cierre de H36
+
+Se ejecutaron dos diagnósticos de una generación cada uno, con
+el panel, la entrada nativa y la tokenización de 3.446 posiciones
+del segundo intento de Q1. El primer control trasladó el literal
+rechazado al filtro de repeticiones del decodificador. El
+tokenizador descartó la copia exacta y la inferencia añadió
+«estrecha» a la misma pregunta. La revisión mantuvo C por
+redundancia y por la presuposición de las barreras. El despacho
+tardó 106,26 s, de los que 12,05 s fueron generación.
+
+El segundo control exigió una apertura de presencia tras el rechazo
+por presuposición. El tokenizador bloqueó las dos formulaciones
+anteriores y conservó tres preguntas de control. La inferencia
+preguntó si había un elemento separador. Conservó un carril y
+una acera como referentes ya confirmados, y la revisión mantuvo
+C. El despacho tardó 107,39 s, de los que 12,79 s fueron
+generación. Los dos workers liberaron los recursos y preservaron
+el checkpoint de origen. Los diagnósticos quedan fuera de las
+tasas de la serie.
+Control de copia exacta (evidencia local) ·
+Control de presencia (evidencia local).
+
+Las series y controles prospectivos sumaron 37 generaciones en
+11 sesiones, con 2 A, 17 B, 18 C y 19 admisiones (51,35 %).
+Quince admisiones fueron al primer intento y cuatro al segundo.
+Hubo seis repeticiones y diez respuestas inciertas. Cuatro
+consultas completaron E0–E3 y el Top-10 final. El máximo de la
+serie de apertura fue de dos trayectorias consecutivas.
+Consolidado por política y alcance (evidencia local).
+
+En las dos ejecuciones privadas del factorial se admitieron 2/6
+generaciones, ambas B al primer intento, y se clasificaron cuatro C.
+H28 y H29 cerraron en E1. Cada adaptador registró una sola respuesta
+del testigo. El H29 factorial reprodujo los rankings E0 y E1 de la
+V08 interactiva y compartió 10/10 y 8/9 fotos de sus paneles. Su segundo
+intento de Q2 introdujo dos peticiones sobre un edificio impreciso.
+Las dos modalidades sumaron 43 generaciones de trayectoria, con 2 A,
+19 B y 22 C. Se admitieron 21/43 (48,84 %), 17 al primer intento y
+cuatro al segundo. Los tres diagnósticos aislados obtuvieron una B
+y dos C, con denominador independiente.
+Factorial de H28 (evidencia local) ·
+Comparación de H29 hasta E1 (evidencia local).
+
+## 2026-12-08 — Contraste físico explícito en dos Q2 de diseño
+
+Se compararon los dos terminales de la madrugada con una generación
+nueva sobre cada E1 de diseño. Se conservaron las diez imágenes por
+huella, orden y grid, el historial literal, la descripción, los
+parámetros de decodificación y el perfil GB10 BF16. Se añadió una
+anotación por caso con el referente del relato, la propiedad pendiente,
+dos estados observados en fotos candidatas y el límite de visibilidad
+para el testigo. Los estados se anotaron antes de ejecutar. DQ-Pilot
+redactó las dos preguntas. Se reservó una generación por caso y el
+avance exigía un contraste conservado en la pregunta pública.
+Protocolo H27 (evidencia local) ·
+Protocolo H33 (evidencia local).
+
+| Caso | Pregunta literal | Revisión física | Generación | Despacho |
+|---|---|---|---:|---:|
+| H27 E1 | ¿Hay algún tipo de límite fijo junto a la acera en la calle de varios carriles? | Pregunta por presencia. Tanto el cierre metálico sobre zócalo como el muro de fábrica permiten un sí. El lado de la acera sigue abierto. | 12,64 s | 107,10 s |
+| H33 E1 | ¿El borde de la plaza está marcado por una estructura fija como una balaustrada? | Ancla el borde a la plaza. «Estructura fija» puede incluir la balaustrada y las fachadas. La existencia podría confirmarse en las dos vistas. | 12,56 s | 107,31 s |
+
+Las dos generaciones cerraron el bloque público con una sola
+interrogativa. La admisión física en Q2 fue 0/2. Q1 y Q3 tuvieron
+cero generaciones nuevas y Q2 tuvo cero segundos intentos. Se
+verificaron la liberación de los terminales, la retirada de los
+cgroups, la proyección posterior y las huellas de los dos E1 de origen.
+El ámbito se agotó sin testigos, nuevas trayectorias V08 ni apertura de
+la serie H26, H29 y H31. El defecto común fue convertir una propiedad
+con estados distintos en una pregunta por la existencia de su categoría.
+Recibos, criterios y medición (evidencia local).
+
+La sobrecarga fue de 94,46 s para H27 y 94,75 s para H33. Incluyó
+50,50 y 50,74 s de espera de estabilidad y 4,11 s de preflight nativo
+por despacho. Frente a los diagnósticos de madrugada, la pared varió
+−0,31 s (−0,28 %) y −1,02 s (−0,94 %). La entrada cambiaba de tamaño
+en ambos casos, por lo que esas diferencias describen el contraste y
+carecen de una atribución a una mejora del runtime. El arreglo de
+seguimiento del monitor permitió consumir la proyección de H27 en
+el mismo controlador que verificó el despacho y la liberación.
+[Monitor](../backend/atlas_api/dialogue_passive_window.py) ·
+[Prueba de seguimiento](../tests/test_dialogue_passive_window.py).
+
+### Recuperación de terminales Qwen y recibos del observador
+
+La reproducción CPU recuperó cuatro terminales reales de Qwen en
+H29 E1, H33 E1 y H36 E1/E2. Cada copia conserva la identidad de la
+operación, el rechazo anterior y la liberación. Las consultas y la
+tokenización coincidieron con las de los checkpoints readmitidos
+manualmente. La prueba capturó la continuación antes del worker
+CT2L y contabilizó cero lanzamientos nativos. La regresión incluye
+el rechazo por liberación incompleta y por cobertura insuficiente.
+Reproducción (evidencia local) ·
+[Regresión](../fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_contextual_trajectory.py).
+
+En un factorial de prueba se interrumpió la sesión tras persistir
+el recibo del observador y se retiró la publicación de la pregunta.
+La reanudación reutilizó el terminal de pregunta y el recibo. Se
+registró una sola consulta al observador de prueba y una pausa
+al llegar a una pregunta posterior todavía sin permiso. El
+control corresponde al adaptador local del despacho protegido.
+[Contrato y reproducción](FACTORIAL_SIMULATED_OBSERVER.md).
+
+## 2026-12-08 — Dos contrastes acotados de DialogueVPR
+
+Se retokenizaron 33 salidas archivadas con el tokenizer de DQ-Pilot.
+Treinta cerraron el bloque público. Las tres incompletas contenían
+1, 46 y 55 tokens retokenizados de pregunta. Sus generaciones
+terminaron en 497, 92 y 110 tokens con un límite de 1.024. En H27
+el salto de línea carecía de transición en la apertura ensayada.
+En H33, el decodificador cerraba al superar 200 bytes sin la
+propiedad solicitada. El formato y la longitud explican esos
+cierres concretos. Los intentos completos de Q2 en H27 repitieron
+el tema previo con 15 y 19 tokens retokenizados de pregunta.
+Cotejo por bloque (evidencia local) ·
+Auditoría del salto de línea (evidencia local) ·
+Cotejo del límite de 200 bytes (evidencia local).
+
+Se ejecutó una comparación por caso sobre la entrada archivada de
+Q2. En ambos controles se conservaron las diez fotografías por huella y
+orden, el ranking y el historial íntegro para admisión, los parámetros
+y los límites de recursos. H27 cambió solo la representación del
+historial que recibe el generador. La consulta cerrada con respuesta
+íntegramente incierta conservó la respuesta literal y omitió su
+etiqueta temática. H33 mantuvo idéntica la entrada del modelo. El
+decodificador acotó el primer sintagma interrogativo al vocabulario
+de la propiedad seleccionada automáticamente y DQ-Pilot redactó la
+pregunta. Ambas salidas superaron la validación técnica.
+Protocolo H27 (evidencia local) ·
+Protocolo H33 (evidencia local).
+
+| Entrada de diseño | Resultado de la revisión física | Generación | Despacho | Espera de preflight |
+|---|---|---:|---:|---:|
+| H27 E1 | Pasó del separador al arbolado. El panel no permite distinguir con firmeza densidad de follaje y encuadre. | 11,99 s | 107,41 s | 50,91 s |
+| H33 E1 | Preguntó por la continuidad de un borde y cerró a tiempo. El literal deja indeterminado el borde y carece de anclaje explícito a la plaza. | 13,90 s | 108,33 s | 50,79 s |
+
+Hubo 0/2 admisiones en el primer intento diagnóstico de Q2, cero
+segundas generaciones y cero trayectorias V08 nuevas. Los dos
+checkpoints y sus terminales históricos se conservaron. Se verificaron
+dos liberaciones nativas. En H27 el controlador falló al registrar
+el seguimiento después de la liberación. Se recuperó la decisión
+persistida sin repetir la inferencia. El contraste H33 utilizó el
+observador continuo completo y registró el cierre del controlador.
+Las dos propuestas quedan archivadas sin incorporarse al perfil
+común. H26, H29 y H31 conservan su condición de validación.
+Resultados, revisión y tiempos (evidencia local).
+
+## 2026-12-07 — V04 privada desde E0 con el puerto visual Top-50
+
+H33 cerró en 182,73 s con Qwen BF16, CT2L CPU y los verificadores
+habilitados. El puerto VLM revisó 50 candidatos y utilizó una foto
+pública de caché sin descargas. La calidad fue admisible y la
+inferencia real devolvió dos veredictos indeterminados. El Top-50
+y el Top-10 conservaron su orden exacto. Chromium reprodujo el
+Top-10 final y la reanudación SSE a 1.440 y 390 píxeles, con MapLibre
+2D y 3D. V04 acredita el refinamiento integrado desde E0. La serie
+V08 y la evaluación protegida conservan sus propios requisitos.
+Resultado y liberación (evidencia local) ·
+Chromium (evidencia local).
+
+## 2026-12-07 — Disposición oficial, cobertura compuesta y control visual
+
+Se conservó el panel Top-10 del MVP y se proyectaron las solicitudes
+de desarrollo en el orden de mensajes del evaluador oficial. El caso
+de diseño H27 generó dos salidas en Q1 y agotó sus dos oportunidades.
+La primera remitía a una vista e incluía una segunda interrogativa.
+La segunda emitió EOS al empezar la pregunta. La reproducción con el
+tokenizer confirmó que la apertura restringida del reintento no tenía
+transición para el salto de línea. La hipótesis de que bastaba el
+cambio de disposición queda descartada en ese caso.
+Diseño y presupuesto (evidencia local) ·
+Veto reproducido (evidencia local) ·
+Cierre H27 desde E0 (evidencia local).
+
+La apertura neutral admitió la primera pregunta de H27 y el
+testigo aislado respondió con incertidumbre. Qwen y CT2L crearon E1.
+Q2 agotó sus dos oportunidades al repetir el tema del separador pese
+a dos focos distintos en la entrada. El registro conserva dos reservas
+Top-50 de una galería de 1.671 candidatos. La pared parcial fue de
+595,22 s, incluidos 119,21 s de espera de estabilidad de DQ-Pilot,
+82,46 s de revisión y 7,49 s de observación. Las tres inferencias del
+perfil neutral produjeron salida y sus cgroups se retiraron.
+Cierre y recursos (evidencia local) ·
+Medición por intento (evidencia local).
+
+La variante con historial estructurado preservó Q1 y agotó Q2.
+El segundo intento volvió a producir exactamente la pregunta sobre
+el tipo de separador. Una de diez fotos cambió dentro del mismo
+candidato en la adquisición de ambos arranques. La proyección se
+contrastó también con solicitudes idénticas guardadas. Se conservó
+el registro literal y el criterio de admisión en toda la prueba.
+Historial proyectado (evidencia local) ·
+Comparación de fotos (evidencia local) ·
+Cierre H27 E1 (evidencia local).
+
+Tres checkpoints E1/E2 con cláusulas visuales e incertidumbre
+pasaron el control de cobertura de F5.3 en CPU y conservaron su
+Top-50. El control compuesto reprodujo dos ajustes OSM de 0,1
+sobre la reserva real. Qwen3-VL-8B BF16 emitió cinco veredictos
+esperados en tres fotos distintas con tres codificaciones visuales
+y cinco reutilizaciones. Las afirmaciones de control se usaron
+exclusivamente para contrastar la inferencia.
+Cotejo F5.3 y OSM (evidencia local) ·
+Cotejo visual (evidencia local).
+
+Un control adicional sobre la misma reserva real aplicó dos
+restricciones independientes de contención, plaza y parque, junto
+a una descripción visual del reloj. La política normalizó los dos
+pesos y aplicó 0,05 en los dos candidatos con un soporte. Cambiaron
+nueve posiciones. El Top-10 conservó sus miembros. La geometría
+ejecutó en EPSG:25830 con las reglas regionales vigentes.
+Cotejo de restricciones múltiples (evidencia local).
+
+Sobre un E1 real archivado, el adaptador visual recuperó tres vistas
+autorizadas en caché en posiciones 11, 15 y 29. Reutilizó seis
+veredictos ligados a esas fotos y a las afirmaciones exactas. El
+ranking quedó idéntico tras las seis abstenciones, con cero descargas
+y cero inferencias nuevas en esa reproducción. Un control distinto
+aplicó un ajuste de 0,1 ligado a un borde visible y cambió tres
+posiciones del Top-50. El gate rechazó un derivado desenfocado y
+rebajó un soporte sobre un referente ambiguo a indeterminado.
+Reproducción Top-50 (evidencia local) ·
+Control de puntuación (evidencia local) ·
+Control de calidad (evidencia local).
+
+## 2026-12-07 — Contraste independiente de verificación y preguntas
+
+Se cotejaron 13 solicitudes reales de H37, H27, H36 y H33. El adaptador
+zero-shot de cuatro vistas numera cada imagen y termina con el historial
+literal. El perfil Flexible conserva el formato `think` y `question`,
+ordena entre nueve y diez imágenes y agrega la conversación verificada.
+La descripción en inglés está ligada al despacho. El bloque final de
+fallos canónicos presenta al modelo el historial español. Las solicitudes
+comparten revisión de DQ-Pilot, BF16, generación greedy, un haz, límite
+de 1.024 tokens y penalización de repetición de 1,05. H37 proporcionaba
+un referente y una propiedad concretos en cada ronda. Ese diseño
+motiva el menú derivado automáticamente del literal y las respuestas
+previas, con las imágenes y su transformación RGB intactas.
+Cotejo de solicitudes (evidencia local).
+
+H26 produjo dos veces una referencia a «esta imagen». El vocabulario
+anterior vetaba «la imagen» y «la foto». El control con el tokenizer
+original demuestra que el sucesor puede bloquear las variantes medidas
+dentro del bloque público y conservar el mismo razonamiento interno.
+H29 generó una pregunta con dos propiedades y otra con una referencia
+ordinal al panel. H31 mostró una aclaración con una referencia ambigua.
+La copia del adaptador privado solo recuperaba el fallo
+`clarification_unlinked`. La función canónica recuperó la principal
+literal del terminal H31 y la dejó pendiente de revisión física. El
+control con huella de solicitud divergente se abstuvo. La siguiente
+sesión usa esa misma revalidación canónica.
+Cierre H26 (evidencia local) ·
+Controles del tokenizer (evidencia local) ·
+Proyección literal H31 (evidencia local).
+
+Cuatro escenas nuevas desde E0 agotaron Q1, con cero preguntas
+admitidas de ocho. H28 repitió la superficie ya conocida y añadió
+una opción que presuponía varios carriles. Su segundo intento volvió
+a referirse a vistas internas. La continuación H36 desde E2 respetó
+las dos respuestas y sus rankings. Tras restringir el modelo a una
+propiedad, los dos nuevos intentos preguntaron por la separación
+entre carriles sin que el testigo hubiera confirmado que los hubiera.
+
+El sucesor reservado para H33 ensaya una apertura de presencia solo
+en el segundo intento semántico. El tokenizer original preserva la
+primera inferencia y el razonamiento en seis controles. DQ-Pilot
+elige el referente y escribe el resto del literal. En H33, la primera
+pregunta de Q1 se admitió como principal literal tras descartar la
+consulta adicional sobre la torre. La comparación del pavimento
+tenía fundamento en las fotos, y el testigo aislado confirmó por su
+propia evidencia «Losas de piedra clara».
+Cierre H28 (evidencia local) ·
+Continuación H36 (evidencia local) ·
+Control de la apertura neutra (evidencia local) ·
+Revisión Q1 de H33 (evidencia local).
+
+El terminal E1 tradujo la respuesta breve como una superficie de la
+plaza con losas de piedra clara. El comparador la rechazó por falta de
+cobertura, pese a aceptar la estructura y EOS. La ampliación coteja
+el referente observado en E0 y la pregunta literal de material. Se
+conserva la salida inglesa exacta y el fragmento original. Un cambio
+de tono o referente, una pregunta diferente y dos plazas candidatas
+mantienen el rechazo. El puerto HTTP devolvió 202 sobre el terminal
+ya liberado, con cero inferencias de Qwen adicionales para E1.
+Readmisión y huellas (evidencia local).
+
+H33 recalculó E1 y mantuvo 1.671 candidatos, reserva de 50 y diez
+vistas. El primer intento Q2 dejó indeterminado el edificio. El
+segundo empezó con una consulta neutra de presencia. «Estructura
+clásica» siguió sin acotar un rasgo físico que el testigo pudiera
+identificar. Ambos razonamientos compusieron una sola escena y la
+sesión se cerró en E1 al alcanzar el límite previsto. Se ensaya en
+H29 una separación de las vistas por lugar, basada en la plantilla
+original de DQ-Pilot. Siete reconstrucciones de entradas reales
+conservan el orden y las identidades de las imágenes y el literal de
+la tarea. El único cambio de representación es el texto que precede
+a las fotos de cada lugar, reservado al generador.
+Cierre H33 (evidencia local) ·
+Protocolo de separación (evidencia local) ·
+Cotejo de entradas (evidencia local).
+
+En H29 con el panel separado, Q1 solicitó en el primer intento
+el material de una plaza ya observada. La revisión física la
+admitió. El testigo conservó la incertidumbre porque su evidencia
+sólo describe el entorno del arco. Qwen mantuvo la modalidad, con
+una forma inglesa que el comparador aún rechazaba. La proyección
+lee la pregunta exacta, conserva la respuesta y readmite el turno
+como vacío. La API devolvió HTTP 202 sin repetir Qwen y dio paso
+a CrossText2Loc. El control de aposición posesiva rechaza otro
+referente, otra pregunta y una afirmación adicional.
+Readmisión de H29 y terminal original (evidencia local).
+
+H29 conservó la misma consulta, las 1.671 filas y la reserva de 50
+tras el turno incierto y la nueva inferencia CT2L. Q2 repitió el
+pavimento de Q1 junto con una pregunta sobre la forma del arco. Su
+reintento buscó un «objeto de piedra» sin referente definido. La
+separación de vistas y la apertura neutra quedan como candidatos de
+desarrollo. La revisión de Q1 es favorable en dos de seis arranques
+E0 y la serie común permanece en cero. Ningún nuevo recorrido
+alcanzó el cierre de tres rondas.
+Cierre H29 (evidencia local) ·
+Mediciones (evidencia local).
+
+### Geometría y extracción
+
+Se reconstruyeron 16 polígonos de plazas del XML de H33-A00, en
+EPSG:25830, y las 50 celdas guardadas. Se verificaron 12 soportes de
+contención, 38 casos sin referencia suficiente y las distancias al
+centro publicadas. El cómputo independiente de las 50 puntuaciones
+reprodujo 45 cambios de posición, una entrada al Top-10 y el orden
+exacto cuando faltaban afirmaciones. En una celda separada 403,18 m
+de una plaza identificada hubo contradicción de la contención y del
+intervalo estrecho, y soporte en un intervalo suficiente. Una
+referencia ausente o incierta quedó indeterminada. Las restricciones
+compatibles produjeron un testigo común. Dentro y fuera de la misma
+plaza solo conservaron el borde, sin testigo que acreditara compatibilidad.
+El positivo procede de la galería histórica de 253 celdas y de una
+anotación preexistente. Se conserva el tamaño de 1.671 de la aplicación.
+Contraste de geometrías y puntuación (evidencia local).
+
+F5.3 condicionado identifica la ubicación explícita en una plaza o
+parque a partir de un literal de primera persona. La presencia vista
+desde fuera, las vías, la negación y las cláusulas sin cobertura
+mantienen sus restricciones. En el control de dos observaciones, la
+extracción entregó contención y proximidad indeterminadas. H33-A00 y
+H37 E3 siguieron con bloqueo de cobertura, con seis y cinco cláusulas
+sin alternativa respectivamente. Dos terminales CUDA del selector
+sobre controles sintéticos acreditaron selección para un antecedente
+único y abstención cuando había dos. Siguen pendientes la cobertura
+de descripciones compuestas y la calificación en los servicios instalados.
+Controles de F5.3 (evidencia local).
+
+El primer control de extracción y geometría sobre el catálogo común
+reveló un `KeyError` al llegar a OSM. El verificador buscaba `region`
+en filas CT2L que el contrato guarda con identificador, rango,
+puntuación y coordenadas. El perfil coteja los identificadores por
+región entre el GeoJSON sellado y los manifiestos F1. El verificador
+usa ese vínculo para las reservas nuevas y las ya persistidas.
+
+La prueba sucesora mantuvo las 1.671 filas de la entrada archivada
+y verificó 50 celdas, 46 de Centro y cuatro de Retiro. Con «Me
+encuentro en una plaza», F5.3 determinista entregó una contención.
+Las dos geometrías de soporte se comprobaron por intersección
+independiente en EPSG:25830. OSM ajustó en 0,1 ambas puntuaciones,
+reordenó 14 posiciones e incorporó un candidato al Top-10. Las
+otras 48 celdas quedaron indeterminadas. Con «Veo una plaza», se
+conservó exactamente la reserva de entrada. Al entregar el primer
+resultado al puerto visual, la misma presencia se suprimió como
+evidencia ya puntuada y se conservó exactamente el nuevo orden OSM.
+Este control usó literales de prueba y una reserva real de desarrollo.
+Cotejo F5.3 y OSM (evidencia local) ·
+Cotejo OSM y VLM sin doble cómputo (evidencia local).
+
+### Proyección visual
+
+El lote H33 V04 conserva cuatro JPEG públicos con coincidencia de
+huella, posición de cámara dentro de la celda, calidad y solapamiento
+admitidos. Siete de ocho veredictos fueron indeterminados. La vista
+positiva muestra el remate de una torre sobre las cubiertas y permite
+sostener su presencia. El reloj sigue sin comprobarse. El ajuste
+reproducido de 0,05 conservó las 50 posiciones y todo el Top-10. El
+control sin fotografías y el control con veredictos neutros conservaron
+exactamente el orden OSM. El veredicto compuesto requiere una revisión
+del vínculo entre evidencia, referente y foto, también para contradicciones.
+
+Un lote privado con la misma fotografía pública y tres hipótesis
+predeclaradas produjo tres coincidencias en GB10 BF16. Confirmó el
+pictograma blanco de bicicleta, contradijo que fuera azul y se
+abstuvo sobre un reloj fuera del encuadre. El gate admitió la foto,
+la fase interna duró 14,64 s y la carga 11,25 s. Se verificaron una
+codificación visual, tres reutilizaciones, reset CUDA con código 0 y
+cgroup retirado. El lote era un control de veredictos de una vista.
+Su resultado queda separado del ajuste y el ranking de H33 V04 y de
+la recepción protegida. El primer montaje falló por una importación
+antes de iniciar el modelo. El alcance sucesor ligó las dependencias
+por huella y cotejó en CPU las importaciones del punto de entrada.
+Hipótesis (evidencia local) ·
+Cotejo del control real (evidencia local) ·
+Procedencia del montaje local (evidencia local).
+
+El comparador bilingüe trataba «No puedo confirmarlo» como texto sin
+analizar y cancelaba la proyección visual del historial completo. Si
+el recibo contextual verifica la misma respuesta literal y las unidades
+admitidas de ese turno están vacías, la proyección conserva los hechos
+previos. H33 E1 recupera las dos afirmaciones de E0 con identidad
+exacta. Se mantuvo la abstención en el control de negación y recibo
+ausente. El contraste usa el lote liberado de V04 y cero lanzamientos
+adicionales para H33.
+Cotejo fotográfico y visual (evidencia local).
+
+## 2026-12-07 — Serie común y readmisión operativa
+
+Se verificaron los doce archivos de cronología y los doce recibos
+de liberación de H37. Los rankings E0–E3 conservan 1.671 candidatos
+cada uno y el Top-10 final conserva su huella. La referencia de
+pared de la V08 completa es 1.359,05 s.
+Custodia de H37 (evidencia local).
+
+H27 inició una V08 con el contexto canónico de DQ-Pilot, el mismo
+perfil de cálculo y un panel E0 de diez fotos públicas. Qwen y CT2L
+liberaron sus terminales. Las dos preguntas de Q1 se descartaron
+por presuposiciones sobre la barrera de un carril y la entrada a
+un túnel. A los 352,41 s se conservó el Top-10 técnico de E0.
+La espera de estabilidad de DQ sumó 65,07 s entre los dos intentos.
+Los cuatro cgroups de los modelos se retiraron. El cierre cuenta
+como trayectoria parcial.
+Recibo H27 (evidencia local).
+
+H36 verificó Q1 con el observador local aislado y conservó su
+literal de incertidumbre. Tras cotejar una equivalencia acotada,
+el endpoint de reanudación readmitió E1 con HTTP 202. La admisión
+usa el terminal GB10 original y el mismo recibo de liberación.
+El historial conserva el rechazo inicial y la salida sin modificar.
+Respuesta del observador (evidencia local) ·
+Cotejo y respuesta HTTP (evidencia local).
+
+En Q2, el primer preflight esperó 63,07 s y cerró antes del claim.
+La recuperación pasó el preflight con 31 muestras y consumió una
+sola generación con el mismo identificador de operación. Tras la
+segunda respuesta, Qwen reprodujo el marco de la pregunta junto
+con la observación de edificios de varias plantas y fachadas claras.
+Se admitió la observación al retirar el marco repetido y cotejar el
+tono de las fachadas. La recuperación de E2 conservó el terminal
+liberado original y la API devolvió HTTP 202.
+Preflight y recuperación (evidencia local) ·
+Readmisión de E2 (evidencia local).
+
+H33 conservó el literal de incertidumbre de Q1. La readmisión de
+E1 reconoció una forma incompleta de expresar esa incertidumbre
+en inglés. Se mantuvo la consulta de E0 y coincidieron las 1.671
+filas tras actualizar CT2L. Q2 agotó sus dos generaciones tras
+una salida inválida y una pregunta que daba por existente una
+fuente. La V08 cerró en E1 en 867,01 s. El segundo panel reutilizó
+los diez JPEG y pasó de 20,53 a 0,17 s de adquisición. La criba
+offline de E1 se abstuvo. La V04 histórica conserva el lote real
+liberado, una puntuación visual positiva y el mismo orden de Top-10.
+Cierre H33 (evidencia local) ·
+Readmisión E1 (evidencia local) ·
+Cotejo de adquisición y V04 (evidencia local) ·
+Criba visual (evidencia local).
+
+Una sonda del ejecutor factorial interrumpió con SIGTERM un proceso
+sintético tras persistir el inicio de su segunda fila. El siguiente
+proceso preservó por huella la primera fila, registró la segunda
+como `Interrupted` con cero ejecuciones nuevas y pudo continuar
+con la tercera. La sonda no tuvo despachos de modelos ni del
+observador. Las estimaciones de desarrollo siguen en 56,15 h, 20,44 h
+y 14,95 h. La campaña oficial conserva cero filas iniciadas.
+Recibo de interrupción (evidencia local).
+
+## Cotejo offline de las readmisiones H37
+
+Se reaplicó la admisión vigente a los tres terminales textuales
+liberados de E1–E3. Se usaron las entradas selladas y las salidas
+nativas archivadas, con snapshots previos al rechazo reconstruidos
+en un directorio temporal. La lógica de reanudación reprodujo
+literalmente las consultas y los identificadores de tokens de CT2L.
+El ensayo interceptó el paso de encolado. Hubo cero lanzamientos de
+modelo. El expediente original conserva sus cuatro rankings y Top-10.
+
+Los 349,13 s de readmisión y los 140,49 s de espera de estabilidad
+son intervalos observados en la trayectoria original. En cada despacho
+DQ-Pilot se utilizó el preflight nativo con muestras compartidas.
+El ahorro de pared de la nueva reanudación se medirá en una consulta
+independiente desde E0. Recibo offline (evidencia local) ·
+Desglose nativo DQ-Pilot (evidencia local).
+
+## 2026-12-06 — V08 H37 completa desde E0
+
+La sesión privada `ID_LOCAL` partió
+de E0 con Qwen GB10 BF16, CT2L CPU FP32 de cuatro hilos y DQ-Pilot
+GB10 BF16. Los tres paneles aportaron nueve vistas válidas. Las
+preguntas se admitieron con 2, 1 y 1 intentos. El testigo aislado
+respondió con observaciones verificadas y explicitó dos incertidumbres.
+La readmisión de E1 reconoció una respuesta sin observación nueva.
+E2 conservó el lado y los rasgos de una fachada junto con la
+incertidumbre sobre la opuesta. E3 conservó el tamaño y el
+emplazamiento del mural. Los tres terminales se reutilizaron.
+
+| Estado de la API | Tiempo acumulado |
+|---|---:|
+| Qwen textual | 273,97 s |
+| CrossText2Loc | 101,75 s |
+| Adquisición y preparación de paneles | 38,83 s |
+| Preguntas y coordinación nativa | 430,38 s |
+| Revisión de preguntas | 132,71 s |
+| Espera de la respuesta aislada | 26,14 s |
+| Pausas de readmisión | 349,13 s |
+| Cola, OSM y VLM | 6,15 s |
+| **E0 a Top-10 final** | **1.359,05 s** |
+
+F5.3 se abstuvo por cobertura y VLM por falta de afirmación admisible.
+El fallback conservó el orden de los 50 candidatos y la salida de
+diez. Se concilió la liberación de cuatro Qwen, cuatro CT2L y cuatro
+DQ-Pilot, incluido el primer intento de Q1 rechazado en revisión.
+El tiempo mide la trayectoria completa con ambos fallbacks. La
+latencia de la serie con refinamiento positivo sigue pendiente.
+Terminal, cronología y liberaciones (evidencia local) ·
+Regresión semántica (evidencia local).
+
+## 2026-12-06 — V08 H26 desde E0 con Q1 admitida
+
+La sesión privada `ID_LOCAL` usó el
+perfil común. Un fallo de compatibilidad de la preparación histórica
+de DQ-Pilot quedó registrado antes de consumir una inferencia. Se
+recuperó la misma operación y el panel de 10 vistas. Q1 se admitió en
+la primera generación. El observador local aislado respondió con
+testimonio verificado y cero llamadas de red.
+
+La readmisión de E1 distinguió una intersección visible del lugar del
+testigo. Suprimió el emplazamiento añadido por Qwen, mantuvo la
+anchura y reutilizó el terminal liberado. CrossText2Loc produjo los
+1.671 resultados de E1 y el panel quedó en 8/10 con mínimo 9. Dos
+consultas locales completas aportaron 52 y cero filas respectivamente
+para las posiciones sin imagen compatible. El terminal
+`INCOMPLETE_PANEL` conservó el Top-10 de E1. La serie común quedó en
+0/3 y la aceptación protegida en 0/8.
+
+La pared hasta el cierre fue 730,16 s. Incluyó 385,45 s entre paradas
+y reanudaciones, 52,23 s de revisión, 14,36 s hasta la respuesta local,
+71,49 s en las transiciones de pregunta, 115,04 s en Qwen, 50,80 s en
+CT2L y 39,06 s en paneles. Se retiraron cinco unidades nativas propias
+y tres controladores de desarrollo. Recibo y desglose (evidencia local) ·
+Regresión semántica (evidencia local).
+
+## 2026-12-06 — V08 desde E0 con el contexto histórico de H28
+
+La consulta nueva usó Qwen textual GB10 BF16, CT2L CPU FP32 de
+cuatro hilos, el panel de 10 candidatos con nueve imágenes y
+DQ-Pilot secuencial GB10. El primer Q1 presuponía un tipo de paso
+de peatones que el panel no permitía discriminar. El reintento
+conservó esa presuposición y cambió el singular al plural. Los
+dos recibos nativos Q1 certifican generación y liberación. La
+revisión de utilidad rechazó ambos literales antes del diálogo.
+El comparador posterior identifica esa flexión como redundancia
+sin alterar el literal ni equiparar una pregunta de tipo con
+otra de presencia, cantidad o localización.
+
+El cierre técnico conservó el Top-10 exacto de E0 en 396,24 s.
+La pared incluyó 58,10 s de texto, 25,37 s de recuperación,
+27,92 s de panel, 168,29 s de generación y coordinación de Q1,
+116,36 s de espera de revisión y 0,20 s en cola. Chromium
+recuperó la revisión 11 por SSE desde la API privada. Se
+cotejaron cuatro terminales y sus liberaciones. La duración
+corresponde a cero rondas completas, con OSM y VLM pendientes.
+Cotejo y pared (evidencia local) ·
+Chromium privado (evidencia local).
+
+## 2026-12-06 — Refinamiento visual liberado desde H26 E3
+
+La fase detallada de la primera vista corrigió el diagnóstico del
+veto anterior. Las cuatro verificaciones de pesos y el mapeo de
+750 tensores se completaron. El monitor detuvo la primera generación
+del gate, iniciada con 734 tokens.
+
+Un lote con MLP de 128 posiciones conservó vistas y afirmaciones y
+terminó ambas generaciones visuales. La pérdida de atribución CUDA en
+la salida produjo un terminal vetado. El sucesor aplicó un reset al
+contexto propio tras cerrar las vistas. Terminó con cuatro veredictos
+admitidos, cero contextos, cgroup retirado y preservación del Top-10
+de entrada. El tramo desde el E3 histórico duró 108,83 s. El contraste
+acredita el cierre local del lote. La medición completa desde E0 y
+la calificación del puerto instalado son comprobaciones pendientes.
+Trazas y liberaciones (evidencia local) ·
+[Configuración reproducible](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-cierre-explícito-del-lote-vlm-de-h26).
+
+## 2026-12-06 — Formato multimodal compacto y continuación desde H36 E2
+
+Se compararon nueve solicitudes archivadas de H36 con el código de
+DialogueVPR `61f101cd7078d97e592dc3730310c4187929ba12` y el procesador
+del checkpoint DQ-Pilot `cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40`.
+La variante compacta redujo de 250 a 468 tokens por solicitud
+(mediana 339). Se conservaron las imágenes, su orden, los tensores de
+geometría visual y la plantilla del checkpoint. El cotejo de tokens se
+ejecutó en CPU.
+
+La rama de desarrollo `ID_LOCAL` reutilizó
+un E2 liberado con dos rondas y ocho workers acreditados. El primer Q3
+GB10 produjo una pregunta que la revisión rechazó por pedir un contraste
+vago entre calles. El segundo terminó en `STOPPED_MEMORY` por PSI con
+reclaim directo global. Los dos cgroups se retiraron y StageLease quedó
+libre tras conciliar el segundo intento. El cierre técnico tardó
+205,225 s de pared, con cero preguntas Q3 admitidas, cero respuestas
+nuevas y sin Top-10 final. El presupuesto de dos generaciones quedó
+consumido. La serie del perfil común sigue en 0/3.
+[Comparación, código y resultado](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-23-contraste-de-la-adaptación-multimodal-del-6-de-diciembre) ·
+[Medición por etapa](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion).
+
+## 2026-12-06 — Continuación visual acotada de H26 desde E3
+
+El registro del 4 de diciembre conservaba E3, los tres turnos y
+un resultado OSM de fallback. Se comprobó el reparto efectivo
+de dispositivos mediante sus recibos y la identidad de las fotos
+en el archivo. El sucesor reutilizó todo el prefijo y sometió dos
+asociaciones geométricas a un único despacho ordinario supervisado,
+con StageLease, DQ56 y MemoryGuard. El monitor detuvo el worker
+por pulsos PSI repetidos tras `cuda_ready`. Se conservó el E3
+original y se acreditó la liberación del único lote. El resultado
+carece de veredictos visuales y de un nuevo Top-10 final.
+[Perfil y medición](../fases/04_integracion_ia/Infraestructura/README.md#04-integracion-ia-perfil_comun_y_reproduccion-pared-del-sucesor-visual-desde-el-e3-de-h26) ·
+Recibo final (evidencia local).
+
+## 2026-12-06 — Integridad factorial y preparación de calibración
+
+El reanudador verificó contra el origen el prefijo completo de workers
+que combina diálogo, OSM y VLM. Las pruebas detectaron, antes de otro
+despacho, la ausencia del prefijo, su truncado, un estado divergente y
+la eliminación conjunta del origen OSM y su recepción. El cotejo en
+memoria verificó el prefijo sobre 15 recibos archivados de H28, con
+11 liberaciones de modelo, tres paneles y un terminal OSM CPU.
+La composición V07 → V08 ya acreditada aporta 16 veredictos de
+cuatro vistas. Se conservaron las 400 filas previstas y los escenarios
+de 56,59 h, 20,55 h y 15,00 h. La campaña sigue en 0/400.
+Regresión del ejecutor (evidencia local) ·
+Cotejo de los recibos H28 (evidencia local).
+
+La foto occidental de 2015 del Estanque Grande se ajustó con dos
+ortofotos y dos modelos de sensor. El punto reservado produjo un error
+de 3,51°–4,72° frente al límite de 1,50°. El contraste del monumento a
+Enrique II acotó la distancia a 12,83–14,43 m bajo las escalas ensayadas.
+Las vistas y medidas disponibles dejan varios bancos posibles. Las
+láminas permiten devolver mediciones independientes de seis referencias
+sin trasladar datos científicos al pipeline. La admisión sigue en 0/6 y
+se conservan los 50 formularios sin asignar.
+[Método y custodia](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md).
+
+En la referencia del Palacio de Cristal, dos fotografías del mismo
+jarrón conservan 51 correspondencias geométricas. Se marcaron las
+bases y se cotejaron los rumbos EXIF. La intersección nominal cae
+detrás de una cámara y las 729 combinaciones de sensibilidad conservan
+esa incompatibilidad. Se requiere una referencia independiente para
+georreferenciar el pedestal y estimar la incertidumbre de la toma.
+Cálculo reproducible (evidencia local).
+
+La medición de sombras de Plaza de España mantuvo la cúpula
+como control reservado. La prueba descartó los tres emparejamientos
+que permitían estimar la escala del fuste. El filtro propuesto de
+exclusión relacionó ocho fotografías públicas con sus metadatos de
+Commons y cotejó las huellas contra los paneles archivados de H26 y H36.
+[Método y resultados de ambos cotejos](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#contraste-de-sombras-y-exclusión-fotográfica).
+
+## 2026-12-06 — Reproducción del frontend desde la base de PR 1
+
+Las imágenes ordinarias compilan `index.html`. La compilación de
+desarrollo conserva sus tres entradas y la imagen de aplicación
+mantiene la entrada específica. La regresión del contexto ordinario
+identificó que el formulario intentaba desmontar MapLibre antes de
+resolver su montaje asíncrono. La corrección conserva el manejador
+resuelto y la galería seleccionada, y retira montajes que quedaron
+fuera de la vista. Chromium reprodujo los diez candidatos de dos
+galerías, con geometrías F1, escritorio, móvil, error y cancelación.
+El proxy privado sirvió rangos HTTP idénticos desde las dos rutas del
+PMTiles canónico y devolvió 404 para otros recursos de contexto.
+Prueba ordinaria (evidencia local) ·
+Sonda de Nginx (evidencia local).
+
+La reproducción aislada de la V04 de H33 verificó seis transiciones SSE
+en escritorio y móvil. La comprobación de zoom táctil en 3D mantuvo los
+diez candidatos y pasó de 16,5 a 17,5. Es una reproducción de lectura a
+partir del terminal liberado. La aceptación protegida sigue pendiente.
+SSE (evidencia local) ·
+MapLibre móvil (evidencia local).
+
+## 2026-12-05 — Robustez del perfil común y recuperación sin regenerar
+
+Se mantuvieron DQ-Pilot GB10 BF16, el panel adaptativo, una generación
+por intento y el máximo de dos intentos por ronda. Se cotejaron las
+cuatro salidas fallidas de H29 y H31. Las dos de H29 incumplieron la
+forma interrogativa y las dos de H31 aludieron a una vista interna.
+En H31 se verificó la misma huella de instrucción en los dos intentos.
+La candidata v2 distingue la reformulación semántica y pide una
+interrogativa completa sobre una propiedad física pendiente. Se retiene
+la principal literal si pasa su propia validación y el defecto está en
+una aclaración. Se conserva la revisión dirigida del contraste.
+
+El ensayo aislado sobre H31 publicó una pregunta sintácticamente válida
+con una aclaración que repetía el color. El ensayo H29 terminó por
+MemoryGuard y liberó el cgroup. Estos ensayos reutilizaron E0 y no
+cuentan como consultas completas ni como arranques de la serie.
+Alcance H31 (evidencia local) ·
+Alcance H29 (evidencia local).
+
+En una V08 nueva H31, la salida textual E0 conservó el edificio y el
+color de su fachada. La revisión de equivalencia permitió retomar el
+terminal liberado con cero generaciones nuevas. CT2L CPU produjo E0 y
+se admitió una pregunta sobre la clase de ventanas. El testigo textual
+aislado carecía de un dato acreditado sobre su tipo. Su respuesta de
+incertidumbre quedó literal en el diálogo. La admisión de E1 conserva
+las unidades anteriores cuando el turno expresa que el observador
+no puede confirmar el rasgo y la salida Qwen contiene solo esa
+incertidumbre. La proyección genera cero unidades cartográficas para
+ese turno.
+Prueba de equivalencia y continuidad (evidencia local) ·
+Recibo del testigo (evidencia local).
+
+El mismo E1 pasó a CT2L CPU FP32 con cuatro hilos. Los dos Q2 nativos
+preguntaron por el tipo de ventana, con plural, tras instrucciones de
+recuperación distintas. Se rechazó el mismo contenido con el máximo de
+dos intentos. El cierre `DIALOGUE_TECHNICAL_RECOVERY_EXHAUSTED` dejó una
+ronda completada y diez candidatos técnicos de E1. Se conservó el
+checkpoint `ID_LOCAL` y la serie sigue en 0/3.
+La comparación de preguntas ahora equipara el singular y plural de
+«tipo de ventana» sin alterar el literal que se conserva.
+
+La pared del cierre técnico fue 1.206,259 s. Incluyó 8,610 s entre
+pregunta y respuesta, 157,606 s de revisión dirigida y 524,838 s en
+los dos intervalos de recuperación textual. Los siete despachos
+supervisados sumaron 419,416 s dentro de la pared. El recibo desglosa
+carga, generación, inferencia CPU, espera de estabilidad y liberación
+por operación. F5.3 y VLM quedaron fuera de ese recorrido. El ensayo
+conserva un testimonio local simulado y cero generaciones repetidas de
+Qwen para reaplicar la admisión.
+Terminal y tiempos (evidencia local).
+
+## 2026-12-03 — Desarrollo en paralelo y composición V01–V04
+
+H33 permitió verificar cuatro Top-10 sobre una reserva fija. OSM CPU
+reprodujo sus puntuaciones y el despacho V03 GB10 completó cuatro
+veredictos nuevos tras gate. CT2L CPU FP32 produjo un Top-10 V01 al
+recuperar el E0 híbrido admitido. Se comprobó el fallback exacto de
+F5.3 y OSM en un caso de Retiro. El candidato v6 de DQ-Pilot superó
+el procesador oficial en cuatro entradas archivadas con cero
+generaciones. [Método, resultados y presupuesto](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-validación-independiente-sin-dialoguevpr).
+
 Conservar por separado el protocolo oficial de Nueva York, cuya galería de 100
 vecinos se obtiene usando las coordenadas reales de cada consulta, y cualquier
 evaluación sobre una galería que no utilice el ground truth para seleccionar
@@ -11,6 +3368,39 @@ Cada ejecución futura debe registrar objetivo, fecha, commits, hardware,
 entorno, dataset, checkpoint y hash, configuración, comando, resultados,
 métricas, tiempo, memoria, problemas y cambios realizados. Solo se sustituirán
 valores pendientes por observaciones reales.
+
+## 2026-12-02 — Q1 v2 CPU con el panel ordinario de diez vistas
+
+Se mantuvieron el E0 Qwen, el ranking CT2L CPU y los diez JPEG.
+DQ-Pilot BF16/SDPA en CPU completó una carga y una generación con
+cgroup de 32 GiB, sin CUDA y bajo DQ56 v4. El supervisor registró
+un aviso global de 1 µs confirmado, con cero veto, reclaim directo,
+swap I/O y OOM en sus muestras. El postflight acreditó la liberación.
+El terminal automático fue `SUCCEEDED`. La revisión dirigida
+rechazó Q1 por forma de pregunta al observador y por carecer de un
+detalle físico discriminativo pendiente. El checkpoint funcional
+quedó en `INVALID_QUESTION` y la trayectoria se detuvo antes de E1.
+[Alcance, métricas y veredicto](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-q1-v2-en-cpu-con-el-panel-sellado).
+
+## 2026-12-02 — Q1 aislada y coexistencia Qwen3/DQ-Pilot en GB10
+
+Se reutilizaron el E0 textual admitido, el ranking CT2L CPU FP32 de
+1.671 candidatos y los diez JPEG sellados. El permiso corregido llegó
+al worker con diez imágenes. El primer despacho aislado consumió una
+carga DQ-Pilot y una generación detenida al comenzar el prefill. El
+ensayo siguiente consumió una carga Qwen3, dos inferencias textuales,
+una carga DQ-Pilot y una generación visual detenida tras el primer
+token. Ambos usaron los pesos congelados, el mismo prompt visual y el
+mismo panel ordenado, GB10 BF16/SDPA ATS, DQ56 v4, StageLease, PID
+privado y Landlock. Los alcances incluyen los hashes de código,
+montajes, checkpoints y permisos.
+
+El ensayo conjunto acreditó 16,45 s con dos modelos cargados y 30,84 GiB
+de RSS agregado al primer token DQ-Pilot. Los dos vetos fueron por PSI
+global, con más de 85 GiB disponibles y deltas de swap I/O y OOM en cero.
+El postflight oficial de reconciliación liberó los dos leases. Cero
+preguntas admitidas y cero trayectorias completas. El lanzamiento por
+operación se conserva como candidata de desarrollo. [Presupuestos, terminales y comparación](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-residencia-simultánea-de-qwen3-y-dq-pilot-en-gb10).
 
 ## 2026-12-02 — Replay offline de MemoryGuard
 
@@ -28,7 +3418,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 ## 2026-12-02 — Qwen E0 ordinario sintético en GB10
 
 - Alcance `e0fbf3bf49e6f2bc3a82118ed6d2cf160d7bab0656b514a7c8fd6272a138a1fa`.
-  Operación `7b357ebf-9ebe-4984-af70-85ac48009f0f`. Qwen3-8B original,
+  Operación `ID_LOCAL`. Qwen3-8B original,
   entorno independiente, GB10 BF16 SDPA, 456 tokens de entrada, 256 de
   presupuesto de salida, watchdog 240 s y cgroup de 32 GiB.
 - Preflight vivo conforme. MemoryGuard vetó durante prefill con PSI
@@ -41,7 +3431,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 
 ## 2026-11-24 — Recuperación administrativa literal de Q2
 
-- [Registro de recuperación](DQ_Q2_PSI_RECOVERY.md#recuperación-literal-aplicada-y-publicada):
+- [Registro de recuperación](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q2-psi-recovery):
   excepción idempotente, no reemisión ni nueva aceptación del resultado del
   modelo. Los 96 archivos de intentos y recibos comprobados no cambiaron.
 - Implementación local en el worktree `feature/integrated-app`, base `3d409f7`.
@@ -53,8 +3443,8 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 
 ## 2026-11-24 — Q2 reemitida: generación completa y rechazo de formato
 
-- Sesión `dq-iterative-235b3b55-4fe4-4b64-8fe6-cdcdfde4ed51`, operación
-  `12c0bd04-9eb7-41b8-8b87-73b0b674d955`, plan SHA-256
+- Sesión `dq-iterative-ID_LOCAL`, operación
+  `ID_LOCAL`, plan SHA-256
   `ddabf532207e231d0b511cd0699bfaa9cf0f718ce4bfcde54b1510c001c432f2`.
   Preflight vivo conforme; una carga de 729/729 tensores y una generación
   oficial en CPU BF16/SDPA. Termina en EOS, 455 tokens y 503,396 s de
@@ -80,7 +3470,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 
 ## 2026-11-24 — Q2 oficial en CPU: STOP durante la generación
 
-- Un lanzamiento autorizado: `eae2a510-9e87-4839-a61a-8df0330c744d`, plan
+- Un lanzamiento autorizado: `ID_LOCAL`, plan
   `59aea6fce3a6e028fb7544b6f21a294c38576c864825aa0324c2323cecca9330`.
   Preflight vivo conforme, cuatro shards verificados y 729/729 tensores cargados
   en CPU BF16/SDPA. El journal acredita el inicio de generación, no su fin.
@@ -97,7 +3487,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   StageLease quedó retenido hasta reconciliar el cgroup vacío. Retirada y
   liberación verificadas a las 08:08:26 UTC, sin modificar la configuración
   global ni la swap.
-- Paquete privado `.runtime/dq-integrated-e0/dialoguevpr-q2-eae2a510-9e87-4839-a61a-8df0330c744d/`:
+- Paquete privado `.runtime/dq-integrated-e0/dialoguevpr-q2-ID_LOCAL/`:
   trazas `dq56-control/`, journal, decisión y `recovery-release.json`. Recibo
   StageLease SHA-256 `88a9fa6ae3e572de3e02a45ca2ca573eda7f8b926cf0acc161355dacc82cfc77`.
   FastAPI consumió el STOP (`FAILED` / `DQ_E1`); Q1 y rankings E0/E1 intactos.
@@ -105,7 +3495,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 
 ## 2026-11-23 — Cierre retrospectivo del bloqueo de DQ-Pilot en GB10
 
-- [Tres rutas y cinco trazas](DQ_Q1_GB10_TECHNICAL_CLOSURE.md): PSI global
+- [Tres rutas y cinco trazas](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q1-gb10-technical-closure): PSI global
   con reclaim directo en ambas cargas directas; otras guardas globales
   en CPU→CUDA. Sin atribución a una asignación o proceso concreto ni
   corrección de bajo riesgo respaldada. Q1 no evaluable; no se ejecutó el
@@ -119,40 +3509,40 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   máximo muestreado 9,98 GiB. No hubo Q1.
 - El postflight inicial retuvo StageLease (PSI `avg10` 0,90 %); la
   reconciliación acreditó el cierre y liberó StageLease. FastAPI consumió
-  el fallo conservando E0, ranking y panel. [Evidencia](DQ_Q1_DIAGNOSTIC.md#resultado-de-la-única-q1-con-carga-directa-h27).
+  el fallo conservando E0, ranking y panel. [Evidencia](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic).
   Sin reintento, nueva operación ni cambio de guardas.
 
 ## 2026-11-23 — Q1 con carga directa H27 sellada sin inferencia
 
-- Operación `5a83a914-bfdb-434d-8f91-630f5c3962de`: `h27_direct_cuda`
+- Operación `ID_LOCAL`: `h27_direct_cuda`
   ligado al plan. Runtime idéntico a H27 y mismas entradas E0. Nueve
   pruebas CPU, cuatro shards y 729 cabeceras BF16 verificados; test del
   worker real con `--validate-only`, sin modelo ni generación.
 - Preflight GB10 conforme: 90,30 GiB disponibles y PSI `avg10` 0,00 %.
-  StageLease libre. [Plan, hashes y riesgos](DQ_Q1_DIAGNOSTIC.md#carga-directa-h27-sellada-para-q1--sin-autorización-de-ejecución).
+  StageLease libre. [Plan, hashes y riesgos](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic).
   Sin autorización de ejecución ni inferencia.
 
 ## 2026-11-23 — Ejecución diagnóstica Q1: STOP por un segundo pulso PSI
 
-- Una ejecución real autorizada de `81d263b4-0256-4c32-a2eb-11075271fd01`.
+- Una ejecución real autorizada de `ID_LOCAL`.
   Verificados los 729 pesos BF16 en CPU. El segundo pulso global causó
   `host_psi_stall_repeated` durante la transferencia a los 102,86 s desde
   la primera muestra; no hubo Q1. Mínimo disponible 71,14 GiB, máximo
   muestreado del cgroup 5,14 GiB, PSI `avg10` 0,00 % global/local.
 - StageLease libre con postflight acreditado; FastAPI aplicó el fallo sin
-  perder ranking ni panel. [Métricas, causa y trazas](DQ_Q1_DIAGNOSTIC.md#resultado-de-la-única-ejecución-autorizada-23-de-noviembre-de-2026).
+  perder ranking ni panel. [Métricas, causa y trazas](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic).
   Sin reintentos ni cambios de guardas.
 - Relectura de la misma traza: solo dos pulsos globales separados por
   84,28 s. No hay evidencia por asignación CUDA ni traza equivalente en H27.
-  [Plan de carga directa](DQ_Q1_DIAGNOSTIC.md#lectura-focalizada-y-alternativa-propuesta),
+  [Plan de carga directa](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic),
   sin cambios de código ni nueva ejecución.
 
 ## 2026-11-23 — Diagnóstico Q1 sellado sin inferencia
 
 - Se recuperó el supervisor histórico H27 y se preparó una [ruta diagnóstica
-  separada](DQ_Q1_DIAGNOSTIC.md) en `feature/integrated-app`, sin cambiar
+  separada](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-q1-diagnostic) en `feature/integrated-app`, sin cambiar
   DQ56 v4, StageLease, checkpoint, precisión ni generación. Se reemitió
-  `81d263b4-0256-4c32-a2eb-11075271fd01` desde el cierre acreditado, con el
+  `ID_LOCAL` desde el cierre acreditado, con el
   mismo E0, ranking CT2L y panel.
 - 22 pruebas CPU dirigidas y preflight GB10 conformes. En reposo:
   `MemAvailable` mínimo 90,75 GiB, PSI `avg10` 0,00 %, sin deltas bloqueantes
@@ -170,7 +3560,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   **46 pruebas CPU dirigidas** incluyeron repetición, señal local, reclaim,
   swap, OOM y liberación. Replay de las tres trazas: el pulso de transferencia
   vira a aviso; los dos STOP anteriores de mayor magnitud se mantienen.
-- Una ejecución autorizada `ef177d66-0e90-4ade-a31c-133d5423205c`, plan
+- Una ejecución autorizada `ID_LOCAL`, plan
   SHA-256 `f9e595f761562027dfa0026b8ef6fff37bdabbc45e451304c79634bfe52a2d2e`;
   solo cambió el código de `host_adapter` entre los ejecutables sellados
   (`deb21016153a60717d1d628f0223ae037a69cdbe2631f9d6dfc5805c80ecb6d1`).
@@ -187,13 +3577,13 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   `avg10` 0,00 %, worker terminado, cgroup retirado, cero procesos CUDA y
   StageLease libre. FastAPI admitió el STOP; sin pregunta, sin reintento y
   con E0, ranking y panel intactos. Evidencia privada en
-  `.runtime/dq-integrated-e0/dialoguevpr-q1-ef177d66-0e90-4ade-a31c-133d5423205c/`;
+  `.runtime/dq-integrated-e0/dialoguevpr-q1-ID_LOCAL/`;
   SHA-256 de `monitor.jsonl`:
   `c204eacd3c9bc68f47b068bf678d8fc1b048a6fd897b0e88f9fb2416ae82ea14`.
 
 ## 2026-11-23 — Q1 de CPU a CUDA: carga CPU completa, STOP en transferencia
 
-- [Comparación H27 y variantes](DQ56_Q1_SEQUENTIAL_LOAD.md#h27-frente-a-la-ruta-de-q1-y-prueba-de-cpu-a-cuda).
+- [Comparación H27 y variantes](../fases/05_experimentos/Rendimiento/README.md#hist-dq56-q1-sequential-load).
   Implementación en el worktree `feature/integrated-app`: carga secuencial CPU
   BF16 con verificación de los mapeos safetensors y transferencia bloqueante
   a `cuda:0`. 44 pruebas CPU de loader y reemisión pasaron. La fixture confirmó
@@ -202,7 +3592,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   coincidieron en nombres tras renombrado oficial, formas y dtype de los 729
   tensores sin leer sus datos.
 - Una sola ejecución DQ56 v3 autorizada por el propietario. E0, ranking y
-  panel inalterados. Operación `a23e1f54-1524-4267-bc00-a6930923ec7e`, plan
+  panel inalterados. Operación `ID_LOCAL`, plan
   `3f62297d4536e859995d2e621b75541fac5846b95358c15b5ff8db5e48010281`, worker
   `9f428eb0eaa76516a7db88147f23d5b736c742c26aa0e4c2338cc36b1cbd772e`, runtime
   `4472b1d4de1548354c736ace020a676f4a9bfedc341afd46148c3091df413713`.
@@ -219,7 +3609,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   PSI `avg10` 0,00 %, worker terminado, cgroup retirado, cero procesos CUDA,
   StageLease libre con recibo. FastAPI admitió el STOP, sin pregunta y con
   ranking disponible. Sin reintentos ni reconciliación adicional. Evidencia
-  privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-a23e1f54-1524-4267-bc00-a6930923ec7e/`;
+  privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-ID_LOCAL/`;
   `monitor.jsonl` SHA-256 `8fb2ac40b68b4167f4cf30118483fa754f2b9f63d7b9a791285097a14c880f1f`.
 
 ## 2026-11-23 — Auditoría del warmup de DQ-Pilot, sin lanzamiento
@@ -227,7 +3617,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 - Transformers 5.9.0, PyTorch 2.11.0 y safetensors 0.7.0 en el intérprete
   sellado. La llamada interna al warmup existe con el mapa CUDA de DQ-Pilot,
   pero no hay opción soportada que la desactive conservando ese mapa.
-  [Código auditado, pruebas y alternativa](DQ56_Q1_SEQUENTIAL_LOAD.md#auditoría-del-warmup-del-allocator-en-transformers-590).
+  [Código auditado, pruebas y alternativa](../fases/05_experimentos/Rendimiento/README.md#hist-dq56-q1-sequential-load).
 - Tres pruebas CPU dirigidas del cargador secuencial existente superadas.
   La comprobación focal confirmó la petición simulada de 15,45 GiB sin
   inicializar CUDA; el sello y el cierre del último intento seguían válidos.
@@ -263,8 +3653,8 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
 
 ## 2026-11-23 — Q1 secuencial en GB10: STOP durante la carga
 
-- Operación única `bb4c7e0d-f3ed-4641-b696-d4f46e8db1dd`, reemitida tras
-  verificar el cierre acreditado de `4329faf1-8528-4f3f-9674-9a14fe87653c`.
+- Operación única `ID_LOCAL`, reemitida tras
+  verificar el cierre acreditado de `ID_LOCAL`.
   FastAPI solo cambió el ID de `expected`; E0, ranking, reserva y panel
   Mapillary se conservaron. Plan SHA-256
   `5269c29751b0faaccfb282cc904b5e0316398759afad8eac47654a699597146a`, con
@@ -297,7 +3687,7 @@ operativos. [Auditoría, política y pruebas offline](MEMORYGUARD_GB10_AUDIT.md)
   cero procesos CUDA y liberación con recibo (90,85 GiB disponibles;
   PSI `avg10` 0,03 %). FastAPI admitió el STOP: sesión `DQ_E0` fallida, ranking
   disponible y ninguna pregunta que presentar. Evidencia local privada en
-  `.runtime/dq-integrated-e0/dialoguevpr-q1-bb4c7e0d-f3ed-4641-b696-d4f46e8db1dd/`:
+  `.runtime/dq-integrated-e0/dialoguevpr-q1-ID_LOCAL/`:
   `dq56-control/{worker.log,monitor.jsonl}`, `state/` y `api-terminal-receipt.json`.
   SHA-256 de `monitor.jsonl`:
   `232d09facce9e724170eca703b9997e8c8a2fd9f25ecad9ae342c81f86925795`.
@@ -311,14 +3701,14 @@ cgroup; el primer postflight sí registra reclaim y swap-out nuevos desde la
 última muestra del STOP. Se instrumentó la materialización secuencial en DQ17
 sin tocar DQ56, StageLease ni el host. **3 pruebas CPU** verificaron la ruta
 sin futuros y los mismos pesos BF16 en una fixture Qwen2.5-VL, sin generación.
-[Correlación, límites y procedimiento](DQ56_Q1_SEQUENTIAL_LOAD.md). No hubo
+[Correlación, límites y procedimiento](../fases/05_experimentos/Rendimiento/README.md#hist-dq56-q1-sequential-load). No hubo
 reemisión, carga en GB10 ni inferencia.
 
 ## 2026-11-23 — DQ56 v3: aviso PSI confirmado y STOP posterior
 
 - **25 pruebas CPU dirigidas**; replay de las muestras v2 con +15 µs en PSI
   global clasificado `WARNING`. Operación nueva y única
-  `4329faf1-8528-4f3f-9674-9a14fe87653c`, plan SHA-256
+  `ID_LOCAL`, plan SHA-256
   `7a28d83fee117d7566a35b788c6f75f81bd58a06b82cf641d7ff4b35ddafea29`. Mismas
   entradas E0 y autorización directa ligada al sello; preflight 90,71 GiB
   mínimos, PSI `avg10` 0,00 %.
@@ -343,7 +3733,7 @@ reemisión, carga en GB10 ni inferencia.
   telemetría ausente, presión local, umbrales y recibos. El reemisor verificó
   el postflight original tras un STOP, sin reconciliación redundante ni
   cambios en archivos históricos.
-- Operación real única `b7298ab2-2c04-4f5d-8090-a5269b21ca11`, plan SHA-256
+- Operación real única `ID_LOCAL`, plan SHA-256
   `ca6062b795f37a42c3d3132d13873af3d17841ba0e833f5c556d2196c0a458cd`. Se
   conservaron E0, ranking y panel, y se registró autorización directa ligada
   al sello. Preflight válido: mínimo 90,84 GiB, PSI `avg10` 0,00 %.
@@ -356,7 +3746,7 @@ reemisión, carga en GB10 ni inferencia.
 - El recibo liga por hash el postflight y este la serie `monitor.jsonl`, SHA-256
   `f161eeb807b32e0c0b67fb9632e7c1fd96d0db96e481bf144e665a2a97761d4d`. Cgroup
   retirado y StageLease libre. FastAPI admitió `STOPPED_MEMORY`; ninguna
-  pregunta ni reintento. Evidencia privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-b7298ab2-2c04-4f5d-8090-a5269b21ca11/`.
+  pregunta ni reintento. Evidencia privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-ID_LOCAL/`.
 
 ## 2026-11-23 — Diagnóstico focalizado del STOP de Q1
 
@@ -382,15 +3772,15 @@ reemisión, carga en GB10 ni inferencia.
 
 ## 2026-11-23 — Q1 real reemitida por autorización directa: `STOPPED_MEMORY`
 
-- Sesión `dq-iterative-235b3b55-4fe4-4b64-8fe6-cdcdfde4ed51`, operación
-  `af3bcdf1-db6b-4702-9cf7-f0a91681bf78`. Reemisión oficial: FastAPI confirmó
+- Sesión `dq-iterative-ID_LOCAL`, operación
+  `ID_LOCAL`. Reemisión oficial: FastAPI confirmó
   la misma entrada y revisión DQ-Pilot `cf5c7b8a79ce055a83706fcbe0b94edf31b1cb40`;
   solo cambió el identificador. No se repitieron E0 ni CT2L.
 - Autorización directa del propietario del TFG, sin atribuir aprobación al
   administrador del host. Se conservó el contrato local de un solo uso;
   `approval.owner.json` y `approval.provenance.json` ligan el permiso y su
   origen al plan `39be055d33e7a501f896872f001c2126b4ed449e85265af75e7ae88948fcd83b`.
-  Evidencia privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-af3bcdf1-db6b-4702-9cf7-f0a91681bf78/`.
+  Evidencia privada en `.runtime/dq-integrated-e0/dialoguevpr-q1-ID_LOCAL/`.
 - Preflight oficial conforme: mínimo 90,80 GiB disponibles, PSI avg10 0,00 %,
   sin deltas bloqueantes ni concurrencia detectada. Un lanzamiento bajo
   StageLease. DQ56 paró la carga en 96/729 tensores al observar +59 páginas
@@ -412,7 +3802,7 @@ reemisión, carga en GB10 ni inferencia.
   no aumentaron swap-in/out, reclaim directo ni OOM. StageLease canónico sin
   titular al comprobar el mutex, sin adquirir un permiso. La muestra no
   sustituye el preflight ni atribuye los STOP históricos a un proceso.
-- La sesión `dq-iterative-235b3b55-4fe4-4b64-8fe6-cdcdfde4ed51` conserva
+- La sesión `dq-iterative-ID_LOCAL` conserva
   E0 real: Qwen textual BF16 en CPU del host (31,956 s de inferencia,
   63,76 s de pared y RSS máximo 15.744.332 KiB) y CT2L en GB10 (285,195 ms
   de consulta, 26,454 s de pared y pico del cgroup 4.939.935.744 B).
@@ -421,7 +3811,7 @@ reemisión, carga en GB10 ni inferencia.
   Fuentes: `ct2l-e0/result.json` y `sessions/` en `.runtime/dq-integrated-e0/`,
   y expedientes de ejecución E0 del worktree operativo.
 - La sesión permanece `FAILED` en Q1: la última operación
-  `0ff58a85-23ed-4e16-9d61-9ef02db19f92` se consumió con `STOPPED_MEMORY` y
+  `ID_LOCAL` se consumió con `STOPPED_MEMORY` y
   se liberó tras reconciliación. Sin pregunta, respuesta, ranking posterior
   ni veredicto VLM. No se inició una operación ni se repitieron pruebas.
 
@@ -435,7 +3825,7 @@ reemisión, carga en GB10 ni inferencia.
   esta observación no sustituye el preflight oficial ni verifica CUDA dentro
   de los workers.
 - **Qwen3-VL-8B**, revisión `0c351dd01ed87e9c1b53cbc748cba10e6187ff3b`:
-  [H11 histórico](PHASE_VLM_INTEGRATION_STAGE1_RESULTS.md#h11-con-pipeline-real)
+  [H11 histórico](../fases/05_experimentos/VLM/README.md#docs-phase_vlm_integration_stage1_results-h11-con-pipeline-real)
   registró 432 llamadas reales y cero salidas inválidas, con 97,88 s de carga,
   18,08 GB de pico CUDA asignado y 18,51 GB de pico RSS. El paquete local
   `/tmp/opencode/dq-v4-h11-one-shot-20261123` fija un candidato, un JPEG
@@ -465,7 +3855,7 @@ reemisión, carga en GB10 ni inferencia.
 2.796 KiB, sin deltas de swap I/O, PSI, reclaim u OOM. El inventario localizó
 la mayor ocupación en `user.slice`, no en modelos residentes. Metodología,
 comparativa histórica, hashes y siguiente acción en
-[DQ-PILOT.42](DQ_PILOT42_GB10_HOST_MEMORY.md).
+[DQ-PILOT.42](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_pilot42_gb10_host_memory).
 
 ## P3-06: preparación de cohorte DialogueVPR development
 
@@ -492,7 +3882,7 @@ integración adaptativa/pareada y un evaluador que abre la referencia solo tras 
 freeze. El preflight produjo `PREPARED_NOT_EXECUTED`: no cargó Qwen3-8B o CT2L,
 no ejecutó VLM y no obtuvo métricas. El directorio v1 queda superseded porque
 serializaba rutas absolutas y aún no exponía el modo pareado. Procedimiento y
-limitaciones: [DIALOGUE_DEVELOPMENT_COHORT.md](DIALOGUE_DEVELOPMENT_COHORT.md).
+limitaciones: [DIALOGUE_DEVELOPMENT_COHORT.md](../fases/05_experimentos/DialogueVPR/DIALOGUE_DEVELOPMENT_COHORT.md).
 
 El directorio v2 también queda superseded: se generó antes de corregir rutas
 absolutas en las solicitudes y su hash del runner quedó obsoleto. v3 usa rutas
@@ -671,7 +4061,7 @@ Qwen requiere históricamente 82–89 s de carga y aproximadamente 16,4–16,5 G
 pico CUDA; CT2L, ejecutado después y no simultáneamente, observó alrededor de
 1,7 GB CUDA tras carga. Se reserva margen suficiente para auditoría, ambas cargas,
 validación y parada tras pregunta 1. Procedimiento completo:
-[H26_PGX_EXECUTION_WINDOW.md](H26_PGX_EXECUTION_WINDOW.md).
+[Histórico de la ventana controlada H26](VALIDACION_FUNCIONAL_ORDINARIA.md#histórico-de-la-ventana-controlada-h26).
 
 ### Ventana reservada H26 v2
 
@@ -961,7 +4351,7 @@ docker build --platform linux/arm64 \
   -f docker/f4-osm-carto-arm64/Dockerfile \
   -t tfg-f4-osm-carto-arm64:ubuntu24.04 .
 bash scripts/run_f4_osm_render.sh
-./.venv-geo/bin/python scripts/validate_f4_visual_bundle.py \
+./.venv-geo/bin/python -m fases.03_catalogo.Renderizado.scripts.validate_f4_visual_bundle \
   --bundle data/processed/visual/f4-madrid-visual-sha256-40ed367c74e29ab271308f1f2df0349b1fc423d8e64ba7dc19da60d7d40be915
 ```
 
@@ -1245,7 +4635,7 @@ comparaciones conservó Top-1. El solapamiento Top-10 fue 0 en cuatro casos, 1 e
 parque/50 m y 2 en intersección/50 m. El informe local
 `results/generated/mvp3/bilingual-check.json` registra estabilidad de salida,
 no accuracy ni superioridad de un idioma. Procedimiento e interpretación:
-[PHASE4_LINGUISTIC_ROBUSTNESS.md](PHASE4_LINGUISTIC_ROBUSTNESS.md#check-http-histórico-del-mvp).
+[PHASE4_LINGUISTIC_ROBUSTNESS.md](../fases/05_experimentos/Qwen/README.md#hist-phase4-linguistic-robustness).
 
 ## F5.1: contrato y plantilla de variantes textuales
 
@@ -1254,7 +4644,7 @@ topónimos, orientación opcional y cuatro variantes textuales. La ejecución de
 validación utilizó:
 
 ```bash
-.venv-geo/bin/python scripts/validate_f5_textual_variants.py \
+.venv-geo/bin/python -m fases.05_experimentos.Qwen.Analisis.validate_f5_textual_variants \
   --dataset config/madrid_f51_textual_variants_template.json \
   --source-query-dataset config/madrid_f43_query_dataset_draft.json
 ```
@@ -1294,6 +4684,7 @@ snapshot que finalmente se autorice.
 El smoke técnico se ejecutó con dobles deterministas:
 
 ```bash
+# Comando original en la revisión 76a29c0f
 .venv-geo/bin/python scripts/smoke_f52_fake.py
 ```
 
@@ -1309,6 +4700,8 @@ geographic_accuracy_available: false
 
 El smoke valida prompts, placeholders, artefactos, rankings inyectados y métricas
 descriptivas. No valida Qwen, CrossText2Loc real ni precisión geográfica.
+
+Desde el 15 de diciembre, los controles de cuatro variantes sobre dos galerías y diez extracciones se reproducen con los [tests de transformación](../fases/04_integracion_ia/Qwen/tests/test_phase5_text_transform.py) y [extracción](../fases/04_integracion_ia/Refinamiento/Extractor_Evidencias/tests/test_phase5_geographic_extraction.py). La primera prueba reutiliza el recuperador sintético de la suite y verifica ocho rankings y seis comparaciones. Las diez estructuras extraídas y sus validaciones se cotejaron con el programa histórico. Los dos lanzadores originales están en el commit `76a29c0f44285443eac47ca37a58c8c9b7d54c79`.
 
 La suite F5.2 completó 11 tests específicos y la regresión Python completa 319
 tests. También pasaron los tres JSON Schema F5, los 8 tests Node, la build Vite y
@@ -1330,7 +4723,7 @@ generó 48 rankings Top-10 y 36 comparaciones emparejadas sobre ambas galerías.
 El informe declara `geographic_accuracy_available: false`; no se calculó Recall
 ni error geográfico. Los artefactos completos permanecen en
 `results/generated/f5/f52/`, fuera de Git. Véase
-[PHASE5_TEXT_TRANSFORMATION.md](PHASE5_TEXT_TRANSFORMATION.md).
+[PHASE5_TEXT_TRANSFORMATION.md](../fases/04_integracion_ia/Qwen/README.md#04-integracion-ia-phase5_text_transformation).
 
 ## F5.3: extracción geográfica estructurada real
 
@@ -1347,7 +4740,7 @@ frames incompatibles. No se repararon salidas ni se relajó el contrato.
 Una muestra se repitió dos veces: raw JSON y SHA-256 idénticos, pero ambas salidas
 fueron rechazadas. La inferencia es reproducible para esa muestra, aunque la
 calidad contractual sigue siendo insuficiente. Accuracy permanece no disponible.
-Detalles: [PHASE5_GEOGRAPHIC_EXTRACTION.md](PHASE5_GEOGRAPHIC_EXTRACTION.md).
+Detalles: [PHASE5_GEOGRAPHIC_EXTRACTION.md](../fases/04_integracion_ia/Refinamiento/Extractor_Evidencias/README.md#04-integracion-ia-phase5_geographic_extraction).
 
 ## F5.3b: generación guiada y variante inglesa cartográfica
 
@@ -1403,7 +4796,7 @@ geographic_evaluation_ready: false
 El artefacto permanece fuera de Git. Los manifests auditados contienen 1.115
 candidatos de 25 m y 253 de 50 m. La infraestructura y métricas se verificaron
 con fixtures sintéticos identificados exclusivamente como tests de software.
-Procedimiento: [PHASE5_GEOGRAPHIC_EVALUATION.md](PHASE5_GEOGRAPHIC_EVALUATION.md).
+Procedimiento: [PHASE5_GEOGRAPHIC_EVALUATION.md](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md).
 
 ## F5.5: snapshot Panoramax y cola piloto — vía sustituida
 
@@ -1439,7 +4832,7 @@ con raw SHA-256
 Un intento anterior quedó invalidado por identidad tras detectar aliasing y no se
 usa como resultado.
 La migración y las limitaciones vigentes se documentan en
-[PHASE56_STREETVIEW_DOCUMENTARY.md](PHASE56_STREETVIEW_DOCUMENTARY.md).
+[PHASE56_STREETVIEW_DOCUMENTARY.md](../fases/05_experimentos/Evaluacion_humana/PHASE56_STREETVIEW_DOCUMENTARY.md).
 
 ## F5.5b: revisión visual y cola complementaria — vía sustituida
 
@@ -1469,7 +4862,7 @@ tres tienen precisión declarada pero asignaciones insuficientes o fuera de
 cobertura y dos no declaran precisión. Los artefactos permanecen fuera de Git en
 `results/generated/f5/f55b/`. El procedimiento histórico está en `85fd35b`; la
 vía vigente se documenta en
-[PHASE56_STREETVIEW_DOCUMENTARY.md](PHASE56_STREETVIEW_DOCUMENTARY.md).
+[PHASE56_STREETVIEW_DOCUMENTARY.md](../fases/05_experimentos/Evaluacion_humana/PHASE56_STREETVIEW_DOCUMENTARY.md).
 
 ## F5.5c: benchmark `synthetic_osm`
 
@@ -1483,7 +4876,7 @@ conservan solo como historial experimental.
 Se materializó un benchmark OSM separado:
 
 ```bash
-.venv-geo/bin/python scripts/build_f55c_synthetic_osm_benchmark.py \
+.venv-geo/bin/python -m fases.05_experimentos.Evaluacion_humana.Analisis.build_f55c_synthetic_osm_benchmark \
   --count 40 --seed 55 --minimum-spacing-m 70 \
   --output-root results/generated/f5/f55c-final
 ```
@@ -1513,7 +4906,7 @@ campaña exploratoria separada, sin aprobar las 35 observaciones: Qwen3-8B gener
 `f55c-exploratory-evaluation-sha256-ad492e0d6d33e1edd1db092303470aff59685de600d71fb6eb8f2bf2e22b2fe8`
 declara `synthetic_osm`, `real_ground_truth=false`, cero casos oficiales y no se
 agrega con F5.4 o F5.7. Detalles y métricas:
-[PHASE5_SYNTHETIC_OSM_BENCHMARK.md](PHASE5_SYNTHETIC_OSM_BENCHMARK.md#evaluación-exploratoria-provisional-posterior).
+[PHASE5_SYNTHETIC_OSM_BENCHMARK.md](../fases/05_experimentos/Verificador_OSM/README.md#hist-phase5-synthetic-osm-benchmark).
 
 ## F5.6: Street View documental local
 
@@ -1543,7 +4936,7 @@ SV-01/03/04/05 tienen asignación puntual `assigned` en ambas galerías, pero la
 incertidumbre posicional es desconocida; no se presenta como celda GT validada.
 SV-02 excedía D004 en 16,22 m, la cobertura 25 m en 29,29 m y la cobertura
 50 m en 54,33 m. No se ejecutaron Qwen ni CrossText2Loc. Procedimiento:
-[PHASE56_STREETVIEW_DOCUMENTARY.md](PHASE56_STREETVIEW_DOCUMENTARY.md).
+[PHASE56_STREETVIEW_DOCUMENTARY.md](../fases/05_experimentos/Evaluacion_humana/PHASE56_STREETVIEW_DOCUMENTARY.md).
 
 Tras completar F5.9 H01–H10 se retiraron las cuatro capturas PNG locales y el
 HTML de revisión que dependía de ellas. No participan en H01–H10 ni eran
@@ -1562,7 +4955,7 @@ El Recall@1/5/10 de celda aproximada fue 0 en todas las combinaciones. El
 GeoRecall@10 a 100 m estuvo entre 0,50 y 0,75, y el error Top-1 medio entre
 276,43 m y 420,02 m. Son cuatro coordenadas de enlace con incertidumbre
 desconocida, no métricas oficiales F5.4 ni evidencia de superioridad. Detalles:
-[PHASE57_EXPERIMENTAL_EVALUATION.md](PHASE57_EXPERIMENTAL_EVALUATION.md).
+[PHASE57_EXPERIMENTAL_EVALUATION.md](../fases/05_experimentos/CT2L/README.md#hist-phase57-experimental-evaluation).
 
 Una segunda ejecución CrossText2Loc conservó Top-10 y scores idénticos y añadió
 latencias por fila. La mediana de retrieval quedó entre 6,37 y 8,13 ms; la media
@@ -1585,7 +4978,7 @@ El inglés humano mejoró H01, pero empeoró H02 frente al español. Qwen reprod
 solo parte de esas tendencias y no mostró una mejora inglesa consistente. La
 evaluación se identifica como
 `f59-exploratory-evaluation-sha256-3dabf819cfa2ba78e3b8b859683c4e70d060a462f888addf3178261d15a5e8ac`.
-Detalles: [PHASE59_HUMAN_STREETVIEW_EXPERIMENT.md](PHASE59_HUMAN_STREETVIEW_EXPERIMENT.md).
+Detalles: [PHASE59_HUMAN_STREETVIEW_EXPERIMENT.md](../fases/05_experimentos/Evaluacion_humana/README.md).
 
 La ampliación H03–H10 añadió ocho descripciones orientadas, 32 transformaciones
 Qwen y 80 rankings. Todas las relaciones y los nombres protegidos superaron la
@@ -1605,7 +4998,7 @@ trata como muestra independiente.
 `es_original` lideró o empató GeoRecall@10 a 50 m. `en_cartographic` quedó como
 candidata Qwen para una futura validación, no como default aprobado. Resultado:
 `f510-consolidation-sha256-c4be6f6577be7403f419396a8f1953d25315a6afb3945a049c2d2ff9c4e81a22`.
-Detalles: [PHASE510_METRIC_CONSOLIDATION.md](PHASE510_METRIC_CONSOLIDATION.md).
+Detalles: [PHASE510_METRIC_CONSOLIDATION.md](../fases/06_analisis_documentacion/Metricas/README.md#05-experimentos-phase510_metric_consolidation).
 
 ## Evaluación independiente H11–H25
 
@@ -1620,7 +5013,7 @@ exteriores, GeoRecall@10 a 50 m pasó de 3/14 a 5/14 en 25 m y de 3/14 a 8/14 en
 `h11-h25-evaluation-sha256-952d33d7312f5e418bf43ccbdba4277800653b36a77f5bd026e22b85473502bf`
 aporta evidencia favorable pero no resuelve D076 por incertidumbre de referencia,
 revisión visual pendiente y regresiones individuales. Detalles:
-[PHASE_H11_H25_EVALUATION.md](PHASE_H11_H25_EVALUATION.md).
+[PHASE_H11_H25_EVALUATION.md](../fases/05_experimentos/VLM/README.md#hist-phase-h11-h25-evaluation).
 
 ## F5.11: MVP experimental 2 × 2
 
@@ -1676,7 +5069,7 @@ explícito, 11/24 imágenes con coincidencias sobreafirmadas y 11/24 con
 contradicciones injustificadas. Cinco salidas se truncaron por repetición. Se
 adopta la categoría B: apoyo exploratorio con revisión humana, sin integración ni
 reranking. Detalles:
-[PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md](PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md).
+[PHASE_QWEN3_VL_2B_CONSERVATIVE_EVALUATION.md](../fases/05_experimentos/VLM/README.md#hist-phase-qwen3-vl-2b-conservative-evaluation).
 
 ## CrossText2Loc NewYork-mixed OSM en GB10
 
@@ -1768,7 +5161,7 @@ Los experimentos futuros se separarán en:
   `candidate_id`, CrossText2Loc y Top-K, sin GT en consulta.
 
 No se mezclarán las métricas de A, B y C. La documentación completa está en
-[CROSSTEXT2LOC.md](CROSSTEXT2LOC.md#resultado-de-la-reproducción-oficial) y el resumen
+[CROSSTEXT2LOC.md](../fases/04_integracion_ia/CT2L/README.md#docs-crosstext2loc-resultado-de-la-reproducción-oficial) y el resumen
 saneado en
 [`results/reproductions/crosstext2loc-newyork-osm-gb10-v1/`](../results/reproductions/crosstext2loc-newyork-osm-gb10-v1/).
 
@@ -2076,7 +5469,7 @@ ejecutado. H38–H61 sigue sellado.
 - **Decisión:** conservar Atlas v3; siguiente experimento mínimo propuesto:
   promoción Top-5 con unicidad global, agrupación de evidencia correlacionada y
   dos familias independientes.
-- **Informe:** [H26_H37_EXPLORATORY_V4_STRUCTURED_OSM.md](H26_H37_EXPLORATORY_V4_STRUCTURED_OSM.md).
+- **Informe:** [H26_H37_EXPLORATORY_V4_STRUCTURED_OSM.md](../fases/05_experimentos/Verificador_OSM/README.md#hist-h26-h37-exploratory-v4-structured-osm).
 
 ## H26-H37 exploratory-v5: reranking fiable OSM/F3 y visual
 
@@ -2091,7 +5484,7 @@ ejecutado. H38–H61 sigue sellado.
   beneficio procede de H36 y se pierde la mejora @10 de v4.
 - **Decisión:** conservar Atlas v3, no abrir evaluación independiente y detener
   nuevas iteraciones de reglas sobre las mismas doce consultas.
-- **Informe:** [H26_H37_EXPLORATORY_V5_RELIABLE_RERANKING.md](H26_H37_EXPLORATORY_V5_RELIABLE_RERANKING.md).
+- **Informe:** [H26_H37_EXPLORATORY_V5_RELIABLE_RERANKING.md](../fases/05_experimentos/Verificador_OSM/README.md#hist-h26-h37-exploratory-v5-reliable-reranking).
 
 ## Auditoría post-v5 de complementariedad y validación independiente
 
@@ -2106,7 +5499,7 @@ ejecutado. H38–H61 sigue sellado.
   secundaria y requiere 1.012 renders y embeddings nuevos.
 - **Recursos consumidos:** CPU de auditoría; sin red, GPU, renders, embeddings,
   descargas o inferencias.
-- **Informe:** [POST_V5_COMPLEMENTARITY_AND_INDEPENDENT_VALIDATION.md](POST_V5_COMPLEMENTARITY_AND_INDEPENDENT_VALIDATION.md).
+- **Informe:** [POST_V5_COMPLEMENTARITY_AND_INDEPENDENT_VALIDATION.md](../fases/05_experimentos/Verificador_OSM/README.md#hist-post-v5-complementarity-and-independent-validation).
 
 ## Preparación I01–I20
 
@@ -2121,7 +5514,7 @@ ejecutado. H38–H61 sigue sellado.
   I-específica y su fallback no cuenta como Atlas; v4/v5 son diagnósticos.
 - **Ejecución:** 0 observaciones, 0 adquisiciones, 0 anotaciones, 0 modelos,
   0 GPU, 0 red y 0 evaluaciones.
-- **Informe:** [I01_I20_INDEPENDENT_PREPARATION.md](I01_I20_INDEPENDENT_PREPARATION.md).
+- **Informe:** [I01_I20_INDEPENDENT_PREPARATION.md](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-i01-i20-independent-preparation).
 
 ## Adquisición remota I01–I20
 
@@ -2137,7 +5530,7 @@ ejecutado. H38–H61 sigue sellado.
   revisión humana, 9 pares a menos de 75 m, 15 secuencias, GT de precisión
   desconocida.
 - **Recursos:** red limitada autorizada; 0 GPU, modelos, embeddings o evaluación.
-- **Informe:** [I01_I20_REMOTE_ACQUISITION.md](I01_I20_REMOTE_ACQUISITION.md).
+- **Informe:** [I01_I20_REMOTE_ACQUISITION.md](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-i01-i20-remote-acquisition).
 
 ## Interfaces humanas I01–I20
 
@@ -2150,7 +5543,7 @@ ejecutado. H38–H61 sigue sellado.
 - **Gate:** escena, dos revisiones, adjudicación, ledger Ed25519 auténtico y
   geografía congelada son obligatorios; el navegador no puede marcar elegible.
 - **Estado real:** `ready=false`, 0 anotaciones/revisiones/adjudicaciones.
-- **Informe:** [I01_I20_ANNOTATION_WORKFLOW.md](I01_I20_ANNOTATION_WORKFLOW.md).
+- **Informe:** [I01_I20_ANNOTATION_WORKFLOW.md](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-i01-i20-annotation-workflow).
 
 ## I01–I20-assisted-annotation-v1
 
@@ -2165,7 +5558,7 @@ ejecutado. H38–H61 sigue sellado.
 - **Trazabilidad:** propuestas y decisiones humanas en sidecars; contratos humanos
   originales no cambian.
 - **Ejecución:** 0 GPU, modelos, VLM, red, descargas, CT2L o reranking.
-- **Informe:** [I01_I20_ASSISTED_ANNOTATION.md](I01_I20_ASSISTED_ANNOTATION.md).
+- **Informe:** [I01_I20_ASSISTED_ANNOTATION.md](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-i01-i20-assisted-annotation).
 
 ## Quality gate visual Mapillary
 
@@ -2181,7 +5574,7 @@ ejecutado. H38–H61 sigue sellado.
   0 rerankings y 0 evaluación.
 - **Autorización recomendada siguiente:** smoke de 5 candidatos, máximo 15
   llamadas 8B de calidad, sin claims ni reranking.
-- **Informe:** [VISUAL_QUALITY_GATE_PIPELINE.md](VISUAL_QUALITY_GATE_PIPELINE.md).
+- **Informe:** [VISUAL_QUALITY_GATE_PIPELINE.md](../fases/05_experimentos/VLM/README.md#hist-visual-quality-gate-pipeline).
 
 ## Preparación de validación multimodal posterior
 
@@ -2195,7 +5588,7 @@ ejecutado. H38–H61 sigue sellado.
   y revisión humana todavía obligatoria.
 - **Ejecución:** 0 GPU, red, modelos, VLM, descargas, claims, rerankings o
   evaluación.
-- **Informe:** [NEXT_MULTIMODAL_VALIDATION_PLAN.md](NEXT_MULTIMODAL_VALIDATION_PLAN.md).
+- **Informe:** [NEXT_MULTIMODAL_VALIDATION_PLAN.md](../fases/05_experimentos/VLM/README.md#hist-next-multimodal-validation-plan).
 # Validación CPU del diálogo adaptativo v2
 
 **Fecha:** 2026-11-04
@@ -2208,9 +5601,9 @@ ejecutado. H38–H61 sigue sellado.
   finalización voluntaria, familias repetidas, fallos Qwen y 300 tokens.
 - Qwen real, CT2L real y Qwen3-VL no se cargaron; no hubo acceso a GPU, red,
   fotografías, H26–H37 ni H38–H61.
-- Comando focal: `python -m pytest tests/test_interactive_dialogue.py
-  tests/test_interactive_dialogue_multiturn.py tests/test_crosstext2loc_runtime.py
-  tests/test_phase5_text_transform.py`.
+- Comando focal: `python -m pytest fases/04_integracion_ia/Backend/tests/test_interactive_dialogue.py
+  tests/test_interactive_dialogue_multiturn.py fases/04_integracion_ia/CT2L/tests/test_crosstext2loc_runtime.py
+  fases/04_integracion_ia/Qwen/tests/test_phase5_text_transform.py`.
 - El resultado describe integridad de software, no precisión geográfica.
 
 ## Smoke real del diálogo adaptativo v2
@@ -2641,15 +6034,15 @@ reproducción de escala, y no añade ninguna pregunta evaluable.
 
 76 pruebas Python (1 omitida), 72 frontend (1 omitida), build Vite y cierre
 de un cgroup sintético. Q1 quedó reemitida sin inferencia ni aprobación:
-operación `24102f5d-20d6-4ed7-b5d7-a7a821d0c847`, preflight en reposo con
+operación `ID_LOCAL`, preflight en reposo con
 ≥90,83 GiB disponibles, PSI `avg10` 0,00 % y sin actividad bloqueante. Se
 compararon byte a byte petición, ranking, reserva, panel y linaje. El
 contrato actual exige cierre tras Q1; no se acredita residencia operativa.
-Identidades, comando, limitaciones y siguiente paso: [informe CPU](DQ_CPU_RESIDENT.md).
+Identidades, comando, limitaciones y siguiente paso: [informe CPU](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 ## 2026-11-23 — Primera Q1 oficial DQ-Pilot en CPU GB10
 
-La operación `24102f5d-20d6-4ed7-b5d7-a7a821d0c847` terminó en `SUCCEEDED`
+La operación `ID_LOCAL` terminó en `SUCCEEDED`
 en ARM64, Torch 2.11.0+cu130 y Transformers 5.9.0, desde el worktree
 integrado con HEAD `3d409f7ffd528e7cb7e55c95bf8f9c57629fcb44` y los archivos
 CPU sellados en el plan. Con el checkpoint oficial `graysonggg/dlgpr` en
@@ -2662,12 +6055,12 @@ GiB, máximo `memory.current` muestreado 2,59 GiB, mínimo `MemAvailable`
 88,10 GiB. PSI sin incremento, swap local 0 B, sin I/O global de swap,
 reclaim directo global ni OOM. StageLease liberado tras cierre acreditado.
 FastAPI/SSE admitió Q1 nativa en español para revisión; sin respuesta ni
-turno posterior. [Pregunta, metodología, artefactos y límites](DQ_CPU_RESIDENT.md#resultado-del-único-intento-autorizado).
+turno posterior. [Pregunta, metodología, artefactos y límites](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 ## 2026-11-23 — Interpretación Qwen E1 real tras respuesta humana
 
-Sesión `dq-iterative-235b3b55-4fe4-4b64-8fe6-cdcdfde4ed51`, operación
-`d089b287-1faa-4376-9e8d-343206341307`, worktree integrado en
+Sesión `dq-iterative-ID_LOCAL`, operación
+`ID_LOCAL`, worktree integrado en
 `3d409f7ffd528e7cb7e55c95bf8f9c57629fcb44` con identidades de código del plan.
 Se utilizó el prompt congelado con E0 y el turno Q1/respuesta de FastAPI,
 sin GT. El plan `6e33e67f20deadc4f3e76c3cad633606a5c794621f64039526ea0b110add74c9`
@@ -2680,11 +6073,11 @@ ejecución, `VmHWM` 15,026 GiB y `memory.peak` del cgroup 0,806 GiB hasta
 ese instante; son magnitudes diferentes. 95 decisiones sin STOP, avisos,
 I/O de swap ni OOM. Contenedor con salida 0, cgroup retirado y StageLease
 liberado. No se ejecutaron CT2L ni Q2 y no se mide mejora geográfica.
-[Resultados, hashes y artefactos](DQ_CPU_RESIDENT.md#interpretación-qwen-e1-completada-y-ct2l-pendiente).
+[Resultados, hashes y artefactos](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 ## 2026-11-23 — CrossText2Loc E1 real y publicación del ranking
 
-Operación `f730b0ec-18bd-444a-9701-993c0250134b`, plan SHA-256
+Operación `ID_LOCAL`, plan SHA-256
 `470ad20c34b81ad0fd960cf7bb05c6294882c0a54345b8fac40a1feef633dcd4`, imagen
 ARM64 fijada en el paquete, worktree integrado `3d409f7ffd528e7cb7e55c95bf8f9c57629fcb44`.
 Se consumió una autorización. Mismo checkpoint, CLIP y universo de candidatos
@@ -2697,7 +6090,7 @@ registraron hasta 4.736,38 MiB de `VmHWM` por proceso y 4.613,66 MiB de
 ranking completo y la reserva Top-20 tras cierre y liberación acreditados.
 Jaccard@10 de 0,3333, distancia entre centros Top-1 de 354,13 m, sin evaluación
 geográfica. El panel E1 está en revisión humana; Q2 no se generó.
-[Resultados y trazabilidad](DQ_CPU_RESIDENT.md#ranking-ct2l-e1-publicado-y-panel-q2-en-revisión).
+[Resultados y trazabilidad](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 ## 2026-11-23 — Preflight CPU de Q2 sin inferencia
 
@@ -2707,7 +6100,7 @@ El plan one-shot de Q2 quedó sellado en el worktree integrado
 BF16 y SDPA previstos, 32 GiB de límite comprobado, `PASS_NO_INFERENCE`.
 No se cargaron pesos ni se generaron tokens. No se ejecutaron Qwen, CT2L ni
 VLM, ni se usó GT. Falta autorización ligada al UUID y al hash del plan.
-[Identidades y evidencias](DQ_CPU_RESIDENT.md#panel-e1-aceptado-y-plan-q2-sellado-sin-inferencia).
+[Identidades y evidencias](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident).
 
 
 ## 2026-11-24 — Q2 asistida y E2 bloqueado en CT2L
@@ -2715,7 +6108,7 @@ VLM, ni se usó GT. Falta autorización ligada al UUID y al hash del plan.
 Aprobación explícita y respuesta IA persistidas por FastAPI; formulario recuperable
 sin fragmento corregido. Qwen E2 SUCCEEDED (52,412 s); CT2L E2 STOPPED_MEMORY
 (23,542 s), sin ranking. Cierre reconciliado, StageLease liberado, E0/E1 intactos.
-[Informe, comparación, procedencia y evidencias](DQ_E2_FUNCTIONAL_VALIDATION.md).
+[Informe, comparación, procedencia y evidencias](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 Siguiente paso bloqueado: nueva operación CT2L E2 y autorización independiente
 tras revisar el STOP; Q3 no tiene UUID/plan y no se ha generado. No repetir Qwen.
 
@@ -2724,84 +6117,84 @@ tras revisar el STOP; Q3 no tiene UUID/plan y no se ha generado. No repetir Qwen
 
 Única reemisión autorizada: preflight conforme y segundo STOP de memoria,
 sin ranking ni Q3. Cierre reconciliado, StageLease libre y terminal admitido
-por FastAPI. [Diagnóstico y recibos](DQ_E2_FUNCTIONAL_VALIDATION.md#reemisión-autorizada-de-ct2l-e2).
+por FastAPI. [Diagnóstico y recibos](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — CT2L E2 instrumentado, pendiente de autorización
 
 Instrumentación validada offline y preflight real sin inferencia conforme.
-[Diagnóstico, UUID, SHA-256 y siguiente paso](DQ_E2_FUNCTIONAL_VALIDATION.md#instrumentación-ct2l-y-preflight-sin-inferencia).
+[Diagnóstico, UUID, SHA-256 y siguiente paso](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — STOP instrumentado de CT2L E2
 
 STOP por reclaim directo global durante la carga CLIP en CPU. Cierre
 reconciliado y recibo admitido. E2 sin ranking y Q3 pendiente.
-[Traza y propuesta para revisión](DQ_E2_FUNCTIONAL_VALIDATION.md#resultado-de-la-única-ejecución-instrumentada).
+[Traza y propuesta para revisión](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — Guarda de reclaim CT2L validada offline
 
 Replay reproducido y nuevo plan con preflight sin inferencia conforme.
-[Política, plan y autorización pendiente](DQ_E2_FUNCTIONAL_VALIDATION.md#política-acotada-de-reclaim-para-ct2l).
+[Política, plan y autorización pendiente](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — CT2L E2 detenido con la guarda revisada
 
 La primera muestra con reclaim superó los límites durante la carga CLIP
 en CPU, con PSI global y local por encima de umbral. Cierre reconciliado
-y StageLease libre. [Mediciones y siguiente paso](DQ_E2_FUNCTIONAL_VALIDATION.md#ejecución-única-con-la-guarda-ct2l-revisada).
+y StageLease libre. [Mediciones y siguiente paso](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — Carga CT2L directa preparada para validar
 
 Checkpoint completo verificado y fixture equivalente. Plan de validación
-aislado y preflight sin inferencia conforme. [Datos y autorización](DQ_E2_FUNCTIONAL_VALIDATION.md#carga-directa-del-checkpoint-ct2l).
+aislado y preflight sin inferencia conforme. [Datos y autorización](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — Carga directa CT2L validada en GB10
 
 253 cosenos y posiciones idénticos a E1, cierre conforme y nuevo E2
-preparado sin inferencia. [Mediciones y plan](DQ_E2_FUNCTIONAL_VALIDATION.md#validación-gb10-superada-y-plan-e2-con-carga-directa).
+preparado sin inferencia. [Mediciones y plan](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-functional-validation).
 
 
 ## 2026-11-24 — Ranking CT2L E2 y panel visual Q3
 
 E2 publicado con carga directa validada, 253 candidatos y reserva Top-20.
 Panel E2 verificado y pendiente de revisión humana para emitir Q3.
-[Ranking, comparación y panel](DQ_E2_RANKING_AND_Q3.md).
+[Ranking, comparación y panel](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-ranking-and-q3).
 
 
 ## 2026-11-24 — Q3 sellada sin inferencia
 
 Panel E2 autorizado administrativamente para uso funcional. Q3 CPU BF16/SDPA
 lista con preflight conforme, pendiente autorización de generación.
-[Identificadores y evidencias](DQ_E2_RANKING_AND_Q3.md#autorización-administrativa-y-plan-cpu-de-q3).
+[Identificadores y evidencias](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-ranking-and-q3).
 
 
 ## 2026-11-24 — Q3 generada y rechazada por referencia interna
 
 Salida nativa preservada, cierre acreditado y E0/E1/E2 íntegros. FastAPI
-no publicó Q3. [Texto, mediciones y bloqueo de E3](DQ_E2_RANKING_AND_Q3.md#generación-q3-y-rechazo-por-referencia-interna).
+no publicó Q3. [Texto, mediciones y bloqueo de E3](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-ranking-and-q3).
 
 
 ## 2026-11-24 — Q3 administrativa y Qwen E3 preparado
 
 Reformulación aprobada y respuesta IA persistidas en FastAPI; E0/E1/E2
-conservados. [Qwen E3 pendiente de autorización](DQ_E2_RANKING_AND_Q3.md#q3-reformulada-y-qwen-e3-pendiente).
+conservados. [Qwen E3 pendiente de autorización](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-ranking-and-q3).
 
 
 ## 2026-11-24 — Qwen E3 persistido y CT2L E3 sellado
 
 Interpretación CPU admitida, cierre acreditado, carga directa y preflight
-sin inferencia conformes. [Métricas y plan](DQ_E2_RANKING_AND_Q3.md#qwen-e3-completado-y-ct2l-e3-pendiente).
+sin inferencia conformes. [Métricas y plan](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e2-ranking-and-q3).
 
 
 ## 2026-11-24 — Piloto funcional DialogueVPR cerrado en E3
 
 CT2L E3 publicado y sesión completada mediante FastAPI. Firefox verificó
-las cuatro etapas en vista local 2D. [Cierre y métricas](DQ_E3_FUNCTIONAL_CLOSURE.md).
-[Plan B y experimento inicial](DIALOGUEVPR_OPTIMIZATION_PLAN.md#diseño-de-optimización-tras-el-primer-cierre-e0e3), sin ejecución.
+las cuatro etapas en vista local 2D. [Cierre y métricas](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-e3-functional-closure).
+[Plan B y experimento inicial](../fases/05_experimentos/DialogueVPR/README.md#hist-dialoguevpr-optimization-plan), sin ejecución.
 
 ## 2026-11-24 — FLEX-CPU-CONCISE-01 en preparación offline
 
@@ -2809,76 +6202,76 @@ El tokenizer fijado reconstruyó las tres entradas y retokenizó las salidas
 privadas. Flexible admite Q2 para revisión dirigida y conserva el rechazo de
 Q3 por referencia interna. Se prepararon tres pares históricos por panel y
 un mensaje de sistema conciso. Cero cargas de pesos e inferencias nuevas.
-[Auditoría y expediente](DQ_FLEXIBLE_OFFLINE.md).
+[Auditoría y expediente](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flexible-offline).
 
 ## 2026-11-24 — FLEX-CPU-CONCISE-01 preflights conformes
 
 Tres operaciones aisladas selladas. Los tres workers validaron identidad,
 recursos y aislamiento con cero cargas e inferencias. Se propone autorizar
-solo E1 en la primera ventana. [UUID, huellas y criterios](DQ_FLEX_CPU_CONCISE_01.md).
+solo E1 en la primera ventana. [UUID, huellas y criterios](../fases/05_experimentos/Rendimiento/README.md#hist-dq-flex-cpu-concise-01).
 
 ## 2026-11-24 — FLEX-CPU-CONCISE-01 E1 ejecutado
 
 Una generación aislada, 172,206 s frente a 503,396 s archivados. El TTFT
 fue 129,471 s y la salida tuvo 55 tokens. StageLease liberado. Revisión
 ciega pendiente. Se midió el processor CPU sobre el Top-10 E1 con 39 JPEG
-únicos y brazos de resolución reducida. [Resultado y límites](DQ_FLEX_E1_MULTIVISUAL.md).
+únicos y brazos de resolución reducida. [Resultado y límites](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-e1-multivisual).
 
 ## 2026-11-24 — DQ-GB10-QUAL-E1-01 y perfiles A–E
 
 Preflight offline conforme. Verificadas formas, renombrado del
 checkpoint y buffers RoPE en meta. Cinco perfiles de processor E1
-sellados sin inferencia. [Plan y resultados](DQ_GB10_QUALIFICATION_E1.md).
+sellados sin inferencia. [Plan y resultados](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 ## 2026-11-24 — Preflight del ejecutable G0
 
 Worker G0 validado en aislamiento DQ56 sin inicializar CUDA. Las pruebas de
 supervisión cubrieron cierre, parada y retención de StageLease. El plan
 ejecutable tiene una huella nueva. Pendiente autorización.
-[Identidad y recibo](DQ_GB10_QUALIFICATION_E1.md#g0-ejecutable-pendiente-de-autorización).
+[Identidad y recibo](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 ## 2026-11-24 — G0 GPU real y preflight G1
 
 G0 ejecutó SDPA BF16 en GB10 en 4,03 ms de evento CUDA. StageLease
 confirmó la liberación. G1 pasó preflight sin CUDA y quedó pendiente
-de autorización. [Resultado y evidencias](DQ_GB10_QUALIFICATION_E1.md#g0-ejecutada-y-g1-preparada).
+de autorización. [Resultado y evidencias](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 ## 2026-11-24 — G1 carga progresiva detenida por PSI
 
 G1 alcanzó 32/729 como último hito confirmado y DQ56 detuvo la copia
 por PSI global. Cgroup retirado y StageLease liberado en reconciliación.
-[Resumen y recibos](DQ_GB10_QUALIFICATION_E1.md#g1-detenida-por-dq56).
+[Resumen y recibos](../fases/05_experimentos/Rendimiento/README.md#hist-dq-gb10-qualification-e1).
 
 ## 2026-11-24 — Preflight de G1 con búfer pinned
 
 Comparación dirigida de H2D pageable y staging pinned serial acotado.
 Cabe el diagnóstico por tensor y bloque sin alterar DQ56. Cero
-cargas reales en la preparación. [Detalle y plan](DQ_G1_PINNED_DIAGNOSIS.md).
+cargas reales en la preparación. [Detalle y plan](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 ## 2026-11-24 — G1 pinned v2 en GB10
 
 Una ejecución. Los dos primeros shards cargaron 590 tensores.
 DQ56 detuvo el intento al comienzo de la verificación del tercero.
-Cgroup retirado y StageLease liberado. [Resultado y trazas](DQ_G1_PINNED_DIAGNOSIS.md#resultado-del-intento-autorizado-g1-pinned-v2).
+Cgroup retirado y StageLease liberado. [Resultado y trazas](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 ## 2026-11-24 — Preflight G1 pinned v3
 
 Cuatro read leases acreditados en aislamiento y plan v3 sellado.
 Los fixtures verificaron adquisición, identidad, orden y cierre.
-Cero cargas reales. [Plan y pruebas](DQ_G1_PINNED_DIAGNOSIS.md#g1-pinned-v3-con-verificación-previa).
+Cero cargas reales. [Plan y pruebas](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 ## 2026-11-24 — Ejecución G1 pinned v3
 
 SHA de cuatro shards antes de CUDA. STOP por PSI global tras 58 tensores
 y 454 bloques confirmados. Cierre acreditado mediante reconciliación.
-[Resultado y artefactos](DQ_G1_PINNED_DIAGNOSIS.md#resultado-g1-pinned-v3-y-cierre-provisional).
+[Resultado y artefactos](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-g1-pinned-diagnosis).
 
 ## 2026-11-24 — FLEX-ES-CONCISE-01 E1 preparado
 
 Ensayo aislado CPU BF16/SDPA con los cuatro JPEG de E1 y mensaje de
 sistema español. Procesador y worker `--validate-only` conformes.
 Cero cargas de pesos y generaciones. Autorización pendiente.
-[Plan, identidad, recibo y revisión ciega](DQ_FLEX_ES_CONCISE_01.md).
+[Plan, identidad, recibo y revisión ciega](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-concise-01).
 
 ## 2026-11-24 — FLEX-ES-CONCISE-01 E1 ejecutado
 
@@ -2886,13 +6279,13 @@ Una carga y una generación CPU autorizadas. 264,43 s de generación,
 130,94 s de TTFT y 169 tokens de salida. Pregunta en español seguida
 de un bloque de respuesta, con rechazo estructural y terminal `FAILED`.
 Salida nativa conservada, cgroup retirado y StageLease liberado.
-[Análisis, telemetría y ficha ciega](DQ_FLEX_ES_E1_RESULTADO.md).
+[Análisis, telemetría y ficha ciega](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-e1-resultado).
 
 ## 2026-11-24 — FLEX-ES-CONCISE-STOP-01 E1 sellado
 
 Preflight CPU y pruebas offline del criterio de parada conformes. Replay
 del control español con 29 tokens de texto evitables y 23,04 s estimados.
-Cero inferencias. [Plan y evidencia](DQ_FLEX_ES_CONCISE_STOP_01.md).
+Cero inferencias. [Plan y evidencia](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-concise-stop-01).
 
 ## 2026-11-24 — FLEX-ES-CONCISE-STOP-01 E1 ejecutado y B sellado
 
@@ -2900,33 +6293,33 @@ Una generación CPU de 239,52 s y 139 tokens. Parada de bloque confirmada
 y forma aceptada. Terminal FAILED por cgroup todavía presente en el
 primer postflight. Cgroup retirado y StageLease liberado por
 reconciliación. B pasó el preflight sin inferir.
-[Resultado y siguiente plan](DQ_FLEX_ES_STOP_E1_RESULTADO.md).
+[Resultado y siguiente plan](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-flex-es-stop-e1-resultado).
 
 ## 2026-11-24 — B Top-10 × 1 conforme y C sellado
 
 B generó en 182,66 s y verificó el postflight en el mismo intento.
 Diez entradas, 2.720 tokens visuales, parada de bloque y pregunta
 idéntica a A. C conserva 39 JPEG únicos, 6.928 tokens visuales y
-preflight conforme. [Resultado y plan C](DQ_MULTIVISUAL_B_RESULTADO_C_PLAN.md).
+preflight conforme. [Resultado y plan C](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-b-resultado-c-plan).
 
 ## 2026-11-24 — C Top-10 × hasta 4 detenido por DQ56
 
 39 JPEG agrupados y una llamada iniciada tras la carga CPU.
 STOPPED_MEMORY por aumento global de pswpin de una página.
 Sin salida nativa. Cgroup retirado y StageLease liberado.
-[Resultado y comparación A/B/C](DQ_MULTIVISUAL_C_RESULTADO.md).
+[Resultado y comparación A/B/C](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-c-resultado).
 
 ## 2026-11-24 — Par development H33 Flexible–Batch sellado
 
 E0 exhaustivo archivado y panel B común de diez JPEG. Paradas y
 proyección de ambos brazos verificadas offline. Dos preflights CPU
-sin inferencia, permisos pendientes. [Plan pareado](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md).
+sin inferencia, permisos pendientes. [Plan pareado](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-24 — C2 E1 sellado sin inferencia
 
 Último ensayo multivisual pendiente de autorización. Veinte JPEG
 únicos a 448 px y 3.552 tokens visuales de 3.949 totales.
-[Plan C2 y preflight](DQ_MULTIVISUAL_C2_PLAN.md).
+[Plan C2 y preflight](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-c2-plan).
 
 ## 2026-11-24 — C2 detenido y experimentación visual cerrada
 
@@ -2934,7 +6327,7 @@ C2 cargó el checkpoint en CPU e inició una generación con veinte
 JPEG. DQ56 detuvo el intento por dos lecturas globales de swap.
 Cgroup retirado, StageLease liberado y salida sin producir.
 Comparación final A/B/C2 y archivo de los cuatro intentos.
-[Resultados](DQ_MULTIVISUAL_CIERRE.md).
+[Resultados](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-multivisual-cierre).
 
 ## 2026-11-24 — H33 Flexible E0 con testigo único
 
@@ -2945,14 +6338,14 @@ TTFT 80,78 s y generación 195,95 s, con 150 tokens y parada
 Cgroup retirado y StageLease liberado. La evaluación humana y el
 refinamiento quedan pendientes de la respuesta literal. Se conserva
 la revisión técnica del panel fuera de la sesión del testigo.
-[Recibo del intento](../.runtime/dq-flex-batch-development/flexible/analysis.initial.json).
+Recibo del intento (evidencia local).
 
 ## 2026-11-24 — Qwen textual E1 H33 archivado con rechazo semántico
 
 Una llamada CPU de 75,38 s tras 0,36 s de carga, con guardas y cierre
 verificados. Se preservó la salida literal. La revisión previa a
 CT2L detectó omisiones de la descripción y de la respuesta literal.
-[Resultado](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#resultado-de-qwen-e1).
+[Resultado](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 
 ## 2026-11-25 — H33 Qwen E1 fidelidad v2 en CPU
@@ -2963,7 +6356,7 @@ retokenizarlo. La telemetría sellada carece de tokens generados y
 motivo de parada. CLIP contabilizó 153 de 300 posiciones. El cierre
 y las guardas se verificaron. Se archivó la salida con rechazo por
 pérdida del color de los ornamentos.
-[Comparación y recibos](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#resultado-de-qwen-e1-fidelidad-v2).
+[Comparación y recibos](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-25 — H33 E1 recuperación administrativa por bloques
 
@@ -2972,7 +6365,7 @@ Las salidas Qwen v1 y v2 quedan como evidencia de cobertura. La
 auditoría CLIP verificó 120 posiciones de la traducción inicial, 35
 de Q1 por separado y 153 al concatenarlas. CT2L E1 pasó el preflight
 de preparación y espera autorización de recuperación.
-[Recuperación y preflight](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#recuperación-administrativa-de-h33-e1).
+[Recuperación y preflight](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 
 ## 2026-11-25 — H33 E1 revisión previa de variante
@@ -2982,7 +6375,7 @@ preflight vivo conforme. La procedencia y el contenido se
 clasificaron como traducción administrativa literal al inglés.
 La falta de revisión `en_cartographic` bloqueó la ejecución.
 Cero cargas y recuperaciones.
-[Recibo y limitaciones](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#comprobación-de-variante-antes-de-ct2l-e1).
+[Recibo y limitaciones](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 
 ## 2026-11-25 — H33 preparación Qwen en_cartographic por bloques
@@ -2992,7 +6385,7 @@ Preflight offline de 666 tokens de entrada con
 generación pendiente solicitará dos bloques separados. La
 preparación produjo cero cargas y cero inferencias de modelo.
 Veinticinco pruebas específicas pasaron.
-[Expediente H33](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#h33-e1-pendiente-de-qwen-nativo).
+[Expediente H33](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-25 — H33 Qwen cartográfico con STOP de memoria
 
@@ -3001,7 +6394,7 @@ al detectar un segundo episodio de reclaim directo global en
 3,503 s. El total supervisado fue de 69,799 s. Se verificó el
 cierre de recursos. El worker no publicó texto ni telemetría nativa,
 por lo que no hay resultado semántico ni comprobación CLIP nueva.
-[Recibo y alcance](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#parada-de-memoria-de-qwen-cartográfico-en-h33).
+[Recibo y alcance](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 ## 2026-11-25 — H33 reemisión CPU detenida por reclaim local
 
@@ -3009,7 +6402,7 @@ El único arranque autorizado se detuvo con `STOPPED_MEMORY`.
 La muestra detectó 598 páginas de reclaim directo en el cgroup, sin
 swap ni OOM. El total supervisado fue de 50,735 s. Se verificó el
 cierre y no se publicaron bloques.
-[Telemetría y limitaciones](DQ_DEVELOPMENT_FLEXIBLE_BATCH.md#parada-de-la-reemisión-cpu-de-h33).
+[Telemetría y limitaciones](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-development-flexible-batch).
 
 
 ## 2026-11-25 — Prueba offline del diálogo Flexible en el MVP
@@ -3017,7 +6410,7 @@ cierre y no se publicaron bloques.
 Flujo E0–E3 simulado con verificación de contrato, revisión de un terminal
 de memoria archivado y prueba en Chromium sobre FastAPI y Nginx.
 El tokenizador CLIP auditó los textos sintéticos sin cargar el encoder.
-[Configuración, comprobaciones y artefactos](MVP_DIALOGUEVPR.md#verificación).
+[Configuración, comprobaciones y artefactos](../fases/04_integracion_ia/DialogueVPR/README.md#docs-mvp_dialoguevpr-verificación).
 
 ## 2026-11-26 — Recuperación asistida del texto E1 del MVP
 
@@ -3036,7 +6429,7 @@ como criterio del ranking y los tamaños Top-50 y Top-10 de la salida prevista.
 
 ## 2026-11-26 — Primer ciclo interactivo E0–E1 del MVP
 
-CT2L E1 `f6ec16b8-18e5-4d78-9523-d39480693c75` completó la búsqueda
+CT2L E1 `ID_LOCAL` completó la búsqueda
 exhaustiva autorizada en CUDA FP32 y con `direct_mmap`. Se conservaron E0,
 la respuesta literal y la procedencia asistida de E1. El ciclo supervisado
 desde la transición a recuperación hasta el panel duró 33,72 s. El
@@ -3047,7 +6440,7 @@ de la evaluación de precisión.
 
 Chromium reprodujo el SSE real desde la revisión 39 a la 44 y comprobó que
 el ranking y el mapa cambian a E1 sin recargar la vista. Q2
-`ba746935-a8aa-4dcf-b582-a64e10640d54` quedó preparada con 10/10 vistas y
+`ID_LOCAL` quedó preparada con 10/10 vistas y
 preflight conforme. Cero nuevas inferencias Qwen y cero reintentos.
 
 ## 2026-11-26 — DQ-Pilot Q2 en el MVP
@@ -3069,12 +6462,12 @@ literal en el frontend y no se introdujo ninguna respuesta.
 ## 2026-11-26 — Recepción de la respuesta a Q2 y sellado de E2
 
 Respuesta literal recibida desde el navegador en la sesión sintética
-`0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826`, sin GT y excluida de la
+`ID_LOCAL`, sin GT y excluida de la
 evaluación de precisión geográfica. Consta una sola vez, asociada a Q2.
 SHA-256 del literal
 `e8365d4725c4c2fea51f039823eaf972a333f867c107e438624562667430754d`.
 
-El operador selló Qwen E2 `5a980260-4de9-4723-bbd6-5c5361416621` con
+El operador selló Qwen E2 `ID_LOCAL` con
 Flexible v3. Las revisiones SSE 48–50 registran la recepción, la etapa
 textual y la espera de autorización. El preflight original y su
 reverificación dieron `PASS_NO_INFERENCE`. Los rankings y reservas de
@@ -3084,8 +6477,8 @@ E0 y E1 se conservaron íntegros. La salida esperada añade unidades con
 ## 2026-11-26 — Qwen E2 y protección de las unidades anteriores
 
 Único lanzamiento real de Qwen E2 en la sesión sintética sin GT
-`0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826`. Operación
-`5a980260-4de9-4723-bbd6-5c5361416621`. La unidad nativa conservó las siete
+`ID_LOCAL`. Operación
+`ID_LOCAL`. La unidad nativa conservó las siete
 observaciones nuevas, pero propuso sustituir `0.1` y `1.1` sin corrección
 humana. El operador rechazó la propuesta y la sesión quedó en
 `INVALID_TEXT`. La salida y la revisión se conservan en su expediente.
@@ -3141,12 +6534,12 @@ las tres reservas y el historial de la sesión sintética sin GT.
 
 La última respuesta literal se recibió desde el navegador una sola vez,
 asociada a Q3 en la sesión sintética
-`0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826`, sin GT y excluida de la
+`ID_LOCAL`, sin GT y excluida de la
 evaluación de precisión geográfica. SHA-256 del literal
 `03bd5637789ad2ec5714cb193bb17dfbfc8c5fe36c0b878dc52f1c716ef092b1`.
 
 Las revisiones SSE 67–69 registran la recepción, el paso textual y la
-espera de autorización. E3 `7a98eca9-e158-4bae-b0be-24ebf6051760` se
+espera de autorización. E3 `ID_LOCAL` se
 preparó automáticamente con Flexible v4 y preflight conforme. El prompt
 incluye las tres unidades activas, Q3 y la respuesta literal. Se
 conservaron los tres rankings y reservas. La validación real de v4
@@ -3154,7 +6547,7 @@ requiere la autorización de E3.
 
 ## 2026-11-26 — Validación real de la salida ordinaria Flexible v4
 
-Qwen E3 `7a98eca9-e158-4bae-b0be-24ebf6051760` completó su único
+Qwen E3 `ID_LOCAL` completó su único
 lanzamiento con 436 tokens de entrada y 60 de salida. El JSON nativo
 contiene una unidad con el único campo `text`. Conserva los cuantificadores,
 la negación y la distribución del arbolado. Se archivó la salida literal
@@ -3184,7 +6577,7 @@ autorización y queda pendiente la validación de una sesión autónoma.
 
 ## 2026-11-26 — CT2L E3 y cierre real de DialogueVPR
 
-CT2L E3 `a4f389ea-c6d0-4ee5-a7b6-8cc998b46f95` completó el único
+CT2L E3 `ID_LOCAL` completó el único
 lanzamiento sobre 253 candidatos en CUDA FP32 con `direct_mmap`.
 El postflight confirmó salida 0, cgroup retirado y StageLease liberado.
 Jaccard@10 frente a E0/E1/E2 fue 4/16, 6/14 y 9/11. Jaccard@50
@@ -3215,10 +6608,10 @@ E3 en memoria con política general, las mismas cuatro unidades activas
 y 200 de 300 posiciones de CLIP. Se comprobaron 314 JSON históricos
 por SHA-256. Pasaron 103 pruebas localizadas de Python y 10 de frontend.
 
-La sesión sintética `e5bbb00a-4823-4e6e-9ae8-8815488ea881` se preparó con
+La sesión sintética `ID_LOCAL` se preparó con
 Flexible v4, admisión general, abstención automática, B_adaptive (mínimo
 9/10), hasta tres preguntas y Top-50 dinámico de CT2L exhaustivo. El
-preflight de Qwen E0 `6edbb6b4-feed-4c99-a107-9dfdfd7c2d68` registró
+preflight de Qwen E0 `ID_LOCAL` registró
 `PASS_NO_INFERENCE` y 188,53 MiB libres. El plan admite un solo
 lanzamiento con cero reintentos. Chromium reabrió la sesión nueva y
 mostró el estado de espera junto con el literal en el historial. Cero
@@ -3226,8 +6619,8 @@ nuevas inferencias.
 
 ## 2026-11-26 — CrossText2Loc E0 y preflight de DQ-Pilot Q1
 
-La sesión sintética `e5bbb00a-4823-4e6e-9ae8-8815488ea881` completó CT2L E0
-`c696c71a-69d5-421e-91f8-8a1fb9d41df1` con un lanzamiento real y cero
+La sesión sintética `ID_LOCAL` completó CT2L E0
+`ID_LOCAL` con un lanzamiento real y cero
 reintentos. Se conservó la consulta nativa de 60 posiciones CLIP con su
 admisión operativa general. CUDA FP32 con `direct_mmap` puntuó los 253
 candidatos y persistió el ranking exhaustivo y la reserva Top-50 con las
@@ -3242,7 +6635,7 @@ El endpoint del frontend reprodujo las transiciones SSE 13–15. Firefox
 mostró las mismas diez celdas en la API, la lista y el mapa, y confirmó
 la selección en ambos sentidos.
 
-Q1 `876700fa-84a5-438b-8b9c-087a59afb1b3` quedó pendiente de autorización
+Q1 `ID_LOCAL` quedó pendiente de autorización
 con `PASS_NO_INFERENCE`, panel B_adaptive de 10/10 fotos independientes
 de hasta 560 px y abstención automática activa. Hubo cero inferencias
 Qwen nuevas. Sigue pendiente la validación real de Q1 y, si se genera
@@ -3250,8 +6643,8 @@ una pregunta, la incorporación de una respuesta libre.
 
 ## 2026-11-27 — Intento autónomo de DQ-Pilot Q1
 
-El supervisor lanzó una vez Q1 `876700fa-84a5-438b-8b9c-087a59afb1b3`
-en la sesión sintética `e5bbb00a-4823-4e6e-9ae8-8815488ea881`, tras
+El supervisor lanzó una vez Q1 `ID_LOCAL`
+en la sesión sintética `ID_LOCAL`, tras
 verificar los tres SHA-256 autorizados y obtener `PASS_NO_INFERENCE`
 en vivo. El panel sellado cubrió 10/10 candidatos. Se mantuvieron CPU
 BF16, SDPA, abstención automática y un límite de cgroup de 32 GiB.
@@ -3304,7 +6697,7 @@ fueron 2,91 y 3,36 ms respectivamente. La residencia se midió al
 principio y al final. El ensayo carece de información sobre el pico
 transitorio y el comportamiento de los shards reales.
 
-La operación independiente `e3058b44-55b3-4627-aae3-24ab12c7150f`
+La operación independiente `ID_LOCAL`
 pasó el preflight vivo con cinco muestras, 89,07 GiB de RAM disponible,
 158,68 GiB libres y cero bytes de shards leídos. El plan requiere
 verificar 16.600.357.324 bytes en 17 archivos, incluidos cuatro shards,
@@ -3318,7 +6711,7 @@ de autorización específica. Cero cargas, inferencias y reintentos.
 El preflight vivo del único lanzamiento autorizado pasó con cinco
 muestras, 89,05 GiB de RAM disponible, 158,68 GiB libres, PSI avg10 de
 cero y sin deltas bloqueantes. La operación
-`e3058b44-55b3-4627-aae3-24ab12c7150f` verificó los 17 SHA-256 y
+`ID_LOCAL` verificó los 17 SHA-256 y
 16.600.357.324 bytes en 8,920 s (1,73 GiB/s). Se empleó
 `RWF_DONTCACHE` con bloques de 1 MiB. Los cuatro shards tardaron
 2,568, 2,284, 2,284 y 1,245 s de lectura respectivamente.
@@ -3335,7 +6728,7 @@ Los contadores locales registraron 11.239 fallos de página, cero mayores,
 sin incremento de `memory.events` ni reclaim de fondo. El postflight
 confirmó código 0, cgroup retirado y StageLease liberado.
 
-La nueva Q1 `8f0ce5bb-c07c-4e00-91bf-94f78db806e8` tiene preflight
+La nueva Q1 `ID_LOCAL` tiene preflight
 `PASS_NO_INFERENCE` y espera autorización. Los JPEG y el recibo de
 preprocesado se reutilizaron por hash. La operación detenida conserva su
 expediente. Ambas sesiones siguen accesibles con los mismos resultados
@@ -3344,7 +6737,7 @@ llamadas a generación, inferencias y reintentos.
 
 ## 2026-11-27 — Q1 bloqueada en el preflight vivo por la raíz del runtime
 
-La autorización del plan `8f0ce5bb-c07c-4e00-91bf-94f78db806e8`
+La autorización del plan `ID_LOCAL`
 coincidió con los hashes sellados. El preflight vivo del servicio de
 18088 rechazó la comprobación de archivos antes del muestreo de recursos.
 El servicio resuelve el código nativo bajo `.runtime/mvp-native` y
@@ -3363,7 +6756,7 @@ nueva autorización. Cero reintentos e inferencias.
 
 ## 2026-11-27 — Q1 superó la carga y terminó con abstención inválida
 
-El único lanzamiento de `00d51485-9df7-4adb-88b3-93c7cab170a6` pasó
+El único lanzamiento de `ID_LOCAL` pasó
 el preflight vivo con 90,01 GiB de RAM disponible, 158,67 GiB libres
 y cgroup de 32 GiB. Verificó los cuatro shards y 16.584.414.544 bytes
 con `RWF_DONTCACHE` en 8,939 s. La residencia inicial fue de 3.740.637
@@ -3390,7 +6783,7 @@ generación autorizadas. Cero reintentos e inferencias adicionales.
 
 ## 2026-11-27 — Diagnóstico de EOS y abstención compacta v2
 
-En Q1 `00d51485-9df7-4adb-88b3-93c7cab170a6`, el código asignó
+En Q1 `ID_LOCAL`, el código asignó
 `eos_or_stop_token` porque el último ID generado pertenecía a
 `[151645, 151643]`. La parada estructural requería un bloque íntegro
 en el sufijo generado y se excluía al recibir EOS. No se archivaron
@@ -3415,7 +6808,7 @@ del criterio estructural.
 
 Cincuenta pruebas focalizadas pasaron. Las tres preguntas archivadas
 se volvieron a proyectar con el mismo texto público. La Q1
-`e73490e2-a600-421a-b29f-68e81065af40` conserva E0 y panel 10/10 y
+`ID_LOCAL` conserva E0 y panel 10/10 y
 pasó el preflight de preparación desde 18088. Las pruebas offline
 acreditan el contrato. El comportamiento del modelo con el prompt
 v2 queda pendiente de la ejecución autorizada. Cero inferencias,
@@ -3423,7 +6816,7 @@ cargas de pesos y reintentos.
 
 ## 2026-11-27 — Q1 compacta v2 detenida por referencia a la imagen
 
-Q1 `e73490e2-a600-421a-b29f-68e81065af40` pasó el preflight vivo bajo
+Q1 `ID_LOCAL` pasó el preflight vivo bajo
 StageLease con el runtime sellado, cinco muestras, 89,97 GiB de RAM
 disponible, PSI de memoria avg10 de 0,00 % y cgroup de 32 GiB. La
 verificación SHA-256 del propio lanzamiento cubrió los cuatro shards
@@ -3451,7 +6844,7 @@ El postflight acreditó salida 1 por rechazo de validación, sin OOM,
 cgroup retirado y StageLease liberado.
 
 El expediente nuevo está en
-`.runtime/mvp-general-development/operations/e73490e2-a600-421a-b29f-68e81065af40/`.
+`.runtime/mvp-general-development/operations/ID_LOCAL/`.
 `execution/private/native-output.json` conserva la salida y
 `execution/private/generation-metadata.json` los IDs y decodificaciones.
 `execution/host-decision.json` registra el rechazo. Los monitores
@@ -3478,8 +6871,8 @@ operativo se conserva. Puede dejar pasar formulaciones genéricas y menciones
 como «el panel». La novedad y la capacidad discriminativa siguen sujetas a
 valoración semántica.
 
-Q1 `32058224-cfae-4555-b171-436c21fe318c` obtuvo `PASS_NO_INFERENCE` desde
-la API de 18088 en la sesión `e5bbb00a-4823-4e6e-9ae8-8815488ea881`. E0,
+Q1 `ID_LOCAL` obtuvo `PASS_NO_INFERENCE` desde
+la API de 18088 en la sesión `ID_LOCAL`. E0,
 el ranking exhaustivo, la reserva Top-50 y las diez fotos conservan sus
 identidades. El expediente de `INVALID_QUESTION` queda archivado. La nueva
 operación espera autorización específica. Cero arranques de worker de
@@ -3487,7 +6880,7 @@ inferencia, cargas de pesos e inferencias.
 
 ## 2026-11-27 — Q1 con instrucciones al testigo vuelve a ser rechazada
 
-Q1 `32058224-cfae-4555-b171-436c21fe318c` pasó el preflight vivo con
+Q1 `ID_LOCAL` pasó el preflight vivo con
 `dq-flexible-observer-v1` y `dq-flexible-abstention-v2`. StageLease estaba
 libre. El servicio acreditó el runtime sellado, cinco muestras, 89,98 GiB
 de RAM disponible, PSI avg10 de 0,00 % y cgroup de 32 GiB.
@@ -3511,7 +6904,7 @@ swap y `memory.events`. El postflight acreditó salida 1 por validación,
 sin OOM, con cgroup retirado y StageLease liberado.
 
 La salida completa, los IDs, las decodificaciones, el rechazo y las trazas
-quedan en `.runtime/mvp-general-development/operations/32058224-cfae-4555-b171-436c21fe318c/`.
+quedan en `.runtime/mvp-general-development/operations/ID_LOCAL/`.
 Un lanzamiento, una carga, una generación y cero reintentos. La
 configuración histórica de generación queda como alternativa de cierre
 pendiente de autorización. La validación de abstención puede continuar
@@ -3520,7 +6913,7 @@ por separado en el piloto previsto.
 ## 2026-11-27 — Q1 de respaldo con generación histórica preparada
 
 Los tres expedientes de pregunta de la sesión
-`0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826` coinciden en el prompt Flexible
+`ID_LOCAL` coinciden en el prompt Flexible
 en español, el mensaje de tarea, el índice 2, la semilla 42, el perfil
 B_adaptive y los parámetros de generación. El SHA-256 del prompt de
 sistema es `15c9c1acc75d72117ae81686abc41ae073a18e047a1b6488b70224fd72042ff3`.
@@ -3543,7 +6936,7 @@ sus estados propios. Se mantiene el cierre voluntario y el máximo de tres
 rondas. La proyección offline `refinement_result/v1` con los manifiestos
 sellados de E0 entregó 253 candidatos y un Top-50 con cero turnos.
 
-Q1 `a7f18b26-bccd-45b3-beb8-9c9af06d417b` obtuvo
+Q1 `ID_LOCAL` obtuvo
 `PASS_NO_INFERENCE` desde 18088 y espera autorización específica en la
 misma sesión autónoma. El expediente nuevo conserva el snapshot previo
 y la comprobación offline de handoff. Cero inferencias, cargas de pesos
@@ -3551,7 +6944,7 @@ y reintentos.
 
 ## 2026-11-27 — Q1 histórica interrumpida por MemoryGuard
 
-La operación `a7f18b26-bccd-45b3-beb8-9c9af06d417b` superó el
+La operación `ID_LOCAL` superó el
 preflight vivo con 89,90 GiB de RAM disponible, PSI avg10 de 0,00 %,
 StageLease libre y cgroup de 32 GiB. El runtime sellado usó la rama
 histórica de preguntas con abstención desactivada. Verificó 16.584.414.544
@@ -3583,9 +6976,9 @@ generación iniciada, cero reintentos y cero inferencias adicionales.
 ## 2026-11-27 — Última Q1 histórica preparada tras presión transitoria
 
 La revisión se limitó al intervalo de parada de
-`a7f18b26-bccd-45b3-beb8-9c9af06d417b` y a los primeros segundos de
-generación de `e73490e2-a600-421a-b29f-68e81065af40` y
-`32058224-cfae-4555-b171-436c21fe318c`. En los 1,056 s entre la última
+`ID_LOCAL` y a los primeros segundos de
+generación de `ID_LOCAL` y
+`ID_LOCAL`. En los 1,056 s entre la última
 muestra estable y el STOP, MemAvailable pasó de 88,213 a 88,369 GiB.
 El cgroup subió de 1,689 a 1,721 GiB y el RSS de 2,219 a 2,322 GiB.
 La memoria anónima pasó de 1,668 a 1,698 GiB y la caché de archivos
@@ -3608,7 +7001,7 @@ dentro del cgroup. No permiten atribuir el reclaim global a un PID.
 El journal quedó en GENERATE_STARTED y no acredita el primer token.
 La evidencia no justifica cambios de código o guardas.
 
-La Q1 `e6f9c94e-8aec-4eeb-8e18-1c0bcafd9e50` conserva el prompt
+La Q1 `ID_LOCAL` conserva el prompt
 histórico, la abstención desactivada, el panel sellado y E0. Se
 vinculó el recibo de preprocesado ya existente al nuevo identificador
 y la API activa de 18088 publicó `PASS_NO_INFERENCE`. La operación
@@ -3622,14 +7015,14 @@ rondas de escaso valor con el ranking intacto. Se exploraron
 `ABSTENER: <motivo>`, con vocabulario cerrado. Las pruebas offline
 acreditaron el procesamiento de formatos y transiciones. En la sesión
 autónoma la variante XML produjo una etiqueta incompleta
-(`00d51485-9df7-4adb-88b3-93c7cab170a6`). La v2 y la revisión de
+(`ID_LOCAL`). La v2 y la revisión de
 instrucciones al testigo produjeron dos preguntas inválidas por referencia
-interna (`e73490e2-a600-421a-b29f-68e81065af40` y
-`32058224-cfae-4555-b171-436c21fe318c`). Estos expedientes no permiten
+interna (`ID_LOCAL` y
+`ID_LOCAL`). Estos expedientes no permiten
 estimar la calidad de la abstención, las falsas abstenciones ni su ahorro.
 
 El posterior `STOPPED_MEMORY` de
-`a7f18b26-bccd-45b3-beb8-9c9af06d417b` ocurrió con abstención desactivada
+`ID_LOCAL` ocurrió con abstención desactivada
 durante la generación histórica. La telemetría acreditó presión
 transitoria y el origen exacto queda indeterminado. El piloto de abstención
 H36 se cancela en estado de protocolo, sin operación sellada ni lanzamiento.
@@ -3638,7 +7031,7 @@ El código y la evidencia se conservan como antecedentes experimentales.
 
 ## 2026-11-27 — Última Q1 histórica y cierre de la campaña autónoma
 
-La operación `e6f9c94e-8aec-4eeb-8e18-1c0bcafd9e50` superó el preflight
+La operación `ID_LOCAL` superó el preflight
 vivo con 89,95 GiB disponibles, PSI avg10 de 0,00 %, StageLease libre
 y cgroup de 32 GiB. Usó el prompt histórico con abstención desactivada.
 Verificó cuatro shards con `RWF_DONTCACHE` y búfer de 1 MiB en 8,427 s.
@@ -3664,19 +7057,19 @@ Cero rondas completadas, un lanzamiento y cero reintentos.
 La campaña sobre esta descripción queda cerrada y la sesión conserva
 su estado de recursos. Se preparó el arranque de una única sesión de
 desarrollo para respuestas libres con H26, primer caso del orden
-predeclarado. Su UUID es `7ba87f0f-d712-4e4b-8b3b-dc0f9f589224`. La
+predeclarado. Su UUID es `ID_LOCAL`. La
 selección usó la descripción congelada sin consultar resultados ni GT.
 La sesión nueva quedó sin iniciar y sin autorización.
 
 ## 2026-11-27 — H26 iniciada y detenida en el preflight de Qwen E0
 
 La API activa de 18088 creó la única sesión independiente de desarrollo
-`7ba87f0f-d712-4e4b-8b3b-dc0f9f589224` con el literal congelado de H26,
+`ID_LOCAL` con el literal congelado de H26,
 el primer caso de la cohorte predeclarada. Se mantuvieron admisión
 general, B_adaptive con mínimo 9/10, reserva de 50 y abstención
 desactivada. La sesión anterior conserva `stopped/STOPPED_MEMORY`.
 
-La operación Qwen E0 `f9a0f248-b9bc-443e-9a97-2d21f3cc607a` se selló
+La operación Qwen E0 `ID_LOCAL` se selló
 con SHA-256 de operación
 `dc2ceb52ebc9da247d8da47eefce24a2a2010fc1d9263df785d19247c23a8192`
 y de plan
@@ -3698,8 +7091,8 @@ kswapd sin incrementos. MemAvailable estuvo entre 89,84 y 89,89 GiB.
 StageLease estaba libre y los cgroups históricos del proyecto estaban
 vacíos. La atribución del fallo a un proceso queda indeterminada.
 
-Se preparó una única operación nueva, `148e180f-8dce-44f0-92a9-4c8b99f17337`,
-en la misma sesión H26 `7ba87f0f-d712-4e4b-8b3b-dc0f9f589224`. Conserva
+Se preparó una única operación nueva, `ID_LOCAL`,
+en la misma sesión H26 `ID_LOCAL`. Conserva
 el literal, el plan de recursos y la configuración funcional. La API
 de 18088 emitió `PASS_NO_INFERENCE`, con PSI 0,00 %, StageLease libre
 y mínimos de 89,88 GiB disponibles en la ventana de host y 89,79 GiB
@@ -3708,7 +7101,7 @@ autorización específica. Cero arranques, cargas e inferencias.
 
 ## 2026-11-27 — Qwen E0 de H26 detenido durante prefill
 
-La operación `148e180f-8dce-44f0-92a9-4c8b99f17337` pasó el preflight
+La operación `ID_LOCAL` pasó el preflight
 vivo en 18088, con StageLease libre, PSI global de 0,00 % y mínimos
 de RAM disponible de 88,97 GiB en la ventana del host y 89,04 GiB
 en la política A. El único lanzamiento preparó 606 tokens Qwen,
@@ -3745,11 +7138,11 @@ cuenta con un recorrido histórico de tres rondas y la incorporación
 autónoma de una respuesta libre sigue pendiente. Se propone una reserva
 coordinada y una comprobación acotada antes del gate vigente. Cero
 preparaciones de inferencia, cargas, lanzamientos y cambios de guardas.
-[Comparación y propuesta](DIALOGUEVPR_TECHNICAL_REPORT.md#bloqueo-recurrente-en-la-pgx-compartida).
+[Comparación y propuesta](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-bloqueo-recurrente-en-la-pgx-compartida).
 
 ## 2026-11-27 — Verificación comparada del checkpoint Qwen3-8B
 
-La operación de solo lectura `a06d3943-6466-4892-8112-fd5b562ba9fb` verificó
+La operación de solo lectura `ID_LOCAL` verificó
 los **16.397.459.696 B de 14 archivos** del snapshot de Qwen3-8B con ambos
 lectores. Los SHA-256 individuales y el manifiesto
 `d95b2ee5a666c88adcb53094740c1002718f28e0dcabad56a508a9c66dce1570`
@@ -3764,13 +7157,13 @@ y eventos de límite u OOM fueron cero en ambos casos. El postflight
 confirmó salida 0, cgroup retirado y StageLease libre. La comparación
 registró cero cargas de modelos y cero inferencias. Su alcance fue la
 verificación SHA-256. La incidencia sobre prefill se evalúa por separado.
-[Recibo convencional](../.runtime/mvp-general-development/qwen-checkpoint-verification/a06d3943-6466-4892-8112-fd5b562ba9fb/dq56-control/A-receipt.json) ·
-[Recibo optimizado](../.runtime/mvp-general-development/qwen-checkpoint-verification/a06d3943-6466-4892-8112-fd5b562ba9fb/dq56-control/B-receipt.json) ·
-[Terminal](../.runtime/mvp-general-development/qwen-checkpoint-verification/a06d3943-6466-4892-8112-fd5b562ba9fb/terminal.json).
+Recibo convencional (evidencia local) ·
+Recibo optimizado (evidencia local) ·
+Terminal (evidencia local).
 
 ## 2026-11-27 — H26 con el verificador optimizado
 
-El único lanzamiento autorizado, `34167168-5306-4b04-aa1f-06c32a79329b`,
+El único lanzamiento autorizado, `ID_LOCAL`,
 verificó el snapshot en el preflight vivo con `RWF_DONTCACHE`, en 7,56 s,
 sin incrementos de PSI, swap ni reclaim directo. Las 3.999.397 páginas
 de los shards ya estaban residentes y seguían residentes al terminar la
@@ -3785,12 +7178,12 @@ límite u OOM. La atribución del reclaim global queda indeterminada.
 El postflight inicial retuvo StageLease con PSI avg10 de 0,18 %. La
 reconciliación acreditó salida 143, cgroup retirado y StageLease libre
 sin modificar el terminal inicial. Cero reintentos.
-[Expediente](../.runtime/mvp-general-development/operations/34167168-5306-4b04-aa1f-06c32a79329b).
+Expediente (evidencia local).
 
 ## 2026-11-27 — Qwen E0 de H26 completado con CPU 8/1
 
-La operación `5b873480-704b-4d6c-8a99-7708e887eef5` de la sesión H26
-`7ba87f0f-d712-4e4b-8b3b-dc0f9f589224` completó una generación Qwen3-8B
+La operación `ID_LOCAL` de la sesión H26
+`ID_LOCAL` completó una generación Qwen3-8B
 CPU BF16. Usó 8 hilos intra-op, 1 inter-op, OpenMP limitado a 8, verificación
 de checkpoint con `RWF_DONTCACHE` e instrumentación de fases y CPU. Se
 verificaron los recibos del expediente y se conservó la descripción original.
@@ -3814,12 +7207,12 @@ El resultado demuestra viabilidad operativa en esta sesión y en las
 condiciones observadas. La contribución causal del paralelismo o del lector
 de checkpoint queda pendiente de un experimento controlado. El TTFT y los
 153,12 s de generación quedan como referencias de latencia para la fase de
-optimización. [Expediente de Qwen E0](../.runtime/mvp-general-development/operations/5b873480-704b-4d6c-8a99-7708e887eef5/)
-· [Recibo CLIP E0](../.runtime/mvp-general-development/text-audits/7ba87f0f-d712-4e4b-8b3b-dc0f9f589224/509faee6-0a58-4c0c-8ed2-573259b29875.json).
+optimización. Expediente de Qwen E0 (evidencia local)
+· Recibo CLIP E0 (evidencia local).
 
 ## 2026-11-28 — Preflight de reanudación manual de CrossText2Loc E0 en H26
 
-El intento `b320eccf-9573-4cce-8b33-d90b5559e53e` quedó en
+El intento `ID_LOCAL` quedó en
 `PREFLIGHT_FAILED`. El expediente conservó «Preflight no conforme» y el plan
 sellado. El criterio exacto, su valor y la muestra quedan indeterminados.
 Se verificaron los expedientes anteriores y la liberación de Qwen, StageLease
@@ -3831,19 +7224,19 @@ El único preflight nuevo fue `PASS_NO_INFERENCE` a las 15:35:07 CET.
 Las cinco muestras registraron PSI avg10 máximo de 0,00 %, un mínimo de
 90,12 GiB de RAM disponible, cero deltas bloqueantes y ausencia de procesos
 CUDA y modelos residentes en Ollama. La operación
-`6e01d4ef-0781-4552-8b35-5a5ce897f32a` quedó en `awaiting_authorization`.
+`ID_LOCAL` quedó en `awaiting_authorization`.
 Cero arranques, cargas de modelos e inferencias nuevas. La autorización
 exclusiva previa de PGX venció el 27 de noviembre a las 23:59 CET.
-[Petición específica y hashes](../.runtime/mvp-general-development/operations/6e01d4ef-0781-4552-8b35-5a5ce897f32a/authorization.request.json).
+Petición específica y hashes (evidencia local).
 
 ## 2026-11-28 — CrossText2Loc E0 de H26 detenido por MemoryGuard
 
 **VALIDACIÓN FUNCIONAL AUTÓNOMA CON RESPUESTAS SIMULADAS.** Se reutilizó
-la interpretación E0 admitida en `7ba87f0f-d712-4e4b-8b3b-dc0f9f589224`.
+la interpretación E0 admitida en `ID_LOCAL`.
 La validación offline cotejó el terminal de Qwen E0, la admisión general,
 la consulta CT2L y las 125/300 posiciones ocupadas según el recibo CLIP.
 Se emitió un permiso delegado de un solo uso para
-`6e01d4ef-0781-4552-8b35-5a5ce897f32a` en PGX compartida. El preflight vivo
+`ID_LOCAL` en PGX compartida. El preflight vivo
 verificó las huellas, StageLease y el runtime CT2L CUDA FP32 con carga
 directa. El plan conservó D004 exhaustivo (253 candidatos), cosenos con
 normalización L2, reserva 50 y cortes de 10.
@@ -3864,13 +7257,13 @@ del reclaim global queda indeterminada. El expediente conserva un
 lanzamiento, cero reintentos, ningún ranking ni reserva publicada y
 cero preguntas y respuestas. El handoff `refinement_result/v1` sigue
 pendiente. La campaña es funcional y no aporta métricas de precisión.
-[Autorización delegada y telemetría](../.runtime/mvp-general-development/operations/6e01d4ef-0781-4552-8b35-5a5ce897f32a/)
-· [Recibo de validación](../.runtime/mvp-general-development/operations/6e01d4ef-0781-4552-8b35-5a5ce897f32a/functional-validation.json).
+Autorización delegada y telemetría (evidencia local)
+· Recibo de validación (evidencia local).
 
 ## 2026-11-28 — Recuperación de H26 con transferencia textual
 
 **VALIDACIÓN FUNCIONAL AUTÓNOMA CON RESPUESTAS SIMULADAS.** En la sesión
-`7ba87f0f-d712-4e4b-8b3b-dc0f9f589224` se reanudó CT2L E0 desde Qwen
+`ID_LOCAL` se reanudó CT2L E0 desde Qwen
 admitido y CLIP 125/300. Se seleccionó una intervención en CUDA FP32
 porque `CLIP.encode_text` solo usa la torre visual para consultar su dtype.
 Se mantienen el checkpoint y su SHA-256 completo, la arquitectura meta,
@@ -3885,17 +7278,17 @@ Los metadatos reales contabilizan 1.217.175.552 B de pesos visuales que
 ya no se transfieren. Este contraste no mide equivalencia numérica entre
 CPU y CUDA con el checkpoint completo.
 
-La operación `15f44e5e-613f-45a0-bb2d-0ca2850aff4c` pasó el preflight
+La operación `ID_LOCAL` pasó el preflight
 vivo y terminó `SUCCEEDED` con postflight conforme. La transferencia de
 pesos textuales duró 2,259 s y terminó con 495.286.272 B asignados y
 553.648.128 B reservados en CUDA. Pico RSS registrado de 1.594.232.832 B.
 Se verificaron los 253 cosenos ordenados, el Top-50 persistente y el
 corte Top-10 de la sesión. DQ-Pilot seleccionó nueve fotografías.
 [Carga textual](../scripts/dialogue_ct2l_text_only.patch) ·
-[Recibo offline](../.runtime/mvp-general-development/ct2l-text-loader-validation.json) ·
-[Expediente E0](../.runtime/mvp-general-development/operations/15f44e5e-613f-45a0-bb2d-0ca2850aff4c/).
+Recibo offline (evidencia local) ·
+Expediente E0 (evidencia local).
 
-En Q1, la operación `e3c473ad-a623-43ed-8aca-01101e707399` completó la
+En Q1, la operación `ID_LOCAL` completó la
 verificación SHA-256 de cuatro shards, la carga y el preprocesado. En
 generación, MemoryGuard registró `cgroup_memory_pressure`, con +61
 páginas de reclaim directo local, ~22,86 ms de PSI local acumulado y
@@ -3906,11 +7299,11 @@ prueba local con una región de 8 MiB y `MADV_HUGEPAGE` observó 8 MiB de
 THP antes del ajuste y 0 después. El preflight real verificó el ajuste
 con el mismo panel, modelo y parámetros de generación.
 [Ajuste THP](../scripts/dialogue_h26_dq_thp.patch) ·
-[Expediente del primer Q1](../.runtime/mvp-general-development/operations/e3c473ad-a623-43ed-8aca-01101e707399/).
+Expediente del primer Q1 (evidencia local).
 
 ### Parada de Q1 con THP desactivado en el worker
 
-La nueva Q1 `f4a23a73-5696-4e1b-bc0c-97edb202c513` conservó el
+La nueva Q1 `ID_LOCAL` conservó el
 ranking, las nueve vistas, el prompt y los parámetros de generación
 del primer expediente. El preflight dentro del sandbox y la traza del
 worker acreditaron THP desactivado. En las 45 muestras del monitor
@@ -3924,8 +7317,8 @@ Chromium recargó la misma sesión, mostró diez candidatos de E0 sobre
 MapLibre y reprodujo por SSE `question` (53) y `stopped` (54).
 La reserva completa conserva 50 filas. Pasaron cuatro pruebas focalizadas
 de reanudación y contratos de sesión. La campaña sigue pendiente desde Q1.
-[Expediente de Q1 recuperada](../.runtime/mvp-general-development/operations/f4a23a73-5696-4e1b-bc0c-97edb202c513/) ·
-[Recibo Chromium](../.runtime/mvp-general-development/operations/f4a23a73-5696-4e1b-bc0c-97edb202c513/browser-e0-validation.json).
+Expediente de Q1 recuperada (evidencia local) ·
+Recibo Chromium (evidencia local).
 
 ### DQ-Pilot Q1 de H26 con paralelismo 8/1
 
@@ -3941,7 +7334,7 @@ Se conservó THP desactivado dentro del worker y se limitó PyTorch a
 ligero de Qwen. Una fixture BF16 en el sandbox confirmó configuración,
 igualdad de la salida al instrumentar y orden de las marcas. Pasaron
 tres pruebas focalizadas de reanudación. La operación
-`54254255-b212-42aa-b0d9-8b7e407bf27d` verificó en el preflight los
+`ID_LOCAL` verificó en el preflight los
 activos sellados y la identidad de las nueve vistas, el modelo, el
 prompt y los parámetros de generación. El worker confirmó 8/1 antes
 de cargar los pesos.
@@ -3962,32 +7355,32 @@ atribuye el reclaim global al worker ni respalda reducir las vistas.
 El expediente conserva el único lanzamiento y los dos terminales
 anteriores de Q1. B-11 permanece activo.
 [Parche 8/1](../scripts/dialogue_h26_dq_parallelism.patch) ·
-[Validación](../.runtime/mvp-general-development/dq-h26-parallel-validation.json) ·
-[Resumen por fases y postflight](../.runtime/mvp-general-development/operations/54254255-b212-42aa-b0d9-8b7e407bf27d/phase-summary.json) ·
-[Recibo Chromium](../.runtime/mvp-general-development/operations/54254255-b212-42aa-b0d9-8b7e407bf27d/browser-e0-validation.json).
+Validación (evidencia local) ·
+Resumen por fases y postflight (evidencia local) ·
+Recibo Chromium (evidencia local).
 
 
 ## 2026-11-28 — OSM y VLM independientes sobre E0
 
 Validación técnica con DialogueVPR desactivado y sin GT. Expediente
-`f8d3fd7a-efa6-4f25-b56b-219fa1557744`. La interpretación de Qwen E0 y la
+`ID_LOCAL`. La interpretación de Qwen E0 y la
 recuperación exhaustiva CT2L provienen de la sesión H26
-`7ba87f0f-d712-4e4b-8b3b-dc0f9f589224`. Se verificaron manifiestos, 253
+`ID_LOCAL`. Se verificaron manifiestos, 253
 cosenos, reserva Top-50 y Top-10. SHA-256 del archivo H26 antes y después
 `efffe180285eb86e524795c4940efcc79dca02867ec1cd8deaee1abb390f5540`.
 Se mantuvieron su panel de nueve vistas, auditoría CLIP 125/300 y estado
 `STOPPED_MEMORY` en Q1.
-[Expediente derivado](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/).
+Expediente derivado (evidencia local).
 
 ### Extracción y verificación OSM
 
-El primer arranque `f06c7f85-fd71-4af8-93c2-3bb1297ae113` terminó en
+El primer arranque `ID_LOCAL` terminó en
 `FAILED` antes de cargar el modelo. La ruta del script montado no tenía
 el segundo directorio padre esperado. Se corrigió y se comprobó el
 bootstrap con la ruta interna. El postflight del primer arranque verificó
 el cierre. El paquete corregido tuvo un sello y autorización propios
 y el supervisor lanzó una vez la operación
-`cfbb2a53-3d95-40c8-85c1-4e5c76ebe613`.
+`ID_LOCAL`.
 Confirmó Qwen3-8B CPU BF16 8/1 en la carga. MemoryGuard detuvo la
 generación. En la muestra de parada, el cgroup registró +48 páginas
 escaneadas y +46 recuperadas por reclaim directo. En todo el host
@@ -3998,8 +7391,8 @@ La operación no produjo hechos para admisión. El índice OSM se
 construyó en 1,13 s y la etapa de verificación de fallback empleó 0,003 s
 en este expediente. El orden y los cosenos de los 50 candidatos
 se conservaron exactamente. Los pesos del piloto son provisionales.
-[Resultado](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/osm-validation.json) ·
-[Recibo StageLease](../.runtime/stagelease/f41b7e764cffe00ee80584589dd9ae9e083a11cf2359c13dc4180ba98e93fc4c.release.json).
+Resultado (evidencia local) ·
+Recibo StageLease (evidencia local).
 
 ### Reutilización visual y OCR
 
@@ -4029,8 +7422,8 @@ retirada del cgroup y liberó StageLease. Se conservó el resultado del
 replay. La validación OCR y una medición completa de recursos siguen
 pendientes. El flujo real OSM → VLM queda pendiente hasta validar ambos
 módulos. La política combinada continúa abierta.
-[Replay y puntuaciones](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/vlm-replay.json) ·
-[Recibo StageLease](../.runtime/stagelease/838eca989e4cda12d2c7b1d7a65ba6675687228e04d82537d7e9b1fe07b4f346.release.json).
+Replay y puntuaciones (evidencia local) ·
+Recibo StageLease (evidencia local).
 
 ## 2026-11-28 — Estabilización operativa de modelos en GB10
 
@@ -4080,7 +7473,7 @@ intervención nueva respaldada para Q1.
 **F5.3.** Se reutilizó el ajuste THP por proceso previamente comprobado
 en DQ-Pilot. El preflight selló Qwen3-8B CPU BF16 8/1 y la lectura de
 1 MiB con `RWF_DONTCACHE`. La operación
-`7c505b1e-e9d1-42cb-b089-670a2ef112af` conservó los 660 tokens de
+`ID_LOCAL` conservó los 660 tokens de
 entrada y el prompt de extracción. Todas sus marcas de fase registraron
 `anon_thp` de 0 B. La carga duró 0,343 s. El primer token llegó a los
 122,30 s, con RSS de 15.797.112 KiB, PSS total de 15.796.356 KiB,
@@ -4115,16 +7508,16 @@ previos de OSM y VLM. Pasaron 32 pruebas focalizadas y comprobaciones
 sin modelo del ajuste THP y del SHA-256 del lector de 1 MiB. La
 estabilización queda abierta. Las dos operaciones preservaron las
 guardas y el requisito de un único lanzamiento.
-[Expediente F5.3](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/f53-thp/) ·
-[Recibo F5.3](../.runtime/stagelease/294b628c44c7cb20d66904927f0e022c8db80ae546ac578016936d0ddcd81d50.release.json) ·
-[Expediente OCR](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-rwf/) ·
-[Recibo OCR](../.runtime/stagelease/1a82911d172660806517c4f3ec4d97cb51e97ca00cc240e9fb57b8df74dce0fb.release.json).
+Expediente F5.3 (evidencia local) ·
+Recibo F5.3 (evidencia local) ·
+Expediente OCR (evidencia local) ·
+Recibo OCR (evidencia local).
 
 ## 2026-11-28 — F5.3 con 480 s y seguimiento de OCR
 
 ### F5.3 alcanza el límite de tokens
 
-La operación `fc4dafbc-fc5c-412e-9981-ae73b67894cb` selló 480 s
+La operación `ID_LOCAL` selló 480 s
 en el watchdog de Docker y en el supervisor. El preflight vivo confirmó
 ese valor en ambos niveles. El mismo perfil CPU BF16 8/1, los 660 tokens
 de entrada, el prompt, los 768 tokens máximos de salida, THP desactivado
@@ -4150,8 +7543,8 @@ incompletas. Se conservan los artefactos previos de OSM y el fallback exacto
 CT2L. El plazo ya cubría la generación con el límite vigente. Aumentar el
 plazo conservaría el punto de corte en 768 tokens. No se considera
 validación funcional OSM ni calibración.
-[Expediente F5.3](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/f53-480/) ·
-[Recibo StageLease](../.runtime/stagelease/e89b8b5d3dbbcf7238fa7193091ac6b526cd214543442eea62ea35d32e70909e.release.json).
+Expediente F5.3 (evidencia local) ·
+Recibo StageLease (evidencia local).
 
 ### Separación de la preparación del procesador y CUDA
 
@@ -4194,8 +7587,8 @@ El SHA-256 de H26, el handoff E0 y las 48 tareas físicas del replay
 siguen idénticos. Las diferencias observadas en F5.3 y VLM no
 aportan evidencia para modificar la materialización o la KV del
 prefill DQ-Pilot. B-11 sigue abierto. Pasaron 79 pruebas focalizadas.
-[Expediente OCR](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-cpu-processor/) ·
-[Recibo StageLease](../.runtime/stagelease/34a1786a90d3acf33a0da408eb59741efc4a7301083280f7c948a0904afc9eb7.release.json).
+Expediente OCR (evidencia local) ·
+Recibo StageLease (evidencia local).
 
 ## 2026-11-28 — F5.3 compacto y carga visual sin reserva anticipada
 
@@ -4232,7 +7625,7 @@ En cinco ejemplos históricos de desarrollo, el caso con una relación
 pasó de 136 a 50 tokens. Los otros cuatro, con listas vacías, pasaron de
 51 a 7. El prompt real pasó de 660 a 824 tokens por la explicación del
 formato. El modo sin razonamiento explícito se conservó.
-[Mediciones offline](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/f53-compact/offline-format-evidence.json).
+Mediciones offline (evidencia local).
 
 ### Intervención de carga VLM
 
@@ -4254,7 +7647,7 @@ por lo que esa reserva CUDA no explica B-11.
 
 ### Resultado real de F5.3 y OSM
 
-La operación `e09556ed-0914-475c-98fc-9d7847b9c9a5` terminó
+La operación `ID_LOCAL` terminó
 `SUCCEEDED` con 824 tokens de entrada y 395 de salida, incluido EOS.
 El presupuesto seguía en 768. El worker registró cero tokens de
 razonamiento explícito, carga de 0,394 s, TTFT de 87,742 s, decodificación
@@ -4278,8 +7671,8 @@ el orden del Top-50 y del Top-10. El recorrido independiente
 Qwen → CT2L → OSM queda validado funcionalmente para este caso con
 DialogueVPR desactivado. Pesos y cobertura siguen pendientes de
 calibración.
-[Validación OSM](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/f53-compact/osm-validation.json) ·
-[Recibo StageLease](../.runtime/stagelease/286dda1cbdd45acd7931608f102af7324b6d1caea19e1d03767a426db36450e8.release.json).
+Validación OSM (evidencia local) ·
+Recibo StageLease (evidencia local).
 
 ### Consolidación de F5.3 y revisión de las cinco relaciones
 
@@ -4313,7 +7706,7 @@ de evaluación científica.
 
 El dossier revisado tiene SHA-256
 `8bdc6ebf8cabb8ccb1d30c2926d08483bb8a00c1b5bbcee9986907fbe7d99caa`.
-[Validación OSM](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/f53-compact/osm-validation.json).
+Validación OSM (evidencia local).
 
 ### Carga real del VLM sin el warmup
 
@@ -4335,8 +7728,8 @@ operadores. Qwen3-VL-8B requiere verificar la equivalencia de su
 ruta CPU antes de emplearla en una prueba real. Para DQ-Pilot, la
 reserva visual CUDA omitida no se aplica al prefill CPU de Q1.
 Se conservaron los 48 resultados visuales previos y el SHA-256 de H26.
-[Expediente OCR](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-no-warmup/) ·
-[Recibo de StageLease](../.runtime/stagelease/6f06439bc2577f168d88001a3c2696090acca2864fa1ec52aa7cf6a06681602a.release.json).
+Expediente OCR (evidencia local) ·
+Recibo de StageLease (evidencia local).
 
 ## 2026-11-28 — Carga CPU BF16 y OCR real de Qwen3-VL-8B
 
@@ -4378,11 +7771,11 @@ espacios externos. Con tokens controlados en la fixture, el contrato
 V4 validó el veredicto nativo. La fixture comprueba operadores y
 contrato. La precisión OCR y el rendimiento del checkpoint completo se
 miden con el ensayo real.
-[Fixture reproducible](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-cpu-bf16/offline/check.py).
+Fixture reproducible (evidencia local).
 
 | Operación OCR CPU BF16 | Evidencia |
 |---|---|
-| UUID | `236405b6-69f1-45d4-ba14-705b90b02ff7` |
+| UUID | `ID_LOCAL` |
 | SHA-256 de operación | `bdd62190e96ce70a66f1c54b33de9f0e0af149a9bdc3065ba2dd954f42bc9282` |
 | SHA-256 de plan | `7cfb47cf676f71593c1e14635ecdadeeb0b5f1e7edeae98fe87868115bca49bf` |
 | SHA-256 de preflight del paquete | `29d247599057114b013b427411b6f654e0c0f63dd35a545f5dce13b905d7777d` |
@@ -4399,9 +7792,9 @@ rótulo ni establece equivalencia de precisión entre dispositivos. Los
 48 veredictos históricos siguen ligados a CUDA. La comprobación de
 calidad, la compatibilidad entre runtimes y el ranking real se registran
 por etapas.
-[Preflight vivo](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-cpu-bf16/state/bdd62190e96ce70a66f1c54b33de9f0e0af149a9bdc3065ba2dd954f42bc9282/intent.json) ·
-[Salida nativa](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/ocr-cpu-bf16/out/run.json) ·
-[Recibo de cierre](../.runtime/stagelease/bdd62190e96ce70a66f1c54b33de9f0e0af149a9bdc3065ba2dd954f42bc9282.release.json).
+Preflight vivo (evidencia local) ·
+Salida nativa (evidencia local) ·
+Recibo de cierre (evidencia local).
 
 ### Gate de calidad real y fallback visual
 
@@ -4410,7 +7803,7 @@ ruta CPU BF16, el prompt técnico y la política de calidad existentes.
 El modelo solo recibió los píxeles y el prompt técnico. La fixture
 reducida había acreditado el recorrido válido de aceptación con un
 veredicto controlado. La operación real
-`3d79b66b-5374-4be6-8830-422c6be13f2a` pasó el preflight vivo con
+`ID_LOCAL` pasó el preflight vivo con
 95.847.931.904 B disponibles como mínimo y PSI avg10 de cero. Se hizo
 una llamada con un plazo sellado de 600 s, el techo de la política de
 calidad. Operación SHA-256
@@ -4429,8 +7822,8 @@ cero llamadas de claims y terminal `FAILED` por contrato. El worker
 salió con código 0 y el postflight verificó la retirada del cgroup y
 StageLease libre. El monitor registró un aviso aislado global de
 1.028 páginas, sin reclaim local en esa muestra ni parada.
-[Salida nativa y decisión](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/quality-cpu-bf16/out/run.json) ·
-[Postflight](../.runtime/stagelease/80f1a32c325a657207f20a61129534211759e133244f14b3f1a30cfcb9dd2e35.release.json).
+Salida nativa y decisión (evidencia local) ·
+Postflight (evidencia local).
 
 El ensayo de calidad ejercita la ruta real y el rechazo conservador.
 Queda pendiente una aceptación conforme y la validación de cobertura
@@ -4454,8 +7847,8 @@ superado admisión y no hubo evidencias contadas dos veces. Se
 cotejaron los recibos de liberación. La composición fue offline,
 sin repetir las inferencias ni ejercitar el brazo combinado
 con dos señales positivas.
-[Fallback VLM](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/vlm-real-fallback.json) ·
-[Composición derivada](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/osm-vlm-derived-fallback.json).
+Fallback VLM (evidencia local) ·
+Composición derivada (evidencia local).
 
 ### B-11 y presión en el prefill textual
 
@@ -4492,9 +7885,9 @@ de una prueba de equivalencia de toda la generación dejan ambas
 intervenciones fuera de Q1. La sesión H26 conserva el SHA-256
 `efffe180285eb86e524795c4940efcc79dca02867ec1cd8deaee1abb390f5540`.
 El frontend y la consulta del estado en loopback siguen disponibles.
-[Medición original](../.runtime/mvp-general-development/dq-prefill-mlp-offline/full.json) ·
-[Medición por bloques](../.runtime/mvp-general-development/dq-prefill-mlp-offline/blocks.json) ·
-[Medición con búfer reutilizado](../.runtime/mvp-general-development/dq-prefill-mlp-offline/inplace.json).
+Medición original (evidencia local) ·
+Medición por bloques (evidencia local) ·
+Medición con búfer reutilizado (evidencia local).
 
 ### Q1 de H26 con la MLP textual por bloques
 
@@ -4513,9 +7906,9 @@ ejercitó el borde de un bloque y la restauración de la MLP para
 decodificar. Se verificó la igualdad de las entradas reales de Q1,
 incluidos prompt, nueve fotografías, 253 cosenos, Top-50 y Top-10.
 [Parche](../scripts/dialogue_h26_dq_prefill_mlp.patch) ·
-[Sonda multimodal](../.runtime/mvp-general-development/dq-prefill-mlp512-e2e/equivalence.json).
+Sonda multimodal (evidencia local).
 
-La operación `7c8184bf-d553-444e-b339-4da178ad4ff4` consumió un
+La operación `ID_LOCAL` consumió un
 permiso delegado y pasó preflight vivo. SHA-256 de operación
 `0958229b6b4f37fa98718bdb8c95690bd3652491c86e8213754133bce977db59`,
 plan `4a2781cbcb8c71cc1a56250c8eedf94f4e4ebcd61b7b5139c712062c798353b2`
@@ -4529,8 +7922,8 @@ censurado antes del primer token, por lo que la prueba carece de
 medición de su pico completo y de su latencia total. El postflight
 acreditó retirada del cgroup y StageLease libre. H26 sigue en E0
 con B-11 abierto y sin respuestas simuladas.
-[Recibo de fase](../.runtime/mvp-general-development/operations/7c8184bf-d553-444e-b339-4da178ad4ff4/phase-summary.json) ·
-[Recibo de liberación](../.runtime/stagelease/0958229b6b4f37fa98718bdb8c95690bd3652491c86e8213754133bce977db59.release.json).
+Recibo de fase (evidencia local) ·
+Recibo de liberación (evidencia local).
 
 ## 2026-11-28 — Evidencia geométrica positiva OSM en H33 de desarrollo
 
@@ -4552,13 +7945,13 @@ exactamente reserva, cosenos y prefijo visible. La anotación manual
 acredita el recorrido desde evidencia admisible hasta la puntuación.
 La extracción automática, calibración y mejora geográfica siguen
 pendientes. Cero inferencias nuevas y cero GT.
-[Anotación](../.runtime/independent-refinement/osm-development-h33-6546eec3-b3b6-498e-91d5-9c762f600c04/annotation.json) ·
-[Resultado positivo](../.runtime/independent-refinement/osm-development-h33-6546eec3-b3b6-498e-91d5-9c762f600c04/positive-result.json) ·
-[Control de fallback](../.runtime/independent-refinement/osm-development-h33-6546eec3-b3b6-498e-91d5-9c762f600c04/fallback-result.json).
+Anotación (evidencia local) ·
+Resultado positivo (evidencia local) ·
+Control de fallback (evidencia local).
 
 ### Extracción automática F5.3 de H33
 
-La operación `85ac0687-2e33-46ec-bcdb-9823d9661e83` usó el
+La operación `ID_LOCAL` usó el
 perfil compacto CPU BF16 8/1 y el literal H33-A00. La anotación
 manual quedó fuera del prompt y de la admisión. Con 817 tokens
 de entrada, F5.3 produjo 537 tokens con EOS en 317,22 s.
@@ -4577,8 +7970,8 @@ relaciones quedaron pendientes de revisión semántica y los 250
 pares se conservaron como indeterminados. El fallback
 `no_eligible_osm_claim` preservó el Top-50, su Top-10 y los
 253 cosenos de origen. Se verificó la liberación.
-[Extracción y comparación](../.runtime/independent-refinement/h33-f53-compact-08984967-3d2d-4240-b3a4-b6370daa9161/osm-validation.json) ·
-[Recibo](../.runtime/stagelease/2bce6b967afca52b19ee3e8fd13f6613059e3c982bb49f6a63fc2cc86c7ddd08.release.json).
+Extracción y comparación (evidencia local) ·
+Recibo (evidencia local).
 
 ### Formato del gate visual y prueba CPU/CUDA acotada
 
@@ -4611,9 +8004,9 @@ RSS y 11,27 GB en cgroup. Para las doce fotos y los 48
 veredictos del archivo, sin reutilización, la estimación
 indicativa es 2 h 47 min de claims más 31 min de calidad.
 Se mantiene neutralidad para candidatos sin fotos admitidas.
-[Criterios y presupuesto predeclarados](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/vlm-cpu-cuda-pair-plan.json).
+Criterios y presupuesto predeclarados (evidencia local).
 
-La operación de calidad `f7e5f4da-95bb-4b38-b523-57f217972d0f`
+La operación de calidad `ID_LOCAL`
 completó la generación en 228,15 s. Emitió `ACCEPT` con dos
 `SCENE_NOT_OBSERVABLE`. La lista ya no estaba vacía, pero la
 gramática no impidió repetir el código. El motivo resultaría
@@ -4636,9 +8029,9 @@ reserva Top-50 con `original_beta_0.1`. El candidato quedó
 en el puesto 11. El control sin evidencia conservó el ranking
 exacto. El replay de 48 veredictos sigue en su expediente CUDA.
 La validación combinada con evidencia admitida queda pendiente.
-[Gate y salida nativa](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/quality-nonempty-bf16/out/run.json) ·
-[Liberación](../.runtime/stagelease/3906eb1ea22114c4eb93f8054ed5debecbe0c4f7d211448697b44395523fd84c.release.json) ·
-[Referencia y fallback](../.runtime/independent-refinement/f8d3fd7a-efa6-4f25-b56b-219fa1557744/paired-cpu-cuda-offline-reference.json).
+Gate y salida nativa (evidencia local) ·
+Liberación (evidencia local) ·
+Referencia y fallback (evidencia local).
 
 ## 2026-11-28 — Prefill incremental, F5.3 semántico y calidad visual coherente
 
@@ -4695,9 +8088,9 @@ H26 conserva el E0 admitido, CLIP 125/300, los 253 cosenos, Top-50,
 Top-10 y nueve fotografías. Se verificó E0 en el endpoint vivo y
 en el expediente. Cero nuevas Q1 y cero respuestas simuladas en
 esta sesión. [Sonda](../scripts/probe_dq_incremental_prefill.py) ·
-[Criterios](../.runtime/mvp-general-development/dq-incremental-prefill.vjanxYFK/criteria.json) ·
-[Comparación](../.runtime/mvp-general-development/dq-incremental-prefill.vjanxYFK/comparison.json) ·
-[Rutas GPU archivadas](DQ_Q1_GB10_TECHNICAL_CLOSURE.md).
+Criterios (evidencia local) ·
+Comparación (evidencia local) ·
+[Rutas GPU archivadas](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q1-gb10-technical-closure).
 
 ### F5.3 — Extracción semántica compacta
 
@@ -4724,7 +8117,7 @@ offline verificaron expansión, citas, referentes, negación y
 admisión conservadora. La comprobación real predeclaró H33-A00
 con su descripción original en un expediente nuevo. Qwen3-8B CPU
 BF16 8/1, `RWF_DONTCACHE`, 768 tokens y 480 s. El worker
-`ade96678-8d6e-4def-840d-d27831acfd46` produjo 424 tokens con EOS
+`ID_LOCAL` produjo 424 tokens con EOS
 en 278,82 s y completó postflight.
 
 La salida volvió a omitir la contención y conservó la inferencia
@@ -4736,9 +8129,9 @@ careció de nuevos soportes. El Top-50, Top-10 y los 253 cosenos
 coincidieron con E0. La prueba no permite medir mejora científica.
 La variante queda disponible por versión explícita de desarrollo.
 El perfil compacto anterior sigue siendo el predeterminado.
-[Predeclaración](../.runtime/independent-refinement/f53-spatial-dev.F7da5b0M/development-check.json) ·
-[Validación geométrica](../.runtime/independent-refinement/f53-spatial-dev.F7da5b0M/osm-validation.json) ·
-[Liberación](../.runtime/stagelease/0e5cd6030bfd6f26500ee1a13504f1cbcc9cb938fffdb47ac5604ad6d38bedc5.release.json).
+Predeclaración (evidencia local) ·
+Validación geométrica (evidencia local) ·
+Liberación (evidencia local).
 
 ### VLM — Calidad visual coherente
 
@@ -4760,9 +8153,9 @@ esta fotografía. El hash difiere del del par CPU/CUDA, que exige
 `ACCEPT` para su propia fotografía. El OCR real CPU V4 y los 48
 veredictos CUDA conservan sus perfiles. Se mantiene el plan
 emparejado y `original_beta_0.1`, β = 0,1 y λ = 0.
-[Selección ciega](../.runtime/independent-refinement/vlm-coherent-dev.QbObgOmX/quality-photo.json) ·
-[Resultado](../.runtime/independent-refinement/vlm-coherent-dev.QbObgOmX/quality/out/run.json) ·
-[Liberación](../.runtime/stagelease/5c5962157352c638c6d96148144104be834d6cf89bd94a990cb5ba479bf28f6f.release.json).
+Selección ciega (evidencia local) ·
+Resultado (evidencia local) ·
+Liberación (evidencia local).
 
 ### Preparación geográfica y factorial
 
@@ -4789,7 +8182,7 @@ protecciones de las sesiones y de su caché. El agrupamiento se
 mantuvo offline con un radio de prueba de 75 m. No se lanzaron
 brazos experimentales ni se amplió la región activa.
 [Código de auditoría](../scripts/audit_madrid_expansion_offline.py) ·
-[Cifras y huellas](../.runtime/independent-refinement/f53-spatial-dev.F7da5b0M/madrid-expansion-audit.json).
+Cifras y huellas (evidencia local).
 
 ## 2026-11-28 — Extracción híbrida, par visual y auditoría de ampliación
 
@@ -4825,7 +8218,7 @@ en esta muestra. El índice compartido reutilizó EPSG:25830 y STRtree.
 El resultado acredita soporte geométrico y efecto sobre ranking.
 La medición de precisión queda pendiente. El uso híbrido es optativo
 en el validador de desarrollo. Cero inferencias nuevas y cero GT.
-[Comparación](../.runtime/independent-refinement/osm-hybrid-dev.F8N9oJV8/h33-comparison.json).
+Comparación (evidencia local).
 
 ### VLM — Nuevo par sobre la fotografía admitida
 
@@ -4848,9 +8241,9 @@ veredictos, puntuaciones y mediciones comparables. La reconciliación
 acreditó cgroup retirado y StageLease libre. El brazo CPU de este par
 quedó sin lanzar. CPU sigue disponible como perfil provisional
 con su OCR y gate anteriores. Los 48 veredictos CUDA conservan
-su expediente. [Plan nuevo](../.runtime/independent-refinement/vlm-pair-dev.ONBkqfzq/pair-plan.json) ·
-[Monitor](../.runtime/independent-refinement/vlm-pair-dev.ONBkqfzq/cuda/out/monitor.json) ·
-[Liberación](../.runtime/stagelease/cc52219e859771501d5151611fb3a25aa763b1b044d4c304d7d06c28b06d9bd8.release.json).
+su expediente. Plan nuevo (evidencia local) ·
+Monitor (evidencia local) ·
+Liberación (evidencia local).
 
 ### Centro y Retiro — Cobertura y coste
 
@@ -4876,7 +8269,7 @@ frente a la celda, la separación interior/exterior, la calidad de
 píxeles y la duplicación perceptual requieren validación específica.
 La cobertura efectiva de DialogueVPR y VLM sigue pendiente.
 [Auditoría reproducible](../scripts/audit_madrid_mapillary_metadata.py) ·
-[Resultados de metadatos](../.runtime/madrid-expansion-metadata.gHxeXuX5/mapillary.json).
+Resultados de metadatos (evidencia local).
 
 Los recortes locales del PBF Geofabrik y su margen exportaron
 39.362 geometrías en Centro y 8.530 en Retiro. Incluyen 51 y
@@ -4893,7 +8286,7 @@ proyecta 345 MB de PNG, 5,3 MB de embeddings, 39 min de render
 y 1,8 min de embeddings. Queda pendiente regenerar esos activos
 tras cerrar la auditoría, con las dos regiones en un espacio
 lógico común. [Recorte OSM](../scripts/audit_expansion_osm.sh) ·
-[PMTiles](../.runtime/madrid-expansion-metadata.gHxeXuX5/pmtiles.json).
+PMTiles (evidencia local).
 
 ### Perfil interactivo, agrupamiento y B-11
 
@@ -4917,7 +8310,7 @@ revisados falta otro entorno DQ-Pilot con equivalencia y peso de
 memoria acreditados para esta entrada. Las pruebas por bloques se
 conservan como experimentales. B-11 quedó en pausa y H26 permanece
 en E0. La región ampliada y las 160 ejecuciones siguen sin activar.
-[Ventana PGX](H26_PGX_EXECUTION_WINDOW.md) ·
+[Ventana PGX](VALIDACION_FUNCIONAL_ORDINARIA.md#histórico-de-la-ventana-controlada-h26) ·
 [Agrupamiento](../src/tfg_phase0/spatial_top10.py).
 
 ## 2026-11-28 — Consolidación OSM, reranking CPU y staging geográfico
@@ -4946,7 +8339,7 @@ exacto cuando el VLM quedó neutral. El E0 archivado de H33 procede de
 una consulta literal y la foto admitida de la campaña CPU procede de
 una selección ciega independiente. Hace falta alinear una foto
 aprobada y la señal OSM con un mismo E0 Qwen/CT2L para el ensayo
-combinado real. [Fixture combinada](../tests/test_dialogue_visual_refinement.py).
+combinado real. [Prueba combinada actual](../fases/04_integracion_ia/Refinamiento/VLM/tests/test_dialogue_visual_refinement.py). Original de `maplibre-pgx` recuperable con `git show fe194650:fases/04_integracion_ia/Refinamiento/VLM/tests/test_dialogue_visual_refinement.py`.
 
 ### Reranking CPU independiente
 
@@ -4974,8 +8367,8 @@ Los resultados nativos son inferencia real. La asociación con el
 candidato y la reserva fueron declaradas como fixture funcional,
 sin cobertura visual completa ni conclusión geográfica.
 Los planes CPU/CUDA y los 48 veredictos CUDA permanecen archivados.
-[Plan CPU](../.runtime/independent-refinement/vlm-cpu-rerank.jyl8rbFv/campaign-plan.json) ·
-[Validación y métricas](../.runtime/independent-refinement/vlm-cpu-rerank.jyl8rbFv/reranking.json).
+Plan CPU (evidencia local) ·
+Validación y métricas (evidencia local).
 
 ### Aptitud fotográfica y activos de staging
 
@@ -5011,8 +8404,8 @@ limitada y una inutilizable por movimiento. Todas muestran
 exteriores urbanos o de parque. Una cámara interior a una celda
 describe su relación con el polígono y permite escenas exteriores.
 La inspección de seis fotos carece de alcance para estimar una
-tasa de aceptación global. [Datos](../.runtime/madrid-expansion-staging.thUqch5y/photos/audit.json) ·
-[Revisión de píxeles](../.runtime/madrid-expansion-staging.thUqch5y/photos/visual-review.json).
+tasa de aceptación global. Datos (evidencia local) ·
+Revisión de píxeles (evidencia local).
 
 En staging se materializaron dos manifiestos F1, un manifiesto
 lógico de 1.671 candidatos y ambas selecciones F4. Los recortes
@@ -5023,7 +8416,7 @@ e identidad, 2026-10-14. El PNOA HD corresponde a 2023 y sirve
 de mapa de fondo. Ninguna de las huellas nuevas coincide con una
 huella D004, por lo que sus embeddings quedan vinculados a su
 galería original. El manifiesto de activación resume cobertura,
-coste de raster y embeddings y las dependencias. [Staging](../.runtime/madrid-expansion-staging.thUqch5y/activation-assets.json).
+coste de raster y embeddings y las dependencias. Staging (evidencia local).
 
 ### Perfil ordinario y agrupamiento
 
@@ -5044,11 +8437,11 @@ La matriz sintética se regeneró offline con 50 IDs y ocho variantes. Cada
 variante contiene los mismos 50 IDs y cumple 8/9/8 por región. Qwen textual
 y CrossText2Loc están presentes en todas las filas. VLM está habilitado en
 200. Faltan la confirmación del reparto, la cohorte independiente y la
-autorización de campaña. [Protocolo](PHASE5_GEOGRAPHIC_EVALUATION.md#protocolo-factorial-definitivo).
+autorización de campaña. [Protocolo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#protocolo-factorial-definitivo).
 
 ### E0 real compartido por OSM y VLM
 
-E0 de origen `0a05bd4d-a25d-43d4-90c6-1b0f1b3aa826`. Se utilizó el texto
+E0 de origen `ID_LOCAL`. Se utilizó el texto
 sintético de desarrollo con contención literal en plaza, Qwen3-8B
 `en_cartographic` admitido y 253 candidatos reales ordenados por CT2L.
 Se reconstruyó E0 desde su propuesta y recibo originales y se verificaron
@@ -5075,8 +8468,8 @@ exacta del ranking OSM con VLM neutral y el conjunto de Top-10 permaneció
 igual tras VLM. El resultado conserva los dos módulos y los recibos de
 StageLease con cgroups retirados. El análisis es funcional. La política
 combinada permanece provisional y la precisión geográfica sigue pendiente.
-[Selección](../.runtime/independent-refinement/shared-e0.7ASR6HJ8/selection.json) ·
-[Composición](../.runtime/independent-refinement/shared-e0.7ASR6HJ8/combined-result.json).
+Selección (evidencia local) ·
+Composición (evidencia local).
 
 ### Material de ampliación y aptitud fotográfica
 
@@ -5106,8 +8499,8 @@ secuencias geométricamente compatibles. La inspección no estima la
 proporción útil del inventario ni una métrica de precisión de modelo.
 Al tamaño medio muestral, 7.206 miniaturas ocuparían aproximadamente
 0,92 GB más metadatos e índices. La adquisición completa no se inició.
-[Recursos](../.runtime/madrid-expansion-preparation.EaJ8Sk8i/assets.json) ·
-[Revisión](../.runtime/madrid-expansion-preparation.EaJ8Sk8i/photos/visual-review.json).
+Recursos (evidencia local) ·
+Revisión (evidencia local).
 
 ## 2026-11-28 — Cierre local F2/F3 de Centro y Retiro
 
@@ -5144,9 +8537,9 @@ bundles ocuparon 85.700.397 B y 23.522.020 B y tardaron 8,84 y
 2,56 s. Se comprobó por separado la validez Shapely de los
 multipolígonos exportados por Osmium. F3 sigue usando sus tipos de
 objeto y reglas originales para las asociaciones operativas.
-[F2](../.runtime/madrid-expansion-final.QfBK57hW/f2-geometry) ·
-[F3](../.runtime/madrid-expansion-final.QfBK57hW/f3) ·
-[Multipolígonos](../.runtime/madrid-expansion-final.QfBK57hW/multipolygons/audit.json).
+F2 (evidencia local) ·
+F3 (evidencia local) ·
+Multipolígonos (evidencia local).
 
 ### Raster F4 verificados
 
@@ -5161,8 +8554,8 @@ cero celdas sin imagen. Centro empleó 234 s de render y Retiro 108 s.
 La revisión de ocho imágenes incluyó plazas, manzanas y bordes
 urbanos, caminos, jardines y agua. Mapnik registró una advertencia de
 soporte SVG `clip-path` durante Retiro y completó los PNG.
-[Muestra](../.runtime/madrid-expansion-final.QfBK57hW/raster-qa/muestra-centro-retiro.png) ·
-[Auditoría](../.runtime/madrid-expansion-final.QfBK57hW/raster-qa/verification.json).
+Muestra (evidencia local) ·
+Auditoría (evidencia local).
 
 El presupuesto consideró 1.448.238.986 B descomprimidos para los ZIP
 Carto, PostGIS y los PNG. La importación global tuvo varias paradas por
@@ -5184,8 +8577,8 @@ memoria del cgroup. La primera importación completa registró un pico
 de almacenamiento de 5,69 GB. El último terminal certificó ambos
 manifiestos y la retirada del cgroup. Todas las operaciones se
 autorizaron individualmente y conservaron cero reintentos automáticos.
-[Control](../.runtime/madrid-expansion-final.QfBK57hW/carto-retiro-resume/out/carto-regional-equivalence.json) ·
-[Recursos](../.runtime/madrid-expansion-final.QfBK57hW/carto-retiro-resume/out/worker-resources.json).
+Control (evidencia local) ·
+Recursos (evidencia local).
 
 ### Embeddings F4 en CUDA
 
@@ -5208,9 +8601,9 @@ La carga empleó 8,52 s. La codificación y el sellado emplearon 37,68 s
 en Centro y 17,62 s en Retiro. El tiempo total fue de 64,01 s. El
 cgroup alcanzó 2.408.292.352 B y CUDA reservó hasta 1.283.457.024 B.
 El postflight acreditó ambos manifiestos y la liberación del worker.
-[Embeddings](../.runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/embeddings) ·
-[Fases](../.runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/visual-phases.tsv) ·
-[Recursos](../.runtime/madrid-expansion-final.QfBK57hW/embed-visual-only/out/worker-resources.json).
+Embeddings (evidencia local) ·
+Fases (evidencia local) ·
+Recursos (evidencia local).
 
 ### Recuperación conjunta y pruebas de staging
 
@@ -5228,8 +8621,8 @@ respectivamente. La verificación de assets tardó 2,829 s, la carga
 4,802 s, la codificación 0,268 s y el ranking 0,022 s. CUDA reservó
 587.202.560 B como máximo. El postflight liberó StageLease. Esta
 consulta carece de referencia geográfica y su objetivo es funcional.
-[Ranking](../.runtime/madrid-expansion-final.QfBK57hW/rank/out/expanded-ranking.json) ·
-[Recursos](../.runtime/madrid-expansion-final.QfBK57hW/rank/out/worker-resources.json).
+Ranking (evidencia local) ·
+Recursos (evidencia local).
 
 Con el mismo ranking, el verificador geométrico volvió a construir los
 dos índices F3. Los controles utilizaron intersecciones reales en
@@ -5238,8 +8631,8 @@ reserva diferenciadas por procedencia. Hubo 41 soportes y nueve
 resultados no verificables. Se conservó el orden y se omitió el scoring.
 Para el Top-10, el resumen de polígonos dio dos componentes conexas,
 tres aislados, Top-1 agrupado y 2.797,35 m de dispersión máxima.
-[Verificador](../.runtime/madrid-expansion-final.QfBK57hW/osm-verifier-final.json) ·
-[Sesión](../.runtime/madrid-expansion-final.QfBK57hW/session-final/verification.json).
+Verificador (evidencia local) ·
+Sesión (evidencia local).
 
 La auditoría Mapillary empleó 7.206 metadatos únicos y las 18
 miniaturas ya disponibles. Se conservó el criterio geométrico, de
@@ -5249,7 +8642,7 @@ Los seis controles con celdas reales dieron de dos a cinco opciones
 por metadatos. La cobertura potencial de 1.154 celdas y el recuento
 10/6/2 de la muestra siguen siendo descriptivos. No hubo descargas
 nuevas ni cambio del mínimo B_adaptive.
-[Paneles](../.runtime/madrid-expansion-final.QfBK57hW/panel-final/panel-audit.json).
+Paneles (evidencia local).
 
 Chromium pintó ambas ortofotos HD y la base vectorial con PMTiles
 locales. El Top-10 y los grupos procedían del mismo ranking. En el
@@ -5260,8 +8653,8 @@ FastAPI aislado persistió el ranking real con Qwen simulado. Tras
 reabrir la sesión conservó área, identidad, orden y reserva. SSE
 reprodujo una transición. La batería focalizada pasó 33 tests Python,
 cuatro subtests y 11 pruebas de frontend.
-[Navegador](../.runtime/madrid-expansion-final.QfBK57hW/browser-final/verification.json) ·
-[Configuración](../.runtime/madrid-expansion-final.QfBK57hW/activation-profile/profile.json).
+Navegador (evidencia local) ·
+Configuración (evidencia local).
 
 ## 2026-11-29 — Recuperación visual, F5.3 restringido y calibración
 
@@ -5270,7 +8663,7 @@ de gate y un worker de dos claims. Los tramos admitidos sumaron 1.082,20 s
 con fotografía persistida. Se registraron un `supported`, un
 `unverifiable`, fallback OSM exacto, 50 IDs finales y una sola vista
 puntuada. Chromium y SSE reprodujeron el ranking persistido.
-[Recibos](../.runtime/mvp-general-development/expanded-interactive/fase-04-reanudacion-visual-20261129/baseline-completed.json).
+Recibos (evidencia local).
 
 El ensayo F5.3 aislado sobre E0 archivado ejecutó una generación CPU
 con restricciones de tokens por esquema compacto. Terminó por EOS con
@@ -5279,15 +8672,15 @@ La reutilización de características visuales pasó una comparación
 sintética de logits en BF16 y redujo 58,22 s en dos claims reales
 con las salidas nativas idénticas. El estudio de cobertura local encontró
 32 y 20 celdas con una opción de metadatos en dos reservas reales.
-[F5.3](../.runtime/mvp-general-development/expanded-interactive/fase-04-f53-restringido-20261129/validated-result.json) ·
-[Reutilización del encoder](../.runtime/mvp-general-development/fase-05-presupuesto-vlm-20261129/real-feature-reuse-verified-mount/comparison.json) ·
-[Cobertura](../.runtime/mvp-general-development/fase-05-presupuesto-vlm-20261129/coverage.json).
+F5.3 (evidencia local) ·
+Reutilización del encoder (evidencia local) ·
+Cobertura (evidencia local).
 
 Una única Q1 DQ-Pilot CPU BF16 con seis vistas verificó la entrada de
 1.680 tokens visuales. El preflight permitió la ejecución y MemoryGuard
 detuvo la generación antes del primer token por presión local del
 cgroup. Se verificó el cierre completo con el expediente H26 intacto.
-[Q1 experimental](../.runtime/mvp-general-development/fase-04-q1-seis-20261129/validated-result.json).
+Q1 experimental (evidencia local).
 
 ## 2026-11-29 — Reproducción offline de la consolidación OSM, VLM y DialogueVPR
 
@@ -5300,7 +8693,7 @@ conservó el fallback exacto. La fixture Qwen3-VL BF16 conservó logits
 y tokens, reutilizó una codificación y volvió a calcularla al cambiar
 los píxeles. La traza CPU de DialogueVPR registró el final normal y
 la parada censurada, ambos offline. Sin modelos de producción, GT o
-peticiones externas durante la reproducción. [Comprobaciones](../.runtime/mvp-general-development/expanded-interactive/fase-04-consolidacion-20261129/offline-verification.json).
+peticiones externas durante la reproducción. Comprobaciones (evidencia local).
 
 
 ## 2026-11-29 — Gate y claims en un worker
@@ -5339,9 +8732,9 @@ ni la memoria de un lote. El preset de 8080 mantiene sus opciones
 vigentes y el camino experimental se activa con
 `ATLAS_INTERACTIVE_VLM_GATE_AND_CLAIMS=true`.
 
-[Comparación real](../.runtime/mvp-general-development/fase-04-vlm-gate-claims-20261129/comparison.json) ·
-[Equivalencia del preprocesador](../.runtime/mvp-general-development/fase-04-vlm-gate-claims-20261129/processor-only-equivalence.json) ·
-[Calibración offline de Fase 5](PHASE5_GEOGRAPHIC_EVALUATION.md#calibración-offline-y-ejecutor-factorial).
+Comparación real (evidencia local) ·
+Equivalencia del preprocesador (evidencia local) ·
+[Calibración offline de Fase 5](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#calibración-offline-y-ejecutor-factorial).
 
 
 ### Comparación temporal con los dos workers archivados
@@ -5378,7 +8771,7 @@ por su evidencia de estabilidad en más casos y su menor pico. La
 congelación requiere la integración continua tras B-11 y la decisión
 sobre el presupuesto visual. Cero inferencias nuevas en esta
 comparación.
-[Tabla con hashes y trazas](../.runtime/mvp-general-development/fase-04-vlm-gate-claims-20261129/archived-timing-comparison.json).
+Tabla con hashes y trazas (evidencia local).
 
 ## 2026-11-29 — Rendimiento de la PGX GB10
 
@@ -5413,7 +8806,7 @@ sistema. [NVIDIA GB10](https://docs.nvidia.com/dgx/dgx-spark/hardware.html) ·
 [KV cache](https://huggingface.co/docs/transformers/main/kv_cache) ·
 [Kernel cgroups v2](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files) ·
 [PSI](https://docs.kernel.org/accounting/psi.html) ·
-[Cierre GB10 de Q1](DQ_Q1_GB10_TECHNICAL_CLOSURE.md) ·
+[Cierre GB10 de Q1](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q1-gb10-technical-closure) ·
 [Prefill incremental](#b-11--prefill-incremental).
 
 #### Materialización experimental con lectura acotada en Qwen3
@@ -5430,7 +8823,7 @@ un descenso del 99,45 % en esa métrica. Pesos, logits y cuatro
 tokens greedy coincidieron bit a bit. CUDA no se inicializó.
 Las recomendaciones de descarte se limitaron a los archivos
 temporales de la sonda, propiedad del proceso. [Sonda CPU](../scripts/probe_qwen3_safetensors_dropbehind.py) ·
-[Recibo](../.runtime/mvp-general-development/fase-04-gb10-rendimiento-20261129/dropbehind-probe.json) ·
+Recibo (evidencia local) ·
 [Semántica Linux de RWF_DONTCACHE](https://www.kernel.org/pub/linux/docs/man-pages/book/man-pages-6.16.pdf).
 
 Reproducción con PyTorch 2.11.0+cu130 y Transformers 5.9.0 en el
@@ -5497,20 +8890,20 @@ proporcionan ese emparejamiento para los tres modelos generativos.
 
 | Componente | Tiempo CPU | Tiempo CUDA | Aceleración CPU/CUDA | Memoria observada | Equivalencia y estado |
 |---|---:|---:|---|---|---|
-| Qwen3-8B inicial | 118,17 s supervisados. Carga 0,34 s y generación 63,15 s con 45,90 s de TTFT, 48 tokens y 2,73 tok/s decode | F5.2b cargó en 82,04–89,28 s. Media de generación 1,266–1,270 s, lote de 18 | Pendiente | CUDA histórico 16,43 GB asignados en el pico | CPU operativo. CUDA experimental con otros textos y prompts. [F5.2b](QWEN.md#91-f52b-transformación) |
+| Qwen3-8B inicial | 118,17 s supervisados. Carga 0,34 s y generación 63,15 s con 45,90 s de TTFT, 48 tokens y 2,73 tok/s decode | F5.2b cargó en 82,04–89,28 s. Media de generación 1,266–1,270 s, lote de 18 | Pendiente | CUDA histórico 16,43 GB asignados en el pico | CPU operativo. CUDA experimental con otros textos y prompts. [F5.2b](../fases/04_integracion_ia/Qwen/README.md#docs-qwen-91-f52b-transformación) |
 | CrossText2Loc | Sin par FP32 en la galería conjunta | 35,03 s supervisados. Carga 4,819 s, codificación 0,298 s y cosenos de 1.671 candidatos en 0,003 s | Pendiente | 524 MB CUDA asignados y hasta 1,12 GB en `memory.current` | CUDA FP32 operativo con la torre textual directa. [Recorrido parcial](TFG_COMPLETION_ROADMAP.md#fase-oficial-4--línea-base-observada-y-presupuesto-visual-provisional) |
-| DialogueVPR Q1 | Cuatro fotos históricas. Carga 3,40 s, generación 502,86 s, TTFT 150,80 s, 438 tokens. Panel operativo de nueve censurado | H27 histórico. Carga 93,82 s y generación 42,46 s. Intentos secuenciales recientes censurados | Pendiente | Histórico CPU 17,44 GiB RSS y 2,59 GiB cgroup. H27 CUDA 17,49 GB asignados | B-11. Paneles y supervisión distintos, utilidad discriminativa sin acreditar. [CPU](DQ_CPU_RESIDENT.md#resultado-del-único-intento-autorizado) · [H27](#2026-11-23--validación-mínima-en-gb10-sin-lanzamiento-nuevo) |
-| Qwen3-8B F5.3 | 277,39 s de etapa histórica con OSM. JSON Schema actual 204,02 s de generación, TTFT 154,94 s y decode 49,07 s para 161 tokens con EOS | Extracción histórica 15,88 s de media con formato anterior, 87,42 s de carga y 1/10 válidas en la primera campaña | Pendiente | Histórico CPU 15,11 GB RSS, PSS muestreado 8,05 GB y cgroup hasta 1,13 GB. CUDA histórico 16,54 GB asignados | CPU restringido operativo. CUDA actual sin calificar. [Extracción histórica](QWEN.md#93-f53) · [JSON Schema](TFG_COMPLETION_ROADMAP.md#fase-oficial-4--vocabulario-f53-y-fuentes-independientes) |
-| Geometría OSM | 0,001 s en fallback y 5,11–5,13 s con claim admitido | — | — | Sin pico aislado | CPU operativo, con sensibilidad a claims y geometrías. [Medidas](PHASE5_GEOGRAPHIC_EVALUATION.md#presupuesto-temporal-por-variante) |
-| Qwen3-VL-8B | Gate y dos claims en la comparación emparejada CPU, 696,79 s separados y 644,95 s conjuntos supervisados. Cargas 0,97 y 0,43 s, respectivamente | H11, carga 97,88 s y lote de 432 llamadas en 595,27 s. OCR y par actuales censurados | Pendiente | Worker conjunto CPU 17,94 GB RSS y 1,40 GB cgroup. H11 CUDA 18,08 GB asignados y 18,51 GB RSS | CPU operativo. CUDA experimental. Equivalencia de V4, gate, OCR, admisión y ranking CPU/CUDA pendiente. [VLM CUDA](PHASE_VLM_INTEGRATION_STAGE1_RESULTS.md#h11-con-pipeline-real) · [Par CPU](#comparación-temporal-con-los-dos-workers-archivados) |
+| DialogueVPR Q1 | Cuatro fotos históricas. Carga 3,40 s, generación 502,86 s, TTFT 150,80 s, 438 tokens. Panel operativo de nueve censurado | H27 histórico. Carga 93,82 s y generación 42,46 s. Intentos secuenciales recientes censurados | Pendiente | Histórico CPU 17,44 GiB RSS y 2,59 GiB cgroup. H27 CUDA 17,49 GB asignados | B-11. Paneles y supervisión distintos, utilidad discriminativa sin acreditar. [CPU](../fases/05_experimentos/Rendimiento/README.md#hist-dq-cpu-resident) · [H27](#2026-11-23--validación-mínima-en-gb10-sin-lanzamiento-nuevo) |
+| Qwen3-8B F5.3 | 277,39 s de etapa histórica con OSM. JSON Schema actual 204,02 s de generación, TTFT 154,94 s y decode 49,07 s para 161 tokens con EOS | Extracción histórica 15,88 s de media con formato anterior, 87,42 s de carga y 1/10 válidas en la primera campaña | Pendiente | Histórico CPU 15,11 GB RSS, PSS muestreado 8,05 GB y cgroup hasta 1,13 GB. CUDA histórico 16,54 GB asignados | CPU restringido operativo. CUDA actual sin calificar. [Extracción histórica](../fases/04_integracion_ia/Qwen/README.md#docs-qwen-93-f53) · [JSON Schema](TFG_COMPLETION_ROADMAP.md#fase-oficial-4--vocabulario-f53-y-fuentes-independientes) |
+| Geometría OSM | 0,001 s en fallback y 5,11–5,13 s con claim admitido | — | — | Sin pico aislado | CPU operativo, con sensibilidad a claims y geometrías. [Medidas](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#presupuesto-temporal-por-variante) |
+| Qwen3-VL-8B | Gate y dos claims en la comparación emparejada CPU, 696,79 s separados y 644,95 s conjuntos supervisados. Cargas 0,97 y 0,43 s, respectivamente | H11, carga 97,88 s y lote de 432 llamadas en 595,27 s. OCR y par actuales censurados | Pendiente | Worker conjunto CPU 17,94 GB RSS y 1,40 GB cgroup. H11 CUDA 18,08 GB asignados y 18,51 GB RSS | CPU operativo. CUDA experimental. Equivalencia de V4, gate, OCR, admisión y ranking CPU/CUDA pendiente. [VLM CUDA](../fases/05_experimentos/VLM/README.md#docs-phase_vlm_integration_stage1_results-h11-con-pipeline-real) · [Par CPU](#comparación-temporal-con-los-dos-workers-archivados) |
 
 En el par visual CPU, el conjunto ahorró **51,84 s (7,44 %, 1,080×)**
 de reloj supervisado por una foto. En otro par, reutilizar el encoder
 ahorró **58,23 s (17,85 %, 1,217×)** de inferencia de dos claims.
 Ambas cifras tienen referencias distintas y no se suman. Los 532,75 s
 del filtro geométrico son un ahorro potencial por replay de una reserva,
-con la misma evidencia admitida. [Recibo de encoder](../.runtime/mvp-general-development/fase-05-presupuesto-vlm-20261129/real-feature-reuse-verified-mount/comparison.json) ·
-[Replay del filtro](../.runtime/mvp-general-development/fase-04-retiro-3d-20261129/geometry-replay.json).
+con la misma evidencia admitida. Recibo de encoder (evidencia local) ·
+Replay del filtro (evidencia local).
 
 | Tramo de 8080 | Reloj disponible |
 |---|---|
@@ -5530,7 +8923,7 @@ detención, pausa y gate previo. El parcial histórico fue **659,10 s
 (10 min 59 s)** en API y 659,27 s en navegador. El VLM y la adquisición
 representan aproximadamente el 61 % del acumulado válido, F5.3/OSM
 el 25 %, Qwen inicial el 11 % y CT2L el 3 %.
-[Recibo del recorrido](../.runtime/mvp-general-development/expanded-interactive/fase-04-reanudacion-visual-20261129/baseline-completed.json) ·
+Recibo del recorrido (evidencia local) ·
 [OCR independiente](#reranking-cpu-independiente).
 
 El adaptador ordinario registra ahora pared de F5.3, geometría y
@@ -5570,14 +8963,14 @@ de prefill con nueve fotos como mínimo, aun si Qwen completa carga
 e inferencia. Los casos de H26 y H27 tienen paneles distintos. Se
 mantienen DQ-Pilot original BF16/SDPA, pregunta histórica,
 `B_adaptive`, `K_dialogue=10` y la abstención automática excluida.
-[Presupuesto factorial actualizado](PHASE5_GEOGRAPHIC_EVALUATION.md#escenarios-gb10-con-presupuesto-visual-por-tramos).
+[Presupuesto factorial actualizado](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#escenarios-gb10-con-presupuesto-visual-por-tramos).
 
 ## 2026-11-29 — Calificación supervisada de la carga acotada de Qwen3-8B
 
 ### Fase 4 · Configuración y ejecución
 
 El plan `a249cc1be6ac774bc6bb7489417936550b39b0eeea349c36bd4241acab731d45`
-ligó la operación `ae5dcf64-f2ff-41f5-813f-32184f3d98e0` a
+ligó la operación `ID_LOCAL` a
 Qwen/Qwen3-8B revisión `b968826d9c46dd6066d109eabc6255188de91218`,
 una carga BF16 y cero forwards, generaciones y reintentos. Reutilizó
 StageLease, el supervisor y MemoryGuard DQ56, el aislamiento local,
@@ -5600,8 +8993,8 @@ El plan conserva SDPA, un mapa CUDA explícito y RoPE FP32.
 Se evita el buffer anticipado del allocator de Transformers.
 El recibo final de integridad en destino exige completar
 las cinco transferencias y la comprobación de liberación.
-[Plan sellado](../.runtime/mvp-general-development/fase-04-qwen3-cuda-acotada-20261129/plan.json) ·
-[Fuentes exactas del lanzamiento](../.runtime/mvp-general-development/fase-04-qwen3-cuda-acotada-20261129/source-at-launch/) ·
+Plan sellado (evidencia local) ·
+Fuentes exactas del lanzamiento (evidencia local) ·
 [Lanzador](../scripts/run_qwen3_gb10_qualification.py).
 
 ### Fase 5 · Resultado censurado y liberación
@@ -5624,10 +9017,10 @@ de salida quedan pendientes. No se inició la inferencia pareada.
 Se añadió después una comprobación de correspondencia entre el
 hash de autorización y el claim del lease en el código de
 trabajo. El intento sigue ligado a sus fuentes archivadas.
-[Monitor DQ56](../.runtime/mvp-general-development/fase-04-qwen3-cuda-acotada-20261129/dq56-control/monitor.jsonl) ·
-[Traza del worker](../.runtime/mvp-general-development/fase-04-qwen3-cuda-acotada-20261129/execution/phases.jsonl) ·
-[Terminal](../.runtime/mvp-general-development/fase-04-qwen3-cuda-acotada-20261129/inbox/terminals/ae5dcf64-f2ff-41f5-813f-32184f3d98e0.json) ·
-[Recibo de liberación](../.runtime/stagelease/37aa10d1c98679d01520fe040b351164922a08fe7c53379d4d7390935688aa2d.release.json).
+Monitor DQ56 (evidencia local) ·
+Traza del worker (evidencia local) ·
+Terminal (evidencia local) ·
+Recibo de liberación (evidencia local).
 
 ### Fase 4 · Dependencias de F5.3, VLM y B-11
 
@@ -5672,7 +9065,7 @@ son desconocidas y los rankings por observación pertenecen a
 D004. Recall y GeoRecall tienen cero casos elegibles en el
 catálogo ampliado. Se conservan los análisis descriptivos
 OSM, VLM y de agrupamiento. Cero consultas a Data&AI para
-el cotejo. [Identidades, asignaciones y elegibilidad](PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración).
+el cotejo. [Identidades, asignaciones y elegibilidad](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#referencias-compatibles-para-calibración).
 
 ## 2026-11-29 — Validación acotada del observador simulado
 
@@ -5744,12 +9137,12 @@ mapeados y el avance hasta prefill cambian el diagnóstico de la GB10.
 Un segundo intento con el mismo método no aportaría una intervención
 nueva. La comparación de presupuestos por variante mantiene la
 incertidumbre debida a adquisición, cobertura y memoria compartida.
-[Fixture ATS](../.runtime/mvp-general-development/fase-04-gb10-ats-fixture-20261129/execution/phases.jsonl) ·
-[Qwen3-8B](../.runtime/mvp-general-development/fase-04-qwen3-gb10-ats-20261129/execution/receipt.json) ·
-[Par Qwen E0](../.runtime/mvp-general-development/fase-04-qwen3-e0-ats-20261129/execution/receipt.json) ·
-[Q1: fases](../.runtime/mvp-general-development/fase-04-dq-q1-gb10-ats-20261129/execution/phase-resources.jsonl) ·
-[Q1: liberación](../.runtime/stagelease/84ff83a7ba3493e6f7b678b0ffba76968339786c62cc90e0314caf9da44250cf.release.json) ·
-[Gate CUDA](../.runtime/mvp-general-development/fase-04-qwen3-vl-ats-real-20261129/execution/receipt.json) ·
+Fixture ATS (evidencia local) ·
+Qwen3-8B (evidencia local) ·
+Par Qwen E0 (evidencia local) ·
+Q1: fases (evidencia local) ·
+Q1: liberación (evidencia local) ·
+Gate CUDA (evidencia local) ·
 [Gate CPU archivado](#comparación-temporal-con-los-dos-workers-archivados).
 
 ## 2026-11-29 — Ventana de ejecución nocturna y admisión de la cohorte
@@ -5769,7 +9162,7 @@ definitivas del observador y el ejecutor sigue sin provisionar. Su prueba
 de acceso y la cuota disponible quedan pendientes. Cero nuevos consumos
 de Data&AI o Codex en esta intervención.
 [Ventanas y cuentas](FACTORIAL_SIMULATED_OBSERVER.md) ·
-[Selección y presupuesto](PHASE5_GEOGRAPHIC_EVALUATION.md#procedimiento-de-selección-y-recepción-de-la-cohorte-definitiva).
+[Selección y presupuesto](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#procedimiento-de-selección-y-recepción-de-la-cohorte-definitiva).
 
 
 ### Marco OSM y plazas de adquisición
@@ -5782,8 +9175,8 @@ contiene las 50 plazas sin asignación definitiva. La revisión de campo, la
 independencia respecto a desarrollo, los permisos de imagen y la
 verificación del punto real del observador siguen pendientes. Los nodos
 son puntos de visita para adquirir evidencia y quedan fuera del recuperador.
-[Preparador](../scripts/prepare_factorial_sampling_frame.py) ·
-[Marco privado](../.runtime/mvp-general-development/fase-05-marco-factorial-20261129/marco-osm.json).
+[Preparador](../fases/05_experimentos/Evaluacion_factorial/prepare_factorial_sampling_frame.py) ·
+Marco privado (evidencia local).
 
 ## 2026-11-29 — Pares F53 y visuales en GB10
 
@@ -5811,7 +9204,7 @@ byte a byte. En E2 la fórmula inglesa cambió de «originate from» a «exit
 from». Las dos salidas solicitaron reemplazar las mismas unidades y
 quedaron sujetas a revisión. E3 se admitió por la política general.
 Las entradas se reprodujeron de forma independiente. El diálogo
-completo depende de B‑11. [Operaciones y recibos](../.runtime/mvp-general-development/fase-04-qwen-cuda-turnos-20261129).
+completo depende de B‑11. Operaciones y recibos (evidencia local).
 
 **F5.3.** La salida CUDA pasó JSON Schema y el análisis del formato
 compacto. Cambió el objeto de una relación de proximidad que quedó
@@ -5820,8 +9213,8 @@ a ambos resultados y obtuvo las mismas decisiones y el mismo claim
 elegible. DQ56 registró *memory_telemetry_unavailable* (*FileNotFoundError*)
 tras el fin de la generación y la liberación de referencias. Se
 acreditaron cgroup retirado y StageLease liberado. El terminal sigue
-detenido y la extracción operativa sigue en CPU. [Prueba CUDA](../.runtime/mvp-general-development/fase-04-f53-cuda-20261129) ·
-[Admisión offline](../.runtime/mvp-general-development/fase-04-f53-cuda-20261129/admission-offline.json).
+detenido y la extracción operativa sigue en CPU. Prueba CUDA (evidencia local) ·
+Admisión offline (evidencia local).
 
 **Worker conjunto.** El primer lanzamiento terminó antes de cargar pesos
 por una incompatibilidad en las variables de paralelismo. El lanzamiento
@@ -5835,9 +9228,9 @@ reutilizaron dos veces. El máximo muestreado del cgroup fue 2,16 GB,
 el pico del allocator CUDA 366 MB y el RSS máximo 18,96 GB. Postflight
 conforme. Se reprodujeron admisión, puntuaciones y orden en la
 fixture Top-50 *original_beta_0.1*. El OCR de este par es un
-veredicto condicionado al literal archivado. [Fallo inicial](../.runtime/mvp-general-development/fase-04-vlm-worker-conjunto-cuda-20261129) ·
-[Par corregido](../.runtime/mvp-general-development/fase-04-vlm-worker-conjunto-cuda-corregido-20261129) ·
-[Ranking](../.runtime/mvp-general-development/fase-04-vlm-worker-conjunto-cuda-corregido-20261129/ranking-offline.json).
+veredicto condicionado al literal archivado. Fallo inicial (evidencia local) ·
+Par corregido (evidencia local) ·
+Ranking (evidencia local).
 
 **Multivista.** Se examinaron las cinco vistas archivadas por tramos de
 la misma reserva de desarrollo. La vista del rango 30 quedó fuera por
@@ -5852,8 +9245,8 @@ máximo muestreado del cgroup fue 2,22 GB, el pico CUDA asignado 366 MB
 y reservado 453 MB. La verificación tomó 7,98 s y el mapeo 0,39 s.
 Las vistas calientes consumieron entre 11,04 s y 11,24 s por vista
 en el proceso. Postflight conforme, con cgroup retirado y StageLease
-liberado. La adquisición reutilizó evidencia local. [Recibo multivista](../.runtime/mvp-general-development/fase-04-vlm-multivista-cuda-20261129/execution/receipt.json) ·
-[Ranking ordinario reproducido](../.runtime/mvp-general-development/fase-04-vlm-multivista-cuda-20261129/ranking-offline.json).
+liberado. La adquisición reutilizó evidencia local. Recibo multivista (evidencia local) ·
+Ranking ordinario reproducido (evidencia local).
 
 **B‑11.** La última Q1 ATS cargó 729 tensores y nueve fotos. Después
 del retorno de encoder y prefill y antes del primer token observado,
@@ -5865,8 +9258,8 @@ global y carece de atribución a una intervención en el worker.
 La reconciliación retiró el cgroup y liberó StageLease. Se mantiene
 B‑11 bloqueado en GB10 y la siguiente prueba usa un equipo autorizado
 con GPU CUDA dedicada de 48 GiB, 32 GiB libres y 96 GiB de RAM
-recomendados. [Telemetría de la última Q1](../.runtime/mvp-general-development/fase-04-dq-q1-gb10-ats-20261129/dq56-control/monitor.jsonl) ·
-[Reconciliación](../.runtime/mvp-general-development/fase-04-dq-q1-gb10-ats-20261129/state/84ff83a7ba3493e6f7b678b0ffba76968339786c62cc90e0314caf9da44250cf/recovery-release.json).
+recomendados. Telemetría de la última Q1 (evidencia local) ·
+Reconciliación (evidencia local).
 
 **Cohorte y observador.** Las 50 plazas conservan sus estratos, semilla
 y configuración. Se cotejaron 7.206 registros del inventario de cámaras
@@ -5877,8 +9270,8 @@ mostró una cuenta interactiva y el archivo privado definitivo sigue
 sin verificar. El observador valida ahora un recibo privado de cuota
 y créditos en el preflight y antes de cada llamada nueva. La calificación
 definitiva requiere la pareja de cuentas y el saldo de Codex. Cero
-llamadas nuevas a Data&AI y Codex. [Estado de recepción](../.runtime/mvp-general-development/fase-05-marco-factorial-20261129/recepcion-expedientes.json) ·
-[Proyección por variante](PHASE5_GEOGRAPHIC_EVALUATION.md#proyección-factorial-con-los-pares-cuda-de-desarrollo).
+llamadas nuevas a Data&AI y Codex. Estado de recepción (evidencia local) ·
+[Proyección por variante](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#proyección-factorial-con-los-pares-cuda-de-desarrollo).
 
 ## 2026-11-29 — Consulta ordinaria con los perfiles CUDA
 
@@ -5893,7 +9286,7 @@ duraderos 2 y 3. El navegador recuperó el estado detenido tras restaurar
 CPU, con cero envíos nuevos. El aviso de supervisión de memoria se
 ajustó en el código fuente y se compiló como artefacto local. Su
 activación en el frontend servido queda pendiente de autorización.
-[Resumen de la consulta](../.runtime/mvp-general-development/fase-04-pipeline-cuda-ordinario-20261129/summary.json).
+Resumen de la consulta (evidencia local).
 
 | Reloj observado | Tiempo |
 |---|---:|
@@ -5925,7 +9318,7 @@ respalda la carrera entre la salida de systemd y la lectura del cgroup
 como explicación más probable. La consulta ordinaria de Qwen textual
 presentó el mismo patrón. El resultado de reconciliación de ambos
 expedientes acredita la liberación.
-[Telemetría archivada de F5.3](../.runtime/mvp-general-development/fase-04-f53-cuda-20261129/dq56-control/monitor.jsonl).
+Telemetría archivada de F5.3 (evidencia local).
 
 La corrección vuelve a consultar la misma unidad solo cuando falta un
 archivo del cgroup propio y el grupo ya no existe. Exige cierre limpio
@@ -5960,9 +9353,9 @@ persistido coincidió antes y después. SSE reanudó desde el ID 2 y devolvió
 el ID 3. Se comprobó también en una sesión completada archivada que
 el título y las diez filas del ranking se conservan tras recargar y que
 el orden coincide con la API. Ambos chequeos hicieron cero POST.
-[Despliegue](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/frontend-deployment.json) ·
-[Aviso y SSE](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/browser-restored-stopped.json) ·
-[Ranking archivado](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/browser-readonly-results.json).
+Despliegue (evidencia local) ·
+Aviso y SSE (evidencia local) ·
+Ranking archivado (evidencia local).
 
 ### F5.3 CUDA con el paquete archivado
 
@@ -5990,8 +9383,8 @@ supervisada del ensayo CUDA anterior. La admisión offline del par
 anterior conserva el referente que cambió sujeto a revisión y el
 mismo claim elegible. Los dos terminales históricos conservan
 `STOPPED_MEMORY`. F5.3 ordinario conserva CPU restringido.
-[Intento y postflight](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/f53) ·
-[Admisión histórica](../.runtime/mvp-general-development/fase-04-f53-cuda-20261129/admission-offline.json).
+Intento y postflight (evidencia local) ·
+Admisión histórica (evidencia local).
 
 Las pruebas offline con MemoryGuard verificaron salida limpia, retirada
 durante el muestreo de la unidad propia, pérdida de una sonda del host,
@@ -6031,8 +9424,8 @@ con la decisión y los umbrales existentes. La modificación es posterior
 al ensayo. Chromium recuperó el aviso «El entorno no superó las
 comprobaciones previas.» en solo lectura. Se restauraron los perfiles
 previos de 8080 y se cotejaron las sesiones persistidas. Cero reintentos.
-[Resumen y huellas](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/summary.json) ·
-[Terminal SSE](../.runtime/mvp-general-development/fase-04-calificacion-cuda-20261130/h33/replay.txt).
+Resumen y huellas (evidencia local) ·
+Terminal SSE (evidencia local).
 
 #### Validación offline del diagnóstico de preflight
 
@@ -6085,10 +9478,10 @@ los datos del mapa y las filas estén disponibles. La comprobación
 offline usó el ranking archivado y estados simulados del DOM.
 El recibo de H33 conserva sus tiempos originales. Se restauró el perfil ordinario CPU
 de 8080 con el diagnóstico desplegado y el resultado persistido.
-[Tiempos y postflight](../.runtime/mvp-general-development/cierre-tfg-20261130/h33-autorizado/tiempos-h33.json) ·
-[Reapertura de Chromium](../.runtime/mvp-general-development/cierre-tfg-20261130/h33-autorizado/browser-readonly.json) ·
-[Script corregido](../.runtime/mvp-general-development/cierre-tfg-20261130/h33-autorizado/run-browser.mjs) ·
-[Restauración de 8080](../.runtime/mvp-general-development/cierre-tfg-20261130/h33-autorizado/restauracion-perfiles.json).
+Tiempos y postflight (evidencia local) ·
+Reapertura de Chromium (evidencia local) ·
+Script corregido (evidencia local) ·
+Restauración de 8080 (evidencia local).
 
 ### 2026-11-30 — Q1 GB10 con codificación visual secuencial
 
@@ -6098,8 +9491,8 @@ del tamaño de entrada de H26. Coincidieron los nueve embeddings
 por posición, los embeddings fusionados, mRoPE, logits, KV y los
 cuatro tokens generados. El máximo de filas que vio una llamada al
 encoder bajó de 10.320 a 1.200. Se conservaron el orden y la
-generación conjunta. [Sonda reproducible](../.runtime/mvp-general-development/fase-04-dq-q1-vision-secuencial-cierre-20261130/offline-vision-equivalence.py) ·
-[Comparación](../.runtime/mvp-general-development/fase-04-dq-q1-vision-secuencial-cierre-20261130/offline-vision-equivalence.json).
+generación conjunta. Sonda reproducible (evidencia local) ·
+Comparación (evidencia local).
 
 En GB10, dos operaciones de desarrollo separadas conservaron el
 checkpoint original, 729 tensores, BF16/SDPA, Top-10 y las nueve
@@ -6119,9 +9512,9 @@ caracterizar el pico global y la variación entre turnos. Se verificaron
 la huella de la pregunta, la retirada del cgroup y la liberación.
 La calificación se limita a la Q1 de desarrollo. La ruta ampliada
 ordinaria conserva su guarda de preguntas a la espera de la integración.
-[Primer intento](../.runtime/mvp-general-development/fase-04-dq-q1-vision-secuencial-20261130/dq56-control/worker.log) ·
-[Recibo conforme](../.runtime/mvp-general-development/fase-04-dq-q1-vision-secuencial-cierre-20261130/execution/receipt.json) ·
-[Traza](../.runtime/mvp-general-development/fase-04-dq-q1-vision-secuencial-cierre-20261130/execution/phase-resources.jsonl).
+Primer intento (evidencia local) ·
+Recibo conforme (evidencia local) ·
+Traza (evidencia local).
 
 ### 2026-11-30 — DQ-Pilot secuencial en la ruta ordinaria
 
@@ -6134,7 +9527,7 @@ e historial simulado. `--validate-only` confirmó los tres paquetes, la
 relectura del plan persistido y cero cargas o generaciones. El procesador
 midió 3.225, 3.245 y 3.265 tokens en esos paquetes. La equivalencia sintética
 histórica de embeddings, posiciones, logits y KV queda documentada.
-[Recibo de contratos](../.runtime/mvp-general-development/fase-04-dialoguevpr-ordinario-20261130/offline-contract-check.json) ·
+Recibo de contratos (evidencia local) ·
 [Ensayo de Q1 precedente](#2026-11-30--q1-gb10-con-codificación-visual-secuencial).
 
 En una sola consulta funcional, nueva paráfrasis de la escena histórica H26,
@@ -6178,9 +9571,9 @@ consulta, 216,96 s cubren trabajo parcial hasta el rechazo antes de E1. Los
 literales, el panel y el trabajo realizado difieren. La comparación queda
 como referencia descriptiva. El total de las ocho variantes mantiene la
 proyección previa hasta medir una sesión integral con DialogueVPR.
-[Recibo de cualificación](../.runtime/mvp-general-development/fase-04-dialoguevpr-ordinario-20261130/qualification-summary.json) ·
-[Chromium y SSE](../.runtime/mvp-general-development/fase-04-dialoguevpr-ordinario-20261130/browser-stopped.json) ·
-[Referencia H33](../.runtime/mvp-general-development/cierre-tfg-20261130/h33-autorizado/tiempos-h33.json).
+Recibo de cualificación (evidencia local) ·
+Chromium y SSE (evidencia local) ·
+Referencia H33 (evidencia local).
 
 ## 2026-12-01 — Auditoría del cierre F5.3 CPU sin inferencia
 
@@ -6200,7 +9593,7 @@ completa rechazó por `negation_lost`. El diagnóstico OSM/VLM conserva los
 E3 permanece sin Top-10 operativo de refinamiento. Pasaron 110 pruebas
 dirigidas de Python, incluidos cierre CPU, trazabilidad textual, runtime
 factorial, contexto compacto y agrupamiento.
-[Auditoría y recibos](F53_E3_REFINEMENT_CLOSURE.md#auditoría-posterior-del-cierre-cpu-y-de-la-salida-archivada).
+[Auditoría y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-auditoría-posterior-del-cierre-cpu-y-de-la-salida-archivada).
 
 ## 2026-12-01 — Continuación E3 F5.3 CPU con polaridad v4
 
@@ -6216,7 +9609,7 @@ terminal operativo es `INVALID_F53_EVIDENCE`, con cero ejecuciones
 de OSM o VLM. El GET, el SSE vivo y su replay reprodujeron el terminal.
 Chromium de escritorio y móvil confirmó las diez celdas MapLibre y
 el ranking E3 preservado. Pasaron 131 pruebas dirigidas de Python.
-[Expediente y comprobaciones](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-operación-v4).
+[Expediente y comprobaciones](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-operación-v4).
 
 ## 2026-12-01 — Regresión de polaridad v5 y paquete GB10 pendiente
 
@@ -6233,7 +9626,7 @@ recibos. Conservó los spans literales de negación e incertidumbre
 sin asignarles puntuación. La recuperación global quedó descartada.
 El plan independiente `47aa5926d757` quedó reconstruido offline y
 pendiente de autorización, con cero lanzamientos de modelo y cero
-descargas. [Contrato y calificación candidata](F53_E3_REFINEMENT_CLOSURE.md#contrato-de-polaridad-v5-y-candidato-gb10-sobre-e3).
+descargas. [Contrato y calificación candidata](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-contrato-de-polaridad-v5-y-candidato-gb10-sobre-e3).
 
 
 ### 2026-11-30 — Falso positivo en la pregunta de señalización
@@ -6286,9 +9679,9 @@ alias, coordenadas decimales y afirmación de candidato correcto.
 La revisión de contenido sigue dependiendo del contexto y el panel. La
 cualificación E0–E3 del observador aislado queda pendiente de evidencia
 admitida, comprobación de permisos y autorización de ejecución.
-[Cotejo E0](../.runtime/mvp-general-development/fase-04-dq-pregunta-senalizacion-20261130/cotejo-e0.json) ·
-[Reproyección histórica](../.runtime/mvp-general-development/fase-04-dq-pregunta-senalizacion-20261130/historico-sequential-signage-v1.json) ·
-[Pruebas](../tests/test_dialogue_fixed_pedestrian_signs.py).
+Cotejo E0 (evidencia local) ·
+Reproyección histórica (evidencia local) ·
+[Pruebas](../fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_fixed_pedestrian_signs.py).
 
 #### Liberación y posibilidad de continuación
 
@@ -6312,7 +9705,7 @@ utiliza otra descripción y su propio expediente.
 ### 2026-11-30 — Piloto funcional del perfil secuencial hasta E1
 
 Se ejecutó una sola sesión autorizada en la NVIDIA GB10,
-`56acf0b2-6b9e-45d9-bbae-6d2dca44f2cf`, con una descripción nueva
+`ID_LOCAL`, con una descripción nueva
 derivada de la observación humana de H33 de desarrollo. El preflight
 general midió 86,24 GiB de memoria disponible como mínimo, PSI avg10
 0,00 %, cero procesos CUDA y StageLease libre. Se conservaron Qwen
@@ -6328,8 +9721,8 @@ servicio privado, se volvió a comprobar el host y se reanudó manualmente
 la misma operación antes de su primer lanzamiento. Se reutilizaron E0,
 su ranking y panel, con un solo POST de consulta. El perfil de los
 workers supervisados conserva acceso a CUDA.
-[Preflight](../.runtime/mvp-general-development/dq-int-20261130/preflight-session.json) ·
-[Recuperación anterior al primer lanzamiento](../.runtime/mvp-general-development/dq-int-20261130/manual-prelaunch-recovery.json).
+Preflight (evidencia local) ·
+Recuperación anterior al primer lanzamiento (evidencia local).
 
 | Etapa | Pared (s) | Medición interna |
 |---|---:|---|
@@ -6366,12 +9759,12 @@ el socket de cualificación, reprodujo SSE IDs 5–21 y mostró el aviso en
 363 ms. Cero POST adicionales en el navegador, cero reintentos
 automáticos, cero llamadas al observador Codex y cero API Data&AI.
 La prueba funcional queda parcial y B-11 sigue abierto.
-[Recibo por etapa](../.runtime/mvp-general-development/dq-int-20261130/qualification-summary.json) ·
-[Respuesta de Q1](../.runtime/mvp-general-development/dq-int-20261130/q1-answer-evidence.json) ·
-[Chromium](../.runtime/mvp-general-development/dq-int-20261130/browser-stopped.json) ·
-[64 pruebas de regresión](../.runtime/mvp-general-development/dq-int-20261130/pruebas-64.log) ·
-[Cotejo de la Q1 histórica](../.runtime/mvp-general-development/dq-int-20261130/historical-q1-audit.json) ·
-[Tres pruebas adicionales de redundancia y exclusión](../.runtime/mvp-general-development/dq-int-20261130/pruebas-redundancia-exclusion.log).
+Recibo por etapa (evidencia local) ·
+Respuesta de Q1 (evidencia local) ·
+Chromium (evidencia local) ·
+64 pruebas de regresión (evidencia local) ·
+Cotejo de la Q1 histórica (evidencia local) ·
+Tres pruebas adicionales de redundancia y exclusión (evidencia local).
 
 ### 2026-11-30 — Historial iterativo de Q2 comprobado offline
 
@@ -6390,8 +9783,8 @@ literal admitido y Q2 mantuvo `question:redundant` con ambos contextos.
 La prueba dirigida rechazó la paráfrasis semántica mediante el contrato
 de revisión existente. B-11 continúa abierto a la espera de la
 prueba real con el nuevo prompt y del observador aislado.
-[Reconstrucción y operación pendiente](DQ_ITERATIVE_CONTEXT_VALIDATION.md) ·
-[Recibo de preparación offline](../.runtime/mvp-general-development/dq-history-offline-20261130/offline-q2-audit.json).
+[Reconstrucción y operación pendiente](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation) ·
+Recibo de preparación offline (evidencia local).
 
 ### 2026-11-30 — Sesión nueva con historial revisado detenida en Q1
 
@@ -6404,7 +9797,7 @@ primer token, con 9.905 µs de incremento PSI global y cero
 incremento PSI local. Se comprobaron tres liberaciones, ausencia
 de procesos CUDA y StageLease libre. Chromium presentó las diez
 celdas de E0 y el terminal. La eficacia de Q2 y Q3 con el contexto
-revisado sigue pendiente de validación real. [Expediente y métricas](DQ_ITERATIVE_CONTEXT_VALIDATION.md#resultado-de-la-operación-autorizada).
+revisado sigue pendiente de validación real. [Expediente y métricas](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ### 2026-11-30 — Comparación de prefill y admisión pasiva en GB10
 
@@ -6418,7 +9811,7 @@ global de 9.905 µs, con deltas nulos de PSI local, reclaim directo,
 swap y eventos de memoria en el intervalo decisivo. Carece de
 atribución por proceso. Los picos CUDA de las generaciones y
 la última observación CUDA anterior a la detención corresponden
-a fases distintas. [Comparación y alcance](DIALOGUEVPR_TECHNICAL_REPORT.md#21-transición-del-encoder-al-prefill-en-gb10).
+a fases distintas. [Comparación y alcance](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-21-transición-del-encoder-al-prefill-en-gb10).
 
 Una observación pasiva de 30,28 s en la GB10 registró 11 muestras,
 89,990–90,096 GiB disponibles, PSI global sin incremento, sin
@@ -6430,7 +9823,7 @@ Se verificaron los hashes de los snapshots E0 y CT2L y la
 igualdad de las 1.671 filas. Las rutas ordinaria e histórica de
 recuperación se cotejaron en memoria con el snapshot detenido,
 sin escribirlo ni encolar trabajo.
-[Plan posteriormente autorizado](DQ_ITERATIVE_CONTEXT_VALIDATION.md#plan-supervisado-aplicado).
+[Plan posteriormente autorizado](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 Con CUDA oculta y el runtime existente pasaron 37 pruebas de
 `test_factorial_runtime_adapter`, `test_private_photo_exclusion`,
@@ -6455,7 +9848,7 @@ mostró la cancelación a los 217,42 s del POST. Chromium comprobó
 el estado parcial, el Top-10 de E0, diez celdas y SSE 5–7.
 Se verificó la liberación de los dos workers. Los tiempos de
 prefill de esta sesión y del recorrido integral quedan pendientes.
-[Resultado y comparativa](DQ_ITERATIVE_CONTEXT_VALIDATION.md#resultado-de-la-sesión-con-ventana-pasiva-de-60-segundos).
+[Resultado y comparativa](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ### 2026-11-30 — Pruebas offline de admisión y reutilización de E0
 
@@ -6467,7 +9860,7 @@ y se comprobó el contrato del siguiente turno. Cero inferencias
 nuevas. Dos paneles de desarrollo presentaron un cambio con
 respecto al piloto de E1 pese a E0 y CT2L idénticos. El plan
 supervisado espera autorización.
-[Propuesta, pruebas y alcances](DQ_ITERATIVE_CONTEXT_VALIDATION.md#propuesta-de-admisión-previa-y-sesión-desde-e0-persistido).
+[Propuesta, pruebas y alcances](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ## 2026-11-30 — F5.3 CUDA con caché KV estática acotada
 
@@ -6490,7 +9883,7 @@ y cgroup liberados. Hubo un lanzamiento y cero reintentos.
 La alternativa dinámica de 22,92 s conserva su terminal detenido.
 La mejora de 8,14× compara tiempos de generación del mismo caso.
 El perfil ordinario sigue en CPU restringido.
-[Plan y recibos](../.runtime/mvp-general-development/fase-04-f53-cache-estatica-20261130) ·
+Plan y recibos (evidencia local) ·
 [Alcance y límites](TFG_TRABAJO_INDEPENDIENTE.md#f53-en-gb10).
 
 
@@ -6507,7 +9900,7 @@ el reloj de la etapa, incluidos preflight, supervisor y OSM, tomó
 y StageLease quedó libre tras un lanzamiento sin reintentos. Se
 conserva el caso original de 25,07 s como evidencia separada. La
 equivalencia se refiere al expediente de desarrollo y los límites
-sellados. [Sello y resultado ordinario](../.runtime/mvp-general-development/f53-ordinario-offline-20261130/qualification/qualification.json).
+sellados. Sello y resultado ordinario (evidencia local).
 
 En el venv independiente se comprobó Torch 2.11.0 con CUDA 13.0,
 arquitectura AArch64 y operación BF16 en GB10. El primer cierre
@@ -6515,7 +9908,7 @@ marcó memoria del asignador tras eliminar los tensores. La segunda
 comprobación acotada atribuyó 8.519.680 bytes al workspace de cuBLAS
 y registró cero bytes tras retirarlo. El monitor exterior registró
 cero procesos CUDA al terminar cada sonda. Cero cargas de modelo
-y cero inferencias en este venv. [Recibo de diagnóstico](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/cuda-workspace-diagnostic.json).
+y cero inferencias en este venv. Recibo de diagnóstico (evidencia local).
 
 ### 2026-11-30 — F5.3 independiente y cotejo offline de Commons
 
@@ -6563,8 +9956,8 @@ Los tres workers acreditaron cierre y retirada de sus cgroups. El
 cotejo final registró cero procesos CUDA, StageLease libre, CT2L
 en estado `exited` con PID 0 y el cierre del API privado. Se
 conserva el expediente para reproducir el diagnóstico.
-[Informe funcional](../.runtime/mvp-general-development/mapillary-ordinary-20261130/functional-report.json) ·
-[Verificación en Chromium](../.runtime/mvp-general-development/mapillary-ordinary-20261130/browser-stopped.json).
+Informe funcional (evidencia local) ·
+Verificación en Chromium (evidencia local).
 
 ## 2026-11-30 — Prompt del observador físico y continuación desde Q1
 
@@ -6604,8 +9997,8 @@ reintentos. La preparación terminó con cero sesiones creadas o encoladas,
 cero inferencias y cero descargas. Los hashes de la sesión detenida y
 de sus evidencias coincidieron antes y después. Falta la autorización
 del titular, el preflight vivo y la ejecución del plan desde Q1.
-[Plan pendiente](../.runtime/mvp-general-development/mapillary-q1-observer-20261130/authorization-q1.pending.json) ·
-[Verificación offline](../.runtime/mvp-general-development/mapillary-q1-observer-20261130/offline-q1-verification.json).
+Plan pendiente (evidencia local) ·
+Verificación offline (evidencia local).
 
 ## 2026-11-30 — Continuación Mapillary desde Q1 detenida por falta de novedad
 
@@ -6640,8 +10033,8 @@ de supervisión y revisión. La API y SSE conservaron el Top-10 de E0.
 Chromium mostró esos diez candidatos en el mismo orden y diez celdas
 en MapLibre. El worker liberó su cgroup y StageLease. El cotejo final
 registró cero procesos CUDA y el cierre del API privado.
-[Informe funcional](../.runtime/mvp-general-development/mapillary-q1-observer-20261130/functional-report.json) ·
-[Verificación en Chromium](../.runtime/mvp-general-development/mapillary-q1-observer-20261130/browser-stopped.json).
+Informe funcional (evidencia local) ·
+Verificación en Chromium (evidencia local).
 
 ## 2026-11-30 — Novedad de las interrogativas desde Q1
 
@@ -6689,8 +10082,8 @@ puntuaciones ordenadas, la reserva Top-50, el Top-10 y los diez JPEG Mapillary
 en orden I1–I10. Preparación con cero sesiones encoladas, cero lanzamientos y
 cero descargas. El plan `81963908dca7` espera la autorización del titular
 para la importación y un único lanzamiento supervisado de Q1, condicionado al
-preflight vivo. [Plan pendiente](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/authorization-q1.pending.json) ·
-[Verificación offline](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/offline-q1-verification.json).
+preflight vivo. Plan pendiente (evidencia local) ·
+Verificación offline (evidencia local).
 
 ## 2026-11-30 — Q1 de la continuación con novedad admitida
 
@@ -6716,8 +10109,8 @@ de un tipo de edificio que destaque por su diseño o material. El panel
 aporta contrastes de aspecto entre fachadas y portadas. La API publicó
 el literal en `awaiting_answer` y conservó el Top-10 de E0. La respuesta
 del titular es el siguiente insumo para E1.
-[Informe de Q1](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/q1-functional-report.json) ·
-[Estado de la API](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/q1-awaiting-answer-api.json).
+Informe de Q1 (evidencia local) ·
+Estado de la API (evidencia local).
 
 ## 2026-11-30 — E1 y preparación supervisada de Q2
 
@@ -6742,7 +10135,7 @@ Q2 contiene el literal de Q1, su respuesta y la descripción acumulada de E1.
 El plan `d70f7e40a191` cuenta 3.465 tokens efectivos y pasó el preflight.
 Se verificaron los 33 archivos y los nueve JPEG en el orden de la solicitud.
 La operación queda pendiente de la autorización específica del titular
-para un lanzamiento. [Informe de E1 y plan de Q2](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/e1-q2-preparation.json).
+para un lanzamiento. Informe de E1 y plan de Q2 (evidencia local).
 
 ## 2026-11-30 — Q2 rechazada por formato y falta de novedad
 
@@ -6774,8 +10167,8 @@ el bloqueo automático impidió llegar a la revisión dirigida del flujo.
 La sesión quedó detenida antes de publicar Q2. El cotejo preservó E0,
 Q1 y su respuesta, E1, los 1.671 resultados, la reserva Top-50, el Top-10
 de E1 y las nueve fotos. Quedan pendientes E2 y las etapas siguientes.
-[Informe de Q2](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/q2-functional-report.json) ·
-[Revisión de novedad](../.runtime/mvp-general-development/mapillary-q1-novedad-20261130/q2-semantic-diagnostic.json).
+Informe de Q2 (evidencia local) ·
+Revisión de novedad (evidencia local).
 
 ## 2026-11-30 — Continuación concisa de Q2, regeneración y E2
 
@@ -6803,10 +10196,10 @@ la copia privada de la caché restituyendo su archivo de bloqueo. Se
 conservaron el primer terminal de selección y el ranking de E2. La
 selección recuperada entregó nueve vistas Mapillary sin volver a
 ejecutar Qwen ni CT2L.
-[Comparación e inventario](DQ_CIERRE_FLEXIBLE.md) ·
-[Resultado v3](../.runtime/mvp-general-development/mapillary-q2-concise-20261130/q2-functional-report.json) ·
-[Resultado v4](../.runtime/mvp-general-development/mapillary-q2-anchored-20261130/q2-functional-report.json) ·
-[Recuperación de la caché](../.runtime/mvp-general-development/mapillary-q2-anchored-20261130/q3-panel-recovery.json).
+[Comparación e inventario](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible) ·
+Resultado v3 (evidencia local) ·
+Resultado v4 (evidencia local) ·
+Recuperación de la caché (evidencia local).
 
 ## 2026-11-30 — Primera generación de Q3 sobre E2 acreditado
 
@@ -6818,7 +10211,7 @@ del modelo volvió a enumerar fachadas, plantas, balcones y soportales
 descritos en E0. La API y SSE conservaron E2 y su Top-10 en
 `INVALID_QUESTION`. El titular recibió la propuesta de una sola
 regeneración semántica con el prompt v4 sobre ese mismo panel.
-[Resultado](../.runtime/mvp-general-development/mapillary-q2-anchored-20261130/q3-functional-report.json).
+Resultado (evidencia local).
 
 ## 2026-11-30 — Regeneración de Q3 y conservación de E2
 
@@ -6837,9 +10230,9 @@ respondidas. Chromium recuperó los diez candidatos de E2 en el mismo
 orden y dibujó diez celdas en MapLibre. La verificación usó GET, SSE y
 el socket privado, con cero POST. Quedan pendientes la tercera
 pregunta y el refinamiento final.
-[Resultado](../.runtime/mvp-general-development/mapillary-q2-anchored-20261130/q3-regeneration-functional-report.json) ·
-[Chromium](../.runtime/mvp-general-development/mapillary-q2-anchored-20261130/browser-e2-retained.json) ·
-[Ensayo de exclusión literal](DQ_CIERRE_FLEXIBLE.md#ensayo-de-exclusión-literal-de-q3).
+Resultado (evidencia local) ·
+Chromium (evidencia local) ·
+[Ensayo de exclusión literal](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible-ensayo-de-exclusión-literal-de-q3).
 
 ## 2026-11-30 — Validación operativa común al frontend y al factorial
 
@@ -6857,7 +10250,7 @@ compilación Vite. La comprobación de la campaña usó dobles y el
 socket del observador en pruebas. La separación del frontend y el
 observador no añade ejecuciones reales de desarrollo ni resultados
 del factorial.
-[Arquitectura](DIALOGUEVPR_TECHNICAL_REPORT.md#22-modos-de-ejecución-y-validación).
+[Arquitectura](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-22-modos-de-ejecución-y-validación).
 
 ## 2026-12-01 — Exclusión literal de Q3 con DQ-Pilot CUDA
 
@@ -6879,8 +10272,8 @@ retirado y StageLease libre. API y SSE devolvieron
 y diez celdas MapLibre. La prueba tuvo cero descargas, cero respuestas
 adicionales y cero ejecuciones de E3 o refinamiento. El API privado
 se cerró después de las comprobaciones.
-[Informe funcional](../.runtime/mvp-general-development/mapillary-q3-exact-repeat-20261201/q3-functional-report.json) ·
-[Diseño y límites](DQ_CIERRE_FLEXIBLE.md#ensayo-de-exclusión-literal-de-q3).
+Informe funcional (evidencia local) ·
+[Diseño y límites](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible-ensayo-de-exclusión-literal-de-q3).
 
 ## 2026-12-01 — Q3 válida y E3 con historial compacto
 
@@ -6908,12 +10301,12 @@ registra salida 1, cgroup retirado y ningún proceso CUDA.
 E3, su Top-50 y su Top-10. Chromium comprobó el ranking y las
 diez celdas MapLibre después de la detención. El titular autorizó
 por separado una extracción CPU restringida sobre la misma E3.
-[Q3 y respuesta](DQ_CIERRE_FLEXIBLE.md#historial-compacto-y-admisión-de-q3) ·
-[Auditoría geométrica y de embeddings](PHASE3_GEOMETRIC_ASSOCIATIONS.md#auditoría-de-la-resolución-activa) ·
-[Expediente CUDA y E3 conservada](../.runtime/mvp-general-development/mapillary-q3-compact-history-20261201/) ·
-[Alcance CPU](../.runtime/mvp-general-development/mapillary-q3-cpu-close-20261201/cpu-user-authorization.json).
+[Q3 y respuesta](../fases/05_experimentos/DialogueVPR/README.md#docs-dq_cierre_flexible-historial-compacto-y-admisión-de-q3) ·
+[Auditoría geométrica y de embeddings](../fases/03_catalogo/Asociaciones/README.md#auditoría-de-la-resolución-activa) ·
+Expediente CUDA y E3 conservada (evidencia local) ·
+Alcance CPU (evidencia local).
 
-La operación CPU restringida `8635c07c-3837-4746-9a0e-f7d59612af83`
+La operación CPU restringida `ID_LOCAL`
 pasó el preflight y consumió un lanzamiento. Se detuvo tras unos
 369 s desde el armado, con `STOPPED_MEMORY` y motivo documentado
 `timeout E0`. La política heredada del worker CPU toma 360 s de
@@ -6930,8 +10323,8 @@ en orden. Se conservaron todos los checkpoints E0–E3, los nueve
 JPEG, el ranking exhaustivo y los 50 candidatos de E3. El expediente
 separado conserva el fallo CUDA, la parada CPU y los recibos de
 ambos. Cada plan tuvo un lanzamiento y cero reintentos.
-[Recibo final y dispositivos](../.runtime/mvp-general-development/mapillary-q3-cpu-close-20261201/final-functional-report.json) ·
-[Lista y mapa](../.runtime/mvp-general-development/mapillary-q3-cpu-close-20261201/browser-final.json) ·
+Recibo final y dispositivos (evidencia local) ·
+Lista y mapa (evidencia local) ·
 [Puerto CPU de F5.3](../backend/atlas_api/dialogue_refinement_native.py).
 
 ## 2026-12-01 — Diagnóstico offline de F5.3 y continuación E3 preparada
@@ -6954,7 +10347,7 @@ y SSE. La política visual detectó cero claims admisibles para la
 entrada real. El plan de continuación se reconstruyó offline y
 espera autorización del titular. El expediente real conserva el
 estado y ranking CT2L E3.
-[Diagnóstico, tiempos y plan](F53_E3_REFINEMENT_CLOSURE.md).
+[Diagnóstico, tiempos y plan](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure).
 
 ## 2026-12-01 — Única continuación CPU sobre la E3 archivada
 
@@ -6971,7 +10364,7 @@ Conservó el orden de los 50 candidatos. La sesión operativa
 conserva el checkpoint E3, verificado por API, SSE y Chromium.
 El diagnóstico CUDA histórico permanece indeterminado dentro de
 las condiciones de rechazo documentadas.
-[Expediente, métricas y recibos](F53_E3_REFINEMENT_CLOSURE.md#ejecución-supervisada-del-plan-e3).
+[Expediente, métricas y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-ejecución-supervisada-del-plan-e3).
 
 ## 2026-12-01 — Comparación geométrica del agrupamiento final
 
@@ -6982,7 +10375,7 @@ de 12.500 m² y Chromium verificó la capa, sus metadatos y las
 diez celdas 2D y 3D en escritorio y móvil. Identificadores,
 orden, puntuaciones y posiciones permanecieron idénticos.
 El barrido usó cero inferencias y cero GT.
-[Comparaciones y comprobación del visor](MVP_DIALOGUEVPR.md#comparación-offline-y-verificación).
+[Comparaciones y comprobación del visor](../fases/04_integracion_ia/DialogueVPR/README.md#docs-mvp_dialoguevpr-comparación-offline-y-verificación).
 
 
 ## 2026-12-01 — F5.3 v5 CUDA GB10 sobre E3
@@ -6999,7 +10392,7 @@ MemoryGuard registró 115 muestras `OK`. El postflight acreditó
 liberación física del worker, cgroup retirado, cero PID CUDA y
 StageLease libre. Se preservaron los rankings E0–E3 y todos los
 intentos anteriores. Cero reintentos y descargas.
-[Diagnóstico, comparación CPU y recibos](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-calificación-cuda-v5).
+[Diagnóstico, comparación CPU y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v5).
 
 
 ## 2026-12-01 — Auditoría de v5 y prueba de presupuesto F5.3 v6
@@ -7013,7 +10406,7 @@ Se verificaron el entorno independiente y la caché estática con CUDA
 oculta y cero inferencias. El plan `0ccf314a7ef1` fija 1.058 tokens de
 entrada, máximo de 768 de salida y 1.826 posiciones KV. Sigue pendiente
 de autorización para una operación GB10.
-[Informe, métricas y recibos](F53_E3_REFINEMENT_CLOSURE.md#contrato-v6-y-plan-cuda-sellado).
+[Informe, métricas y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-contrato-v6-y-plan-cuda-sellado).
 
 ## 2026-12-01 — F5.3 v6 CUDA GB10 sobre E3
 
@@ -7035,7 +10428,7 @@ con la persistencia. Se conservó la E3 archivada con sus 50
 candidatos de reserva. Cero reintentos, descargas e inferencias
 VLM. El cierre operativo y el cálculo de campaña siguen
 condicionados por mediciones admitidas.
-[Informe completo y recibos](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-calificación-cuda-v6).
+[Informe completo y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v6).
 
 ## 2026-12-01 — Cotejo offline de referencias y polaridad F5.3 v7
 
@@ -7051,7 +10444,7 @@ modelo, inferencias y descargas.
 El alcance `7ec0645766c7` fija 1.021 tokens de entrada, 768 de salida
 máxima, 1.789 de caché estática y watchdog de 480 s. El testigo E3
 usa 135 tokens con EOS. La inferencia GB10 y el cierre de E3 están
-pendientes de autorización. [Pruebas, comparación y alcance](F53_E3_REFINEMENT_CLOSURE.md#referencias-declaradas-y-anclas-de-polaridad-f53-v7).
+pendientes de autorización. [Pruebas, comparación y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-referencias-declaradas-y-anclas-de-polaridad-f53-v7).
 
 ## 2026-12-01 — F5.3 CUDA v7 sobre E3
 
@@ -7069,7 +10462,7 @@ recibos de liberación, API, SSE y persistencia. Los rankings
 históricos y la reserva E3 se conservaron. Cero reintentos,
 descargas e inferencias VLM. Queda abierta la admisión
 operativa de F5.3 sobre E3.
-[Resultado, métricas y propuesta](F53_E3_REFINEMENT_CLOSURE.md#resultado-de-la-calificación-cuda-v7).
+[Resultado, métricas y propuesta](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-de-la-calificación-cuda-v7).
 
 ## 2026-12-01 — Cotejo offline de filas autocontenidas F5.3
 
@@ -7081,7 +10474,7 @@ incluido EOS. Su plan fija entrada de 976 tokens, salida máxima de 768,
 caché de 1.744 posiciones y watchdog de 480 s. Cero inferencias y
 descargas. El alcance `68ffadd9ca9c` sigue sin consumir y el cierre E3
 requiere una extracción operativa admitida.
-[Pruebas, comparación y alcance](F53_E3_REFINEMENT_CLOSURE.md#filas-autocontenidas-f53-verificadas-offline).
+[Pruebas, comparación y alcance](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-filas-autocontenidas-f53-verificadas-offline).
 
 ## 2026-12-01 — Filas autocontenidas F5.3 CUDA sobre E3
 
@@ -7099,7 +10492,7 @@ la liberación de CUDA y StageLease. API y SSE coincidieron con
 el terminal histórico conservado de esta operación. Cero
 reintentos, descargas e inferencias VLM. Las métricas se conservan
 como medición de un intento rechazado.
-[Informe y recibos](F53_E3_REFINEMENT_CLOSURE.md#resultado-en-gb10-con-filas-autocontenidas).
+[Informe y recibos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-resultado-en-gb10-con-filas-autocontenidas).
 
 ## 2026-12-01 — Comparación arquitectónica offline de F5.3
 
@@ -7111,7 +10504,7 @@ control dejó diez cláusulas pendientes. Coincidieron las puntuaciones
 y el ranking en dos reproducciones OSM con evidencias puntuables
 equivalentes. Cero descargas e inferencias nuevas. El cambio
 metodológico y el cierre E3 siguen pendientes.
-[Resultados y pruebas](F53_E3_REFINEMENT_CLOSURE.md#revisión-arquitectónica-offline-de-f53).
+[Resultados y pruebas](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-revisión-arquitectónica-offline-de-f53).
 
 ## 2026-12-01 — Control de cobertura F5.3 híbrido condicionado
 
@@ -7126,7 +10519,7 @@ Top-50, Top-10 y fallback para evidencias equivalentes. Tokenizer y
 LMFE reales comprobaron los menús y la abstención sin cargar pesos.
 Cero inferencias y descargas. El candidato queda pendiente de
 calificación antes de activación.
-[Resultados por caso, trazabilidad E3 y coste](F53_E3_REFINEMENT_CLOSURE.md#f53-híbrido-condicionado-aprobado-para-validación-offline).
+[Resultados por caso, trazabilidad E3 y coste](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-f53-híbrido-condicionado-aprobado-para-validación-offline).
 
 ## 2026-12-01 — Admisión offline completa de E3 con F5.3 condicionado v2
 
@@ -7144,7 +10537,7 @@ controles nuevos. La reproducción de acceso con contención
 equivalente conservó geometrías, puntuaciones, Top-50, Top-10 y
 fallback. Cero inferencias y descargas. El alcance privado de
 cierre quedó sellado y pendiente de autorización.
-[Análisis y artefactos](F53_E3_REFINEMENT_CLOSURE.md#cobertura-completa-offline-de-e3-con-f53-condicionado-v2).
+[Análisis y artefactos](../fases/05_experimentos/Extractor_Evidencias/README.md#04-integracion-ia-f53_e3_refinement_closure-cobertura-completa-offline-de-e3-con-f53-condicionado-v2).
 
 ## 2026-12-01 — Cierre operativo determinista de E3
 
@@ -7161,7 +10554,7 @@ Se midieron 20,121 s hasta verificar API y SSE y 24,643 s hasta
 el cierre de los servicios privados. MemoryGuard registró tres
 muestras `OK`. El postflight acreditó salida 0, cgroup retirado
 y StageLease libre. Se cotejó la custodia del recorrido histórico.
-[Informe, métricas e inventario](F53_E3_OPERATIONAL_CLOSURE.md).
+[Informe, métricas e inventario](../fases/05_experimentos/Extractor_Evidencias/README.md#docs-f53_e3_operational_closure).
 
 ## 2026-12-01 — Preparación offline de la equivalencia CT2L independiente
 
@@ -7172,7 +10565,7 @@ E3 conservaron sus identidades. El cotejo de control reprodujo exactamente
 los 1.671 scores archivados y rechazó una perturbación de una puntuación.
 El bootstrap DQ56 verificó su aislamiento CPU. Cero inferencias, cargas de
 modelo y descargas. La prueba real queda pendiente de autorización expresa.
-[Evidencia, criterios y alcance](CT2L_INDEPENDENT_QUALIFICATION.md).
+[Evidencia, criterios y alcance](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification).
 
 ## 2026-12-01 — Intento autorizado CT2L independiente en GB10 FP32
 
@@ -7184,7 +10577,7 @@ Sin salida persistida de runtime, tensor o ranking. El postflight
 confirmó SIGTERM sin OOM, cgroup retirado, cero procesos CUDA restantes
 y StageLease libre. 8080 respondió 200 antes y después. Cero reintentos,
 respaldo CPU y descargas. Se mantuvo el SHA-256 del alcance y se archivó
-el diagnóstico a partir de los recibos. [Tiempos, telemetría y límites](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-lanzamiento-autorizado).
+el diagnóstico a partir de los recibos. [Tiempos, telemetría y límites](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-lanzamiento-autorizado).
 
 ## 2026-12-01 — Pruebas offline del diario CT2L por fase
 
@@ -7197,7 +10590,7 @@ scores y el orden con empates. La observación pasiva registró 61
 muestras en 60,034 s con deltas de PSI, reclaim, swap y OOM en cero.
 Cero cargas de modelo, inferencias y descargas. El alcance sucesor
 está verificado y pendiente de autorización singular.
-[Pruebas, diagnóstico y SHA-256](CT2L_INDEPENDENT_QUALIFICATION.md#alcance-sucesor-con-trazas-por-fase).
+[Pruebas, diagnóstico y SHA-256](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-alcance-sucesor-con-trazas-por-fase).
 
 ## 2026-12-01 — CT2L GB10 instrumentado y auditoría offline Qwen ATS
 
@@ -7212,7 +10605,7 @@ CUDA 293,768 ms. Se verificaron los cuatro recibos CUDA históricos de
 Qwen textual en DQ56 y se reconstruyeron offline sus propuestas, planes
 del puerto y longitudes de tokenización. Esta segunda tarea cargó solo
 el tokenizer y tuvo cero inferencias de Qwen.
-[Trazas, métricas e inventario](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-lanzamiento-trazado-en-gb10).
+[Trazas, métricas e inventario](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-lanzamiento-trazado-en-gb10).
 
 ## 2026-12-01 — Cotejo de CT2L, memoria unificada y dos montajes Qwen
 
@@ -7238,7 +10631,7 @@ factorial ahora vincula el entorno Qwen por ruta y SHA-256. Los
 recibos de DQ-Pilot Q1–Q3 vinculan DQ56, mientras que el control
 VLM conjunto H33 conserva su cierre histórico. Pasaron 62 pruebas.
 Hubo cero inferencias, descargas y filas factoriales nuevas.
-[Resultados por caso y alcance propuesto](CT2L_INDEPENDENT_QUALIFICATION.md#diagnóstico-offline-de-la-divergencia-y-continuidad-de-modelos).
+[Resultados por caso y alcance propuesto](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-diagnóstico-offline-de-la-divergencia-y-continuidad-de-modelos).
 
 ## 2026-12-01 — Alcance ejecutable TF32 y montajes DQ-Pilot y VLM
 
@@ -7257,7 +10650,7 @@ vistas de H33. Se revalidaron las preguntas y los 16 veredictos
 históricos. Q3 reproduce la petición v5 y Q1–Q2 cambian a v3 por
 defecto. La sensibilidad H33 se estimó con márgenes archivados y
 evidencia activa fija. Pasaron 47 pruebas. Cero inferencias y
-descargas. [Recibos e informe](CT2L_INDEPENDENT_QUALIFICATION.md#alcance-ejecutable-tf32-y-continuidad-offline-de-dq56).
+descargas. [Recibos e informe](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-alcance-ejecutable-tf32-y-continuidad-offline-de-dq56).
 
 ## 2026-12-01 — Contraste TF32 admitido y cotejos offline DQ56
 
@@ -7279,7 +10672,7 @@ y del historial. Los dos montajes probaron peticiones completas
 idénticas para el candidato DQ-Pilot v2/v4/v5. Pasaron 105 pruebas.
 Hubo cero reintentos de CT2L, respaldo CPU, descargas, inferencias
 de otros modelos y filas factoriales nuevas.
-[Resultados y custodia](CT2L_INDEPENDENT_QUALIFICATION.md#resultado-del-contraste-tf32-autorizado).
+[Resultados y custodia](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-resultado-del-contraste-tf32-autorizado).
 
 ## 2026-12-01 — Revisión offline de latencia, cobertura y procedencia
 
@@ -7297,7 +10690,7 @@ procedencia, perfil, paneles y liberación. Los planes VLM
 reprodujeron 167 activos por montaje y conservaron los 16
 veredictos históricos de H33. Pasaron 156 pruebas, con cero
 cargas de modelos, inferencias y descargas.
-[Evidencias](CT2L_INDEPENDENT_QUALIFICATION.md#comparador-de-historial-y-preparación-de-calificaciones).
+[Evidencias](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-comparador-de-historial-y-preparación-de-calificaciones).
 
 ## 2026-12-01 — Preparación offline de dos escenas nuevas de desarrollo
 
@@ -7395,3 +10788,2717 @@ comparador v4 conservó 10/10 rechazos y elevó a 12/12 la admisión de
 traducciones fieles en los 23 controles. Cero nuevas inferencias
 F5.3, DialogueVPR y VLM durante esta preparación.
 [Auditoría y alcance F5.3](VALIDACION_FUNCIONAL_ORDINARIA.md#auditoría-de-la-abstención-f53-y-alcance-candidato).
+
+### 2026-12-02 — Dos controles reales del selector híbrido F5.3
+
+El titular autorizó dos lanzamientos secuenciales sobre el alcance
+`89e424b1c833be70b4457dddd28440fcc9afe1cba7dd9738de2d841b02f93dcc`.
+Se verificaron los sellos, las rutas de módulos y los 51 activos de
+cada plan. Qwen3-8B original ejecutó el selector en GB10 BF16 SDPA con
+LMFE, caché estática, StageLease, MemoryGuard DQ56 v4 y watchdog de 480 s.
+Las dos ventanas de 31 muestras dieron `pass_clean` y los dos terminales
+dieron `SUCCEEDED` con EOS 151645 y liberación verificada.
+
+| Control de desarrollo | Entrada / salida | Generación | Resultado |
+| --- | ---: | ---: | --- |
+| Referente único | 304 / 12 tokens | 5,89 s | `{"p30":"1"}`, estación. Admisión común con negación e incertidumbre conservadas. |
+| Dos antecedentes compatibles | 336 / 11 tokens | 6,07 s | `{"p29":"?"}`, abstención y cero decisiones. |
+
+DQ56 registró 22 OK y un aviso PSI aislado en el primer caso y 23 OK en
+el segundo. Cero reintentos, descargas, fallback a CPU o llamadas OSM.
+Los dos controles acreditan selección y abstención en desarrollo
+sintético. Recibo y enlaces por caso (evidencia local).
+
+### 2026-12-02 — Resultado real Qwen E0 con gramática restringida
+
+El alcance autorizado `cd1563d6193db8129bd33d755b263079ff461fe395b388b79382c1a2a1a76713`
+consumió dos lanzamientos secuenciales en GB10 BF16 SDPA con cgroup
+de 32 GiB, watchdog de 240 s, entorno independiente y DQ56 v4.
+Pasaron las ventanas, preflights y postflights. Los dos workers
+terminaron en `SUCCEEDED` y liberaron cgroup, CUDA y StageLease.
+El array E0 y EOS 151645 se acreditaron en 2/2. El criterio
+semántico se cumplió en 0/2. `tower-wall` produjo `springs` por
+`fountains` y `door-bench` produjo `bank` por `bench`.
+V4 devolvió `UNVERIFIED` en los dos casos. Hubo 29 y 28 decisiones
+DQ56 `OK`, cero reintentos y cero fallback a CPU.
+[Cotejo y latencias](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-de-los-dos-controles-qwen-e0-restringidos).
+
+### 2026-12-02 — Desambiguación contextual de Qwen y replay de DialogueVPR
+
+Se leyeron los literales y las dos salidas crudas de la calificación
+E0 restringida. El comparador v4 retuvo ambos casos como `UNVERIFIED`.
+El cotejo contextual detectó `fuentes` sin tipo y `banco` sin función
+explícita, y clasificó ambas como ambigüedad léxica. Las anotaciones
+históricas y sus recibos conservan su veredicto. Cero inferencias nuevas.
+
+Dos fuentes sintéticas nuevas ligan 729 y 736 tokens de entrada y
+hasta 256 de salida por caso. El tokenizer con CUDA oculta reprodujo
+los IDs, dio EOS para las dos referencias y vetó nueve formas
+inválidas por caso. El comparador v4 con léxico contextual admitió
+ambas referencias. Pasaron 182 pruebas de contrato, fidelidad y
+coordinación, con un piloto histórico archivado omitido, y otras 26
+pruebas de Flexible con el montaje Q3 v5. El alcance Qwen queda
+pendiente de autorización expresa sobre
+`02de0cbca4d4e3d8ca9347dec14425e3c69d3a1d49e2185cb815cecd0077e26f`.
+[Auditoría, política y presupuesto](VALIDACION_FUNCIONAL_ORDINARIA.md#desambiguación-cartográfica-y-última-comprobación-individual-de-qwen).
+
+### 2026-12-02 — Resultado de los dos Qwen E0 contextuales autorizados
+
+Dos lanzamientos consumidos del sello
+`02de0cbca4d4e3d8ca9347dec14425e3c69d3a1d49e2185cb815cecd0077e26f`.
+La ejecución fue secuencial con dos ventanas `pass_clean`, doble
+preflight y liberación verificada de ambos intentos. El jardín
+terminó `STOPPED_MEMORY` tras el primer token por PSI global, sin
+salida completa. La plaza terminó `SUCCEEDED`, 736/70 tokens, EOS
+151645 y array admitido. DQ56 registró 18 OK, un aviso y un STOP
+en el jardín, y 30 OK en la plaza. V4 contextual devolvió
+`UNVERIFIED`. El cotejo independiente acreditó pérdida de la
+especificidad de sucursal y sustitución del paso de peatones por
+un camino peatonal. El alcance dio 0/2 pases completos. Cero
+reintentos, fallback a CPU, descargas e inferencias fuera del alcance.
+[Salidas, latencias y liberación](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-de-la-validación-final-de-qwen-contextual).
+
+### 2026-12-02 — Replay del componente textual sin generación
+
+Se leyeron los tres recibos sellados de torre, puerta y plaza. El
+normalizador se abstuvo en los dos ambiguos. En la plaza, ligó una
+corrección de sucursal y dos de cruce a las cláusulas del literal. V4
+contextual admitió el conjunto normalizado. El replay no cambia el
+veredicto de la salida cruda. La plaza midió 1,21 ms de mediana CPU
+y 1,22 ms p95 sobre 300 repeticiones. Pasaron 206 pruebas y ocho
+controles de EOS Flexible con tokenizer local. La trayectoria
+condicionada cotejó 18 ranuras y 11 llamadas máximas. La prueba E0
+de referencia quedó `UNVERIFIED` por cobertura. Cero inferencias,
+CT2L, descargas o cambios administrativos.
+[Informe y metodología](VALIDACION_FUNCIONAL_ORDINARIA.md#normalización-léxica-y-cierre-del-componente-textual).
+
+### 2026-12-02 — Cotejo de cobertura y coordinador E0–E3 offline
+
+El literal E0 de 458 tokens y su traducción fiel de control pasaron
+el cotejo ampliado en dos proposiciones, con cero cambios léxicos.
+Los controles independientes emplearon otros referentes y variaron
+superficie, soporte, orientación, negación, visibilidad e
+incertidumbre. Las pruebas del coordinador verificaron la
+normalización localizada, la rectificación y el turno redundante
+en Flexible. Los vetos y un reinicio después de persistir el
+terminal comprobaron la secuencia y la recuperación. Ocho controles
+de EOS pasaron con tokenizer local y CUDA oculta. La reconstrucción
+aislada del plan E0 coincidió en los dos puntos de entrada Qwen.
+Pasaron 263 pruebas focalizadas. Cero inferencias, descargas y
+cambios administrativos.
+[Manifiesto y resultados](VALIDACION_FUNCIONAL_ORDINARIA.md#alcance-sucesor-de-dialoguevpr-con-admisión-contextual).
+
+### 2026-12-02 — Materialización ordinaria bajo custodia local
+
+Se vincularon los tres perfiles nativos con montajes por operación.
+Las sondas efectivas inspeccionaron los dispositivos GB10 y DQ56 sin
+inicializar CUDA. CT2L reconstruyó un paquete a partir de una consulta
+de control ya admitida. DQ-Pilot reconstruyó el paquete Q1 v2 con
+procesador independiente y un panel adaptativo de nueve vistas, con
+una vacante intermedia. Estos paquetes de comprobación quedaron sin
+permiso y sin despachar. Se cotejaron los 64 JPEG del inventario
+público cerrado mediante exclusión por identidad y huella perceptual.
+El manifiesto efectivo autoriza una futura trayectoria humana completa
+tras recibir permiso explícito. Cero inferencias y cambios administrativos.
+[Manifiesto](VALIDACION_FUNCIONAL_ORDINARIA.md#sesión-humana-de-dialoguevpr-preparada-para-autorización).
+
+### 2026-12-02 — Lanzamiento real Qwen E0 en DialogueVPR ordinario
+
+La sesión `ID_LOCAL` consumió el
+despacho GB10 de E0 del sello
+`86d34da78759bcb2b7b7c39dd3d70b45f694baf0bb69642f84883dd393b4badc`.
+Qwen3-8B verificó el checkpoint y falló al importar el modelo.
+Resultado `FAILED`, liberación verificada, cero reintentos y cero
+inferencias completadas. El despacho y su supervisión duraron
+40,17 s. La importación aislada en CPU confirmó el fallo de
+TorchDynamo al resolver el UID 0 y pasó con una caché privada
+explícita. La fidelidad textual E0 y la trayectoria integrada
+quedan pendientes. [Recibos, latencias y diagnóstico](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-de-la-trayectoria-ordinaria-autorizada).
+
+### 2026-12-02 — Sondas de importación del sucesor DialogueVPR
+
+Qwen, CT2L y DQ-Pilot superaron las importaciones seleccionadas en
+sus montajes aislados, con caché privada `0700` y CUDA sin inicializar.
+La reutilización de la autorización anterior se rechazó. El plan E0
+sucesor conservó la misma entrada y reconstruyó el puerto real en
+un expediente temporal con un identificador de operación nuevo.
+Cero pesos en las sondas de importación y cero inferencias.
+[Recibos y sello](VALIDACION_FUNCIONAL_ORDINARIA.md#alcance-sucesor-técnico-ejecutable).
+
+### 2026-12-02 — E0 del sucesor detenido en la inicialización de CUDA
+
+La ejecución consumió un único lanzamiento del sucesor. Qwen
+importó el modelo y verificó el checkpoint. La inicialización
+de CUDA devolvió el error 304 antes de generar texto.
+`FAILED`, admisión `not_evaluated`, 43,15 s de sesión y
+liberación completa acreditada. Cero reintentos.
+[Resultado y recibos](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-del-sucesor-en-gb10).
+
+### 2026-12-02 — Reproducción supervisada de CUDA 304 sin modelos
+
+Una inicialización CUDA bajo el montaje candidato devolvió 304 en
+`cudaGetDeviceCount`. Se comprobaron los seis binds de solo
+lectura y la carga de las mismas rutas de driver que en Qwen
+histórico. Cero pesos, tokens y reintentos. La liberación de
+cgroup, PID y StageLease quedó acreditada.
+[Recibo y comparación](VALIDACION_FUNCIONAL_ORDINARIA.md#sonda-única-del-driver-bajo-montaje).
+
+### 2026-12-02 — DQ56 histórico con custodia local de prueba
+
+Una unidad de usuario ejecutó el bootstrap sellado de DQ56 con namespace
+PID, `procfs` propio y Landlock ABI 7. Las pruebas de archivo denegaron los
+seis canarios privados y sus accesos alternativos comprobados. El proceso
+canario exterior permaneció intacto tras cinco controles. La entrada,
+la escritura dentro de la salida, el `exec` y la retirada del cgroup
+quedaron acreditados. El StageLease temporal excluyó al cooperante y el
+canario que lo omitió pudo avanzar. La exclusividad real de GB10 sigue
+pendiente. Cero inferencias y aperturas de dispositivos GPU.
+[Comprobación y límites](VALIDACION_FUNCIONAL_ORDINARIA.md#resultado-de-custodia-y-exclusión-con-fixtures-cpu).
+
+### 2026-12-02 — Enlace de PID DQ56 propio en CPU
+
+Una unidad temporal con DQ56 histórico y namespace PID ligó el PID 1 del
+worker a su PID exterior, invocación y cgroup propios. El gate rechazó
+una invocación y una operación divergentes. Se retiró el cgroup. Los
+manifiestos candidatos verificaron sus vínculos y quedaron bloqueados
+antes de importar PyTorch. Cero inicializaciones CUDA e inferencias.
+[Candidatos y evidencia](VALIDACION_FUNCIONAL_ORDINARIA.md#preparación-durante-la-reserva-gb10).
+
+### 2026-12-02 — CUDA recuperado con DQ56, Landlock y PID privado
+
+Se reconciliaron dos intentos anteriores a CUDA. El primero se detuvo
+al leer el enlace canónico de StageLease con un validador para archivos
+sin enlaces. El segundo llegó a su unidad y agotó la longitud admitida
+por la prueba de socket Unix del bootstrap. Después se corrigió la
+enumeración de directorios del intérprete con permisos de listado
+para los paquetes sellados. La importación se verificó en CPU sin nodos
+NVIDIA con la política de lectura intacta.
+
+La primera inicialización bajo las barreras devolvió 304 en 0,93 ms.
+Una segunda operación, con `strace` como padre de nuestra unidad, localizó
+`EACCES` en la apertura para escritura de `/proc/self/task/<tid>/comm`.
+En el contraste con escritura restringida al grupo de hilos propios
+del PID 1, se observó la apertura conforme y la inicialización de la
+NVIDIA GB10, capacidad 12.1, PyTorch 2.11.0+cu130 y CUDA 13.0. La llamada
+instrumentada tardó 198,18 ms. El cgroup llegó a 298,79 MiB muestreados.
+Hubo siete muestras `OK`, cero contextos NVML en preflight y postflight,
+cgroup retirado y StageLease libre. Cada alcance tuvo una inicialización
+como máximo, cero pesos, tokens, descargas y reintentos.
+Recibo final (evidencia local) ·
+Traza del fallo (evidencia local) ·
+Traza del contraste (evidencia local).
+
+### 2026-12-02 — E0 ordinario tras la recuperación y selección Mapillary en CPU
+
+El primer montaje con escritura en los hilos propios llegó al driver y
+devolvió `No CUDA GPUs are available`. El sucesor incorporó los indicadores
+de módulos y topología que leyó la sonda exitosa. Qwen llegó al EOS en
+GB10. MemoryGuard vetó la publicación con `host_psi_stall_repeated`.
+Se acreditó la liberación. [Alcance, tiempos y resultado](VALIDACION_FUNCIONAL_ORDINARIA.md#e0-en-gb10-con-el-montaje-corregido).
+
+La adquisición Mapillary reutiliza las opciones geométricas y los conteos de
+rechazo calculados antes de consultar el proveedor cuando el inventario no
+crece. Un ensayo CPU con 64 registros de desarrollo, 10 candidatos y 240
+pares intercalados midió 1,4432 frente a 0,7275 ms de mediana y 1,4518
+frente a 0,7321 ms de p95. Coincidieron opciones, intentos y diagnósticos.
+Tres controles de páginas simuladas cubrieron una página vacía, una identidad
+nueva y una repetida. La medición excluye descargas y lectura de JPEG.
+[Implementación](../src/tfg_phase0/interactive_mapillary.py).
+
+### 2026-12-02 — Qwen E0 conforme y veto del ranking CT2L
+
+El alcance `2ebf2511dc56a42195af4864bbd06cf8df975ff721643aaeb3acc082097920a7`
+superó 31 muestras pasivas en 60,00 s. Qwen terminó `SUCCEEDED`
+con 32 muestras `OK`, EOS y liberación verificada. La salida coincide
+byte a byte con la muestra diagnóstica previa. La reconciliación recuperó
+el terminal nuevo y publicado, y reprodujo su admisión y la auditoría CLIP
+desde el checkpoint. Consumió cero lanzamientos adicionales de Qwen.
+Ventana (evidencia local) ·
+Reconciliación (evidencia local).
+
+CT2L completó una carga y un forward FP32 con permiso TF32 en GB10.
+El registro interno midió 8,667 s de pared. MemoryGuard vetó la
+publicación con `cgroup_memory_pressure`. En la muestra del veto se
+registraron 2.117 μs de PSI local `some/full`, 1.896/1.865 μs de PSI
+global y 1.034 páginas de reclaim directo global. Los contadores
+locales de reclaim, swap I/O y OOM quedaron estables. El mínimo
+muestreado del host fue de 87,83 GiB disponibles y el pico de cgroup
+fue de 1.082 MiB muestreados. El cgroup se retiró y StageLease quedó
+libre. El ranking sigue bajo custodia. El presupuesto consumió dos
+operaciones de 18 y dos lanzamientos de 11. Q1 quedó sin generar.
+Recibo CT2L (evidencia local).
+
+## 2026-12-02 — Contraste CPU y GB10 y recuperación de CT2L E0
+
+El contraste de CPU fijó una sola carga y codificación, FP32 con cuatro hilos,
+240 s de watchdog, 24 GiB de cgroup, cero swap de la unidad y cero reintentos.
+Reutilizó la consulta E3 de desarrollo, las 1.671 filas, los pesos y las
+tolerancias del control acreditado GB10. CUDA quedó sin inicializar y las
+nueve muestras de MemoryGuard fueron `OK`. El worker verificó la carga mapeada
+en 0,039 s y midió 0,165 s de codificación. La decisión llegó 24,02 s después
+del registro de autorización y confirmó la liberación.
+
+| Caso y dispositivo CT2L | Intentos | Admitidos | Tiempo medio y mediana desde el intento hasta la decisión | Pico muestreado del cgroup | Resultado |
+|---|---:|---:|---:|---:|---|
+| E3 de referencia, GB10 FP32 con permiso TF32 | 1 histórico | 1 | 19,88 s | 953 MiB | 1.671 cosenos FP32 y orden exactos |
+| Mismo E3, CPU FP32 | 1 | 0 | 15,69 s | 432 MiB | Fallo de equivalencia, con memoria conforme |
+| E0 ordinario, GB10 FP32 con permiso TF32 | 2, uno histórico y un reintento | 0 | 18,40 s, intervalo 18,39–18,42 s | 1.082 y 868 MiB | Dos `STOPPED_MEMORY` |
+
+CPU mantuvo Top-1, Top-10 ordenado y la membresía de Top-50. El orden de
+Top-50 cambió. Hubo 404 inversiones globales y desplazamiento máximo de cinco
+posiciones. El error absoluto máximo fue 1,573 × 10⁻⁴ frente al límite de
+3 × 10⁻⁶. El medio fue 3,085 × 10⁻⁵ frente al límite de 5 × 10⁻⁷.
+El terminal fue `FAILED / equivalence_criteria_not_met`. La muestra de un
+intento por perfil E3 carece de estimación de variabilidad. Los tiempos son de
+CT2L supervisado, con cero intervención dentro de la inferencia.
+Autorización de desarrollo y presupuesto (evidencia local) ·
+Cotejo (evidencia local) ·
+Terminal CPU (evidencia local).
+
+El reintento GB10 abrió un expediente propio y conservó la misma consulta
+admitida y el terminal fallido anterior. Ejecutó CT2L una vez y Qwen cero
+veces. DQ56 detectó un aviso por 984 μs de PSI global, seguido de una muestra
+con cgroup retirado y confirmación pendiente. Registró
+`cgroup_telemetry_unavailable`. El proceso cerró con código cero, la liberación
+quedó verificada y el ranking permaneció inadmitido. Volver a abrir el
+expediente devolvió el mismo estado con un único intento registrado. No hubo
+Q1 ni una trayectoria completa. El perfil operativo, la repetibilidad y la
+validación con workers reales de las ocho variantes siguen pendientes.
+Recuperación (evidencia local) ·
+Terminal GB10 (evidencia local).
+
+Pasaron 50 regresiones de custodia, diálogo y CT2L, cinco subpruebas y
+32 del factorial, el observador y refinamiento. El punto de entrada separado
+de CPU reprodujo offline la verificación de pesos, galería y tokenizer con
+cero inferencias. Se archivaron las fuentes exactas del contraste real. La
+campaña definitiva quedó pendiente.
+
+## 2026-12-02 — Estudio acotado CPU–GB10
+
+El [presupuesto previo](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-estudio_experimental_cpu_gb10) limita los
+escalones, las cargas, las inferencias y las recuperaciones. Se excluyeron
+GT y corpus definitivo. La selección parcial conservó el E0 admitido.
+
+- **CT2L CPU FP32.** El intento inicial terminó antes de cargar por la
+  ruta del paquete Pydantic en el montaje. El único reintento conservó
+  DQ56, StageLease, 24 GiB, `MemorySwapMax=0` y la vista sin nodos CUDA.
+  Una carga y un forward produjeron un ranking verificable de 1.671 filas
+  en 5,999 s de worker, con pico muestreado de 398,56 MiB y nueve muestras
+  conformes. El cotejo E3 encontró dos inversiones y cuatro puestos
+  cambiados dentro de Top-50, con composición idéntica y delta máximo
+  Min-Max de 0,002151. Resultado CPU (evidencia local).
+- **DialogueVPR.** El panel cerrado ofreció 3/10 candidatos. La
+  adquisición autorizada de siete vistas y 736.040 bytes completó 10/10.
+  DQ-Pilot detuvo dos arranques antes de cargar pesos: faltaba un schema
+  en la vista y el preparador local consignó cuatro imágenes en lugar
+  de diez. Ambos liberaron el cgroup y StageLease. El preparador
+  correspondiente al runtime reprodujo offline la autorización de diez
+  vistas. Q1 y el handoff quedaron pendientes con el presupuesto Q1
+  consumido. [Resultados y recibos](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-continuación-real-del-e0-y-bloqueo-de-q1).
+- **Residencia Qwen/F5.3.** El primer arranque falló por divergencia en
+  los activos del plan de texto antes de cargar. El único reintento
+  reprodujo ambas salidas de referencia con un mapeo de 15,26 GiB, una
+  instancia, dos inferencias, una caché F5.3 vacía por petición y 37
+  muestras DQ56 `OK`. El cgroup llegó a 1.721,05 MiB muestreados, con
+  87,58 GiB disponibles como mínimo. F5.3 midió TTFT de 0,154 s frente
+  a 4,583 s en el control aislado equivalente. Se retiró el cgroup y
+  se liberó StageLease. Terminal conjunto (evidencia local).
+
+Pasaron 21 pruebas focalizadas del presupuesto de trayectoria, panel y
+entorno CT2L. La [tabla de configuraciones](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-decisión-provisional-por-configuración)
+mantiene la híbrida como candidata de desarrollo. El número de modelos
+distintos que admite la residencia sigue indeterminado. Faltan una
+trayectoria completa real, sus tres repeticiones y los hitos condicionados
+del frontend, Atlas y la campaña.
+
+## 2026-12-03 — Q1 v6 y continuación híbrida H33
+
+- DQ-Pilot generó dos Q1 con el mismo panel sellado, primero en GB10 tras
+  60 s de estabilidad y después en CPU tras el veto con liberación
+  verificada. Se mantuvieron E0 y CT2L CPU. Codex verificó la propiedad
+  física pendiente y rechazó la forma impersonal según el criterio
+  sellado de segunda persona. El checkpoint sigue en E0 y las plazas
+  de Q2 y Q3 permanecen condicionadas. [Cómputo y veredicto](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-ejecución-sellada-de-q1-v6).
+- H33 reutilizó el E0 GB10 y completó una recuperación CT2L CPU de 1.671
+  candidatos. El perfil condicionado de F5.3 activó el fallback OSM y los
+  dos brazos visuales reutilizaron los veredictos exactos de cuatro vistas.
+  La API y Chromium reabrieron las cuatro variantes con SSE. Los recibos
+  separan la inferencia nueva, la continuación y la evidencia histórica.
+  [Resultados](../fases/05_experimentos/Rendimiento/README.md#04-integracion-ia-resultados_estudio_cpu_gb10-continuación-híbrida-de-h33-a-v01v04).
+
+## 2026-12-03 — Observación pasiva para la trayectoria secuencial en PGX
+
+Se cotejaron el checkpoint E0 de desarrollo, las huellas del panel y los
+terminales ya consumidos de Q1 v6. El manifiesto de limpieza identifica
+la escena por la cruz de piedra y el espacio pavimentado, según la
+ficha ordinaria. Los diez cgroups retirados estaban vacíos y tenían
+recibos de liberación asociados a las invocaciones exactas. Se retiraron
+nueve directorios de navegador vacíos. Los servicios operativos, los
+contenedores detenidos y los temporales con contenido se conservaron.
+Manifiesto de limpieza (evidencia local) ·
+Postflight (evidencia local).
+
+| Ventana (CET) | Duración | Muestras | MemAvailable mínimo–máximo | Contextos de cómputo GB10 |
+|---|---:|---:|---:|---:|
+| 09:15:12–09:16:12, antes de retirar cgroups | 60,001 s | 31 | 89,27–89,40 GiB | 0 |
+| 09:17:38–09:18:38, después de retirar cgroups | 60,006 s | 31 | 89,33–89,46 GiB | 0 |
+
+Ambas ventanas pasaron el muestreador pasivo existente. StageLease
+carecía de titular durante la observación. PSI global `some` y `full`,
+reclaim directo, entrada y salida de swap y OOM registraron deltas cero.
+La swap ocupada se mantuvo en 15,99 GiB. La lectura de los cgroups de
+supervisor y observador registró PSI local cero. Hubo cero cargas,
+inferencias, inicializaciones CUDA y esperas humanas. La latencia de
+pipeline, los picos del worker y las transiciones entre modelos quedan
+pendientes de medir en una trayectoria completa.
+Ventana previa (evidencia local) ·
+Ventana posterior (evidencia local) ·
+Lectura operativa y referencias de perfiles (evidencia local).
+
+## 2026-12-03 — Q1 del presupuesto sucesor con el E0 recuperado
+
+Se conservaron Qwen E0 GB10, la recuperación CT2L CPU FP32 de 1.671 filas,
+la reserva Top-50 y el panel de diez vistas. El nuevo GB10 terminó con
+veto durante el encoder visual y se reconcilió con su cgroup retirado.
+El respaldo CPU completó una carga y una generación de 46 tokens en
+452,376 s, con TTFT de 440,207 s, 3,612 s de carga y 494,797 s de pared
+de despacho. El pico muestreado fue de 1.561,16 MiB de cgroup. DQ56 registró
+471 muestras `OK`. El terminal acreditó liberación de cgroup y StageLease.
+La pregunta pasó la revisión funcional nueva y el turno quedó a la
+espera de la respuesta del titular. No hubo nuevas ejecuciones de Qwen
+o CT2L. Las mediciones corresponden a Q1 y quedan pendientes las de una
+trayectoria completa.
+Sello (evidencia local) ·
+Terminal GB10 (evidencia local) ·
+Terminal CPU (evidencia local) ·
+Admisión (evidencia local).
+
+## 2026-12-03 — E1 con respuesta humana y veto en el cierre
+
+Se registró la respuesta literal de Q1. El primer despacho E1 GB10 cerró
+tras 26,19 s por una divergencia de admisión del checkpoint dentro del
+montaje, antes de cargar pesos. Se verificó la liberación. El único
+reintento reprodujo offline el plan con los módulos semánticos sellados,
+pasó la ventana de 60 s y ejecutó Qwen. La salida completa llegó a EOS.
+El monitor registró 30 muestras `OK`, un pico muestreado de 1.686,25 MiB
+y un STOP por `memory_telemetry_unavailable` con `ValueError` durante el
+cierre. La muestra de veto no contenía datos de presión. El STOP ocurrió
+1,352 s después de terminar la generación, con 52,36 s de despacho hasta la
+liberación. El resultado quedó en custodia y la reconciliación acreditó el
+cgroup retirado y StageLease libre. El checkpoint conserva la respuesta y
+el ranking E0. No se despacharon CT2L E1, Q2 ni los refinamientos.
+Cotejo del plan (evidencia local) ·
+Registro de parada (evidencia local).
+
+## 2026-12-03 — Cierre supervisado de E1 y continuación CT2L CPU
+
+El monitor histórico obtenía el recuento CUDA antes de leer los miembros
+del cgroup y exigía dos PID para corroborar la pertenencia. Durante la
+salida esa pertenencia podía dejar de verificarse entre lecturas. El
+`ValueError` archivado de E1 carece de detalle para determinar qué lectura
+falló. CT2L había conservado una muestra de aviso global cuyo seguimiento
+exigía telemetría local cuando el cgroup ya se había retirado.
+
+El lanzador montado con PID privado mantiene un portador sin CUDA en el
+mismo cgroup. El portador registra la salida del worker y el monitor
+confirma una muestra local completa después de esa marca, incluido el
+seguimiento de un aviso pendiente. El acuse vincula el recibo del worker
+y la línea persistida de telemetría. Se comprueba la salida del portador,
+el postflight y StageLease. La prueba cubrió el cierre conforme, un aviso
+pendiente, presión, pérdida prematura del cgroup y salida fallida del
+worker. Pasaron 16 comprobaciones focalizadas del cierre.
+
+| Etapa | Cómputo | Pared de despacho y liberación | Cierre |
+|---|---:|---:|---|
+| E1 Qwen GB10 BF16/SDPA | 8,656 s de generación, TTFT 4,233 s | 53,337 s | 33 muestras `OK`, muestra local de cierre 0,236 s después de salir el worker, cgroup retirado y StageLease libre |
+| E1 CT2L CPU FP32 | 0,146 s de encoder y liberación de referencias, 7,965 s de worker | 26,708 s | Muestra local de cierre 0,245 s después de salir el worker, cgroup retirado y StageLease libre |
+
+Se registró aparte la ventana pasiva de 60 s previa a Qwen. La nueva
+salida de E1 superó DQ56. Su primera revisión textual conservó
+`TEXT_UNVERIFIED` por una construcción bilingüe sin cobertura. La ruta
+de equivalencia recibió reglas que distinguen el pavimento observado
+de la incertidumbre sobre su tipo y material. Pasaron 70 pruebas de
+equivalencia y normalización. Se revisó la misma salida liberada sin
+volver a ejecutar Qwen y el nuevo checkpoint admitió E1. CT2L clasificó
+1.671 candidatos, retuvo la reserva Top-50 y obtuvo ocho coincidencias
+entre los conjuntos Top-10 de E0 y E1.
+
+Cómputo E1 (evidencia local) ·
+Admisión E1 (evidencia local) ·
+CT2L E1 (evidencia local).
+
+## 2026-12-03 — Q2 con transferencia BF16 por vista en GB10
+
+El panel E1 conservó diez candidatos ordenados y obtuvo nueve vistas
+autorizadas a partir de dos inventarios locales. La posición 2 carecía
+de imagen elegible. No se modificó el panel histórico 10/10 de Q1. La
+variante transfiere los píxeles BF16 de una sola vista justo antes de su
+paso por el encoder. Conserva las rejillas, el orden, la resolución y
+el backend BF16/SDPA. Las dos ejecuciones alcanzaron la fase visual,
+con 1,487 s y 1,533 s de encoder.
+
+| Intento | Generación | Veredicto |
+|---|---:|---|
+| Transferencia por vista | 14,290 s, 82 tokens, TTFT 6,265 s | El contrato de pregunta rechazó una aclaración no vinculada. DQ56 confirmó un aviso global durante la ejecución. El supervisor retuvo el resultado ante ocupación CUDA sin atribución en el cierre. La reconciliación verificó cgroup retirado y StageLease libre. |
+| Único reintento con aclaraciones acotadas al mismo rasgo | 14,317 s, 84 tokens, TTFT 6,103 s | El control de formato pudo proyectar la salida, pero DQ56 ya había detenido la etapa durante el prefill. El terminal `STOPPED_MEMORY` se conserva. Pared desde despacho hasta el intento inicial de reconciliación de 58,480 s, con liberación acreditada después. |
+
+El STOP llegó 0,559 s tras iniciar el prefill textual y 3,800 s antes
+del primer token. La muestra completa registró 6.751 µs de PSI local,
+16.268 µs de PSI global `some` y 130 páginas de reclaim directo global,
+con deltas cero de reclaim local, swap I/O y OOM. Las trazas del worker
+alcanzaron el cierre del bloque después de la orden de parada. El
+supervisor anterior podía regresar de `stop` al salir el PID principal
+con descendientes aún en el cgroup. El puerto común comprueba ahora
+`cgroup.events` antes de considerar terminada la parada y escala a
+SIGKILL dentro de la propia unidad si sigue poblada. La prueba de
+regresión conserva el veredicto DQ56 y cubre esa transición.
+
+El presupuesto consumió dos generaciones de Q2. El checkpoint anterior
+a la pregunta se conserva con E1 y CT2L admitidos. Los tiempos acreditan
+cómputo GB10 de desarrollo. La trayectoria interactiva y su latencia
+completa siguen sin acreditar.
+
+Panel y cobertura (evidencia local) ·
+Liberación del primer intento (evidencia local) ·
+Cómputo del reintento (evidencia local) ·
+Liberación del reintento (evidencia local).
+
+## 2026-12-03 — Q2 admitida, continuación E2 y calificación de la MLP BF16
+
+La primera salida Q2 archivada preguntó por el tipo de la cruz de
+piedra y añadió una interrogativa sobre su altura aproximada. El formato
+contenía dos interrogativas completas. `clarification_unlinked` se
+produjo porque «Cuánto» quedaba fuera del inicio permitido para aclarar.
+Además, altura y tipo son propiedades distintas. La principal pedía
+un rasgo físico pendiente, aunque el panel no respaldaba una distinción
+nítida entre tipos de cruz. La segunda salida tenía una sola pregunta
+sobre los árboles del entorno. Pasó el formato y podía distinguir
+características visibles de la vegetación. Su veto DQ56 se conserva.
+El prompt de continuación usa una principal y admite de cero a dos
+aclaraciones vinculadas a la misma propiedad, con el referente explícito
+y revisión dirigida. Se mantuvo Flexible y el validador histórico.
+
+El prefill del intento anterior recibió 2.719 tokens y 19.489.792 B
+de embeddings BF16. El RSS creció de 3,46 a 16,67 GB entre las dos
+marcas del prefill. Ese ámbito incluye pesos mapeados. La MLP SiLU
+original podía materializar dos resultados temporales adicionales:
+uno para la activación del gate y otro para el producto. El sucesor
+reutilizó ese búfer, con las mismas proyecciones y atención. Se obtuvo
+igualdad bit a bit en la sonda sintética CPU BF16, incluso a 2.719
+tokens. La equivalencia bit a bit de todo el modelo real en CUDA
+queda fuera de lo medido.
+
+Q2 admitida en la primera plaza del sucesor, con 46 muestras `OK`,
+1,640 s de encoder, 9,236 s de preparación de modelo, 15,942 s de
+generación y 66,769 s de despacho a liberación. La ventana pasiva
+previa se contabiliza aparte. El pico del asignador fue de 471.730.176 B,
+unos 103 MB menos que en el último Q2 histórico. Sus longitudes de
+salida difieren. La revisión dirigida verificó el detalle pendiente,
+el contraste de formas visibles y la ausencia de aclaraciones.
+La segunda plaza quedó disponible y sin consumir.
+
+Con la nueva respuesta literal, Qwen E2 GB10 registró 8,586 s de
+generación y 53,328 s de despacho a liberación. El comparador amplió
+la cobertura de las dos incertidumbres de presencia y tipo y normalizó
+el inicio defectuoso en inglés bajo verificación bilingüe. Se admitió
+la salida liberada sin repetir E2. Pasaron 74 controles de equivalencia
+y normalización. CT2L E2 CPU FP32 restauró el montaje tras un import
+fallido previo a cargar pesos, clasificó los 1.671 candidatos y
+liberó recursos en 25,736 s de despacho. Se preservó Top-50.
+
+Presupuesto Q2 (evidencia local) ·
+Admisión Q2 (evidencia local) ·
+Admisión E2 (evidencia local) ·
+CT2L E2 y checkpoint (evidencia local).
+
+## 2026-12-03 — Q3 admitida en GB10 con prefill MLP por bloques
+
+El primer Q3 fue vetado 0,715 s después de comenzar el prefill.
+DQ56 registró un pulso global de 2.798 µs de PSI `some` y 2.790 µs
+de `full`, con cero deltas locales y de reclaim directo. La salida
+histórica y el terminal se conservaron. Se verificaron la retirada
+del cgroup y la liberación de StageLease.
+
+El sucesor mantuvo el panel E2 de diez candidatos, nueve vistas
+elegibles, historia literal y transferencia BF16 por vista. Acotó
+la MLP de prefill a 512 tokens por bloque y mantuvo enteras la
+atención y la caché KV. La prueba sintética CPU BF16 obtuvo igualdad
+bit a bit de la MLP. Q3 quedó admitida tras 16,503 s de generación,
+TTFT de 7,029 s y 67,533 s de despacho a liberación. DQ56 registró
+47 muestras conformes, incluida la muestra con el cgroup aún presente
+tras la salida del worker. El pico del asignador fue 330.764.288 B.
+Pasó la revisión dirigida y se registró la respuesta literal del titular.
+
+Liberación del veto (evidencia local) ·
+Admisión Q3 (evidencia local).
+
+### Cierre de E3, F5.3 y VLM en la trayectoria Flexible de desarrollo
+
+Qwen E2 y E3 completaron en GB10 con 53,33 s y 54,38 s desde
+despacho a liberación. La revisión de ambas salidas posteriores al
+cierre requirió cero inferencias adicionales. CT2L CPU FP32 preservó
+la galería de 1.671 candidatos y la reserva Top-50 en 25,74 s y 25,73 s.
+F5.3 determinista abstuvo por cobertura. La verificación OSM conservó
+el orden exacto. El primer VLM GB10 registró un veto en el primer
+prefill del gate, con la carga ATS ya completada. Su sucesor repartió
+los MLP en bloques de 512 posiciones. El proceso completó el gate
+de cuatro vistas, admitió tres y emitió tres veredictos válidos
+`unverifiable` de la cruz. La liberación fue conforme. El pico
+asignado por el allocator CUDA fue 275.256.832 bytes y el despacho
+hasta el cierre duró 76,79 s. La igualdad BF16 en CPU verifica el
+control segmentado local en los tamaños ensayados. La ejecución
+GB10 acredita el resultado supervisado en este expediente.
+Recibos, latencia y Top-10 (evidencia local).
+
+## 2026-12-03 · Utilidad de DialogueVPR, contraste de cobertura y reranking
+
+El control de desarrollo ligó las tres preguntas admitidas a las
+respuestas y a sus cambios de ranking. La política candidata calificó
+una útil, una con premisa implícita de presencia y otra con
+contraste limitado. Un control DQ-Pilot GB10 con contexto de contraste
+alcanzó el primer token y terminó `STOPPED_MEMORY`; se acreditó su
+liberación. El control VLM de material consumió un lote de cuatro
+vistas y produjo tres abstenciones válidas con fallback exacto.
+
+La geometría archivada del piloto OSM permitió comprobar 12 testigos
+de contención y una entrada a Top-10. El replay visual H26–H27
+reprodujo el orden archivado con β = 0,1 y λ = 0. La revisión de dos
+fotos identificó una abstención correcta y un falso apoyo a un
+atributo de comercio. Los cruces nominales H26–H27 ilustran cobertura
+complementaria y apoyo visual que necesita corroboración. Se
+conservan las salidas originales y la procedencia de los cambios.
+[Informe y recibos](../fases/05_experimentos/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_utilidad_desarrollo).
+
+
+## 2026-12-03 — Acreditación híbrida, detenciones y latencia parcial
+
+Tres sesiones de desarrollo predeclaradas sobre la galería conjunta
+de 1.671 candidatos. Se registraron un inicio en frío y dos
+consecutivos, con tres despachos Qwen GB10 y un despacho CT2L CPU
+FP32. Las rutas aisladas de Qwen y CT2L conservaron StageLease y
+DQ56. El inicio de cada reloj se fijó al introducir su descripción
+y el final se informa hasta la decisión y, cuando fue necesaria,
+hasta la conciliación. Se reconstruyeron los intervalos de fases
+del worker por marcas monotónicas.
+
+| Operación | A1 | A2 | A3 |
+|---|---:|---:|---:|
+| Preparación admitida Qwen E0, CPU | 9,05 s | 8,71 s | 8,65 s |
+| Estabilidad pasiva previa a Qwen E0 | 60,00 s | 60,00 s | 24,00 s de ventana vetada y 60,00 s de ventana conforme |
+| Qwen E0 GB10, despacho hasta decisión o cierre | 61,67 s | 53,22 s | 53,46 s |
+| Qwen, verificación y mapeo de pesos dentro del despacho | 10,18 s | 10,12 s | 10,27 s |
+| Qwen, prefill y generación dentro del despacho | 9,74 s | 8,60 s | 8,40 s |
+| Qwen, liberación de referencias dentro del despacho | 0,60 s | 0,68 s | 0,63 s |
+| Admisión textual y CLIP, CPU | Pendiente por veto | 0,02 s hasta rechazo | 0,01 s hasta el error local y 1,74 s de recuperación |
+| Preparación CT2L E0, CPU | No alcanzada | No alcanzada | 0,58 s |
+| CT2L E0 CPU FP32, 4 hilos, hasta veto | No alcanzada | No alcanzada | 32,76 s |
+| Conciliación de recursos tras el veto, CPU | 8,07 s | No requerida | 8,05 s |
+| Pared hasta decisión terminal | 150,08 s | 121,98 s | 280,80 s |
+| Pared hasta conciliación, incluyendo espera operativa | 295,93 s | No requerida | 356,36 s |
+
+A1 alcanzó el cierre del worker. La última muestra de supervisión
+con un contexto registrado careció de los descriptores exigidos para
+atribuirlo al proceso propio. Se conservó el fallo
+`foreign_cuda_or_ollama`. A2 devolvió una traducción para las dos
+oraciones, y el comparador v4 las dejó sin análisis proposicional.
+A3 conservó la salida admitida de Qwen al reparar el enlace de
+admisión y la llamada al validador de retrieval. CT2L recibió un veto
+`cgroup_memory_pressure`, con 128 páginas registradas de reclaim
+directo y cero eventos OOM. Una comprobación en frío de A1 se reparó
+antes de cualquier despacho por discordancia entre ID de sesión y
+su derivación nativa. Los tiempos de pared incluyen esas interrupciones
+y las esperas operativas.
+
+Qwen y CT2L E1–E3, DQ-Pilot Q1–Q3, F5.3, OSM, VLM, preparación
+fotográfica y agrupamiento espacial quedaron sin ejecutar en estas
+sesiones. No se solicitaron respuestas al observador y la espera
+humana por respuesta fue cero. Hubo cero Top-10 finales, por lo
+que no hay media, mediana ni variabilidad de la latencia completa.
+La monitorización en sombra reprodujo el cambio de PSI de las
+ventanas de A3 sin acreditar sustitución en operación normal.
+Protocolo, terminales y trazas (evidencia local).
+
+El replay visual usa la tarea física y el archivo de resultados
+histórico por huella del claim y de la foto. El falso apoyo del
+atributo ligado al bar pasó a `unverifiable` al exigir el vínculo.
+El caso de control H26 conservó su veredicto. Pasaron 22 pruebas
+focalizadas, más 10 comprobaciones visuales y de ranking. La
+comprobación histórica de reinicio con FastAPI falló al construir
+su fixture por el argumento `dq_iterative_service`. La revisión
+de recuperación literal se ejecutó sobre la salida privada
+archivada, sin inferencias nuevas ni publicación de la pregunta.
+Replay (evidencia local) ·
+Control DQ (evidencia local).
+
+## 2026-12-03 — E0 en GB10, cierre CUDA y límites de cobertura
+
+El sucesor recuperó los tres E0 con los literales del protocolo
+padre y sin llamadas al observador ni descargas. Los tiempos de
+despacho incluyen coordinación, supervisión y verificación de
+cierre. Las ventanas se midieron aparte y duraron al menos 60 s.
+La columna de pico usa el mayor `memory.current` muestreado del
+cgroup. En la memoria unificada de GB10, el asignador CUDA y el
+cgroup registran mediciones distintas y sus cifras se presentan
+por separado.
+Recibos, fases monotónicas y SHA-256 (evidencia local).
+
+| Operación | Pared de despacho | Carga o verificación instrumentada | Inferencia y ranking | Pico cgroup muestreado |
+|---|---:|---:|---:|---:|
+| A1 · Qwen E0 GB10 BF16, admitido | 55,50 s | 10,39 s de verificación y mapeo | 9,50 s de prefill y generación | 1,80 GB |
+| A1 · CT2L E0 GB10 FP32, admitido | 28,76 s | 8,20 s hasta el encoder listo | 0,286 s de encoder y 0,005 s de cosenos CPU | 0,92 GB |
+| A2 · CT2L E0 GB10 FP32, admitido | 28,77 s | 7,99 s hasta el encoder listo | 0,274 s de encoder y 0,009 s de cosenos CPU | 0,96 GB |
+| A3 · CT2L E0 GB10 FP32, admitido | 28,79 s | 8,22 s hasta el encoder listo | 0,285 s de encoder y 0,010 s de cosenos CPU | 0,92 GB |
+| A1 · DQ-Pilot Q1 GB10, cierre vetado | 93,08 s | 6,45 s desde el primer shard verificado hasta el mapeo | 35,09 s de fase de generación con visión y prefill | 2,01 GB |
+| A1 · DQ-Pilot Q1 GB10, pregunta vetada | 67,71 s | 6,29 s desde el primer shard verificado hasta el mapeo | 16,29 s de fase de generación con visión y prefill | 2,01 GB |
+| H27 · Qwen3-VL-8B GB10 BF16 ATS, carga vetada | 43,10 s | Inicialización CUDA registrada | Pendiente | 2,23 GB |
+
+Qwen A1 liberó referencias en 0,64 s y el reset CUDA propio
+retornó cero en 0,121 s. Su asignador CUDA registró 125.083.648
+bytes de pico. Los tres workers CT2L tardaron 8,43–8,73 s en total
+cada uno, con 523.927.040 bytes de pico en el asignador CUDA. Sus
+resets propios tardaron 0,098–0,105 s. El reset de DQ-Pilot
+sucesor tardó 0,114 s. Qwen A2 y A3 se recuperaron de etapas ya
+liberadas. Sus tiempos históricos se conservan en el experimento
+anterior. El índice distingue recuperación, despacho, fases y
+liberación. E1–E3, agrupamiento y latencia completa siguen sin
+muestra. La espera del observador fue cero.
+
+En A1, el contexto agregado siguió en uno cuando desaparecieron
+los descriptores de GPU del worker. La memoria anónima del cgroup
+bajó de 1.546.031.104 a 119.713.792 bytes en ese intervalo y no se
+registró presión. El diagnóstico histórico carece de identidad de
+contexto. La primera Q1 reprodujo el desfase con `pidfd` propio
+vivo y la última muestra local estable. La ejecución fría con
+Qwen y el sucesor de DQ-Pilot observaron ocupación cero con el
+cgroup todavía presente tras el reset. Se preservó el veto ante
+ocupación no atribuida. Qwen se lanzó una vez bajo el nuevo cierre
+explícito tras recuperar dos preparaciones previas al despacho.
+A2 y A3 reutilizaron ejecuciones consecutivas del perfil anterior.
+
+La cobertura v4 de A2 incorpora posición bajo un referente,
+coordinación de constataciones físicas y equivalencia léxica de
+`plaza` urbana. Los controles negativos conservan material,
+negación, modalidad, completitud y pertenencia de los atributos.
+La primera Q1 presuponía un parque y repreguntaba por la cruz.
+La segunda preguntó por iluminación contingente. El rechazo
+`question:temporary` impide recuperar una principal por el
+mecanismo de aclaración no enlazada. Ninguna llegó al observador.
+Revisión Q1 (evidencia local).
+
+En CT2L CPU el cgroup llegó a 1.356.779.520 bytes de páginas de archivo
+antes del ranking, con 2.496 µs de PSI local y 128 páginas de
+reclamo directo. La instrumentación anterior solo permite ubicar
+el problema en preparación. En GB10, verificar pesos con
+`RWF_DONTCACHE` bajó el coste de lectura de pesos. La primera
+variante aún alcanzó 3,34 GB muestreados tras la verificación
+convencional de archivos instalados. Su corrección verificó esos
+archivos con el mismo método de lectura, conservó el chequeo de
+hashes y produjo las mismas 1.671 filas byte a byte en A3. La
+comparación archivada CPU y GB10 en E3 conserva Top-1 y Top-10
+ordenados y los 50 miembros de la reserva. El orden de la reserva
+varía y los errores de coseno máximo y medio de 5,366 × 10⁻⁵ y
+1,079 × 10⁻⁵ superan sus límites de 3 × 10⁻⁶ y 5 × 10⁻⁷.
+Comparación CT2L (evidencia local).
+
+El único despacho VLM predeclarado se detuvo tras un `pswpout`
+global y 2.925 µs de PSI local durante la carga, sin veredictos de
+modelo. Se acreditó la liberación del cgroup y de la GPU. El lote
+incluía atribución insuficiente, texto visible y un color
+contradicho en la misma foto. El `unverifiable` histórico de
+H27 sigue acreditado mediante replay. OSM conserva el testigo
+de promoción geométrica 13→9. El cotejo nominal OSM y visual
+produjo cinco soportes solo visuales y cuatro solo OSM, con cero
+coincidencias por referencia nominal en una misma celda. La
+identidad conjunta permanece sin testigo. Los tres controles E0
+de la candidata determinista F5.3 quedaron en `coverage_blocked`.
+Control F5.3 (evidencia local).
+
+La batería focalizada cerró con 193 pruebas aprobadas y tres
+omitidas por faltar manifiestos locales F1/F4 y su sidecar PMTiles.
+Se verificó la sintaxis de los 14 archivos Python del cambio. La
+instrucción de DQ-Pilot que excluye rasgos contingentes y la
+extracción del helper común de cierre son posteriores a los
+recibos de inferencia que se citan aquí. Pasaron comprobaciones
+locales de código y pruebas, y quedan pendientes de otro despacho
+con sus hashes efectivos.
+
+## 2026-12-03 — Continuación desde E0 y prueba real del gate visual
+
+Los tres rankings E0 se recuperaron con sus literales y recibos
+originales. Los tiempos de despacho siguientes incluyen la
+supervisión y el cierre de cada intento. Se midieron las ventanas
+pasivas aparte. La recuperación de A1 y la variante alternativa
+A3 carecen de una medida continua desde el arranque en frío
+original. El `memory.current` muestreado y el pico del asignador
+CUDA son métricas diferentes en la memoria unificada de GB10.
+Recibos y fases monotónicas (evidencia local).
+
+| Operación | Pared de despacho o adquisición | Resultado |
+|---|---:|---|
+| A1 · DQ-Pilot Q1 GB10 BF16 SDPA | 63,56 s | Pregunta sobre el tipo de pavimento admitida |
+| A1 · Qwen E1 GB10 BF16 SDPA | 52,43 s | 6,90 s de generación. Salida liberada y luego admitida con comparador ampliado |
+| A1 · CT2L E1 GB10 FP32, primer intento | 35,36 s | Veto de memoria al cierre. Conciliación de 8,07 s |
+| A1 · CT2L E1 GB10 FP32, recuperación | 28,73 s | Ranking admitido. Las 1.671 filas son idénticas a las del artefacto diagnóstico del intento vetado |
+| A1 · Mapillary E1, CPU y red | 14,01 s | Tres consultas localizadas, cinco descargas, diez vistas aptas |
+| A1 · DQ-Pilot Q2 GB10 BF16 SDPA | 71,70 s | Veto DQ56 durante prefill y conciliación de 8,07 s. La ventana inicial detuvo a los 44,00 s antes de lanzar |
+| A2 · Mapillary E0, CPU y red | 12,01 s | Dos consultas, cinco descargas y cinco vistas recuperadas de caché. Diez vistas aptas |
+| A2 · DQ-Pilot Q1 GB10 BF16 SDPA | 64,59 s | Worker liberado. Rechazo semántico de la principal y su aclaración |
+| A3 · Mapillary E0, CPU y red | 44,78 s | Diez consultas, ocho descargas, ocho vistas aptas |
+| H27 · Qwen3-VL-8B BF16 SDPA GB10 | 56,04 s | Una foto, gate conforme y tres veredictos calificados |
+| A3 D0-O1-V1 · Qwen3-VL-8B BF16 SDPA GB10 | 80,98 s | Cuatro vistas, cuatro soportes visuales válidos y Top-10 final de la variante alternativa |
+
+**A1.** El panel Q1 contiene losas con juntas visibles, asfalto y
+superficies granulares. El literal previo solo confirmaba que el
+espacio estaba pavimentado. El observador local seleccionó un
+literal preexistente que atribuye la piedra al pavimento. El
+comparador incorpora una construcción acotada para ubicación en
+área pavimentada y diferencia soporte, material, ensanchamiento,
+referente y negación. El primer CT2L E1 llegó a publicar una salida
+privada con reset CUDA correcto y recibió un veto con 3.851 µs de
+PSI local y 1.107 páginas de reclamo directo del host. Durante
+parte del despacho había terminado una comprobación auxiliar
+CPU de paridad BF16. Se repitió una vez con la misma entrada y
+perfiles, ventana limpia y sin esa carga concurrente. La causa
+exacta del pulso original sigue indeterminada. Se comparó el
+ranking completo antes de admitir el checkpoint recuperado.
+
+La adquisición posterior partió de siete candidatos cubiertos en
+archivo y completó diez. La recuperación de la ventana previa a
+Q2 consumió cero generaciones adicionales. El DQ56 localizó el
+veto a 3,587 s del inicio del prefill, con 5.616 µs de PSI local
+y 327 páginas de reclamo directo global. Se conservó su veredicto
+técnico y se verificó la liberación. La pregunta diagnóstica fue
+vetada también por `question:internal_or_ambiguous_reference`.
+Q2 y Q3 carecen de respuestas. La segunda plaza Q1 sigue intacta.
+
+**Cobertura.** En A2, adquirir sobre el Top-10 sellado recuperó la
+cobertura completa y confirmó que el inventario y los blobs locales
+eran insuficientes para ese ranking. En A3, el inventario local no
+cubría ninguna celda del Top-10. Las consultas recuperaron ocho
+vistas geométricamente admisibles. Los puestos 3 y 10 devolvieron
+páginas completas vacías. La ausencia está acotada a Mapillary y
+al área de consulta vigente. El informe conserva candidatos por
+puesto, relaciones de cámara, consultas parciales y completas,
+rechazos geométricos, uso de caché y descargas. Los 18 JPEG nuevos
+suman 2.287.668 bytes. No se usaron las fotos del observador.
+A2 (evidencia local) ·
+A3 (evidencia local) ·
+A1 E1 (evidencia local).
+
+**VLM.** La traza histórica fina situó el veto H27 después de
+`weights_mapped`, en el primer prefill del gate con 1.326 tokens.
+Se eligió el perfil ATS histórico y se redujo su bloque MLP de
+512 a 256 posiciones sin modificar la resolución, la atención ni
+los veredictos permitidos. Catorce casos sintéticos CPU BF16
+coincidieron bit a bit para las MLP originales de texto y visión
+con anchos reducidos. H27 verificó los pesos en 7,97 s, los mapeó
+en 0,41 s y completó la generación del gate en 6,36 s. El pico
+muestreado del cgroup fue de 2,22 GB. El modelo volvió a atribuir
+apoyo al cartel del bar. La regla de vínculo calificó esa salida
+como `unverifiable`. El texto legible quedó `supported` y el
+color incompatible quedó `contradicted`. Dos lotes con liberación
+verificada acreditan la viabilidad del perfil en desarrollo.
+Paridad (evidencia local) ·
+H27 real (evidencia local).
+
+A3 D0-O1-V1 usó F5.3 determinista y OSM en CPU. La admisión F5.3
+estuvo bloqueada por cobertura en 1,44 ms y OSM devolvió un orden
+neutral en 2,01 ms. Las cuatro vistas produjeron soportes para
+«árboles» bajo la geometría existente. La ventana VLM duró 60,00 s.
+El pico muestreado fue 2,25 GB. El modelo se cargó una vez para el
+lote y fue liberado. Con β = 0,1 y λ = 0, el orden cambió dentro de
+los mismos diez candidatos. La coincidencia genérica de presencia
+carece del valor probatorio de una identidad OSM–VLM confirmada.
+Top-10 y telemetría (evidencia local).
+
+Una trayectoria de tres rondas con VLM requiere hasta doce
+ventanas de modelo en el perfil probado. Eso suma doce minutos de
+estabilidad antes del tiempo de ejecución y de cualquier espera
+por respuestas. Qwen textual y F5.3 comparten la identidad de
+modelo, con planes y autorizaciones diferentes. La reutilización
+entre esos planes y la sustitución por observación continua siguen
+pendientes de comprobar con aislamiento y custodia equivalentes.
+La reutilización de procesado visual ya se ejercitó dentro de los
+lotes. El factorial conserva el ejecutor y las comprobaciones de
+sus ocho combinaciones. No hay muestras de duración completa de
+las trayectorias solicitadas para calcular estadísticas.
+
+Pasaron 193 pruebas Python focalizadas, otras 30 sobre refinamiento
+y factorial, y 76 pruebas del frontend. La ruta FastAPI con adaptador
+de prueba recibió las ocho combinaciones sin inferencia. El build
+Vite se generó en el área privada de preparación. Las pruebas en
+8080 siguen pendientes de la calificación integral.
+Preparación y pruebas de variantes (evidencia local).
+
+## 2026-12-03 — Recuperación acotada y monitorización continua
+
+A1 retomó E1 y A2 retomó E0 con diez vistas. Las cuatro operaciones
+DQ-Pilot usaron GB10 BF16, visión secuencial y bloques MLP de 512 del
+perfil de preguntas. Las esperas se miden por separado de la
+preparación y del despacho supervisado. El despacho incluye preflight,
+carga, inferencia y cierre cuando corresponde. El lote VLM conservado
+usa su perfil independiente MLP 256.
+
+| Caso | Intento | Preparación CPU | Ventana | Despacho | Resultado |
+|---|---:|---:|---:|---:|---|
+| A1 Q2 | 1 | 11,11 s | 60,00 s | 72,50 s | DQ56 detuvo por PSI global. La conciliación acreditó la liberación a los 144,69 s desde el despacho. |
+| A1 Q2 | 2 | 11,45 s | 60,00 s | 72,80 s | Inferencia liberada. La pregunta volvió a pedir identificar la estructura ya descrita. |
+| A2 Q1 | 1 | 11,45 s | 60,00 s | 69,67 s | Inferencia liberada. La pregunta daba por presente una fuente en la plaza. |
+| A2 Q1 | 2 | 11,28 s | 60,00 s | 86,86 s | Inferencia liberada. La pregunta dio por hecha la ubicación de los edificios en la plaza. |
+| H33 E0 en frío | 1 | 9,34 s | 60,00 s | 68,61 s | Qwen GB10 BF16 SDPA generó en 22,40 s y liberó. La admisión rechazó la pérdida del color claro de la piedra ornamental. |
+| H33 Q1 recuperada | 1 | 11,35 s | 60,00 s | 71,74 s | Pregunta liberada y rechazada por volver a pedir el tipo de edificios. |
+| H33 Q1 recuperada | 2 | 11,45 s | 60,00 s | 83,85 s | Pregunta liberada y rechazada por volver a pedir atributos de fachadas ya descritos. Una ventana previa se detuvo a los 32,00 s por PSI global antes del despacho. |
+
+A1 y A2, primeras operaciones y telemetría (evidencia local) ·
+A2, recuperación semántica (evidencia local) ·
+H33, ensayo en frío (evidencia local) ·
+H33, cierre recuperado (evidencia local).
+
+El monitor continuo en sombra capturó 100 muestras en 198,00 s, con
+una separación máxima de 2,004 s. Observó tres revisiones de StageLease,
+32 muestras con cgroup presente y 18 con contextos de cómputo. Después
+de la liberación acreditó en sombra 21 muestras que cerraban una ventana
+continua, la primera de 60,0001 s. La revisión de StageLease y los
+contadores de memoria invalidan la evidencia anterior. Se conserva
+la espera de despacho hasta verificar la entrega de esa evidencia al
+preflight bajo la misma exclusión. Ahorro de pared acreditado para un
+despacho real con esta candidata, 0 s.
+Resumen de la traza (evidencia local).
+
+## 2026-12-03 — Control pareado de alternativas y preflight continuo
+
+Se predeclararon dos inferencias DQ-Pilot GB10, una por expediente.
+A1 Q2 pidió dos alternativas y A2 Q1 pidió tres. Se cotejaron las
+huellas de las vistas y el historial de cada ronda con el control
+archivado de una pregunta. El generador fue DQ-Pilot. La selección
+implementada aplica el contrato Flexible a cada literal y compara
+los pares de vistas con estados físicos verificados tras la revisión
+dirigida. El control offline incluye veto de presuposición, contraste
+limitado, redundancia, falta de posibilidad de respuesta y admisión
+con un defecto menor. Las dos salidas reales de alternativas quedaron
+fuera de la selección por el contrato de formato.
+
+| Ronda | Estrategia | Tokens | Preparación a liberación | Cargas | Inferencias | Admisión |
+|---|---|---:|---:|---:|---:|---|
+| A1 Q2 | Una pregunta, archivo | 134 | 144,27 s | 1 | 1 | Rechazo por redundancia y presuposición |
+| A1 Q2 | Dos alternativas solicitadas | 579 | 178,06 s | 1 | 1 | Ocho interrogativas, cuatro repetidas y seis referencias a imágenes |
+| A2 Q1 | Una pregunta, archivo | 116 | 141,17 s | 1 | 1 | Rechazo por presuposición |
+| A2 Q1 | Tres alternativas solicitadas | 551 | 308,69 s | 1 | 1 | Tres interrogativas numeradas en inglés, dos referencias a imágenes |
+
+Cada estrategia obtuvo 0/2 rondas útiles y 0/2 admitidas en este
+contraste pareado. El cumplimiento estructural fue 2/2 en los controles
+y 0/2 en las alternativas. Los rechazos de formato se distinguen de
+fallos computacionales. Ambos workers de alternativas terminaron y
+liberaron sus recursos. La latencia de A2 incluye el veto previo de
+63,00 s y el intervalo hasta la reutilización del paquete. Tras el
+veto se reutilizó el mismo plan con una única comprobación adicional
+de estabilidad, que consumió la plaza de inferencia original. La
+latencia de la generación fue 63,67 s en A1 y 61,09 s en A2. Los
+controles archivados consumieron una inferencia adicional de
+recuperación por ronda. El estudio de alternativas terminó tras sus
+dos inferencias. Cuatro alternativas quedaron fuera del presupuesto.
+
+La sonda de ventana madura verificó la entrega en PGX bajo el lock
+de StageLease en menos de 1 ms de espera y después ejecutó el
+preflight nativo de recursos. La espera comienza en la comprobación
+de entrega y excluye la formación de la ventana y el preflight nativo.
+Las dos generaciones reales agotaron la estabilización necesaria
+durante la preparación y el precheck. La evidencia de cada entrega
+contiene las muestras monotónicas, revisión de StageLease, caducidad,
+ocupación, cgroups, PSI, swap, memoria y contadores de reclaim/OOM.
+La salida alternativa conserva la política de liberación habitual.
+
+Se verificó offline el cierre automático sobre los cuatro terminales
+reales previamente liberados de A1 y A2. La reproducción conservó
+los dos Top-10 admitidos. Pasaron 100 pruebas focalizadas del backend,
+con una omitida, y 76 del frontend. El contrato de arranque V01 y los
+ocho veredictos de informe se comprobaron con una API de prueba. En
+8080 se verificó la instalación anterior en lectura. Permanecen 0/3
+trayectorias completas y falta una medida integrada continua desde
+E0 al Top-10 final.
+Protocolo (evidencia local) ·
+Comparación (evidencia local) ·
+Handoff de ventana madura (evidencia local) ·
+Cierre técnico (evidencia local).
+
+## 2026-12-03 — Pregunta histórica única y aceptación privada del frontend
+
+Se reprodujeron los mensajes nativos v6 de Q1, Q2 y Q3 con sus tres
+solicitudes archivadas, incluido el caso de reintento computacional.
+En la trayectoria anterior Q1 usó el perfil CPU y Q2 y Q3 usaron GB10
+secuencial. Los controles nuevos usaron exclusivamente GB10. La
+superficie del pavimento y el tipo de árboles eran propiedades
+pendientes. La pregunta arquitectónica amplia conservó utilidad
+limitada. Los cuatro rechazos semánticos revisados tenían una
+presuposición o una repetición material.
+Identidad y revisión de las preguntas (evidencia local).
+
+En A1 Q2, la nueva generación produjo 57 tokens. El host vetó la
+referencia a una imagen. En A2 Q1 produjo 56 tokens. El host pudo
+proyectar la pregunta y la revisión dirigida rechazó la relación
+entre edificios y plaza. Los dos workers liberaron los recursos.
+La política ejecutó su cierre sobre un control nuevo y un rechazo
+liberado previo de cada expediente. Conservó los Top-10 admitidos
+de E1 y E0, respectivamente.
+Cierre A1 (evidencia local) ·
+Cierre A2 (evidencia local).
+
+Se abrió una instancia privada nueva y se predeclararon ocho UUID,
+con hasta 20 llamadas Qwen y CT2L por componente, 24 llamadas DQ,
+cuatro llamadas F5.3 y cuatro lotes VLM. Las vistas proceden de una
+caché Mapillary de desarrollo con los hashes y exclusiones cotejados.
+V01 terminó en 203,42 s desde el inicio hasta el Top-10, con una
+inferencia Qwen y una CT2L en GB10, las dos liberadas. Chromium verificó
+los tres conmutadores, el orden del ranking, diez celdas MapLibre y
+la reanudación SSE de esa sesión recién ejecutada.
+Protocolo (evidencia local) ·
+Chromium (evidencia local).
+
+En V02 y V04 el sello independiente de F5.3 se refirió a otro
+expediente. La recuperación condicionada reutilizó Qwen y CT2L
+liberados y registró cobertura insuficiente en el extractor. OSM
+conservó el orden de entrada. En V03 se reprodujo el origen divergente
+del auxiliar del worker independiente. El primer proceso VLM acabó
+liberado antes de cargar pesos. El plan sucesor fijó el auxiliar
+del proyecto y el lote GB10 terminó con Top-10. El cronómetro de las
+sesiones recuperadas incluye la espera de diagnóstico.
+Origen del auxiliar VLM (evidencia local) ·
+Sesión V03 recuperada (evidencia local).
+
+El monitor comparte muestras durante la vida del controlador y las
+entrega en el precheck que precede a la reclamación de StageLease.
+La preparación, el preflight nativo, el armado y el postflight
+conservan sus comprobaciones. En V01 se midieron 43,91 s de espera
+antes de Qwen y 61,17 s antes de CT2L. La suma ahorró 14,92 s frente
+a dos esperas adicionales de 60 s. La diferencia se calcula sobre
+la espera registrada y conserva el costo del preflight nativo.
+Qwen de V01 (evidencia local) ·
+CT2L de V01 (evidencia local).
+
+## 2026-12-03 — Recuperación privada, cobertura y primer contraste factorial
+
+La instancia sucesora reanudó V05 desde el terminal real de Q1. La
+pregunta pidió el tipo de edificios de la plaza. La aclaración sobre
+antigüedad se retiró al revisar la observabilidad del detalle. El
+testimonio local confirmó color de fachada, ventanas y balcones.
+Chromium envió la respuesta mediante el formulario y un segundo cliente
+verificó el literal persistido y la reanudación SSE. La misma pregunta
+salió de sus propias inferencias DQ-Pilot GB10 en V06, V07 y V08.
+Protocolo y recibos (evidencia local) ·
+Chromium móvil (evidencia local).
+
+El comparador reaplicó la admisión a la traducción E1 liberada usando
+las equivalencias de componentes arquitectónicos. Para E2 se conservó
+la incertidumbre sobre una fuente de agua y se corrigió una negación
+mal formada y la pérdida de especificidad de `water source`. Qwen E1 y
+E2 quedaron ligados a los recibos originales de GB10. CT2L E1 duró
+75,74 s, incluida la espera de preflight de 44,86 s. Qwen E1 tardó
+54,04 s incluyendo una entrega madura inferior a 1 ms. CT2L E0 de V08
+tardó 76,05 s con una espera de 45,27 s. Los dos despachos DQ de Q2 en
+V05 tardaron 116,49 s y 124,24 s, incluida la liberación. El primero
+quedó rechazado por la referencia infundada a una calle adyacente.
+Admisión E1 (evidencia local) ·
+Admisión E2 (evidencia local).
+
+El arranque en frío de H33 usó un literal breve de la escena
+preseleccionada. Qwen y CT2L publicaron E0 y la primera selección
+local produjo una vista apta. La adquisición acotada consultó seis
+páginas y descargó nueve vistas, con diez admitidas en el panel. El
+panel local de V05 E2 tenía siete vistas. Su adquisición consultó una
+página y descargó cinco vistas para seleccionar diez. Se conservaron
+la geometría de admisión, la atribución y las exclusiones de cada
+escena. Las descargas de ambas operaciones sumaron 1.746.963 bytes.
+Cobertura y recibos (evidencia local) ·
+[API Mapillary](https://help.mapillary.com/hc/en-us/articles/360010234680-Accessing-imagery-and-data-through-the-Mapillary-API).
+
+Las ocho variantes produjeron Qwen E0 idéntico bajo la misma identidad
+de entrada efectiva y CrossText2Loc E0 idéntico para la galería
+de 1.671 candidatos. Cada operación mantiene su propia autorización,
+terminal y liberación. Las tres Q1 nuevas compartieron historial,
+perfil y hashes de vista ordenados. La reutilización entre variantes
+queda condicionada al cotejo del procesador y de la política completos.
+Cotejo por huellas (evidencia local).
+
+Las medianas de despacho fueron 98,43 s para Qwen (11), 88,25 s para
+CT2L (10), 115,86 s para DQ-Pilot (5) y 155,22 s para el límite medido
+del lote VLM (2). Los dos casos OSM de esta muestra se abstuvieron por
+cobertura. Para 400 pruebas y tres rondas por brazo con diálogo, la
+suma de etapas inspeccionadas da 79,79 h sin reutilización. La hipótesis
+de compartir todas las operaciones elegibles da 19,51 h. Las cifras
+excluyen espera del operador, cobertura fuera de los despachos,
+reintentos y selector F5.3 adicional. Se conserva la previsión anterior
+por su alcance distinto. El ejecutor sintético completó y evaluó 400
+filas tras parar deliberadamente después de las primeras cinco.
+Modelo de tiempos (evidencia local) ·
+Cierre sintético (evidencia local).
+
+## 2026-12-03 — Recuperación de E2 y contraste de cobertura por escena
+
+V06 y V07 produjeron la misma Q2 literal con sendas generaciones de
+DQ-Pilot en GB10. Coincidieron el historial visible, las vistas en
+orden y el detalle consultado. El observador local reutilizó el
+testimonio verificado con un nuevo recibo aislado. V06 admitió Qwen
+E2, perdió la ventana de CT2L antes del claim y retomó desde la misma
+consulta. El ranking de CT2L y las nueve vistas en caché coincidieron
+con la continuación de V07. Las dos Q3 de V06 volvieron a pedir el tipo
+de edificio. La sesión cerró con el Top-10 técnico de E2.
+Recibo del observador (evidencia local) ·
+Preflight y recuperación (evidencia local) ·
+Panel E2 (evidencia local).
+
+En un diagnóstico de E2 independiente, F5.3 determinista y OSM CPU
+conservaron el orden por cobertura cartográfica insuficiente. La ruta
+visual compartida ejecutó Qwen3-VL-8B en GB10 sobre una fotografía
+pública en caché, completó dos comprobaciones respaldadas en
+105,33 s y mantuvo al candidato en primera posición. El recibo
+conserva la liberación y la identidad del auxiliar montado.
+Refinamiento E2 (evidencia local).
+
+H31 inició en frío y publicó un checkpoint E1. Al preparar Qwen E1
+cambió la huella del comparador y el supervisor detuvo el despacho
+antes de cargar el modelo. El nuevo plan conservó la respuesta
+literal. Tras una inferencia Qwen, la corrección comprobó que el metal
+pertenecía a las barandillas. La revisión mantuvo el edificio conocido,
+el nivel de la piedra y la incertidumbre sobre las plantas superiores.
+Chromium recuperó el aviso real de interrupción, el evento SSE y los
+diez candidatos de E0. Los dos Q2 nativos de H31 repitieron Q1 con
+una errata. El cierre conservó los diez candidatos del nuevo E1.
+Interrupción en Chromium (evidencia local) ·
+Admisión E1 (evidencia local) ·
+Cierre H31 (evidencia local).
+
+H27 conservó ocho vistas tras el primer suplemento. La celda parcial
+alcanzó el límite de la página y el proveedor no aportó cursor. Cuatro
+consultas en los subrectángulos del mismo ámbito aportaron 322
+metadatos y una descarga de 133.139 bytes. Se obtuvo la novena vista
+sin cambiar la geometría ni los umbrales de admisión. El panel volvió
+a pasar la exclusión reforzada con los tres activos asociados a H28.
+H28 publicó E0 y obtuvo diez vistas tras partir de tres.
+Cobertura subdividida (evidencia local) ·
+Exclusión conjunta (evidencia local) ·
+Panel H28 (evidencia local).
+
+A las 21:08 se habían verificado 72 handoffs liberados y diez
+ventanas maduras reutilizadas. El ahorro acumulado respecto de una
+espera fija de 60 s fue 1.653,86 s. Las medianas de despacho con
+liberación fueron 100,54, 87,65 y 114,12 s para Qwen, CrossText2Loc y
+DQ-Pilot con 25 muestras cada uno. La proyección de 400 filas quedó
+en 79,92 h de despachos independientes y 19,52 h bajo reutilización
+ideal por identidad. Las solicitudes de cobertura, el observador,
+el selector F5.3 y los fallos se presupuestan por separado.
+Handoffs (evidencia local) ·
+Modelo de tiempos (evidencia local).
+
+## 2026-12-04 — Continuación H29 y CrossText2Loc CPU en nuevas sesiones
+
+Las consultas se limitaron a desarrollo y a la galería exhaustiva
+Centro–Retiro de 1.671 celdas. La continuación H29 vinculó E0–E2 y las
+dos respuestas previas. La API pública suministró siete miniaturas en
+16,52 s, con siete peticiones de metadatos y dos consultas de área. El
+flujo completo del suplemento duró 16,88 s y dejó diez vistas.
+Dos generaciones GB10 repitieron la propiedad Q1 y dieron lugar al
+cierre técnico de E2. Adquisición (evidencia local) ·
+Cierre H29 (evidencia local).
+
+H26 arrancó con una descripción nueva, con Qwen BF16 y DQ-Pilot BF16
+en GB10 y CrossText2Loc CPU FP32 con cuatro hilos. E0 y E1 pasaron por
+el mismo worker CPU bajo StageLease, con 25,90 s y 26,97 s hasta
+liberación. E1 recuperó nueve fotografías del caché, completó diez
+vistas y conservó el umbral mínimo de nueve. La Q1 admitida aportó los
+ramales de la intersección. Q2 agotó su presupuesto tras una premisa
+sin confirmar y un veto de MemoryGuard durante la segunda generación.
+La reconciliación verificó que el cgroup de ese worker estaba vacío,
+lo retiró y liberó StageLease conservando el terminal `STOPPED_MEMORY`.
+Preselección y perfil (evidencia local) ·
+Cierre y liberación (evidencia local) ·
+Resultado y análisis retrospectivo (evidencia local).
+
+H28 se preparó como reserva independiente con una descripción inicial
+que documenta la presencia de una farmacia. Chromium inició la consulta
+mediante el formulario con los tres módulos habilitados y observó el
+evento de Qwen en SSE. Se conservaron los perfiles de H26. La nueva
+adquisición de E0 alcanzó diez vistas. La primera pregunta aportó el
+tramo derecho de la calle entre edificios de varias plantas. Se
+recuperó la salida de Qwen E1 mediante una corrección ligada al literal
+del observador, con verificación del lado, ámbito y altura. Inicio en Chromium (evidencia local) ·
+Testimonio (evidencia local) ·
+Admisión E1 (evidencia local).
+
+La recuperación de H28 E1 conservó el paquete CT2L CPU antes del claim.
+Con la nueva ventana del guard se completó el despacho en 31,17 s. El
+panel E1 llegó a diez vistas con cinco lecturas de caché y cinco descargas.
+Q2 consumió sus dos generaciones GB10 y se cerró por una referencia
+interna ambigua y una repetición. El cierre técnico conservó el Top-10
+de E1 en 17 min 42 s de pared. Las dos salidas repetidas de H29 y H28
+activaron retrospectivamente el control literal antes de revisión,
+con comprobación del hash nativo y del recibo StageLease.
+Recuperación CPU H28 (evidencia local) ·
+Análisis de H28 (evidencia local) ·
+Control de repetición (evidencia local).
+
+La aceptación adicional de V01–V04 usó una descripción de desarrollo
+distinta por variante. Las equivalencias del comparador preservaron la
+fachada en esquina, la dirección respecto del observador y la atribución
+de la fachada, ventanas y balcones al mismo edificio. Se reaplicaron
+después de verificar la custodia de las tres salidas Qwen, con cero
+inferencias Qwen añadidas por la reaplicación. V01 completó en 5 min 34 s
+de pared. V02 careció de una ventana efectiva de preparación de Qwen y
+quedó sin claim. V03 y V04 toparon con MemoryGuard al empezar la
+generación del control visual de calidad. V03 registró presión de
+cgroup con reclaim directo. V04 registró PSI repetida del host. El
+fallback OSM de V04 se completó antes del veto visual. Las guardas
+liberaron los dos workers bajo StageLease.
+Resultados y recibos de las variantes (evidencia local) ·
+Regresión final (evidencia local).
+
+## 2026-12-04 — Reanudación de V02 y control visual V03–V04
+
+El tramo activo de V02 duró 97,17 s entre encolado y cierre en la API.
+La transición de Qwen a CT2L registró 66,70 s y la de CT2L a OSM
+30,37 s. Se ejecutó una vez cada modelo con el perfil común. El
+fallback de OSM conservó el orden de entrada. La salida exhaustiva
+quedó ligada al despacho CPU FP32 de cuatro hilos.
+Estado y tiempos de transición (evidencia local) ·
+Resultado del frontend (evidencia local).
+
+Las continuaciones visuales de V03 y V04 reutilizaron la selección de
+cuatro vistas de cada expediente y no repitieron Qwen, CT2L ni OSM.
+La ocupación CUDA fue nula en el handoff de estabilidad. MemoryGuard
+interrumpió V03 por `host_psi_stall_repeated` con 82,50 GiB disponibles
+en la muestra final y V04 por `cgroup_memory_pressure` con 82,60 GiB.
+Ambos conservaron el ranking E0 y V04 retuvo el fallback OSM.
+Terminal V03 (evidencia local) ·
+Terminal V04 (evidencia local) ·
+Liberaciones verificadas (evidencia local).
+
+La nueva consulta de H27 duró 10 min 14,54 s entre el encolado inicial y
+el cierre técnico. Incluyó 2 min 24,75 s para revisar y reaplicar la
+admisión de la traducción ya liberada, y 54,36 s de suspensión para
+corregir la ruta del adaptador DQ. La recuperación de ambas etapas
+conservó el UUID original. CT2L CPU completó E0 y Mapillary obtuvo diez
+vistas en 10,12 s de pared API. Los dos intentos Q1 se liberaron. El
+primero terminó por PSI repetida del host. El segundo fue redundante
+respecto del tipo de señal en la descripción. El resultado técnico
+conserva los diez candidatos de E0.
+Estado H27 (evidencia local) ·
+Cotejo de liberaciones (evidencia local).
+
+El cotejo de V05–V08 encontró dos terminales de Q3 con sus recibos
+de liberación en cada sesión. La revisión mantuvo los cuatro cierres
+semánticos de E2 y el presupuesto consumido de Q3.
+Recibos Q3 (evidencia local).
+
+H36 cerró técnicamente en E2 tras 20 min 57,73 s de pared. Qwen y CT2L
+completaron E0–E2 y los tres paneles alcanzaron diez vistas. La primera
+respuesta del observador documentó que el tipo de balcón era incierto.
+La segunda añadió los edificios de varias plantas y sus fachadas
+claras. El Top-10 de E1 conservó ocho candidatos de E0 y cambió su orden.
+La comparación utilizó los rankings liberados y sus identificadores.
+Q3 agotó los dos intentos previstos y conservó el Top-10 técnico de E2.
+Estado H36 (evidencia local) ·
+Cotejo E0–E1 (evidencia local) ·
+Cierre H36 (evidencia local).
+
+La repetición de Q1 en la primera salida de Q2 usó «balconies» en el
+mismo literal. La reproducción offline verificó la huella y liberación
+del terminal, conservó la pregunta nativa y vetó la solicitud de
+revisión. Cero lanzamientos adicionales en esa comprobación.
+Recibo de la reproducción (evidencia local).
+
+## 2026-12-04 — Continuación E3 y recuperación visual privada
+
+H36 publicó el Top-10 final tras 44 min 30,16 s desde el envío de la
+descripción. Transcurrieron 13 min 35,71 s entre el cierre anterior
+y el inicio del bloque sucesor. El bloque sucesor abarcó 9 min 56,73 s
+e incluyó la reparación de dos preparaciones anteriores al claim,
+la revisión de la pregunta y la readmisión de la traducción E3 ya
+liberada. El despacho de DQ-Pilot Q3 duró 153,99 s, con 43,96 s de
+espera de estabilidad. La revisión de Q3 ocupó 26,96 s, el intervalo
+hasta enviar la respuesta 19,02 s, el despacho Qwen E3 62,34 s y
+CT2L E3 24,70 s. El observador simulado omitió afirmar la presencia
+de la señal. E3 conservó cinco candidatos de E2 y el primero
+permaneció estable. F5.3 y OSM conservaron el orden por cobertura
+y VLM por falta de un claim visual admisible.
+Serie y métricas (evidencia local).
+
+| Variante | Perfil del lote liberado | Pared del tramo visual | Resultado nativo |
+|---|---|---:|---|
+| V03 | GB10 BF16, MLP 256, un procesador para cuatro vistas, THP local desactivado | 80,86 s | Tres apoyos genéricos y Top-10 final. |
+| V04 | GB10 BF16, MLP 256, un procesador y un tokenizador de gramáticas para cuatro vistas, THP local desactivado | 74,98 s | Cuatro apoyos genéricos, cuatro verificaciones indeterminadas y Top-10 final. |
+
+Cada lote recuperó E0 y reutilizó cuatro imágenes de su selección
+sellada. V04 recuperó el OSM neutro. Los fallos previos conservaron
+los vetos y sus liberaciones. La clasificación posterior comprobó
+apoyos genéricos injustificados y verificó como control el retorno
+al orden de entrada con el criterio de apoyo distintivo. La tabla mide
+el tramo visual aceptado. La pared total de cada sesión también incluye
+vetos históricos y pausas. La cifra de 15,46 h conserva el supuesto de reutilización
+ideal hasta disponer de una muestra representativa de la campaña.
+V03 (evidencia local) ·
+V04 (evidencia local) ·
+Comparación de gramáticas (evidencia local).
+
+H29 y H31 completaron DialogueVPR y publicaron sus Top-10 tras una
+evaluación visual real en GB10. H29 consultó el pavimento de la plaza
+y mantuvo la incertidumbre. H31 añadió una placa ornamental y un
+pasaje cubierto con columnas de piedra. Ambos conservaron el orden E3
+en OSM y VLM. Las cuatro comprobaciones visuales de cada caso quedaron
+indeterminadas. Las variaciones entre Top-10 describen cambios del
+ranking y reservan la evaluación geográfica para la cohorte elegible.
+
+| Caso | Tramo sucesor | Pared desde la descripción | Solapamientos consecutivos del Top-10 | VLM con selección y supervisión |
+|---|---:|---:|---:|---:|
+| H29 | 9 min 08 s | 20 h 03 min 56 s | 6, 5 y 9 | 123,41 s |
+| H31 | 16 min 50 s | 22 h 36 min 48 s | 5, 7 y 9 | 121,96 s |
+
+La pared incluye las suspensiones históricas. Cada expediente conserva
+sus intervalos de revisión, respuesta, nueva admisión de Qwen y
+recuperación CT2L. En H29, la rama V07 reprodujo el plan físico de V08
+con OSM desactivado y reutilizó las cuatro decisiones liberadas del
+modelo visual sin relanzarlas.
+H29 (evidencia local) ·
+H31 (evidencia local) ·
+Comparación física V07/V08 (evidencia local).
+
+Las fases nativas separan 17,20–19,25 s de generación DQ-Pilot, unos
+44 s entre claim y liberación de Qwen y unos 16,4 s entre claim y
+liberación de CT2L. Los dos lotes VLM dedicaron 41 s a sus cuatro vistas,
+unos 52 s entre claim y liberación y 42,07 y 51,57 s a la ventana
+previa de estabilidad. La selección de fotos tardó 12,60 s en H29 y
+1,69 s en H31. Los intervalos entre claim y liberación ya incluyen
+las fases internas que caen dentro de ese tramo.
+Tiempos nativos y método de medida (evidencia local).
+
+### Consultas nuevas con recuperación CPU uniforme
+
+| Variante y escena | Descripción a Top-10 | Solapamientos consecutivos | Refinamiento opcional efectivo |
+|---|---:|---|---|
+| V05 H37 | 24 min 13 s | 7, 9 y 8 | DialogueVPR |
+| V06 H26 | 21 min 07 s | 2, 9 y 5 | DialogueVPR y OSM con fallback de cobertura |
+| V07 H28 | 26 min 08 s | 6, 6 y 2 | DialogueVPR y VLM GB10 con fallback por falta de apoyo distintivo |
+
+Las tres consultas se iniciaron en Chromium y usaron CT2L CPU FP32
+de cuatro hilos en E0–E3. V07 dedicó 149,28 s al tramo visual. De 16
+veredictos emitidos para cuatro fotos, once fueron indeterminados y
+cinco apoyaron pistas genéricas. La revisión separa la afirmación
+de personas de la infraestructura peatonal descrita. La composición
+V07 → V08 volvió a comprobar OSM, cotejó el plan físico y reutilizó
+los resultados liberados sin nuevas generaciones.
+V06 desde el primer envío (evidencia local) ·
+V05 (evidencia local) ·
+V06 (evidencia local) ·
+V07 (evidencia local) ·
+Composición factorial (evidencia local).
+
+V06 tardó 22 min 10 s desde el primer envío en Chromium. La API
+rechazó ese envío durante el preflight, antes del claim. El segundo
+envío se admitió 63,69 s después y su sesión duró 21 min 07 s.
+
+En V05–V07 la mediana de la generación fue de 8,46 s para Qwen y
+16,69 s para DQ-Pilot, con doce mediciones por modelo. Entre el claim
+y la liberación, las medianas fueron 43,60 s para Qwen, 16,45 s para
+CT2L y 58,23 s para DQ-Pilot. La ventana previa de DQ-Pilot tuvo una
+mediana de 36,82 s. El tramo visual de V07 dedicó 68,28 s a las
+cuatro vistas, 79,19 s entre claim y liberación y 47,70 s a la
+estabilidad previa. La generación y el trabajo de cada worker están
+contenidos en los intervalos de supervisión correspondientes.
+Desglose por despacho y variante (evidencia local).
+
+H27 en V08 arrancó con cero contextos CUDA y cerró técnicamente en
+E2 tras 951,59 s. E0–E2 usó CPU FP32 de cuatro hilos y las dos
+transiciones conservaron cuatro y tres candidatos en el Top-10.
+Las dos propuestas de Q3 consumieron sus permisos y liberaron sus
+recursos. La primera carecía de un contraste concreto y la segunda
+aludía a la imagen interna. El Top-10 técnico coincide con E2. OSM
+y VLM quedaron pendientes de una trayectoria con tres rondas
+admitidas. Chromium cotejó el cierre usando la API activa.
+Cierre H27 desde frío (evidencia local) ·
+Estado de los refinamientos en Chromium (evidencia local).
+
+## 2026-12-06 · Contrastes dirigidos de latencia y cierre supervisado
+
+La referencia completa de V04 H33 es 220,728 s de descripción a
+Top-10. El tramo visual explica 128,577 s, el textual 66,654 s,
+CT2L 25,391 s y OSM 0,102 s. El cierre técnico de H31 V08 explica
+1.206,259 s de trabajo, con 524,84 s en recuperaciones de texto,
+157,61 s en revisión, 419,42 s en despachos supervisados y 8,61 s
+en observación. Los despachos incluyen sus 70,62 s de estabilidad.
+Las esperas, revisiones y acciones de recuperación identificadas en
+H31 justifican priorizar la coordinación y la continuidad de sesión.
+Desglose previo (evidencia local).
+
+En el cierre parcial H31, las recuperaciones textuales y las revisiones
+ocuparon 682,44 s, el 56,57 % de la pared. En H29, la recuperación de
+E1 y las tres revisiones ocuparon 424,87 s, el 41,66 % de la pared.
+Las dos sesiones hacen medible el coste de salir y volver a entrar en
+la sesión. El candidato conserva el recibo nativo al recuperar el
+mismo texto, así como el literal y la revisión de cada pregunta.
+
+Como escenario de ingeniería, cuatro Qwen, cuatro CT2L, tres
+DQ-Pilot y un VLM suman 494,08 s con las referencias archivadas del
+tramo entre el claim y la liberación. El escenario secuencial con F5.3 activo y ocho ventanas
+de 60 s añade hasta 480 s de calendario después del primer claim.
+Los 974,08 s del escenario excluyen el despacho F5.3 y el trabajo que
+se prolongue más allá de las ventanas. Con ese coste de despacho, para
+terminar en 10 min quedarían 105,92 s para toda la coordinación neta y
+F5.3. La meta de 5 min exigiría reducir al menos 194,08 s de esos
+despachos incluso si la coordinación pudiera solaparse por completo.
+En el escenario, 3 min exigirían reducir al menos 314,08 s. El
+preflight continuo reduce el muestreo duplicado dentro de la
+coordinación. La medición completa sigue pendiente e incluye la
+observación, las revisiones, la adquisición y presentación efectiva.
+Presupuesto secuencial y supuestos (evidencia local).
+
+| Medición | Referencia | Candidato | Ahorro en el intervalo |
+|---|---:|---:|---:|
+| Ventana nativa de DQ56 | 8,0103 s | 0,0026 s | 8,0077 s (99,97 %) |
+| Qwen H37 E0, generación con MLP de 256 | 8,8649 s | 8,8667 s | −0,0018 s (−0,02 %) |
+| Qwen H37 E0, carga medida | 0,3177 s | 0,2762 s | 0,0415 s (13,06 %) |
+| CT2L H37, pared de CPU a GB10 | 24,6528 s | 20,7471 s | 3,9057 s (15,84 %) |
+| CT2L H37, claim a liberación de CPU a GB10 | 16,4023 s | 20,5117 s | −4,1094 s (−25,05 %) |
+
+La ventana continua conservó cinco muestras calificadas, incluida
+una sonda nativa nueva, con 8,144 s observados y cero claims de
+StageLease. La medición excluye los 70,145 s de observación del
+contraste. El MLP conservó la salida textual literal para H37 en
+GB10 BF16, con una ejecución por perfil. Los recuerdos E0 de CT2L
+conservaron el Top-10 entre CPU FP32 de cuatro hilos y GB10 FP32 con
+TF32 permitido. Los rankings completos divergen y la diferencia
+máxima de puntuación es 0,00005825. El preflight de CT2L fue 8,002 s
+en CPU y 0,229 s en GB10. El perfil común conserva CT2L CPU FP32.
+Ventana nativa (evidencia local) ·
+Qwen E0 (evidencia local) ·
+CT2L (evidencia local).
+
+En nueve recibos nativos DQ-Pilot de V05–V07 con cgroup retirado y
+StageLease liberado, las medianas de fase fueron 5,594 s entre el
+primer y el último shard verificado, 0,162 s de inicialización CUDA,
+0,270 s de mapeo de pesos, 1,676 s de visión secuencial, 4,923 s de
+prefill textual, 9,507 s de generación después del primer token y
+0,765 s de liberación de referencias. El primer shard queda fuera
+del intervalo de 5,594 s. La residencia entre Q1 y Q3 cruzaría dos
+despachos Qwen y CT2L con StageLease exclusivo. El ahorro directo
+máximo observado para el encoder sobre tres paneles equivalentes
+sería del orden de 3,35 s si dos de ellos reutilizaran toda la fase.
+Una coincidencia parcial de fotos requiere medir la cobertura y
+mantener el orden, la rejilla, el procesador y el checkpoint.
+Trazas y liberaciones (evidencia local).
+
+Se cotejaron JPEG, rejillas, preprocesamiento y entorno en esos nueve
+despachos. Hubo coincidencias entre rondas en los bloques V05 y V07.
+El trabajo visual potencialmente reutilizable representa 2,62 s
+repartidos entre los intentos de V05 con Q1–Q3, 0,00 s en Q1–Q2
+de V06 y 0,54 s en Q1–Q2 de V07. El cálculo prorratea por parches,
+usa el mayor solapamiento observado de cada ronda y queda sujeto a
+la igualdad de los tensores efectivos. Por el margen y el coste
+añadido de persistir y verificar la caché entre procesos, se mantiene
+la transferencia BF16 por vista dentro del worker. La política de
+selección del panel y la verificación de sus nueve o diez fotografías
+se conservan.
+Solapamiento cotejado (evidencia local).
+
+El candidato V04 H33 preservó el literal textual, el orden del
+Top-10 de E0 y los cuatro JPEG finales. La preparación de fotos
+descargó diez vistas en ambos casos y pasó de 22,51 s a 18,84 s
+(3,67 s, 16,30 %, con distinta descarga total). El tramo visual
+terminó por PSI repetida después de 94,12 s y liberó sus recursos.
+Los 187,41 s de pared del cierre técnico no acreditan el tiempo
+de una consulta completa. La referencia V04 sigue en 220,73 s.
+Comparativa y equivalencia H33 (evidencia local).
+
+H37 pasó E0 y mostró el primer panel. DQ56 vetó los dos intentos
+de Q1, primero por un pulso PSI global sin confirmación en la salida
+y después por repetición durante la ejecución. El cierre técnico se
+cotejó en Chromium. H28 llegó también a E0 y mostró nueve vistas.
+DQ56 detuvo ambos intentos de Q1 por pulsos globales repetidos
+durante el prefill. El cierre técnico de H28 se produjo a los 352,77 s,
+con cero respuestas y diez candidatos de E0. Se verificaron las
+liberaciones de los cuatro intentos DQ de H37 y H28.
+Cierre H37 (evidencia local) ·
+Cierre H28 (evidencia local).
+
+H36 V08 en el mismo perfil común registró 66,72 s en Qwen E0 GB10
+BF16, 25,31 s en CT2L E0 CPU FP32 con cuatro hilos y 5,83 s en el
+panel de nueve fotos. Qwen generó en 9,81 s, con 4,80 s hasta su
+primer token. CT2L consumió 5,94 s en el worker, de los que
+5,73 s fueron de preparación y 0,038 s de carga del encoder.
+Los dos Q1 de 118,70 s y 131,02 s incluyeron 43,01 s y 56,40 s
+de espera de estabilidad y acabaron por PSI global repetida.
+El muestreo nativo directo empleó entre 11,22 s y 11,25 s en
+los tres despachos GB10. El terminal llegó en 347,59 s desde
+la admisión del POST. Conservó E0 y diez candidatos técnicos,
+con cero respuestas y cero refinamientos. En Chromium se
+cotejaron la recarga, el Top-10 técnico y MapLibre en escritorio
+y móvil, con cero escrituras API. Se verificó la liberación de
+los cuatro despachos nativos.
+Desglose H36 (evidencia local).
+
+El puerto VLM ejecutó cuatro vistas de H33 en GB10 BF16 con MLP de
+256 posiciones, integrado en el montaje local de la base operativa.
+Publicó el recibo del worker. En el cierre, DQ56 detectó PSI con
+reclaim directo global y vetó el terminal. Se retiró el cgroup
+y quedó vacío el buzón de proyección. El preflight del despacho
+utilizó la ventana continua y duró 4,101 s, incluidas las comprobaciones
+de montaje y activos. El despacho acredita ese arranque y cierre
+técnico. Su salida semántica queda vetada.
+Resultado y liberación (evidencia local).
+
+El cotejo de las cuatro vistas H33 verificó igualdad de JPEG,
+entradas de los veredictos, política del gate, pesos y huellas BF16
+de los embeddings entre el lote histórico liberado y el lote del
+montaje candidato. Ambos cargaron procesador y gramática una vez.
+Cada imagen calculó su representación visual una vez y la reutilizó
+en dos comprobaciones. La suma de los cuatro tramos del worker
+pasó de 49,37 a 52,32 s, 2,95 s más (5,97 %). La generación de
+veredictos de afirmaciones pasó de 16,55 a 16,66 s. El veto del
+segundo lote impide medir una mejora de pared hasta la admisión.
+Trazas comparadas (evidencia local).
+
+Los dos Q1 de H29 usaron DQ-Pilot GB10 BF16, el mismo orden y
+bytes de diez vistas y un único recibo de cierre por worker.
+El supervisor confirmó la muestra estable de la primera salida
+en 0,777 s y retiró el cgroup. Su preflight completo duró
+4,076 s con ventana continua. El de la reformulación semántica
+empleó cinco muestras nativas directas y duró 11,082 s, con
+7,006 s de diferencia (63,2 % sobre el directo). El contraste
+observado conserva las fotos y cambia el prompt y la cronología
+de admisión. La revisión rechazó la primera pregunta y admitió
+la segunda, que pidió un rasgo físico nuevo. La primera respuesta
+provino de un testimonio local y pasó por el contenedor sin red.
+Confirmación y medidas (evidencia local).
+
+En E1 de H29, la generación nativa de Qwen llegó al EOS y liberó
+GB10. La traducción añadió una relación espacial con la plaza
+ausente de la respuesta del testigo. El cotejo amplió la cobertura
+de los edificios descritos en grupo, su anáfora inmediata y los
+soportales de piedra sobre columnas. La normalización retiró un
+solo complemento espacial y volvió a cotejar el resto de
+proposiciones, incluido el número, el color y el soporte. Las 262
+pruebas locales incluyen controles que conservan un ámbito
+afirmado y vetan atributos discordantes. Se reabrió la misma
+sesión desde el recibo de E1, con el literal inicial archivado y
+cero lanzamientos nuevos de Qwen para ese turno. El tiempo de
+revisión y reapertura cuenta dentro de su latencia de sesión.
+Admisión E1 (evidencia local) ·
+Regresión (evidencia local).
+
+H29 conservó un Top-10 admitido en cada panel de E0 y E1, una respuesta
+verificada y la reserva de cincuenta candidatos. Desde el POST admitido
+hasta la parada del servidor privado transcurrieron 1.019,83 s. Los dos
+despachos Qwen tardaron 47,43 s y 71,49 s y los de CT2L CPU4, 24,64 s y
+24,66 s. Los paneles de diez vistas tardaron 12,36 s y 10,64 s. La
+recuperación del literal de E1 ocupó 317,86 s, las tres revisiones y
+reanudaciones de preguntas 107,01 s y la respuesta a Q1, 9,86 s. Los
+cuatro intentos DQ tardaron 98,18 s, 66,58 s, 106,03 s y 53,05 s.
+Los tres que generaron tardaron entre 9,37 s y 9,39 s en cargar el
+modelo y entre 15,38 s y 16,86 s en generar. El reinicio recuperó el
+perfil de preflight nativo directo para Q2. La primera pregunta de Q2
+presuponía una relación espacial sin evidencia. En el segundo intento,
+la señal SIGTERM al servidor interrumpió el despacho tras reclamar
+StageLease. La causa de la señal sigue sin identificar. El intento
+agotó las dos plazas de Q2, se cotejaron las ocho liberaciones y no se
+despacharon E2, E3 ni los refinamientos. El tiempo mide un cierre parcial.
+Desglose y huellas de liberación (evidencia local).
+
+H31 abrió una sesión privada V08 con un controlador transitorio de
+usuario independiente del comando de arranque. E0 conservó diez vistas
+y el Top-10 admitido. Qwen tardó 47,84 s de despacho, CT2L CPU4 24,71 s
+y el panel 18,01 s. Los dos Q1 tardaron 91,04 s y 113,50 s de despacho,
+con preflights continuos de 3,99 s y 3,96 s. El primer intento cerró
+el bloque de pregunta, pero el formato la rechazó y su «a mi derecha»
+carecía de un punto de vista compartido. El segundo recibió el veto
+por pulsos PSI repetidos. El terminal llegó en 330,60 s. Chromium
+comprobó el ranking técnico, la recarga y MapLibre en 1440 y 390 píxeles
+sin escrituras API. Se cotejaron las cuatro liberaciones nativas y se
+retiraron el controlador, su socket y los dos contenedores de prueba.
+Terminal y mediciones (evidencia local).
+
+H26 conservó E0 y diez vistas tras 359,14 s de pared. Qwen y CT2L
+despacharon en 47,91 s y 24,61 s. Las dos operaciones GB10 de DQ-Pilot
+emitieron terminal y liberación verificados. El cierre supervisado
+del primer intento se confirmó en 0,672 s. Los intentos usaron los
+mismos diez JPEG en el mismo orden y tardaron 100,27 s y 75,86 s.
+Las dos preguntas solicitaron el tipo de la fachada curva de la esquina
+que el relato ya había identificado. La revisión cerró el caso sin
+publicar una pregunta al observador.
+Terminal y mediciones H26 (evidencia local).
+
+El candidato de reintento añade la interrogativa primaria rechazada a
+la solicitud siguiente solo tras una revisión dirigida ligada al mismo
+literal y a su operación liberada. Mantiene el testimonio y los JPEG.
+La instrucción pide una propiedad distinta. La repetición inequívoca
+de esa pregunta sin aclaraciones queda fuera de una segunda revisión.
+La relectura de H26 reprodujo los diez JPEG y su orden con cero nuevos
+despachos. La regresión de recuperación, admisión y factorial pasó 86
+pruebas. La mejora de utilidad necesita una generación real admitida.
+Relectura de H26 (evidencia local) ·
+Regresión (evidencia local).
+
+En H27, el primer Q1 recibió un veto de memoria y el segundo terminó
+su generación y liberación. La revisión rechazó una barrera cuya función
+presuponía identificar el carril más ancho. La causa del reintento fue
+computacional, de modo que esta sesión ejercitó el cierre supervisado y
+dejó pendiente la generación con el literal del rechazo semántico previo.
+El terminal técnico retuvo E0, diez fotos, cero rondas y cuatro
+liberaciones en 373,34 s.
+Recibos H27 (evidencia local).
+
+Chromium sirvió el build candidato mediante un proxy privado sin egreso.
+El terminal H29 del 4 de diciembre conservó diez candidatos ordenados y
+un grupo de cinco celdas que incluía el Top-1. En 1.440 y 390 píxeles
+se activó y retiró la capa del grupo, se pasó de 0° a 48° y se volvió a
+2D. La vista amplia del primer ensayo quedó fuera del nivel donde se
+dibujan las extrusiones. Al centrar una celda del grupo, la segunda prueba
+registró 57 y 46 edificios con alturas explícitas, respectivamente.
+Hubo 103 respuestas de rango local y cero mutaciones del API.
+Cotejo Chromium (evidencia local) ·
+Liberación (evidencia local).
+
+Un despacho aislado de H31 comparó las mismas entradas y cambió
+los bloques del MLP textual de DQ de 512 a 256 posiciones. El
+candidato mantuvo además listo el cgroup para confirmar su cierre.
+El MLP pequeño de prueba reprodujo cinco tamaños bit a bit en CPU
+BF16. En GB10, la operación alcanzó el primer token y terminó por
+PSI junto a 1.024 páginas de reclaim directo global. Se comprobó
+la retirada del cgroup. El intento consumió 69,08 s de despacho.
+El cierre confirmado y la paridad de la generación completa quedan
+pendientes. La comparación preserva el perfil DQ anterior.
+Paridad CPU (evidencia local) ·
+Alcance (evidencia local) ·
+Resultado (evidencia local).
+
+El presupuesto secuencial de V08 con F5.3 híbrido elegible contempla
+nueve etapas GB10 y ocho ventanas de 60 s después de la primera.
+Con las medianas de claim a liberación de Qwen, CT2L, DQ-Pilot y VLM,
+el subtotal ilustrativo es 16,23 min antes del despacho de F5.3 y
+de cualquier preparación que exceda sus ventanas. Esto cuantifica
+la sobrecarga de la topología actual bajo DQ56. La prueba de
+geometría fotográfica reprodujo todas las opciones y descartes
+en H28 y H33. Ahorra 16–21 ms de CPU por selección y el cambio
+se descartó por su ahorro absoluto.
+Presupuesto secuencial (evidencia local) ·
+Contraste de geometría (evidencia local).
+
+El cotejo factorial proyectó V01 y V02 de H33 desde V04 y V05 de
+H28 desde V07. Se reaplicaron los contratos de ranking y se cotejaron
+los terminales, el cgroup, su liberación y las huellas de las tres
+observaciones aisladas. V05 preservó la principal literal de Q3
+después de verificar la causa semántica y la retirada del cgroup.
+Las tres proyecciones tardaron entre 0,036 y 0,097 s en lectura,
+validación y composición. Una reanudación conservó los terminales
+previos y la relectura completa hizo cero inferencias.
+Recibos de las proyecciones (evidencia local) ·
+Relectura (evidencia local).
+
+### Contraste de preflight bajo StageLease en H33
+
+Dos despachos de Qwen H33 usaron el mismo prompt de 450 tokens y
+los bloques MLP de 256. Coincidieron los 30 tokens de salida, el
+literal publicado y las puntuaciones ordenadas del Top-10 E0 de
+CT2L. Con muestreo nativo directo, Qwen tardó 55,649 s de despacho.
+Al encajar las muestras maduras y la lectura nueva, tardó 47,678 s.
+El preflight pasó de 11,165 a 3,311 s, con un ahorro de 7,854 s
+(70,35 %). El despacho ahorró 7,971 s (14,32 %). Los tiempos de
+generación fueron 9,151 y 9,137 s. La diferencia mayor se atribuye
+a la cadencia del preflight y conserva el cálculo nativo.
+Entradas, recibos y métricas (evidencia local).
+
+En la misma V08, CT2L CPU completó E0 en 24,687 s de despacho
+con 5,810 s de preparación, 0,039 s de carga y 0,146 s de
+codificación y liberación del encoder. El primer Q1 de DQ-Pilot
+GB10 BF16 con vistas secuenciales y MLP 512 tardó 115,950 s de
+despacho. Incluyó 57,469 s de espera de estabilidad, 3,916 s de
+preflight nativo y 37,447 s en el worker. En el worker se midieron
+9,617 s de carga, 7,668 s hasta el primer token y 14,333 s de
+generación. El cierre CUDA recibió la confirmación a los 0,612 s
+desde el recibo del PID privado y el cgroup quedó retirado.
+La revisión duró 42,991 s. Rechazó la utilidad discriminativa
+del tipo de reloj, visible en una única vista del panel. Una
+señal al servidor privado interrumpió el segundo intento antes
+del arranque del worker. La sesión quedó en E0 a los 299,424 s
+desde el POST admitido. Se preservó el permiso consumido y se
+concilió el titular propio con un recibo de cancelación anterior
+al arranque.
+Desglose y terminal proyectado (evidencia local) ·
+Regresión integrada (evidencia local).
+
+### Identidad del gate y reutilización del encoder visual
+
+Se cotejaron las cuatro vistas liberadas de H33 V04 con las dos fuentes
+del gate que existen en los árboles de integración. Ambas conservan el
+esquema, la gramática y la lectura de las cuatro decisiones. El prompt
+es distinto y produce una huella de tarea diferente. El validador
+rechazó los cuatro recibos si se intentaba interpretarlos con la fuente
+ajena al plan. Por vista se acreditó un preprocesado, un cálculo del
+encoder y dos reutilizaciones del resultado. La operación cotejó
+recibos existentes con cero inferencias nuevas.
+Resultados por vista y huellas (evidencia local).
+
+### Presentación del Top-10 a partir del SSE final
+
+Se sustituyó la API por una reproducción local del estado VLM y el último
+SSE de la V04 H33 completa. La build candidata recibió la revisión 6
+a través del proxy Unix y recuperó el terminal archivado. Chromium marcó
+el evento antes de la lectura final, las diez filas renderizadas con el
+orden admitido y la oportunidad de pintado tras dos callbacks de animación.
+Tres cargas por ancho dieron una mediana de 49,9 ms en escritorio y de
+10,2 ms en emulación móvil hasta las filas. El mayor valor hasta la
+oportunidad de pintado fue 91,8 ms. En cada carga hubo dos lecturas del
+estado incluida la inicial, una transición y cero escrituras. El cursor
+final devolvió un SSE vacío. Son tiempos del proxy y navegador locales,
+medidos por separado de los 220,728 s de la inferencia y la coordinación
+del recorrido archivado.
+Muestras Chromium (evidencia local) ·
+Lecturas y huellas de entrada (evidencia local).
+
+### Preflight protegido candidato para CT2L CPU
+
+Al activar la opción de estabilidad continua, el supervisor candidato
+aplicaba a CT2L CPU la ventana adicional de 60 s de las operaciones
+GB10. El puerto CT2L separa ahora los perfiles según el plan nativo
+validado. Con el plan CPU de H33, una sonda con StageLease y telemetría
+local reales completó cinco muestras frescas en 8,002 s y el preflight
+en 8,518 s. El lanzador se simuló y el código nativo verificó el montaje
+sin dispositivos CUDA. La sonda comprobó cero claims y cero inferencias.
+La corrección conserva presupuesto, cancelación, comprobaciones de
+memoria, registro y liberación. La mejora de pared en el servicio
+protegido queda pendiente de medición.
+Sonda y huellas (evidencia local).
+
+
+## 2026-12-06 — Reintento ligado y continuación del perfil común
+
+H33 conservó E0 y el rechazo de Q1. La conciliación archivada acreditó
+que el segundo intento previo no había arrancado. El sucesor emitió un
+permiso nuevo para la única generación disponible y preservó la huella
+del primer rechazo. La solicitud montada llevó sus diez vistas, el
+literal anterior y el motivo de revisión. DQ-Pilot liberó el contexto
+con un preflight nativo de 3,075 s. La nueva pregunta asumía que había
+un árbol en el centro de la plaza. La revisión cerró la ronda con dos
+generaciones totales y el Top-10 admitido de E0.
+Cotejo del sucesor (evidencia local).
+
+H36 llegó a E1 desde E0 con Qwen GB10 y CT2L CPU FP32 de cuatro
+hilos. El segundo Q1 se admitió y un contenedor sin red comprobó
+la observación contra el testimonio de campo. Qwen devolvió el
+literal E1 y liberó el worker. La admisión recuperó esa misma
+salida al comprobar la relación de los balcones con edificios de
+varias plantas, el material que seguía activo en E0 y la incertidumbre
+sobre su disposición. El primer Q2 dejó el referente abierto y el
+segundo introdujo una calle «principal» sin respaldo. Las ocho
+operaciones nativas del caso quedaron liberadas sin vetos. El cierre
+técnico tardó 977,735 s desde el primer evento, incluida la parada
+y revisión textual. Se conservó una ronda y el Top-10 de E1.
+Autoridad de admisión (evidencia local) ·
+Desglose y huellas (evidencia local).
+
+Chromium leyó el terminal y el SSE del servicio privado mediante su
+socket efectivo y un proxy sin egreso. Cotejó los dos rankings,
+el historial de la pregunta y la respuesta, MapLibre y la recarga a
+1.440 y 390 píxeles. La reproducción leyó 24 transiciones y la
+petición con `Last-Event-ID` recuperó la última sin repetir las
+anteriores. El navegador registró cero mutaciones.
+Resultados (evidencia local).
+
+Un segundo ensayo leyó el V04 terminado de H33 en la compilación
+sellada del frontend, a 390 píxeles. La pulsación táctil de 120 ms
+generó un clic fiable y pasó de zoom 16,5 a 17,5. El ratón pasó a
+18,5 y un clic DOM comprobó el tope 19. MapLibre 3D conservó los diez
+candidatos, con 53 extrusiones estimadas y cero edificios con altura
+explícita en el encuadre. No hubo escrituras en la API. El primer
+ensayo táctil sintético había sido demasiado breve para generar un
+clic. Se corrigió el protocolo de la prueba sin cambiar el frontend.
+Medición de zoom y entradas (evidencia local).
+
+H31 terminó en E0 con cuatro liberaciones nativas y 355,35 s de pared.
+El primer Q1 llegó a cerrar el bloque de pregunta con un prefijo fuera
+de la interrogativa. El segundo no concretó qué edificio ni qué
+atributo debía observarse. H37 reutilizó el texto, los 1.671 resultados
+CT2L y las nueve fotos E0 al abrir otra rama. El único cambio de prompt
+probado en esa rama pidió identificar un atributo físico. Las dos
+generaciones remitieron a la primera o segunda imagen y fallaron la
+validación nativa. Se archivó el prompt del contraste. Ambos cgroups
+se liberaron con cero vetos de memoria. El cierre de 192,58 s mide
+la rama desde E0 reutilizado y conserva el Top-10 admitido.
+H31 (evidencia local) ·
+H37 (evidencia local).
+
+En la reproducción de tokens de H37, el decodificador anterior dejó
+pasar las dos referencias ordinales al panel. La extensión acotada
+interceptó los tokens 83 y 99 que las completaban. Los tokens del Q1
+admitido de H36 y de tres interrogativas de control conservaron su
+trayectoria. La reproducción leyó el tokenizador sellado sin cargar
+pesos ni generar texto. Es una comprobación del filtro, previa a
+observar el comportamiento de una generación completa.
+Tokens y huellas (evidencia local).
+
+El filtro se montó en una rama de H28 con E0 y nueve fotografías
+reutilizados, el prompt v2 y dos permisos para Q1. El primer
+terminal rechazó una aclaración inconexa y permitió revisar la
+principal literal. La revisión rechazó la pregunta genérica por
+el tipo de fachada de la farmacia. El reintento llevó ese motivo
+y cambió los referentes a fachadas situadas a ambos lados, con la
+misma falta de atributo y sin acreditar que el testigo viera ambos
+edificios. El contador de enmascaramientos pasó de cero a uno
+entre los dos despachos. Ese contador también incluye el bloqueo
+de repeticiones y no identifica qué regla se activó. Se verificaron
+las dos liberaciones nuevas, sin veto de memoria. El cierre técnico
+de E0 tardó 242,21 s desde la apertura de la rama. El filtro queda
+archivado como contraste de decodificación.
+H28 y sus recibos (evidencia local).
+
+## 2026-12-09 — Cotejo municipal y efectos factoriales offline
+
+La cartografía municipal y el indicador de aceras se cruzaron con
+los 259 puntos nominales en el orden de custodia. Entre las 50 plazas
+provisionales, 16 caen sobre una acera cartografiada, 10 quedan a
+5 m o menos de una geometría peatonal y 24 requieren comprobar la
+superficie. Se prepararon las hojas de campo de seis calibraciones
+y 50 plazas. Calibraciones admitidas 0/6 y expedientes asignados y
+admitidos 0/50. La comprobación no abrió observaciones definitivas.
+[Cotejo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#cotejo-de-las-50-plazas) ·
+[Entrega de campo](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#guía-de-campo-para-una-recogida-en-dos-recorridos).
+
+En Puerta Cerrada, seis poses de 72 se ajustaron a los controles
+exploratorios del bordillo y de la fachada. El remate de la cruz
+quedó fuera de tolerancia en las 72. El sector sureste queda
+priorizado para verificar la cota del zócalo y reproducir el
+encuadre con medidas independientes.
+Recibo y límites (evidencia local).
+
+La prueba del evaluador reprodujo siete contrastes factoriales en
+50 bloques de ocho filas sintéticas. La inyección de un fallo
+aportó un contraste conocido, positivo en efectos principales
+y triple y negativo en interacciones dobles. Una referencia de
+borde dejó los denominadores en 49 para Recall y 50 para GeoRecall.
+Pasaron diez pruebas focalizadas del evaluador y la exclusión
+fotográfica. La campaña oficial conserva cero ejecuciones.
+[Método y reproducción](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#efectos-factoriales-por-ubicación).
+
+## 2026-12-10 — Interfaz personal, selección de módulos y cobertura cartográfica en 8080
+
+Chromium inició consultas de desarrollo desde la IP de la LAN. V01 y V02 alcanzaron el Top-10 final. En V03 y V04 el ranking inicial siguió accesible tras la protección de memoria en VLM. Las pruebas de navegación comprobaron las cuatro esquinas de la vista, el mapa inclinado, las evidencias y la descarga de la ronda elegida. El control de grupos usó el resultado real archivado de H29 en lectura. El informe distingue los expedientes nuevos, la prueba controlada del formulario y la V08 ya acreditada. [Matriz de resultados y limitaciones](../fases/04_integracion_ia/Frontend/README.md#hist-informe-punto-2-8080).
+
+## 2026-12-10 — Cobertura cartográfica oriental del parque del Retiro
+
+Se generaron 865 teselas vectoriales del PBF OSM regional con 1.600 m de margen adicional hacia el este. Se cotejó el recinto de la relación 13616929 y se decodificaron las calles, los edificios y la ortofoto PNOA 2023 en cuatro puntos del nuevo entorno. Chromium abrió el parque desde el 8080 en escritorio y móvil, alternó 2D y 3D y desplazó el centro de la vista al este del límite anterior. Datos y huellas (evidencia local) · Escritorio (evidencia local) · Móvil (evidencia local).
+
+## 2026-12-10 — Estabilización de DialogueVPR en el 8080 personal
+
+Se enviaron nueve descripciones nuevas desde Chromium contra el 8080 de la LAN.
+Las vistas de referencia pertenecen a desarrollo y se usaron para preparar
+los literales y cotejar posibles respuestas. Los paquetes DQ no incluyeron las
+vistas de referencia ni sus duplicados exactos o perceptuales. La foto del paseo
+es de Luis Javier Modino Martinez, con licencia CC BY 2.0. Se conservan la
+huella original y el JPEG recodificado sin metadatos. Cohorte y procedencia local (evidencia local) ·
+[Fuente de la fotografía del paseo](https://commons.wikimedia.org/wiki/File:Paseo_de_la_Argentina_(Retiro,_Madrid)_03.jpg).
+
+| Caso | Zona y variante | Cierre observado |
+| --- | --- | --- |
+| Plaza | Centro V05 | El supervisor rechazó una huella de lanzador divergente antes del despacho. Se corrigió el plan DQ. |
+| Estanque | Retiro V08 | MemoryGuard vetó Qwen E0 por presión sostenida del host. |
+| Paseo | Retiro V07 | El panel inicial reunió seis vistas compatibles. |
+| Calle | Centro V06 | MemoryGuard vetó Qwen E0 por presión del cgroup. |
+| Arco | Centro V05 | Dos brutos conservaron la interrogativa dentro de la parte privada. El primer intento tuvo veto de memoria y el segundo falló el formato. |
+| Orilla | Retiro V08 | Veto de memoria en el primer intento. El segundo generó una interrogativa pública y el revisor la rechazó por redundancia. La forma del estanque seguía abierta. |
+| Calle peatonal | Centro V06 | MemoryGuard vetó DQ tras producir un bruto. La conciliación posterior acreditó la liberación sin sustituir el terminal. |
+| Estatuas | Retiro V07 | Dos consultas focalizadas dentro del presupuesto original. Se admitieron ocho fotos en el panel para un mínimo de nueve. |
+| Bolardos | Centro V05 | MemoryGuard vetó Qwen E0. |
+
+| Ronda | Preparados | Lanzados | Con bruto | Proyectados | Admitidos A/B | Respondidos con ranking posterior |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Q1 | 6 | 5 | 4 | 1 | 0 | 0 |
+| Q2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Q3 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+La generación con bruto fue 4/5 de los lanzamientos. Una de esas cuatro salidas
+llegó a la revisión. Hubo un C de la validación de estructura y otro del
+revisor local. Se obtuvieron 6/9 rankings E0, 0/9 Q3 respondidas y 0/9
+rankings E3. Los denominadores conservan los vetos y el fallo de despacho.
+El recibo reúne 21 liberaciones distintas. La apertura de estatuas recibió un
+409 por ventana de estabilidad inmadura y después un 202 con el mismo UUID.
+Balance reproducible (evidencia local) ·
+Conciliación de DQ-Pilot (evidencia local).
+
+El control local causal del revisor registró una B sobre el atributo abierto,
+una R sobre el mismo atributo ya descrito y una P sobre un referente
+introducido por la pregunta. Los brazos previos de ese contraste conservan
+los rechazos indebidos, admisiones indebidas y salidas incompletas.
+El tokenizador original cubrió los diez sufijos de la etiqueta pública.
+Chromium envió tres respuestas por el formulario, avanzó por SSE y reabrió
+el estado 3/3 con un backend simulado. Las pruebas focalizadas pasaron.
+Cotejo final del revisor (evidencia local) ·
+Decodificador (evidencia local) ·
+Chromium (evidencia local) ·
+Pruebas focalizadas (evidencia local).
+
+## 2026-12-10 — DialogueVPR con cobertura variable en 8080
+
+El perfil personal v11 mantiene el panel de diez candidatos y ensaya un
+mínimo de seis fotos. Se conservaron las vistas compatibles de cada ronda.
+El procesador original pasó el cotejo de ocho a cero vistas con 2.395 y 319
+tokens de entrada en los extremos. Estas medidas de preparación no incluyen
+cargas de pesos ni llamadas de generación. Cotejo del procesador (evidencia local).
+
+La consulta nueva de la plaza completó E0–E3 en el formulario personal.
+Las tres preguntas recibieron B y se enviaron las tres respuestas por
+Chromium. Qwen y CT2L se ejecutaron en los cuatro estados. Las tres rondas
+usaron 8, 9 y 9 vistas. MemoryGuard vetó los tres primeros intentos. Los tres
+segundos publicaron preguntas válidas. Hay 17 liberaciones verificadas
+correspondientes a 4 operaciones Qwen, 4 CT2L, 6 DQ-Pilot y 3 revisiones.
+Chromium cotejó con la API los diez resultados del ranking final y los
+controles E0, E1, E2 y E3 tras recargar. Balance de la serie (evidencia local) ·
+Comprobación del ranking visible (evidencia local).
+
+En la consulta nueva del jardín, Qwen E0 recibió un veto por PSI global
+repetido y se liberó antes de CT2L. La consulta cuenta como fallo de
+trayectoria. En el control independiente de seis fotos del panel acreditado,
+DQ-Pilot en GB10 produjo una salida privada y terminó con veto de presión
+local. Se acreditó la liberación antes del ensayo CPU. [Control de seis
+fotos](../.runtime/mvp-general-development/punto4-dialoguevpr-variable/calificacion-6/resultado.json).
+
+En ese mismo control, el segundo intento CPU cargó y generó una vez con las
+seis fotos. Se midieron 266,5 s desde la verificación del checkpoint hasta el
+cierre del worker, sin inicialización de CUDA ni veto de presión. La pregunta
+recibió B. StageLease acreditó el cgroup retirado y el revisor produjo su propio
+recibo de liberación. Este control cubre Q1 con el mismo checkpoint y contexto.
+Generación CPU con seis fotos (evidencia local) ·
+Dictamen y liberación del revisor (evidencia local).
+
+La consulta nueva del paso recuperó Q1 en CPU con nueve fotos. El worker
+registró una carga, una generación y ninguna inicialización CUDA en 426,6 s.
+Chromium envió la respuesta aceptada y Qwen y CT2L produjeron E1. En Q2, otro
+veto liberado de GB10 llevó a CPU. El revisor confundió la barandilla ya
+mencionada con el tipo de balcón solicitado. Una comprobación posterior de
+novedad sobre ese mismo literal obtuvo B tras ajustar las citas ofrecidas
+al clasificador. El expediente original conserva su cierre parcial en E1.
+Balance y recibos (evidencia local) ·
+Cotejo de novedad (evidencia local).
+
+Se calificó el mismo DQ-Pilot en GB10 con tres, dos, una y cero fotografías
+del contexto de desarrollo sellado. Los cuatro controles generaron un
+literal válido, obtuvieron B y verificaron la liberación del generador
+y del revisor. La entrada de cero vistas preguntó por el tipo de pavimento
+de la plaza. Cada control es una generación aislada.
+Tres vistas (evidencia local) ·
+Dos vistas (evidencia local) ·
+Una vista (evidencia local) ·
+Cero vistas (evidencia local).
+
+La consulta nueva del estanque produjo E0 y E1 con Qwen y CT2L. En Q1
+MemoryGuard registró 3.101 µs de PSI local de GB10 durante el prefill y se
+acreditó su liberación. DQ-Pilot CPU generó una pregunta con seis vistas,
+con una carga y una generación. El revisor dio B y Chromium envió la
+respuesta. En Q2, GB10 registró 139 µs de PSI local y 16.659 µs de PSI global
+en el prefill con siete vistas. Tras verificar la liberación, el paquete
+CPU de Q2 se preparó y consumió dos ventanas de espera de 63 s. La
+estabilidad previa al claim no se pudo acreditar, así que el segundo
+worker de Q2 quedó sin lanzar. Se amplió a cuatro la espera del mismo
+preflight para este perfil, con la misma autorización y las mismas guardas.
+Trayectoria y recibos (evidencia local).
+
+El control de novedad comparó la pregunta sobre el tipo de balcón con el
+relato original y con una variante contrafactual que especifica «balcón
+corrido». El revisor dio B al original y R a la repetición. Ambos cotejos
+fueron inferencias reales del clasificador local con liberaciones
+verificadas. Una ejecución anterior se vetó por una carrera entre el estado
+`running` capturado por Docker y la desaparición del cgroup del revisor.
+El supervisor personal vuelve a confirmar el estado del contenedor cuando
+detecta esa transición. Se conserva el veto para un worker vivo cuya
+telemetría siga sin estar disponible.
+Dictámenes y recibos del cotejo (evidencia local).
+
+El aumento de RSS durante el prefill en GB10 coincide con el primer uso
+de los pesos mapeados. Un control de seis vistas conservó las páginas
+del checkpoint leídas durante la comprobación SHA-256, con el mismo
+panel, pesos, THP local y guardas. Una ventana previa detectó actividad de
+PSI global y la siguiente acreditó estabilidad. El worker obtuvo una
+salida privada, pero el supervisor vetó la operación por un nuevo pulso
+global de 3.599 µs y acreditó su liberación. El perfil publicado conserva
+la lectura de verificación con `RWF_DONTCACHE`.
+Control de retención (evidencia local).
+
+La consulta nueva del portal recibió un veto en Qwen E0 por 2.679 µs de
+PSI local y 6.331 µs globales. La consulta nueva de la avenida completó
+Qwen y recibió un veto en CT2L E0 por 591 µs de PSI local y 2.087 µs
+globales. Las operaciones liberaron sus recursos. Ninguna llegó a
+generar una pregunta y ambas permanecen en el denominador.
+Balance de la serie (evidencia local).
+
+### Reanudación de DialogueVPR y procedencia de la presión
+
+El cotejo inicial verificó 39 liberaciones en los expedientes cerrados
+disponibles, comprobó que la recuperación CPU de Q2 del estanque carecía de
+claim y preservó sus consultas y rankings E0 y E1. Una sonda de 90 muestras
+observó 67 intervalos con StageLease libre en ambos extremos. En esos
+intervalos no cambiaron los contadores globales de PSI, reclaim directo,
+swap u OOM. Las trazas del worker muestran tanto vetos con PSI local como
+vetos con PSI exclusivamente global. El ensayo de retención de páginas
+pertenece a este último grupo. Clasificación de muestras (evidencia local) ·
+Observación de PGX (evidencia local).
+
+Se retiraron 28 controladores temporales de expedientes de desarrollo
+terminales tras verificar sus liberaciones. Sus cgroups sumaban 3,75 GiB
+cargados y declaraban 672 tareas antes de la retirada. El Top-10 publicado
+de la plaza siguió disponible por el acceso de 8080. Estas mediciones no
+atribuyen a esos controladores los vetos históricos.
+Inventario retirado (evidencia local).
+
+En la primera descripción nueva con el sucesor, la señal de Centro recibió
+una Q1 B en GB10 al primer intento y alcanzó E1. Para Q2, una ventana
+previa al claim venció y la siguiente se acreditó. Los dos primeros
+workers de Q2 se liberaron sin veto de memoria. El validador rechazó ambas
+preguntas por referencias a la imagen. Se preparó el tercer intento con
+los dos recibos de liberación y con los dos rechazos locales, sin exigir
+un recibo de una revisión que no llegó a lanzarse. Se selló una candidata
+que restringe referencias explícitas a fotos durante la decodificación.
+El cotejo offline con el tokenizador real bloqueó «de la imagen» y «en la
+foto» y conservó tres interrogativas sobre referentes físicos. El cotejo
+no carga pesos ni mide la calidad de una generación real.
+Trayectoria de Centro (evidencia local) ·
+Cotejo del tokenizador (evidencia local).
+
+El tercer intento real de Q2 también terminó con liberación verificada,
+sin veto de memoria y con una referencia a la imagen. Chromium reabrió
+el cierre parcial y mostró el Top-10 conservado de E1. Se contabilizan
+tres intentos consumidos de Q2, cero preguntas de Q2 admitidas y ninguna
+trayectoria completa en este expediente.
+
+El perfil con control de referencias se publicó en 8080 tras conciliar las
+liberaciones del estanque. En la descripción de las rocas, el primer Q1 en
+GB10 llegó a producir una interrogativa y sufrió un veto por PSI global.
+El intervalo registró 9.793 µs de `some` y 9.751 µs de `full` en PGX,
+con deltas de PSI, reclaim directo y eventos del worker en cero. Tras
+la liberación, CPU produjo y cerró una Q1 B. Chromium envió la respuesta.
+Qwen E1 se detuvo porque repitió una unidad ya aceptada. La consulta
+cuenta como incompleta y se conserva la admisión de Q1.
+Expediente de las rocas (evidencia local).
+
+En fachadas de Centro, el primer intento de Q1 registró 11.558 µs de
+PSI `some` global y cero deltas locales. CPU completó el segundo intento.
+El revisor automático dio B a una pregunta que situó a la izquierda la
+misma fachada que el relato situaba a la derecha. El observador registró
+la discrepancia y respondió con la corrección. Este expediente queda
+fuera del recuento de tres preguntas válidas. El sucesor comprueba el
+lado cuando puede identificar la misma descripción literal y la misma
+referencia del observador. Se probaron un lado correcto, otro referente y
+una relación respecto de un objeto distinto para controlar falsos rechazos.
+Dictamen del observador (evidencia local) ·
+[Regresión](../fases/04_integracion_ia/DialogueVPR/tests/test_dq_personal_observation.py).
+
+La consulta del estanque terminó con tres preguntas B y tres respuestas
+en Chromium. Se reanudó el mismo paquete CPU de Q2 tras comprobar que
+el preflight anterior había finalizado antes del claim. La inferencia
+CPU de siete vistas liberó el cgroup antes de la revisión. Q3 se generó
+en GB10 con siete vistas y también liberó su cgroup. Hubo cuatro
+ejecuciones Qwen y cuatro CT2L en los estados E0–E3. Chromium reabrió
+la sesión y cotejó los diez resultados finales. El balance acumulaba
+58 recibos de liberación de trayectorias y dos cierres completos.
+Registro de la reanudación (evidencia local) ·
+Balance y huellas (evidencia local).
+
+En la primera consulta nueva con el filtro de referencias fotográficas
+publicado, las rocas de Retiro llegaron a Q1. El veto de PSI global en
+GB10 se liberó y CPU generó una pregunta B con nueve vistas. Tras el
+envío en Chromium, Qwen E1 ejecutó y liberó sus recursos. La admisión
+textual detectó una unidad repetida respecto a E0 y cerró con
+`INVALID_TEXT` antes de CT2L E1. El expediente conserva el resultado E0
+y se cuenta como trayectoria incompleta.
+Registro de la consulta (evidencia local).
+
+La consulta nueva de las fachadas llegó a E1. En Q1 el clasificador
+admitió erróneamente una pregunta que situaba a la izquierda el mismo
+referente descrito a la derecha. Se registró la contradicción y se
+envió la aclaración por Chromium. En Q2 los tres intentos repitieron
+un mismo literal y terminaron rechazados. El Top-10 parcial se cotejó
+tras recargar. El sucesor veta en el decodificador los literales ya
+rechazados y conserva el veto de menciones a la fotografía. El control
+con el tokenizador real acreditó ambos vetos y admitió dos alternativas
+físicas. El cotejo de tokenización registra cero inferencias.
+Registro de la consulta (evidencia local) ·
+Comprobación de la dirección (evidencia local) ·
+Cotejo de la decodificación (evidencia local).
+
+## 2026-12-11 — Estabilización nocturna de DialogueVPR en GB10
+
+Se preseleccionaron escenas nuevas de Centro y Retiro para la variante
+V05. Las fotografías testigo se conservaron separadas de las candidatas
+del motor y quedaron excluidas de los paneles mediante huellas. Chromium
+envió las descripciones y las respuestas literales al mismo 8080 de uso
+personal. El balance coteja Qwen, CT2L, DQ-Pilot, la revisión, el Top-10
+visible al recargar y los recibos de StageLease. Los controles del
+clasificador de vetos y del sistema de preparación se registran aparte.
+Cohorte y procedencia (evidencia local) ·
+Balance verificable (evidencia local).
+
+H33 y H27 acreditan tres preguntas admitidas en GB10 con ATS BF16, SDPA
+y encoder secuencial. Los registros H27 incluyen seis generaciones con
+THP desactivado por proceso. Las generaciones admitidas en H33 tardaron
+14,18–20,91 s y en H27, 10,06–11,51 s. El perfil compacto nocturno reduce
+la entrada medida a unas 1.200–1.300 posiciones visuales con 9–10 vistas.
+La reducción de resolución conservó los candidatos y la ordenación.
+Comparación histórica (evidencia local).
+
+El alamillo se detuvo en CT2L E0 por siete páginas enviadas al swap
+global. La rosaleda llegó a E3 con tres preguntas B generadas en CPU y
+32 min 57 s desde el registro. En GB10 hubo tres vetos que separan PSI
+del cgroup, PSI solo global y PSI con una página de reclaim directo al
+prefill, con cero eventos de límite u OOM. Las tres propuestas vetadas
+se generaron en 8,23–8,38 s. El tiempo de generación de las admitidas
+en CPU fue de 212,10–229,26 s.
+
+El viaducto aceptó Q1 B en el segundo despacho GB10 en 6,68 s de generación
+y 4,30 s hasta el primer token. El primer despacho se vetó por PSI
+exclusivamente global. Q2 se admitió en CPU después de un veto con PSI
+local y un rechazo de revisión. Q3 tuvo un veto por PSI global repetido,
+otro por una única lectura de swap global y un rechazo semántico del
+revisor en CPU. El incremento de una lectura coincidió con una página
+menos de swap y un fallo mayor adicional en `dockerd`. La instrumentación
+observacional no siguió la llamada de lectura. El navegador cotejó el
+Top-10 de E2 y el balance registra 37 liberaciones nativas verificadas
+entre las tres primeras consultas.
+Consulta del viaducto (evidencia local) ·
+Muestras de procesos y del host (evidencia local).
+
+La consulta nueva del pabellón alcanzó E2. Las preguntas B de Q1 y Q2
+se generaron en GB10 en 6,36 y 6,73 s en sus segundos intentos. Sus
+primeros intentos registraron 3,12 y 6,60 ms de PSI propio, con
+59 y 53 páginas de reclaim directo global y cero eventos del límite.
+El primer intento Q3 registró 1,68 ms de PSI global y 1.038 páginas
+reclamadas, con contadores locales a cero. La segunda ejecución Q3
+en GB10 tuvo liberación correcta y la pregunta se rechazó porque
+volvía a pedir el tipo de la fachada ya descrita. La última pregunta
+en CPU presupuso varias farolas y también se rechazó. El navegador
+cotejó el Top-10 parcial en 26 min 23 s desde el registro. El balance
+acumula 54 recibos de liberación nativa.
+Consulta del pabellón (evidencia local).
+
+El sucesor conserva GB10 ante un rechazo semántico que siguió a una
+generación nativa correcta y liberada en ese dispositivo. El recibo
+reconstruye los dos terminales y la liberación del revisor a partir de
+la consulta del pabellón. El cotejo de selección consumió cero
+inferencias. La nueva cohorte prospectiva conserva los siete expedientes
+originales y añade tres vistas testigo con exclusión por huellas.
+Cotejo de la ruta (evidencia local) ·
+Cohorte consolidada (evidencia local).
+
+La escena de los balcones completó E0–E3 en 19 min 46 s, con tres
+preguntas B de GB10. El revisor dio C por falta de un material de la
+fachada en el relato, que era precisamente el dato solicitado.
+El segundo intento de Q2 obtuvo B al preguntar por la disposición
+de los balcones. Las cuatro generaciones terminaron y liberaron GB10
+sin veto. Las tres B tardaron 6,21, 6,83 y 7,29 s de generación,
+con primeros tokens en 3,86, 4,27 y 3,86 s. Las preparaciones
+contuvieron 1.218–1.288 tokens visuales admitidos. Chromium verificó
+los cuatro controles E0–E3 y el Top-10 final tras recargar.
+Consulta de Centro (evidencia local) ·
+Cotejo de fundamentación (evidencia local).
+
+La escena del camino bajo arcos obtuvo una Q1 A en GB10 en 5,73 s
+de generación. La pregunta comparó dos pavimentos visibles. Q2 se
+detuvo tras tres ejecuciones en GB10 sin vetos. Las dos primeras
+preguntaron por árboles a ambos lados que el relato aún no había
+identificado. La segunda solo añadió «en la escena». La tercera
+repitió esa variante y cerró la etiqueta sin el signo final. El
+sucesor coteja silenciosamente las repeticiones con cierres genéricos,
+cambia de apertura tras una premisa rechazada y exige el signo final
+para cerrar la etiqueta. Se probó con el tokenizador real. El control
+separado consumió cero inferencias. El navegador acreditó el Top-10
+parcial de E1 en 14 min 37 s.
+Expediente del camino (evidencia local) ·
+Cotejo del decodificador (evidencia local).
+
+La consulta nueva del portal acreditó E0. Su primera operación de
+pregunta cargó DQ-Pilot, pero el decodificador importó un módulo del
+controlador ausente del espacio de montajes del worker. El terminal
+registró `BACKEND_GENERATE_FAILED`, cero llamadas a generación y
+liberación verificada. El siguiente sello incluye el código de las
+dos comprobaciones en el propio decodificador. El cotejo con el
+tokenizador bloqueó expresamente la importación del módulo ausente.
+La consulta del portal se conserva en el denominador.
+Expediente del portal (evidencia local) ·
+Cotejo del ensamblado (evidencia local).
+
+La plaza con losas completó E0 y su primera generación en GB10 con
+el decodificador autocontenido. El revisor dio B a una pregunta
+sobre el tipo de pavimento, pese a que el relato ya lo había
+descrito. La observación independiente registró la repetición y se
+canceló la consulta desde 8080 antes de responder. El revisor publicado
+coteja «pavimento», «suelo» y «firme» cuando el literal establece el
+tipo y lo vincula al mismo lugar. Un suelo dudoso, dos lugares
+posibles o una pregunta directa por el material conservan la revisión
+general. El expediente se incluye en el denominador.
+Observación independiente (evidencia local) ·
+Cancelación en el formulario (evidencia local).
+
+El paseo de las estatuas conservó E1 y el Top-10 tras recargar en
+14 min 15 s. Q1 recibió B en 7,52 s de generación. Las tres propuestas
+de Q2 recibieron C. El segundo y el tercer intento mantuvieron la
+referencia a un parque que el relato aún no identificaba. Las cuatro
+generaciones terminaron y liberaron GB10 sin veto. El sucesor limita
+el inicio del tercer intento semántico por premisa rechazada a una
+pregunta neutral de presencia y veta las denominaciones genéricas
+del lugar que ya provocaron el rechazo. DQ-Pilot genera el contenido.
+Caso del paseo (evidencia local) ·
+Cotejo con el tokenizador (evidencia local).
+
+La muralla alcanzó E2 con Q1 B y Q2 B en GB10. El tercer intento
+Q2 preguntó por un elemento en el borde de la franja de hierba y
+se admitió. El primer y el segundo intento de Q3 dieron por hechos
+unos árboles. El tercero preguntó de forma neutral por señalización
+visible y se rechazó porque el relato aún no incluía señalización.
+Las siete generaciones terminaron y liberaron GB10 sin veto. El
+revisor sucesor reconoce la interrogativa neutral para objetos
+físicos comunes y exige la comprobación de novedad. Mantiene la
+revisión de ubicaciones o calificadores añadidos. El Top-10 parcial
+se verificó en 24 min 59 s. El balance acumuló 120 liberaciones.
+Caso de la muralla (evidencia local).
+
+La consulta de la estatua ecuestre llegó a E1. El revisor permitió
+en Q2 una pregunta que volvía a pedir el tipo de monumento ya
+identificado. La observación independiente registró la repetición
+y canceló la trayectoria desde el formulario. El decodificador
+publicado bloquea aperturas de tipo general y permite preguntas
+por atributos concretos y presencias.
+Caso del monumento (evidencia local) ·
+Cotejo de aperturas (evidencia local).
+
+La consulta del edificio de esquina completó las tres rondas
+con GB10. Q1 y Q2 trataron color y material con B al primer
+intento. El primer Q3 fue rechazado por falta de un número de
+plantas en el relato. El segundo Q3 obtuvo B y añadió la
+observación del asiento de piedra. Hay cuatro rankings nativos
+y las tres respuestas se enviaron por Chromium. El Top-10 final
+se cotejó tras recargar en 19 min 04 s desde el registro.
+Las generaciones admitidas tardaron 6,63, 7,22 y 7,20 s y ninguna
+sufrió veto de memoria. El balance alcanzó 144 liberaciones.
+Caso del edificio de esquina (evidencia local).
+
+La caseta junto al agua completó E0–E3 en 17 min 54 s. Sus tres
+preguntas B se admitieron al primer intento y se generaron en
+6,19–6,58 s, con primeros tokens a los 3,73–4,00 s. La respuesta
+sobre la parte trasera acotó lo que quedaba fuera de vista y
+describió los árboles visibles. Chromium cotejó el Top-10 tras
+recargar. El perfil encadenó dos consultas completas y el balance
+llegó a 158 liberaciones.
+Caso de la caseta (evidencia local).
+
+El parterre completó E1 en 14 min 45 s. DQ-Pilot generó cuatro
+preguntas en GB10 sin vetos y el testigo aportó la disposición del
+cruce de caminos. Q2 agotó sus tres oportunidades. Dos propuestas
+recibieron un rechazo de premisa aunque el relato identificaba un
+camino recto. La segunda pedía su anchura. La última volvió a
+pedir la presencia ya afirmada del camino entre setos. El balance
+acumuló 170 liberaciones. El perfil sucesor orienta al generador
+hacia una presencia nueva en ese último intento y diferencia una
+dimensión cualitativa de una medición.
+Caso del parterre (evidencia local).
+
+En el portal de Centro, la primera generación de Q2 reprodujo
+literalmente Q1 con el expediente de memoria estable. La validación
+nativa la rechazó por redundancia y el segundo intento obtuvo una
+pregunta nueva sobre la forma del arco. El decodificador sucesor
+conserva las preguntas contestadas al aplicar la política personal,
+incluso en el primer intento. El control con el tokenizador real
+vetó la pregunta repetida y su variante con cierre genérico, y
+permitió pedir otro atributo de la fachada. También cotejó
+calificadores de ubicación con contracciones. La observación de
+Q2 acreditó la forma semicircular y las volutas. El material
+preciso de la celosía quedó fuera del cotejo fotográfico.
+Caso del portal de Centro (evidencia local) ·
+Cotejo del tokenizador (evidencia local).
+
+Q3 del portal repitió Q1 al primer intento y se recuperó con una
+pregunta sobre la forma visible de la fachada. Chromium envió las
+tres respuestas y reabrió el Top-10 junto a los cuatro rankings
+nativos. Las tres B tardaron 6,65, 6,23 y 6,66 s. El tiempo total
+desde el registro fue 20 min 35 s. Los cinco despachos de GB10
+terminaron con liberación acreditada y sin veto de memoria.
+Trayectoria E0–E3 (evidencia local).
+
+La fuente de Retiro estrenó el historial conservado. Q1 pidió
+la forma de la fuente y el primer intento de Q2 cambió al color
+del suelo del paseo. GB10 generó Q2 correctamente y el revisor
+rechazó la premisa porque el relato nombraba el paseo sin
+especificar el suelo. El cotejo añadido admite ese atributo
+cuando el suelo corresponde a un único lugar observado y sigue
+exigiendo novedad. Los controles cubren lugar ausente, dos
+referentes, visibilidad dudosa y calificador nuevo. La corrección
+queda pendiente de un ensayo real posterior.
+Caso de la fuente (evidencia local) ·
+Regresión del revisor (evidencia local).
+
+El segundo intento de Q2 en la fuente obtuvo B al preguntar por la
+disposición del paseo y generó en 6,60 s. La cancelación en Chromium
+conservó E1 y las liberaciones verificadas de los tres despachos GB10.
+El balance final incluye las 16 consultas iniciadas, 5 recorridos
+completos, 4 con las tres preguntas en GB10, y 196 recibos distintos
+de liberación. La página personal y los resultados archivados
+quedaron accesibles tras publicar el revisor corregido.
+Cancelación de la última consulta (evidencia local) ·
+Resumen final (evidencia local).
+
+## 2026-12-11 — Tres V05 prospectivas con historial respondido
+
+El punto 4 se ensayó en el formulario personal Docker del 8080. Se fijaron en orden tres descripciones nuevas y otras tres de reserva antes de iniciar la serie. Cada vista del observador procede de una miniatura local de Commons con atribución, licencia y huella. Las seis quedaron excluidas de los paneles de inferencia. El expediente individual conserva el texto, cada dictamen y la liberación nativa. El observador decidió la validez al ver la pregunta pública y respondió desde su vista saneada. Preselección (evidencia local) · Exclusión (evidencia local) · Cotejo del perfil (evidencia local).
+
+| Escena | Respuestas | Último ranking | Motivo del cierre |
+| --- | ---: | --- | --- |
+| Calle de Centro | 0 | E0 | El revisor dio B a «¿Qué tan ancha es la calle que se ve en la fotografí?». El observador registró el falso positivo y canceló desde Chromium. |
+| Arboleda de Retiro | 1 | E1 | Q1 pidió el color del pavimento. Q2 repitió la disposición de los árboles, volvió sobre la anchura del paseo y finalmente supuso un elemento separador. Tres C. |
+| Edificio de esquina de Centro | 2 | E2 | Q1 pidió el color y Q2 el material de la fachada. Q3 agotó los intentos entre un rechazo por el número de plantas, una pregunta de altura interpretada como medida y una pregunta genérica sobre elementos ya descritos. |
+
+El balance incluye los tres inicios y acredita **0/3 trayectorias E0–E3**. Se verificaron diez despachos DQ-Pilot, todos en GB10, con duración de generación de 6,33 a 7,90 segundos y cero vetos de memoria. Los paneles efectivos tuvieron 6, 9 o 10 fotos. Los tres POST de respuesta obtuvieron 202. Cada respuesta produjo una ejecución nueva de Qwen y de CT2L, con terminal correcto, liberación y ranking de 1.671 candidatos. Se cotejaron 32 liberaciones distintas en las tres trayectorias. Los Top-10 parciales de E1 y E2 se reabrieron en Chromium. Balance por intento (evidencia local) · Respuestas y operaciones nativas (evidencia local).
+
+La pregunta del paseo se admitió tanto en el replay de la fuente como en Q1 de la nueva arboleda. El revisor justificó ambos dictámenes con la identificación literal del paseo. El control de ablación retiró esa identificación y obtuvo P. Al añadir que el pavimento era gris se obtuvo un falso B, aunque la comprobación de novedad devolvió la cita que contenía el color. Replay y controles (evidencia local).
+
+La corrección coteja propiedades ya afirmadas para el mismo objeto o componente, reformulaciones de una pregunta contestada y referencias a una imagen privada, incluidas terminaciones truncadas. La recuperación de una premisa exige identificación literal del referente y conserva el control de novedad. En seis inferencias independientes del revisor se obtuvieron B para el color pendiente, P sin paseo, R para el color conocido, P para la referencia truncada a la fotografía, B para la pregunta de plantas del edificio y P en el control con dos edificios de esquina posibles. En este último, la explicación del modelo justificó mal el rechazo al mencionar el número de plantas ausente. El contraste estático de las reglas sobre 49 entradas de revisión nocturnas dejó las admisiones previas sin señales nuevas de rechazo. Dictámenes nativos (evidencia local) · Resultado del control ambiguo (evidencia local) · Contraste estático (evidencia local).
+
+Se publicó el worker probado en el servicio personal tras comprobar las dos plantillas selladas, el conjunto de pruebas y la recarga en Chromium. La consulta nueva de Retiro validó prospectivamente el ajuste nocturno del paseo. Las correcciones posteriores se ensayaron en el revisor aislado con los paneles archivados. Las tres escenas de ampliación siguen sin ejecutar. El piloto propuesto para el tercer intento requiere decisión del titular. Publicación (evidencia local) · Cierre (evidencia local) · [Contingencia](../fases/05_experimentos/DialogueVPR/README.md#hist-propuesta-contingencia-punto-4).
+
+### 2026-12-11 — Contraste EN/ES y piloto de selección DQ-Pilot
+
+Dos inferencias reales con el mismo panel de cuatro JPEG en GB10 produjeron una pregunta inglesa rechazada por referencia interna y una española aceptada por el proyector. Los dos workers acreditaron su liberación. El piloto posterior utiliza doce descripciones y fotos testigo preseleccionadas. [Condiciones, traducción y evidencia](../fases/05_experimentos/DialogueVPR/README.md#hist-piloto-seleccion-punto-4).
+
+### 2026-12-11 — Corte de la selección de presencia y ensayo GB10 sucesor
+
+La serie anterior terminó por decisión del titular tras tres expedientes iniciados de la preselección de doce. Una trayectoria completó E0–E3. Una se canceló por falsa admisión y Centro-comercios se detuvo tras dos respuestas. Los tres pares del diálogo completo y los dos de Centro-comercios acreditaron Qwen y CT2L. Se verificó la liberación antes del cambio de perfil. El ensayo sucesor tiene una fase inicial de tres descripciones nuevas y una ampliación condicionada. Balance anterior (evidencia local) · [Diseño y evidencia del sucesor](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md).
+
+#### Resultados del piloto exclusivo de GB10
+
+1/3 diálogos completos, 2 falsas admisiones y 4/4 respuestas con Qwen y CT2L nativos verificados. [Resultados del piloto](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md).
+
+### 2026-12-11 — Admisión estructurada de preguntas del punto 4
+
+Se sellaron las tres trayectorias nuevas y la ampliación condicionada hasta doce. Una consulta separada cubre la activación del respaldo si esta no ocurre en la cohorte. La ruta de desarrollo usa DQ-Pilot exclusivamente en GB10, con revisor y CT2L en CPU. El testigo se mantiene separado de las vistas del modelo. [Protocolo](../fases/05_experimentos/DialogueVPR/README.md#hist-piloto-entidades-punto-4).
+
+#### Resultados del piloto de entidades y propiedades en GB10
+
+2/3 diálogos completos, 0 falsas admisiones y 8/8 respuestas con Qwen y CT2L nativos verificados. [Resultados del piloto](../fases/05_experimentos/DialogueVPR/README.md#hist-piloto-entidades-punto-4).
+
+El control separado completo mostró «¿Qué altura aproximada tiene el pedestal?» como pregunta de respaldo. Se verificaron dos despachos GB10 liberados y el agotamiento del catálogo del tercer intento. El revisor dio B en 26,01 s. DQ-Pilot seleccionó las otras dos preguntas en GB10. El navegador reabrió el Top-10 final y se verificaron Qwen y CT2L después de las tres respuestas. El control acredita la activación del respaldo en desarrollo. Su incorporación definitiva queda pendiente de la decisión sobre los resultados. Acta y mediciones (evidencia local).
+
+## 2026-12-11 — Generación abierta de DialogueVPR y relaciones del testigo
+
+Se verificaron los 27 paquetes históricos del piloto del registro y se revisaron las 18 preguntas libres. La nueva proyección conserva los turnos completos en español y no proporciona un catálogo para los dos primeros intentos. El cotejo de tokenización pareado mantiene las fotografías y estima una reducción mediana de 280 tokens sin ejecutar el modelo. La evaluación funcional se realiza desde Chromium en 8080, con expedientes de desarrollo preseleccionados y clasificación de autoría por intento. [Cotejo por pregunta, arquitectura y resultados](../fases/05_experimentos/DialogueVPR/README.md#hist-consolidacion-punto-4).
+
+## 2026-12-11 — Control nativo de open-v4 y serie de generación libre
+
+El control de Centro-cerámica con `open-v4` ejecutó dos despachos DQ-Pilot en GB10. El segundo publicó una pregunta B y el navegador llegó a E1. El cotejo verificó Qwen, CT2L y las liberaciones. La validación prospectiva del perfil `open-v5.1` conserva la cohorte preseleccionada, los relatos literales y las doce exclusiones de desarrollo. [Protocolo, incidencias y evidencias](../fases/05_experimentos/DialogueVPR/README.md#hist-acreditacion-generacion-punto-4).
+
+`open-v5.1` ejecutó 15 despachos GB10 y completó Centro-cerámica y Retiro-vaso. El observador validó seis de siete publicaciones B. Las válidas se repartieron entre un primer intento libre, dos segundos intentos libres y tres selecciones. La falsa admisión de Centro-muros impidió abrir los nueve casos de reserva. Se verificaron los seis ciclos posteriores a la respuesta y 43 liberaciones nativas. Balance de la serie (evidencia local) · Mediciones (evidencia local).
+
+## 2026-12-11 — Referentes y elegibilidad exterior de DialogueVPR
+
+`open-v6` añadió el cotejo de ejemplares y el ámbito exterior. Centro-muros publicó una pregunta redundante sobre la disposición de unas ventanas que el relato situaba en filas. Se canceló antes de responder y se conservó el resultado con su perfil. `open-v6.1` asigna la disposición a los integrantes del conjunto, conserva el cotejo de referente y pasó dos controles del revisor nativo sobre proyecciones archivadas. Dio P al segundo edificio de Centro-muros y B al tipo de árboles de Retiro-vaso tras acreditar el anclaje y la novedad. [Informe](../fases/05_experimentos/DialogueVPR/README.md#hist-alcance-exterior-punto-4).
+
+`open-v6.2` añadió el cotejo anterior al despacho de las vistas candidatas. Completó Retiro-acceso, recuperó los cuatro estados y reabrió el Top-10 final. En el conjunto de tres casos hubo cuatro preguntas válidas, dos falsas admisiones y dos falsos vetos confirmados. La redacción libre aportó una de las preguntas válidas y la selección aportó tres. `open-v6.3` superó los controles sobre la formulación espacial que había pasado en Centro-muros y el literal de Retiro-vaso con un subconjunto exterior de su panel archivado. Se conserva como candidato de desarrollo pendiente de acreditación. [Balance y decisión](../fases/05_experimentos/DialogueVPR/README.md#hist-alcance-exterior-punto-4).
+
+## 2026-12-12 — Lote VLM por facetas y cierre funcional de extractor y OSM
+
+Se ejecutó un único lote VLM en GB10 con permiso nuevo sobre las cuatro fotos y los ocho criterios predeclarados. El cotejo obtuvo seis concordancias, un apoyo falso, seis abstenciones y cero contradicciones. La calificación conservadora bloqueó el falso apoyo. Se reprodujo el ajuste visual de +0,05 con y sin una base OSM positiva y se verificó el fallback exacto sin cotejo visual. En V02 se reprodujeron los 49 abonos de parques y la misma composición del Top‑10. El nuevo perfil de extracción se comprobó sin DialogueVPR y en el montaje de las ocho variantes. La comparación de latencia detectó el coste de las ventanas y los reintentos, y midió la caché local de JPEG con salidas idénticas. [Informe y checkpoint](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-continuidad-roadmap-1212).
+
+## 2026-12-12 — Formato nativo de DQ-Pilot y panel de cuatro fotos
+
+Se recuperaron la estructura del evaluador oficial y el historial de roles. La prueba en GB10 comparó dos Q1 sintéticos y reutilizó sus entradas y resultados archivados. El panel reducido con el formato actual dio B en los dos casos. Los cuatro intentos libre, inglés, guiado o alternativo del formato original adaptado quedaron rechazados. V04 completó el despacho autorizado con dos vistas de una celda y dictámenes independientes fijados antes de inferir. Se retiró un falso apoyo, se conservó el orden de las 50 posiciones y se verificó la liberación. El reloj total fue de 122,24 s. [Informe, literales y tiempos](../fases/05_experimentos/DialogueVPR/README.md#hist-comparacion-nativa-1212).
+
+## 2026-12-12 — Cuatro etapas de DQ-Pilot y verificación visual automática
+
+Se cotejaron dos ejemplos originales por lectura parcial y la revisión final de DQ-Pilot. Tres despachos nuevos probaron las cuatro operaciones de la generación supervisada en dos casos exteriores. Ninguna pregunta superó toda la cadena. El contraste con un panel de cuatro vistas relevantes cambió la formulación, pero añadió peticiones y una presuposición. [Control del artículo y preguntas literales](../fases/05_experimentos/DialogueVPR/README.md#hist-control-paper-1212).
+
+Un lote V04 ejecutó cuatro juicios y cuatro comprobaciones de vínculo con dos vistas. El falso apoyo al ladrillo de una vista no obtuvo corroboración en otra secuencia y el ranking conservó las 50 posiciones. La caché geométrica del panel se midió en 24 pares y conservó todas las opciones y descartes. [VLM y liberación](../fases/05_experimentos/Extractor_Evidencias/README.md#hist-cotejo-automatico-vlm-1212) · Medición CPU (evidencia local).
+
+## 2026-12-12 — Matriz de desarrollo en Chromium y reutilización exacta de CT2L
+
+V02 y V01 completaron Qwen textual en GB10 y CT2L CPU FP32 con la
+misma descripción sintética de parque y el mismo orden E0 de 1.671
+candidatos. V02 ejecutó OSM. V07 completó E0–E3 en Centro-mercado,
+con tres preguntas B, una actualización Qwen–CT2L por respuesta y
+un lote VLM que conservó exactamente la reserva de 50 candidatos.
+Chromium recuperó sus Top-10 tras recargar. Las pruebas deterministas
+conservaron las cinco trayectorias compatibles, incluida la recuperación
+independiente de V06. La matriz reúne 8/8 recorridos de desarrollo en
+dos grupos sintéticos, 0/8 protegidos en Atlas y 0/400 oficiales.
+Matriz y recibos (evidencia local).
+
+Las dos incidencias de V07 se reprodujeron por separado. El registro
+descarta el adverbio «cerca» como referente cuando introduce «de».
+La admisión Qwen conserva las respuestas literales de incertidumbre
+de rondas distintas y mantiene la consulta anterior si carecen de
+unidades nuevas. Se comprobó también la pregunta redundante sobre
+el color de la calle en los dos expedientes de la comparación de panel.
+Reproducciones (evidencia local).
+
+El candidato de latencia conserva el panel adaptativo. En V05 de
+Retiro-sendero, el observador respondió desde el relato inicial.
+Qwen produjo bloques vacíos en E1–E3 y cada proyección CT2L conservó
+el ranking completo de E0. E0 físico tardó 25,40 s. Las tres etapas
+reutilizadas tardaron 0,16 s, 0,22 s y 0,42 s. La V07 completa tardó
+1.719,32 s desde admisión, con 698,28 s de espera registrada para
+ventanas de estabilidad, incluidas las tres que caducaron.
+
+El brazo físico de Retiro-sendero tardó 26,52 s en E1. La proyección
+tardó 0,16 s con la misma pregunta, respuesta, consulta, perfil,
+activos y orden de 1.671 candidatos. El ahorro de la etapa fue de
+26,36 s. El control de preparación factorial confirmó el catálogo
+de 1.671 candidatos y la planificación de las ocho variantes. El
+ejecutor protegido sigue pendiente de las reservas y de calificar
+la política con diálogo que se usó en 8080.
+Desglose de sesiones y etapas (evidencia local) ·
+Control factorial por CLI (evidencia local).
+
+El registro del permiso a la reapertura final en Chromium tardó
+1.805,83 s en el control y 1.745,60 s en el brazo optimizado, ejecutado
+primero. Ambos completaron las tres mismas preguntas y respuestas y
+mantuvieron consulta, perfil, activos y ranking en E0–E3. La diferencia
+de 60,23 s incluye cambios en la espera y la coordinación. El control
+ya proyectaba E2 y E3. El registro independiente de V06 confirmó las
+diez filas y las cinco pestañas tras retirar sus controladores.
+Tiempos pareados (evidencia local) ·
+Reapertura de V06 (evidencia local).
+
+Centro-plazoleta terminó E0–E3 con cuatro actualizaciones Qwen, CT2L
+físico en E0 y E3 y dos reutilizaciones exactas. Chromium reabrió diez
+candidatos en 1.391,69 s desde el registro del permiso. Q2 atribuyó al
+edificio una situación descrita para el cartel. Se conservó su
+dictamen B y se reprodujo el veto P con el registro corregido y
+empaquetado para el revisor. El expediente aporta evidencia del ciclo
+técnico y de la falsa admisión. Sigue pendiente revalidar el sucesor
+en un recorrido completo.
+Balance de casos (evidencia local) ·
+Reproducción (evidencia local).
+
+## 2026-12-12 — Muestreo, atribución espacial y latencia de V05 hasta las 15:00
+
+Se fijaron cinco contextos con las entradas originales de DQ-Pilot.
+Hubo cinco pares propios en GB10, una repetición técnica con dos
+ramas y siete revisiones. El revisor identificó una de las dos B
+claras y vetó la iluminación del camino. La lectura del edificio de
+soportales es discutible. Se cerró la prueba sin N = 4 y se conservó
+el perfil anterior. Denominadores y literales (evidencia local).
+
+En Centro-plazoleta, la Q2 errónea quedó vetada por atribución y
+después por repetición. Se publicó el color del edificio. Qwen mantuvo
+4, 4, 5 y 5 unidades únicas, CT2L ejecutó las cuatro etapas y Chromium
+reabrió el Top-10. El veto de los árboles se contradice y el color de
+la plaza admite dos referentes. El recorrido verifica la corrección
+específica. El punto 4 conserva el denominador de su piloto formal.
+Intentos y respuestas (evidencia local).
+
+Retiro-sendero, desde el registro hasta Chromium, tardó 1.796,07 s
+con una parada recuperada, 1.474,18 s con seis revisiones exactas
+y 474,19 s con nueve salidas DQ y ocho dictámenes exactos. El primer
+intento de reanudar con un veto proyectado quedó en `PREFLIGHT_FAILED`.
+Se corrigió la comprobación de liberación y se abrió una sesión con
+identidad nueva. Se conservaron los intentos fallidos en el expediente.
+La última repetición igualó los once grupos de huellas del control de
+1.745,60 s. La diferencia incluye la espera evitada por trabajos que
+ya no se despacharon. Se mantiene la configuración de estabilidad.
+Contraste (evidencia local) ·
+Cierre (evidencia local).
+
+La preparación de Atlas V04 reprodujo el inventario de la vista, el
+control de 32 tokens y una propuesta sin aprobación bajo UID 1000.
+Se probaron ocho reaperturas del factorial en una galería simulada y
+el rechazo de recibos modificados. Se contrastó el historial de la V08
+archivada con sus 16 liberaciones. Se registraron cero operaciones
+protegidas y cero consultas oficiales.
+[Guía del titular](ATLAS_PRIMERA_RESERVA_DESARROLLO_1212.md) ·
+Continuidad de V08 (evidencia local).
+
+## 2026-12-12 — Objetivos preseleccionados, V05 sin inferencias reutilizadas y fidelidad textual
+
+Cinco contextos de desarrollo exterior preseleccionados, cuatro escenas
+sintéticas, Q1–Q3 de Centro y Retiro. Sobre las mismas primeras entradas
+de A se realizó una generación DQ greedy por contexto en GB10. Tres
+revisiones visuales B tras corregir dos vetos locales por análisis
+incompleto. Dos superficies ambiguas y cero reparaciones. No se amplió
+el muestreo. La fase posterior usó una permutación de Centro-cruce.
+El primer arranque se interrumpió por una discrepancia entre la posición
+del panel y el identificador de imagen. El reenvío en Chromium completó
+E0–E3 con cinco DQ, cuatro revisiones, cuatro textos y cuatro CT2L
+físicos. Dos preguntas propias legítimas y una seleccionada ambigua.
+La repetición de material fue vetada y la pregunta por el color de la
+fachada cambió el objetivo autorizado. La corrección posterior se
+reprodujo en CPU sin cambiar los resultados. Tiempo desde registro
+de 1.231,91 s. Los controles históricos y los casos abiertos mantienen
+denominadores separados.
+
+Se releyeron 71 operaciones textuales previas. En las seis sondas
+físicas del nuevo perfil hubo una admisión y cinco avisos. El cotejo
+adicional detectó incidencias en 4/6 entradas históricas elegidas y
+2/6 nuevas. Hay una duda adicional sobre el revestimiento. La prueba
+no acredita generalización. La V05 simulada conservó el orden de los
+pasos y la revisión. El diagnóstico de calibración mantiene cero
+expedientes listos. Se verificaron 34 liberaciones y el servicio 8080.
+Informe y reproducción (evidencia local)
+· Mediciones (evidencia local)
+· Texto (evidencia local).
+
+### 2026-12-12 — Objetivos antes de la primera generación en seis consultas V05
+
+El protocolo previo (evidencia local)
+fijó seis relatos sintéticos nuevos de Centro y Retiro. Se obtuvieron
+11 preguntas propias B sobre 18 rondas y dos selecciones. Las once se
+centraron en materiales y acertaron en el primer intento. R2 necesitó
+siete despachos. C1 se detuvo en texto E0 y R1 en recuperación E1.
+Los cuatro cierres con Top-10 reabierto tardaron entre 971,79 y
+1.476,28 s. Se conservó el tiempo de dos reaperturas del navegador
+sin repetir las consultas. Se mantuvieron los vetos de memoria.
+
+Los perfiles de texto se midieron aparte. V3 recuperó la especie,
+el acabado y la anchura. V4 retuvo además la orientación en el cruce.
+La escena inédita perdió la cantidad de árboles. En simulación se
+cotejaron 26 módulos de interfaz y ejecutor y se reabrieron las ocho
+variantes de cada uno de los cuatro casos terminados. La propuesta
+V04 conserva su estado previo a la aprobación. Hubo 78 liberaciones
+de desarrollo y ningún recorrido Atlas protegido.
+Resultados, preguntas y limitaciones (evidencia local)
+· Intervalos (evidencia local)
+· Contraste de traducciones (evidencia local).
+
+## 2026-12-12 — Seis fichas exteriores de desarrollo y recuperación de recursos
+
+El primer recorrido de las seis fichas cerró dos diálogos. Las tres
+aperturas acotadas posteriores a los cierres de E0 añadieron tres cierres
+sin reemplazar los fallos iniciales. En las 18 posiciones se publicaron
+ocho preguntas propias asistidas, siete selecciones y un respaldo de
+recursos. C1 acreditó continuidad de la respuesta por Qwen y CT2L tras
+un veto de DQ. R3 conservó E0 al quedar vetada la actualización de CT2L.
+Cinco Top‑10 reabiertos, 1.198,02–1.396,11 s desde el registro y 95
+liberaciones. Se preservan las referencias de desarrollo y la separación
+de series. La mejora posterior de proximidad y los diez vetos de estructura
+recotejados carecen de nueva inferencia. Las pruebas factoriales
+distinguen la autoridad personal de la protegida. Sin GT ni medidas de
+precisión geográfica. Informe y reproducción (evidencia local)
+· Preguntas (evidencia local)
+· Sesiones (evidencia local).
+
+## 2026-12-13 · Reproducción exterior y continuidad factorial en simulación
+
+Se usaron exclusivamente nueve expedientes de desarrollo de las seis fichas
+existentes. Se contrastaron 22 intentos dirigidos manteniendo fijo el objetivo
+y reconstruyendo después el historial. Las ocho preguntas propias siguen
+válidas con objetivo fijo. Quedan nueve candidatos a falso veto y la cobertura
+observada sigue en 8/18. Se cotejaron por separado el postflight inicial
+de C1 y la liberación tras el veto. R3 se conserva en CT2L E1.
+
+Se recopilaron las salidas nativas de Qwen y se reprodujo el flujo de
+admisión con el tokenizador CLIP en CPU. Cambiaron cuatro traducciones
+de los 22 estados. El máximo fue 42/300 y la posición 301 bloqueó la
+entrada en la prueba de frontera. En cinco recorridos completos, Qwen y
+el primer intervalo por ronda de DQ suman 656,01–707,27 s. El ahorro de
+la nueva implementación no se ha medido en inferencia.
+
+La simulación de C3 usó los textos archivados, cuatro preguntas, revisiones
+y respuestas simuladas y una galería sintética de 256 candidatos. Se
+verificaron los ocho brazos y 14 reaperturas. El cotejo encontró una
+diferencia en la sonda de Qwen, corregida al incluir los siete auxiliares
+en el inventario de 36 fuentes. Se mantienen once incompatibilidades
+heredadas de la copia factorial. La regresión independiente del proyecto
+pasó 1.593 pruebas y 121 subpruebas. La suite específica del adaptador
+pasó 16. Sin GPU de inferencia, GT, autoridad nueva ni campaña.
+[Informe y trazabilidad](EXPERIMENTS.md#cortes-de-desarrollo-del-12-y-13-de-diciembre) ·
+Protocolo de reproducción (evidencia local).
+
+El muestreo pasivo de memoria (21:32–00:14) obtuvo 4.840 observaciones
+y nueve intervalos con variación de PSI de los 161 intervalos de un minuto
+sin solapamiento. Las medias a diez segundos permanecieron en 0,00. Se
+conservan las comprobaciones sobre contadores acumulados. El muestreo no
+sustituye el preflight. Resumen (evidencia local).
+
+La restauración en un directorio vacío reprodujo la admisión, los cálculos
+y la simulación. Se reconstruyó el entorno CPU con 44 paquetes de la caché
+local y se cotejaron las huellas del tokenizador del entorno CT2L. La prueba
+portátil cubre 499 pruebas, dos subpruebas y 16 del adaptador. Se estabilizó
+el orden de las claves del resumen PSI para que dos semillas de Python
+produzcan JSON idéntico. Registro del entorno limpio (evidencia local).
+
+Se cotejaron 12 fronteras de las fichas de calibración en Chromium local
+con Python Decimal. Hubo 12 coincidencias, recuperación exacta de la hoja
+exportada y rechazo sin escritura de cuatro entradas incompatibles y de un
+conflicto con una medida presente. Cifras sintéticas, sin admisión en custodia.
+Resultados (evidencia local).
+
+## 2026-12-13 · Recorridos de desarrollo, fidelidad y custodia hasta las 06:00
+
+R2 y C3 V05 se fijaron antes del primer par de recorridos. En Chromium
+por 8080 se reabrieron las vistas finales con reserva Top-50 y salida
+Top-10. Las mediciones fueron 1.178,94 y 1.276,88 s. El control adicional de
+C3 sobre el modificador, registrado por separado, dio 1.478,88 s. Hubo
+cuatro consultas textuales por recorrido, ocho CT2L físicos entre los tres
+recorridos, cuatro proyecciones exactas, 18 intentos de DQ y 12 revisiones.
+Una sonda adicional de Qwen E0 en R2 ocupó 98,96 s.
+
+El contraste directo de los nueve posibles vetos con los prefijos y 33
+fotografías distintas deja siete legítimos en cinco rondas. Los resultados
+anteriores permanecen en 11/18 y 8/18. En la primera pareja hubo 4/6 propias
+publicadas, 2/6 bajo lectura conservadora. En la regresión posterior de C3
+hubo 2/3 y tres abstenciones. El revisor actualizado acredita las premisas
+de tres preguntas con calificador en reproducción, sin volver a publicarlas.
+
+De los 17 avisos de la serie de 22 estados quedan dos en C2 con el
+comparador nuevo. La sonda R2 resolvió la elipsis a la primera y el último
+C3 mantuvo sus 28 posiciones de CLIP ante las tres abstenciones. Se
+verificaron los límites 299, 300 y 301. En R3 la propuesta restaurada
+cambia los IDs frente al original en E0 y E1 aun manteniendo 27 y 34
+posiciones. Se conserva CT2L E1 detenido.
+
+Se enlazaron nueve prefijos reales con sus operaciones y se rechazaron
+306 alteraciones. De los tres ciclos directos, uno repitió preflight y dos
+arrastraban aviso en el texto. No se agruparon despachos. En simulación
+pasaron los once contrastes heredados, 110 modificaciones del perfil y
+la reapertura de ocho variantes. El nuevo control del evaluador reprodujo
+24 fallos de 38 casos antes de la corrección. El del canal local reprodujo
+25 fallos de 31 casos. Después pasaron ambas baterías completas.
+Se mantienen fuera de toda acreditación de custodia.
+
+[Acta y evidencia por apartado](EXPERIMENTS.md#cortes-de-desarrollo-del-12-y-13-de-diciembre) ·
+[Costes y reservas](LATENCIA_Y_RESIDENCIA_1312.md) ·
+Reproducción (evidencia local).
+
+### Descartes, espera de entrada y PSI hasta las 05:35
+
+La partición por intento (evidencia local)
+cotejó las 50 operaciones de los tres controles por Chromium. La sonda textual
+de R2 queda aparte. Entre ambos C3 aumentaron 144,95 s las reservas y ventanas
+de descartes, disminuyeron 32,47 s las demás reservas y ventanas y aumentó
+89,53 s el resto. El cambio total fue de 202,00 s antes de redondear.
+
+Se observaron 150 minutos de contadores del host sin presión inducida. Las
+4.501 lecturas se contrastaron con el monitor anterior, el actual y una
+reconstrucción independiente. Coincidieron todos los extremos de ventana
+al fijar como ficticias las señales no observadas. Hubo siete minutos con
+cambios acumulados de PSI y media de diez segundos a cero. El control
+negativo sin totales admitiría 214 ventanas solapadas adicionales.
+Protocolo (evidencia local)
+· Resultados (evidencia local)
+· [Interpretación y límites](LATENCIA_Y_RESIDENCIA_1312.md#presión-de-memoria-de-0305-a-0535).
+
+## 2026-12-13 · Dos regresiones de navegador y unidades de Qwen hasta las 14:00
+
+**Objetivo.** Comprobar el candidato de desarrollo textual, la prioridad de las
+preguntas y el coste real desde el registro. Se conservó el
+protocolo de C3 y R2 (evidencia local)
+y el plan de respuestas informativas (evidencia local).
+Se usaron fichas conocidas, sin GT, modelos nuevos, entrenamiento ni cambios
+de pesos. Las consultas V05 se lanzaron por separado en Chromium, con Docker
+8080, Qwen3-8B y DQ-Pilot en GB10 y CT2L en CPU. Se comprobó la liberación
+de cada intento. Se mantienen los fallos en los denominadores.
+
+**Resultados.** C3 y R2 llegaron al Top-10 en 973,90 y 850,32 s. Se
+reabrieron E0–E3 y el final. Las tres preguntas de cada una fueron
+deterministas tras los vetos de MemoryGuard. Las seis reservas DQ se
+cerraron sin publicar la salida nativa. Hubo tres respuestas informativas.
+CT2L produjo cinco cálculos físicos y tres actualizaciones por identidad
+exacta. En C3 se recuperó la misma sesión de navegador después de la
+segunda respuesta. La [partición de latencia](LATENCIA_Y_RESIDENCIA_1312.md#partición-desde-el-registro-hasta-chromium)
+conserva esa incidencia y el solapamiento entre presión vigilada y cotejo.
+
+La serie textual nativa R2 E0–E3 conservó curvatura, color y disposición.
+La unidad de C2, antes rechazada, admitió el mismo bruto tras una corrección
+trazable de la relación partitiva y la conservación del sustantivo ambiguo.
+Se preservan dos paradas de Qwen por PSI, con expedientes sucesores de
+identidad distinta. Los 27 cierres incluyen 19 éxitos nativos y ocho
+paradas. Un éxito nativo no garantiza la admisión semántica.
+
+**Alcance.** En reproducción se levantó un aviso en R2 E3 y se cambiaron
+dos prioridades de respaldo. Ninguno de estos cambios sustituye lo medido.
+El [inventario de configuración](PERFIL_EXTERIOR_1312.md) conserva huellas
+diferentes. En la copia factorial se mantienen ocho brazos funcionales y
+cero protegidos. Los 104 controles de B-11 están integrados en la simulación
+del perfil. No se asigna a esta pareja independencia, precisión geográfica
+ni acreditación del objetivo de 600 s.
+
+[Cierre y artefactos](EXPERIMENTS.md#cortes-de-desarrollo-del-12-y-13-de-diciembre) · Reproducción CPU (evidencia local)
+
+## 2026-12-13 · Disponibilidad de DQ en GB10 tras el corte de las 14 h
+
+El [diagnóstico retrospectivo](LATENCIA_Y_RESIDENCIA_1312.md#diagnóstico-físico-posterior-a-las-14-h)
+reconstruyó 718 muestras de 24 despachos de C3 y R2. Los seis vetos
+ocurrieron después de entrar en generación. El
+[control V05 en C3](LATENCIA_Y_RESIDENCIA_1312.md#control-de-disponibilidad-en-c3)
+usó un solo contexto conocido, comprobación adicional de memoria libre
+y recuperación de páginas, con las tareas pesadas propias fuera del ensayo.
+Se conservaron los límites, la admisión y la revisión aislada. Las 125 muestras
+de DQ en cuatro despachos fueron limpias.
+
+El primer literal preguntaba por las plantas del edificio «más alto».
+El control estructural lo rechazó con `grounded_options_or_neutral`. Las
+tres publicaciones posteriores preguntaron por material, color y forma.
+El observador sintético respondió sobre las dos primeras y se abstuvo en
+la última. Se mantuvo la sesión tras la interrupción del navegador.
+El Top-10 llegó en 1.045,20 s. Se conciliaron 14 operaciones. El resultado
+mide disponibilidad en un caso y carece de independencia para el piloto.
+No permite atribuir causalidad a la intervención ni acreditar geolocalización.
+
+Resultados por serie (evidencia local)
+· Reproducción (evidencia local)
+
+## 2026-12-13 · Continuidad tras la redistribución
+
+Se contrastó la propuesta de composición con el control ordinario C3 E1, los 580 registros de planificación, cuatro interrupciones simuladas entre hijos y el historial de rechazo. [Condiciones y resultados](LATENCIA_Y_RESIDENCIA_1312.md) · [Regresión y restauración](../fases/06_analisis_documentacion/Reproducibilidad/README.md). La preselección de dos expedientes públicos de desarrollo sigue sin admisión, permisos ni inferencias. El cotejo de las galerías y la copia temporal verificada se hicieron sin alterar la activación. La simulación factorial conserva el perfil y las discrepancias con la copia ordinaria. Se retienen los fallos de la primera restauración y el contraste de la dependencia FreeText histórica. Ningún resultado acredita un recorrido protegido.
+
+## 2026-12-13 · Segundo corte local de organización y verificación
+
+Se cotejaron las galerías con el cargador conjunto y se rechazaron alteraciones de sello en una copia temporal. Las dos series históricas de pruebas volvieron a disponer de datos y entorno. El análisis de C3 E1 confirmó las dos transiciones ordinarias y la falta del pico de CT2L. La cohorte sintética y la simulación factorial se mantienen separadas de la acreditación física. Los fallos de preparación y el resultado por selección constan en el informe de regresión (evidencia local).
+
+## 2026-12-13 · Cierre de CT2L y equivalencia de efectos ordinarios
+
+Sobre el checkpoint aceptado (evidencia local) se probó el punto de lectura de cgroup v2 tras salir el proceso y antes de emitir el acuse. La sonda mecánica (evidencia local) ejecutó únicamente `/usr/bin/true` en una unidad transitoria propia. Leyó el contador y confirmó la retirada del grupo. No hubo modelo ni pico de CT2L. El bucle candidato se ensayó con datos de prueba, incluido el caso de lectura ausente. Planes sin emisión (evidencia local).
+
+La primera copia de contraste factorial mezcló importaciones de la raíz y de la copia. Se conserva el fallo (evidencia local). Tras separar las rutas de importación se verificó la misma salida en ordinario (evidencia local) y factorial (evidencia local) para tres archivos de sesión. El proyector PGX reprodujo las doce salidas, con cuatro proyecciones y ocho recuperaciones físicas de origen. Se contrastaron seis respaldos de nivel B contra sus vetos. La relectura de prefijos y las pruebas de integración usan archivos temporales. No implican recuperación protegida. Los 104 controles negativos previos mantienen su alcance. [Resultados y límites](TFG_COMPLETION_ROADMAP.md#acreditación-exterior-tras-el-segundo-corte).
+
+## 2026-12-13 · Control de E1 y enlaces con el observador
+
+El cargador genérico rechazó los prompts base v5 y de unidades v11 archivados de R3. En una copia aislada se verificaron las fuentes originales de Qwen y el tokenizador CLIP. Se reconstruyeron dos veces ambas entradas de E1 sin modificar la consulta. Trece alteraciones de control quedaron bloqueadas. En C3 se rechazaron cuatro sellos divergentes y la ausencia del recibo cuando se exigió el pico. El diagnóstico de la traza ordinaria deja sin valor los contadores ausentes. Las ocho pruebas de E1 usan datos sintéticos.
+
+Se cotejaron nueve paneles históricos por controlador con vistas de desarrollo ya aceptadas. Al cambiar la exclusión se conserva el contenido y varía el directorio. En los doce rankings del contraste cartográfico se mantienen los resultados y varía la huella de perfil. Se compararon las nueve solicitudes del observador ordinario y factorial en archivos temporales. Sin envíos, GPU, nuevas inferencias, valoraciones ni acreditación protegida. [Evidencias y alcance](TFG_COMPLETION_ROADMAP.md#continuidad-de-e1-y-del-observador).
+
+## 2026-12-13 · Compatibilidad del cierre candidato de CT2L E1
+
+El parche anterior falló en cinco pruebas de cierre (evidencia local) al leer `component` en planes genéricos sin ese campo. Se corrigió el [generador](../scripts/development_ct2l_peak.py) y se comprobó el enlace del recibo sintético con el comparador del ciclo. Un contrato CPU de CT2L incompleto queda detenido antes del acuse. El cierre de las demás etapas conserva su comportamiento.
+
+Con la copia restaurada de `9ebcc8ca…` y los dos archivos de instrumentación y prueba actualizados, pasaron 21 pruebas del lector y 50 de cierre, E1 y composición con el parche aplicado. Se revirtió la copia y se comprobó la huella original. Registro (evidencia local) · Delta corregido (evidencia local) · Cotejo de planes y siete activos (evidencia local). Reproducir desde la raíz con `python3 -B .runtime/cierre-minimo-1312/ensayo.py` y los entornos locales conservados. Solo pruebas CPU con datos sintéticos y comprobación de archivos. Sin instalación, medición física, emisión ni calificación del ciclo.
+
+## 2026-12-13 · Validación privada de la revisión y del análisis de tiempo
+
+Se renderizaron por separado las nueve páginas A4 con Poppler y se inspeccionó cada página. El original de 4.531.390 bytes conserva SHA-256 `393814d964a46be79e528b7b254e82e8ac596b7d8006c7f89206c36922e12f40`. Se cotejaron 27 campos vacíos, la ausencia de acciones externas y 46 vistas. Las fichas privadas (evidencia local) usan el mismo origen verificado. En Chromium 159.0.8154.6 sin red se inspeccionaron nueve capturas, textos, historial, orden, ampliación y huellas JPEG, con 3, 7, 6, 5, 7, 3, 5, 5 y 5 vistas. Se comprobó el ancho de 390 px en las nueve fichas. Guardado, recarga, exportación parcial, cierre, importación y rechazo de copia incompatible se probaron en un formulario sintético sin imágenes ni identificadores reales. Cero valoraciones del titular. El formulario de custodia (evidencia local) exportó en la prueba el mismo objeto pendiente, cuatro valores nulos. Sin admitidos nuevos. Registro del navegador (evidencia local).
+
+Se verificó en copia limpia el [analizador](../fases/06_analisis_documentacion/latencia_factorial.py) con un bloque artificial por escenario y sin lecturas de GT. Ocho controles de tiempos y uno de cierre de desarrollo. Se cotejaron las 29 diferencias del espejo (evidencia local), sus 96 archivos y tres ajustes. Cuatro comprobaciones de integración simulada verificaron recuperación sin segunda concesión, prefijos de ocho variantes, reanudación tras pausa y fallback exacto. Los tiempos artificiales comprueban aritmética. No estiman rendimiento de producción. Reproducción (evidencia local) y registro de pruebas (evidencia local). Cero modelos, lanzamientos protegidos y ejecuciones oficiales. Se conserva la [decisión de latencia](LATENCIA_Y_RESIDENCIA_1312.md#decisión-del-titular-al-cierre-del-13-de-diciembre).
+
+## 2026-12-13 · Contraste de nueve propuestas y controles de continuidad
+
+El [análisis de DialogueVPR](../fases/05_experimentos/DialogueVPR/README.md#contraste-de-los-nueve-vetos) se vinculó a los nueve paquetes originales, los prefijos y los recibos de liberación. Se reconstruyeron las dos exportaciones a partir del mensaje, con las huellas suministradas. La confirmación del titular se archivó aparte. Fijación previa de Astra a las 19:09:25 UTC, SHA-256 `65ad8b6258e2cfcd01bd227685d0e2569ce9036fe9a11940112a00bc429d1a57`. Las valoraciones y las fuentes de desarrollo se conservan en privado. La coincidencia no autentica la autoría.
+
+El cotejo de orígenes y series (evidencia local) comprobó los originales publicados en Commons por SHA-1 y tamaño declarados y calculó SHA-256 de archivos y píxeles. Los SHA-256 de foto del recibo corresponden a los JPEG de 960 px. La propuesta anterior incluía la secuencia de Retiro, pero omitía los identificadores individuales de proveedor y las huellas exactas de los originales. Ambas carencias están cubiertas en una propuesta inactiva. Se añadieron 13 identificadores, 13 huellas SHA-256, 16 huellas perceptuales y 32 enlaces. El filtro afecta a una miniatura adicional entre 85. Los nueve paneles históricos (evidencia local) conservaron 32 vistas en ambos controladores y cambiaron de clave. Se reprodujeron las doce transformaciones del control anterior. No hay prueba en paneles nuevos ni ratificación de independencia.
+
+Se verificaron seis [sectores históricos](../fases/05_experimentos/Calibraciones/README.md#cobertura-digital-de-los-seis-sectores). La plantilla vacía devuelve cero posiciones y quince pares sin datos. Las pruebas sintéticas comprueban radios, estratos, unidades, umbral, pares ausentes y privacidad.
+
+El lector de desarrollo aceptaba una reserva alterada a la vez en origen y destino, y también un cambio en la respuesta guardada. Se corrigió el vínculo con las respuestas y la proyección de las 1.671 filas. En cada perfil las cuatro proyecciones rechazaron cambios de pregunta, respuesta y reserva, y los seis respaldos rechazaron una reserva alterada. Se conservaron las doce salidas, los Top-10, los efectos y las nueve entradas del observador de tres sesiones archivadas. Regresión en copia (evidencia local) y simulación de ocho ramas (evidencia local). 429 pruebas en la copia ordinaria, 268 en el espejo y dos integraciones, con cobertura compartida. En el caso sintético de 256 candidatos se recuperaron ocho cierres, tres pausas antes y tres después de escribir la revisión. Hubo 104 controles negativos, 52 específicos de B-11. El caso largo verificó 27 posiciones. Sin llamadas reales, emisiones, activación ni acreditación B-11. Reproducción (evidencia local).
+
+## Cortes de desarrollo del 12 y 13 de diciembre
+
+La verificación de C1, el cierre exterior inicial y las ventanas de las 06:00 y 14:00 se conservan en este registro junto a los resultados y enlaces de cada fecha. Las versiones literales son recuperables en el paquete previo (evidencia local) según su índice (evidencia local).
+
+- Control de C1 (evidencia local). Distinguir la interrupción de una respuesta guardada.
+- [Continuidad de las ocho variantes](#2026-12-13--reproducción-exterior-y-continuidad-factorial-en-simulación). Mantener separados los actos del observador y la simulación.
+- [Revisión hasta las 06:00](#2026-12-13--recorridos-de-desarrollo-fidelidad-y-custodia-hasta-las-0600). Los siete casos considerados legítimos en aquella lectura siguen identificados antes del contraste del titular.
+- [Regresiones hasta las 14:00](#2026-12-13--dos-regresiones-de-navegador-y-unidades-de-qwen-hasta-las-1400). Conservar los resultados de navegación y el manifiesto ordinario de aquella ventana.
+
+## 2026-12-13 · Comprobación de alcance y depuración antes de la integración
+
+El [análisis de las reglas](../fases/05_experimentos/DialogueVPR/README.md#alcance-del-referente-y-del-recuento) parte de dos fallos en diez controles con enunciados diferentes de los del titular. Tras la corrección pasan 264 pruebas dirigidas, incluidos los controles de recursos, historial y utilidad. La batería limpia se ejecuta en CPU con una copia del perfil factorial, sin invocar DQ ni dispensar permisos. [Criterios y pendientes](TFG_COMPLETION_ROADMAP.md#condiciones-permanentes-para-pr-1-y-congelación).
+
+Se verificaron 1.723 archivos de los destinos cartográficos y 1.757 en operación. El orden, las huellas y la matriz de 1.671 × 768 se conservan. Se retiraron 28.081 copias de archivos de trabajo repetidos o intermedios de validación tras comprobar su recuperación individual. La eliminación de 26 programas de cierre puntual excluye los módulos de operación y los validadores de campañas. Las ejecuciones históricas conservan sus artefactos, resultados y procedimientos originales en los cortes correspondientes.
+
+## Preparación autónoma previa a la campaña
+
+13 de diciembre de 2026. Base de Git `76a29c0f44285443eac47ca37a58c8c9b7d54c79` con cambios locales previos. La instantánea privada de código y pruebas usada en la última extracción tiene SHA-256 `aa73a7cbb4dfec1221f1e6636005dce94cc88d75a69d4e8c1b727a39c76a023a`. El estado actualizado y los límites de la autorización figuran en el [ROADMAP](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente).
+
+- **Reservas.** Con dobles de desarrollo se interrumpió la publicación y se recuperó la misma reserva. Se recorrieron 18 posiciones y se ensayaron veto, caducidad, cambios de sello y revocación. En la primera copia limpia siete pruebas creaban montajes bajo una ruta reservada. Se corrigió el directorio temporal de las pruebas, manteniendo el veto. Sin emisión real.
+- **DialogueVPR.** El perfil de contraste de [integración](PERFIL_EXTERIOR_1312.md) rechazó alteraciones en 96 fuentes, tres configuraciones, siete variables y cuatro atributos de autoridad. Dos controladores reprodujeron la preselección histórica con nueve paneles, 32 vistas y 12 comprobaciones de exclusión. Hay repeticiones. La propuesta permanece inactiva. No se admitieron casos ni preguntas.
+- **Factorial.** Ocho cierres recuperados, tres reaperturas pendientes de revisión y tres con dictamen escrito, 22 posiciones lógicas y tres observaciones simuladas. El control de B-11 devuelve `certifies_b11=false`. El [ejercicio sintético](../fases/05_experimentos/Evaluacion_factorial/README.md) cerró 17 + 383 + 0 filas nuevas. Los 400 terminales conservaron sus huellas. Se verificaron 50 identificadores, ocho variantes, 200 filas por región y 128/144/128 por longitud. Se generaron tablas, CSV, JSON y SVG. Sin cohorte oficial.
+- **Datos.** Las 21 referencias propuestas coinciden con los originales. Se compararon 1.723 archivos locales y 1.757 operativos con sus inventarios, el orden de los 1.671 candidatos y la matriz completa. Dos alteraciones fueron rechazadas. Activación pendiente. En [calibración](../fases/05_experimentos/Calibraciones/README.md) la plantilla vacía dejó los 15 pares sin datos y cero cámaras acreditadas.
+- **Regresión en limpio.** Instalación de dependencias fuera de línea, comprobación de compatibilidad, 81 puntos de entrada y siete configuraciones Compose. Se superaron 1.977 pruebas CPU con 69 subpruebas, siete de cohorte sintética, tres de cartografía, 82 históricas, 76 de frontend y su compilación, 311 con 39 subpruebas sobre el perfil factorial de simulación y cuatro de E0 en CPU. Hay solapamiento entre grupos. La suite histórica usa el contrato de FreeText del commit `f0666a0aa645c42d744a74d245a60402c4c5ea16` con huella comprobada. La API actual no admite ese parámetro de las pruebas antiguas.
+- **Duración.** El [presupuesto](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-provisional-de-los-50-bloques) se reproduce con dos escenas previas y 72 recibos de liberación. Falta medir la versión que se congele. Ninguna prueba de este corte acredita una sesión protegida nueva.

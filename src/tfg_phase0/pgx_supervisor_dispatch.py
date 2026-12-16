@@ -20,9 +20,21 @@ from .append_jsonl_checkpoint import canonical_bytes, finalize_json_atomic
 
 HEX = re.compile(r"[a-f0-9]{64}")
 ACTIONS = frozenset({"status", "preflight", "submit", "cancel", "recover"})
-PROFILES = frozenset({"custody-probe", "qwen-text", "ct2l-text", "dq-question"})
+REFINEMENT_DISPATCH_PROFILES = frozenset({"f53-extraction", "vlm-batch"})
+PROFILES = frozenset({"custody-probe", "qwen-text", "ct2l-text", "dq-question"}) | REFINEMENT_DISPATCH_PROFILES
 CONTRACT = "atlas-pgx-dispatch-operation/v1"
 LIMIT = 64 * 1024
+TERMINAL_STATES = frozenset({"SUCCEEDED", "FAILED", "STOPPED_MEMORY", "TIMED_OUT", "CANCELLED", "INVALID_QUESTION"})
+QUESTION_ISSUES = (
+    "invalid_output", "single_question", "nonredundant", "incomplete_question",
+    "internal_or_ambiguous_reference", "physical_environment",
+)
+
+
+def valid_question_issue(receipt):
+    if receipt["status"] == "INVALID_QUESTION":
+        return receipt.get("question_issue") in QUESTION_ISSUES
+    return "question_issue" not in receipt
 
 
 class Denied(ValueError):
@@ -47,6 +59,13 @@ def valid_session(value):
         return isinstance(value, str) and str(UUID(value)) == value
     except ValueError:
         return False
+
+
+def checked_refinement_profiles(value):
+    must(isinstance(value, list) and all(isinstance(profile, str) and profile in REFINEMENT_DISPATCH_PROFILES
+                                        for profile in value) and len(value) == len(set(value)),
+         "PGX_INVALID_REFINEMENT_PROFILES")
+    return frozenset(value)
 
 
 def unique_object(items):
@@ -157,6 +176,28 @@ def load_receipt(path):
     return row
 
 
+def read_review_closures(state, uid, key, record):
+    """Relee la pareja vinculada al descriptor ya autorizado por el registro."""
+    from .pgx_supervisor_client import verify_terminal
+
+    generation = record["generation_sha256"]
+    must(valid_sha(key) and valid_sha(generation) and digest(record["request"]) == key, "PGX_REVIEW_DIVERGENT")
+    origin = decode(bounded_file(state / (generation + ".terminal.json"), uid))
+    verify_terminal(origin, generation)
+    must(origin["sha256"] == record["request"]["question_receipt_sha256"]
+         and origin["status"] == "SUCCEEDED" and "output_sha256" in origin, "PGX_REVIEW_DIVERGENT")
+    try:
+        raw = bounded_file(state / (key + ".terminal.json"), uid)
+    except FileNotFoundError:
+        return origin, {"operation_sha256": key, "status": "PENDING"}
+    receipt = decode(raw)
+    verify_terminal(receipt, key)
+    must(receipt["reservation_sha256"] == record["reservation_sha256"]
+         and all(receipt[field] != origin[field] for field in
+                 ("reservation_sha256", "release_sha256", "terminal_sha256")), "PGX_REVIEW_DIVERGENT")
+    return origin, receipt
+
+
 class Dispatcher:
     def __init__(self, registry, state, adapters, *, custody_only, custody_sha256=None):
         self.registry = registry
@@ -187,6 +228,8 @@ class Dispatcher:
         value = request(value)
         record = self.registry.get(value)
         key, action = value["operation_sha256"], value["action"]
+        if "request" in record:
+            return self.review_status(value, record)
         consumed = self.state / (key + ".reserved.json")
         terminal = self.state / (key + ".terminal.json")
         published = load_receipt(terminal)
@@ -217,7 +260,8 @@ class Dispatcher:
             started = load_receipt(consumed)
             if action == "preflight":
                 must(started is None, "PGX_OPERATION_CONSUMED")
-                proof = adapter.preflight(key, record)
+                probe = getattr(adapter, "preflight_transport", adapter.preflight)
+                proof = probe(key, record)
                 return {"operation_sha256": key, "status": "PREFLIGHT_OK", "proof_sha256": digest(proof)}
             if action == "recover":
                 must(started is not None, "PGX_NO_RESERVED_OPERATION")
@@ -242,11 +286,22 @@ class Dispatcher:
                     del self.active[key]
             return self._finish(key, terminal, started, result)
 
+    def review_status(self, value, record):
+        """Consulta dos cierres propios sin conceder al cliente un perfil de ejecución CPU."""
+        from .pgx_reviewed_trajectory import REVIEW_STATUS
+
+        key = value["operation_sha256"]
+        must(value["action"] == "status" and record["contract"] == REVIEW_STATUS and not self.custody_only
+             and valid_sha(self.custody_sha256) and record["custody_sha256"] == self.custody_sha256,
+             "PGX_REVIEW_STATUS_ONLY")
+        return read_review_closures(self.state, os.geteuid(), key, record)[1]
+
     @staticmethod
     def _finish(key, destination, started, result):
         fields = {"status", "terminal_sha256", "release_sha256"}
-        must(isinstance(result, dict) and set(result) in (fields, fields | {"output_sha256"})
-             and result["status"] in {"SUCCEEDED", "FAILED", "STOPPED_MEMORY", "TIMED_OUT", "CANCELLED"}
+        must(isinstance(result, dict) and set(result) in (fields, fields | {"output_sha256"}, fields | {"question_issue"})
+             and isinstance(result["status"], str) and result["status"] in TERMINAL_STATES
+             and valid_question_issue(result)
              and valid_sha(result["terminal_sha256"]) and valid_sha(result["release_sha256"])
              and ("output_sha256" not in result or (result["status"] == "SUCCEEDED"
                                                    and valid_sha(result["output_sha256"]))),
@@ -286,6 +341,12 @@ class BoundedServer(ThreadingUnixStreamServer):
             self.slots.release()
 
 
+def _socket_identity(info):
+    # Una conexión puede actualizar atime sin cambiar el socket que creó el servidor.
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+            info.st_nlink, info.st_mtime_ns, info.st_ctime_ns)
+
+
 def serve(path, runner_uid, dispatcher, *, authorize_peer=None):
     must(type(runner_uid) is int and runner_uid not in {0, os.geteuid()}, "PGX_INVALID_PEER")
     location = Path(path)
@@ -320,9 +381,14 @@ def serve(path, runner_uid, dispatcher, *, authorize_peer=None):
     must(not os.path.lexists(location), "PGX_SOCKET_ALREADY_PRESENT")
     with BoundedServer(str(location), Handler) as server:
         location.chmod(0o660)
-        identity = location.lstat()
+        identity = _socket_identity(location.lstat())
         try:
             server.serve_forever()
         finally:
-            if location.lstat() == identity:
-                location.unlink()
+            try:
+                current = location.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                if stat.S_ISSOCK(current.st_mode) and _socket_identity(current) == identity:
+                    location.unlink(missing_ok=True)

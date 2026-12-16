@@ -9,14 +9,17 @@ from .dialogue_workers import StageStopped
 
 
 QWEN_MODEL = "Qwen/Qwen3-8B"
+CT2L_CPU_PROFILE = {"device": "CPU", "dtype": "float32", "threads": 4}
+CT2L_CPU_LABEL = "CrossText2Loc/CPU/FP32/direct_mmap_text"
 RELEASE_FIELDS = {"operation_sha256", "session_id", "native_terminal_sha256", "release_sha256"}
 
 
 class ReleasedProjection:
-    def __init__(self, profile):
+    def __init__(self, profile, *, require_cpu=False):
         self.identity = profile.area["catalog_identity"]
         self.profile_sha256 = profile.seal
         self.candidate_ids = frozenset(profile.ids)
+        self.require_cpu = require_cpu
         if self.identity["candidate_count"] != len(self.candidate_ids) or len(self.candidate_ids) < 50:
             raise ValueError("El catálogo Atlas no acredita una reserva de 50 candidatos")
 
@@ -26,7 +29,14 @@ class ReleasedProjection:
             if operation["stage"] == "text":
                 return self.text(payload, result)
             if operation["stage"] == "retrieval":
-                return self.retrieval(payload, result)
+                device_profile = result.pop("runtime_profile", None)
+                if (self.require_cpu or device_profile is not None) and (
+                        device_profile != CT2L_CPU_PROFILE or type(device_profile["threads"]) is not int):
+                    raise ValueError("El terminal no acredita el perfil CrossText2Loc CPU FP32 de cuatro hilos")
+                projected = self.retrieval(payload, result)
+                if device_profile is not None:
+                    projected["runtime_profile"] = device_profile
+                return projected
             if operation["stage"] == "question":
                 return self.question(payload, result)
         except (KeyError, TypeError, ValueError) as error:
@@ -38,14 +48,22 @@ class ReleasedProjection:
         text = result["text"]
         raw = result.get("raw_output", text)
         permitted = {"text", "text_sha256", "prompt_version"}
-        if (result.keys() not in (permitted, permitted | {"raw_output", "producer"})
+        full = permitted | {"raw_output", "producer"}
+        if (result.keys() not in (permitted, full, full | {"format_proof"})
                 or not isinstance(text, str) or not text or not isinstance(raw, str) or raw.strip() != text
                 or blocks.text_digest(text) != result["text_sha256"]
                 or result.get("producer", QWEN_MODEL) != QWEN_MODEL
                 or result["prompt_version"] != payload["request"]["prompt_version"]):
             raise ValueError("Salida Qwen fuera del contrato de texto")
-        blocks.decode_cartographic(payload["request"], raw)
-        return {"raw_output": raw, "producer": QWEN_MODEL}
+        output = {"raw_output": raw, "producer": QWEN_MODEL}
+        if "format_proof" in result:
+            from src.tfg_phase0 import qwen_cartographic_normalization as textual
+
+            textual.verify_format(payload["request"], raw, result["format_proof"])
+            output["format_proof"] = result["format_proof"]
+        else:
+            blocks.decode_cartographic(payload["request"], raw)
+        return output
 
     def retrieval(self, payload, result):
         query = payload["query"]["text"]

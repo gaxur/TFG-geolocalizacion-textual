@@ -63,30 +63,70 @@ def settings(request: Request):
     active = getattr(workers, "active", None)
     if active is not None:
         is_expanded = active is workers.expanded
-        profile = ({**PROFILE, "retrieval": "CrossText2Loc/CUDA/FP32/direct_mmap_text",
-                    "panel": active.visual_profile, "panel_minimum": active.visual_minimum}
+        profile = ({**PROFILE, "panel": active.visual_profile, "panel_minimum": active.visual_minimum}
                    if is_expanded else PROFILE)
         if is_expanded:
+            profile["retrieval"] = getattr(active.workers, "retrieval_profile",
+                                           "CrossText2Loc/CUDA/FP32/direct_mmap_text")
             profile["dq_pilot_profile"] = getattr(active.workers, "question_profile", "cpu")
+            if policy := getattr(active.workers, "question_recovery_policy", None):
+                profile["dq_recovery_policy"] = policy
+                from src.tfg_phase0.dialogue_continuity import PARTIAL_POLICY
+                from src.tfg_phase0.dq_recovery_policy import FLEXIBLE_VERSIONS
+
+                if policy in FLEXIBLE_VERSIONS:
+                    profile["dialogue_continuation_policy"] = PARTIAL_POLICY
             if profile["dq_pilot_profile"] == "gb10_ats_sequential":
                 profile["visual"] = "DQ-Pilot/Qwen2.5-VL-7B/CUDA/ATS/BF16/SDPA/sequential_vision"
             profile["qwen_text_profile"] = getattr(active.workers, "text_profile", "cpu")
-            if profile["qwen_text_profile"] == "gb10_ats":
+            if prompt_version := getattr(active.workers, "qwen_units_prompt_version", None):
+                from src.tfg_phase0.dialogue_text_blocks import GROUNDED_UNITS_PROMPT_VERSION, SEGMENTED_UNITS_PROMPT_VERSION
+
+                if prompt_version in {SEGMENTED_UNITS_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION}:
+                    profile["qwen_units_prompt_version"] = prompt_version
+            if profile["qwen_text_profile"] in {"gb10_ats", "gb10_ats_contextual"}:
                 profile["text"] = "Qwen3-8B/CUDA/ATS/BF16/SDPA/en_cartographic"
-            port = getattr(active.workers, "ports", {}).get("vlm")
-            refinement = getattr(port, "__self__", None)
-            visual_profile = getattr(getattr(refinement, "inference", None), "visual_profile", None)
+                prefill_tokens = getattr(active.workers, "text_prefill_mlp_tokens", None)
+                if prefill_tokens and not getattr(active.workers, "protected_dispatch", False):
+                    profile["qwen_text_prefill_mlp_tokens"] = prefill_tokens
+            ports = getattr(active.workers, "ports", {})
+            refinement = getattr(ports.get("vlm"), "__self__", None)
+            visual = getattr(refinement, "inference", None)
+            if getattr(active.workers, "protected_dispatch", False):
+                from ..dialogue_pgx import PGXWorkerPort
+
+                stages = {stage for stage, worker in ports.items() if isinstance(worker, PGXWorkerPort)}
+                dispatch = getattr(active.workers, "protected_refinement_dispatch", None)
+                native = getattr(dispatch, "__self__", None)
+                if isinstance(native, PGXWorkerPort):
+                    osm = getattr(getattr(ports.get("osm"), "__self__", None), "inference", None)
+                    conditioned = getattr(osm, "conditioned_f53", None)
+                    extractor_runtime = (getattr(osm, "f53_selector_runtime", None) if conditioned
+                                         else getattr(osm, "f53_independent_runtime", None))
+                    if ("f53-extraction" in native.refinement_profiles
+                            and getattr(osm, "f53_profile", None) == "gb10_ats_static"
+                            and type(conditioned) is bool and extractor_runtime):
+                        stages.add("osm")
+                    if ("vlm-batch" in native.refinement_profiles and getattr(refinement, "cuda_visual_batch", None)
+                            and getattr(visual, "visual_independent_runtime", None)):
+                        stages.add("vlm")
+                profile["atlas_dispatch_stages"] = sorted(stages)
+            visual_profile = getattr(visual, "visual_profile", None)
             if visual_profile is not None:
                 profile["vlm_profile"] = visual_profile
                 profile["vlm_max_views"] = refinement.max_visual_views
+                if prefill_tokens := getattr(visual, "visual_prefill_mlp_tokens", None):
+                    profile["vlm_prefill_mlp_tokens"] = prefill_tokens
         return {"available": True, "source": active.workers.source, "profile": profile,
                 "search_area": active.area,
                 "interactive_available": is_expanded,
+                **({"dialogue_available": active.dialogue_available} if is_expanded else {}),
                 "refinement_available": is_expanded and active.refinement_handoff is not None}
     return {
         "available": workers is not None, "source": workers.workers.source if workers else None,
         "profile": PROFILE, "search_area": request.app.state.search_area,
-        **({"interactive_available": True, "refinement_available": getattr(workers, "refinement_handoff", None) is not None}
+        **({"interactive_available": True, "dialogue_available": getattr(workers, "dialogue_available", True),
+            "refinement_available": getattr(workers, "refinement_handoff", None) is not None}
            if getattr(request.app.state, "interactive_available", False) else {}),
     }
 

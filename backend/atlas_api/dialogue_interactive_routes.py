@@ -7,7 +7,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from .dialogue_interactive import InteractiveDeferred
-from .dialogue_sessions import Conflict, DialogueSessions, public
+from .dialogue_sessions import TEXT_ADMISSION_STOPS, Conflict, DialogueSessions, public
 from .dialogue_workers import PANEL_SIZE, StageStopped
 from .errors import ApiError
 from .routes.dialogue import Start, invoke
@@ -106,6 +106,9 @@ class InteractiveSessions(DialogueSessions):
             if session["status"] != "stopped" or session_id in self.cancellations or not session["workers"]:
                 raise Conflict("La sesión no tiene una admisión de recursos pendiente.")
             record = session["workers"][-1]
+            if record["operation"]["stage"] == "text" and session["stop_code"] in TEXT_ADMISSION_STOPS:
+                self.readmit_contextual_text(session)
+                return public(session)
             terminal = record.get("terminal", {})
             deferred = (session["stop_code"] == code and record["status"] == terminal.get("status") == code
                         and terminal.get("released") is True and not terminal.get("telemetry"))

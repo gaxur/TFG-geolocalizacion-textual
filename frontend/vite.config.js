@@ -5,6 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 const frontendRoot = fileURLToPath(new URL('.', import.meta.url));
 const projectRoot = resolve(frontendRoot, '..');
+const ordinaryInputs = { main: resolve(frontendRoot, 'index.html') };
+const buildInputs = process.env.VITE_ATLAS_UI_MODE === 'ordinary'
+  ? ordinaryInputs
+  : {
+      ...ordinaryInputs,
+      development: resolve(frontendRoot, 'development.html'),
+      developmentOperator: resolve(frontendRoot, 'development-operator.html'),
+    };
 const configuredMapAssets = process.env.MVP_MAP_ASSETS_DIR || './data/processed/map-assets';
 const mapAssetsRoot = isAbsolute(configuredMapAssets)
   ? resolve(configuredMapAssets)
@@ -117,11 +125,7 @@ export default defineConfig({
   plugins: [localMapAssets(), applicationEntry],
   build: {
     rollupOptions: {
-      input: {
-        main: resolve(frontendRoot, 'index.html'),
-        development: resolve(frontendRoot, 'development.html'),
-        developmentOperator: resolve(frontendRoot, 'development-operator.html'),
-      },
+      input: buildInputs,
     },
   },
   preview: {

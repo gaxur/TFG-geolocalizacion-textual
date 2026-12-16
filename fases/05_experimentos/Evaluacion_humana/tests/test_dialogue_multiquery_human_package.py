@@ -1,0 +1,18 @@
+import json,re,subprocess,sys,tempfile,unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[4]
+SOURCE=ROOT/'results/generated/i01-i20-annotation-workflow-v1'
+LEDGER=ROOT/'results/generated/i01-i20-remote-acquisition-v1/blind-ledger-submission-draft.json'
+BLOCKS=ROOT/'config/dialogue_multiquery_i20_scene_blocks.json'
+class HumanPackageTests(unittest.TestCase):
+ def test_source_metadata_counts_and_privacy(self):
+  annotation=json.loads((SOURCE/'annotation/fixture.json').read_text());scenes=json.loads((SOURCE/'scene-review/fixture.json').read_text());ledger=json.loads(LEDGER.read_text());blocks=json.loads(BLOCKS.read_text());self.assertEqual(len(annotation['observations']),20);self.assertEqual(len(scenes['records']),12);self.assertEqual(ledger['candidate_count'],20);self.assertEqual(len(blocks['blocks']),12);ids=[x for b in blocks['blocks'] for x in b['observation_ids']];self.assertEqual(len(ids),len(set(ids)));self.assertEqual(set(ids),set(annotation['expected_observation_ids']));self.assertTrue(all(v is False for v in blocks['privacy'].values()))
+ def test_builder_creates_local_interfaces_without_outputs(self):
+  with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+   out=Path(tmp)/'package';cmd=[sys.executable,str(ROOT/'scripts/build_dialogue_multiquery_human_package.py'),'--source-workflow',str(SOURCE),'--ledger-draft',str(LEDGER),'--block-index',str(BLOCKS),'--output-root',str(out)];result=subprocess.run(cmd,capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);manifest=json.loads((out/'manifest.json').read_text());self.assertEqual(manifest['status'],'interfaces_ready_no_human_outputs');self.assertEqual(manifest['counts'],{'slots':20,'scene_pairs':12,'scene_blocks':12,'ledger_candidates':20,'human_outputs':0});self.assertTrue(all(v is False for v in manifest['privacy'].values()));self.assertIn('freeze_question_package',manifest['pending_human_actions']);html=(out/'dialogue/respond.html').read_text();self.assertIn('Paquete de preguntas',html);self.assertIn('<button id="export" disabled>',html);self.assertIn("Q.status!=='frozen'",html);self.assertIn('export.disabled=false',html);self.assertIn('question_sha256:original.question_sha256',html);self.assertIn('package_id=',html);self.assertTrue((out/'ledger-candidates.json').is_file());check=json.loads((out/'ledger-completion-checklist.json').read_text());self.assertFalse(check['signature_generated']);self.assertTrue((out/'block-review/review.html').is_file());self.assertTrue((out/'review-a/review.html').is_file());self.assertTrue((out/'review-b/review.html').is_file());self.assertTrue((out/'adjudication/adjudicate.html').is_file());
+   for path in out.glob('**/*.html'):
+    scripts=re.findall(r'<script(?:[^>]*)>(.*?)</script>',path.read_text(),re.S);code='\n'.join(x for x in scripts if not x.lstrip().startswith('{'));js=Path(tmp)/(path.parent.name+'-'+path.stem+'.js');js.write_text(code);check_js=subprocess.run(['node','--check',str(js)],capture_output=True,text=True);self.assertEqual(check_js.returncode,0,f'{path}: {check_js.stderr}')
+ def test_existing_output_is_rejected(self):
+  with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+   out=Path(tmp)/'package';out.mkdir();result=subprocess.run([sys.executable,str(ROOT/'scripts/build_dialogue_multiquery_human_package.py'),'--source-workflow',str(SOURCE),'--ledger-draft',str(LEDGER),'--block-index',str(BLOCKS),'--output-root',str(out)],capture_output=True,text=True);self.assertNotEqual(result.returncode,0);self.assertIn('output-root ya existe',result.stderr)
+if __name__=='__main__':unittest.main()

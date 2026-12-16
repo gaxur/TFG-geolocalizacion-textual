@@ -51,6 +51,18 @@ class StageLease:
         require(root is None or root == canonical_root, 'usar la única raíz GPU provisionada en el host')
         return cls(canonical_root, host=True)
 
+    @classmethod
+    def for_provisioned_host(cls, root):
+        """Use the already verified custody mount outside any checkout."""
+        root = Path(root)
+        folder, lock = root.lstat(), (root / 'lease.lock').lstat()
+        require(root.is_absolute() and root.resolve(strict=True) == root
+                and stat.S_ISDIR(folder.st_mode) and folder.st_uid == os.getuid()
+                and stat.S_IMODE(folder.st_mode) == 0o700 and stat.S_ISREG(lock.st_mode)
+                and lock.st_uid == os.getuid() and stat.S_IMODE(lock.st_mode) == 0o600
+                and lock.st_nlink == 1, 'raíz de StageLease provisionada divergente')
+        return cls(root, host=True)
+
     @contextmanager
     def _guard(self, *, reject_busy=False):
         if not self.host:

@@ -204,11 +204,14 @@ class ExpansionWorkers(NativeWorkers):
             self.interactive_panel = select_panel
         from scripts import qwen_gb10_supervised_text as cuda_text
 
+        qwen_cuda_configurations = [cuda_text.CONFIGURATION]
+        if self.text_prefill_mlp_tokens is not None:
+            qwen_cuda_configurations.append(cuda_text.TEXT_PREFILL_CONFIGURATION)
         self.approval = InteractiveAdmission(self.lease, frozenset({
             ApprovedStage("qwen", qwen.QWEN_IDENTITY["revision"], qwen.QWEN_CPU_CONFIG_SHA256,
                           qwen.POLICY_B_SHA256),
-            ApprovedStage("qwen", qwen.QWEN_IDENTITY["revision"], cuda_text.CONFIGURATION,
-                          cuda_text.POLICY_SHA256),
+            *(ApprovedStage("qwen", qwen.QWEN_IDENTITY["revision"], configuration, cuda_text.POLICY_SHA256)
+              for configuration in qwen_cuda_configurations),
             ApprovedStage("crosstext2loc", ct2l.CT2L_IDENTITY["cvg_commit"], profile.seal, ct2l.POLICY_SHA256),
         })) if automatic_approval else None
 
@@ -280,6 +283,8 @@ class ExpansionWorkers(NativeWorkers):
                   "k": SIZE, "text": text, "text_sha256": blocks.text_digest(text),
                   "catalog_identity": identity, "candidate_set_sha256": digest(sorted(self.profile.ids)),
                   **{key: payload[key] for key in ("qwen_terminal_sha256", "interpretation_sha256", "description_sha256")}}
+        if "text_admission_sha256" in payload:
+            inputs["text_admission_sha256"] = payload["text_admission_sha256"]
         expected = self.expected(operation, "crosstext2loc", ct2l.CT2L_IDENTITY,
                                  ct2l.CT2L_IDENTITY["cvg_commit"], self.profile.seal, ct2l.POLICY_SHA256, inputs)
         target = {"resource_root": str(ROOT), "clip": str(clip), "output": str(root / "execution"),

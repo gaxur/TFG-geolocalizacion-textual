@@ -9,14 +9,24 @@ from time import perf_counter
 from dq_gb10_ats_q1 import load_mapper, materialize_rope, verified_payloads
 from qwen_vl_gb10_ats_gate import MODEL, QUALITY_CODE, REVISION
 from run_gb10_ats_probe import check_gb10
-from run_qwen3_gb10_load_worker import checkpoint_layout
+from run_qwen3_gb10_load_worker import block_prefill_mlp, checkpoint_layout
 from scripts.dq_gb10_verified_shards import verified_shards
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, read, require
 
-VISUAL_ROOT = QUALITY_CODE.parents[2]
-RUNNER = VISUAL_ROOT / "scripts/run_visual_fixture_v4.py"
+RUNNER = Path(__file__).resolve().with_name("run_visual_fixture_v4.py")
 CACHE = QUALITY_CODE.with_name("qwen_visual_feature_cache.py")
 INPUTS = ("fixture.json", "assets.json", "review.json", "quality-policy.json", "photo.jpg")
+PREFILL_MLP_TOKENS = 512
+
+
+def bound_prefill_workspace(model, torch, *, tokens=PREFILL_MLP_TOKENS):
+    from transformers.models.qwen3_vl.modeling_qwen3_vl import Qwen3VLTextMLP, Qwen3VLVisionMLP
+
+    modules = [layer.mlp for layer in (*model.model.visual.blocks, *model.model.language_model.layers)]
+    require(modules and all(type(module) in {Qwen3VLVisionMLP, Qwen3VLTextMLP} and not module.training
+                            for module in modules), "MLP visual fuera del perfil BF16")
+    for module in modules:
+        block_prefill_mlp(module, torch, tokens=tokens)
 
 
 def reference(packet):
@@ -52,17 +62,48 @@ def reference(packet):
     return Path(expected["model_path"]).resolve(strict=True), run, key
 
 
-def run_joint(input_dirs, checkpoint, output_dirs, runtime, trace, *, runner_path=RUNNER, cache_path=CACHE):
+def run_joint(input_dirs, checkpoint, output_dirs, runtime, trace, *, runner_path=RUNNER, cache_path=CACHE,
+              prefill_mlp_tokens=PREFILL_MLP_TOKENS):
     from src import tfg_phase0
 
+    # El montaje registra esta raíz para los módulos compartidos del runner.
+    # La proyección de grounding también importa módulos de esa raíz.
     tfg_phase0.__path__.insert(0, str(cache_path.parent))
+    grounding_path = Path(__file__).resolve().parents[1] / "src/tfg_phase0/visual_reranking.py"
+    grounding_spec = spec_from_file_location("src.tfg_phase0.visual_grounding", grounding_path)
+    grounding = module_from_spec(grounding_spec)
+    grounding_spec.loader.exec_module(grounding)
     spec = spec_from_file_location("ats_visual_fixture_v4", runner_path)
     runner = module_from_spec(spec)
     spec.loader.exec_module(runner)
+
+    runner.verdict_only_prompt = grounding.grounded_verdict_prompt
     owners = []
     resident_model = None
+    processing = None
     timing = {}
     with ExitStack() as stack:
+        def load_processing(model_directory):
+            nonlocal processing
+            require(model_directory == checkpoint, "Procesador de otro checkpoint visual")
+            if processing is None:
+                from lmformatenforcer.integrations.transformers import build_token_enforcer_tokenizer_data
+                from transformers import AutoProcessor
+
+                started = perf_counter()
+                processor = AutoProcessor.from_pretrained(checkpoint, local_files_only=True)
+                timing["processor_load_seconds"] = perf_counter() - started
+                trace("processor_loaded")
+                started = perf_counter()
+                tokenizer_data = build_token_enforcer_tokenizer_data(processor.tokenizer)
+                timing["grammar_tokenizer_load_seconds"] = perf_counter() - started
+                trace("grammar_tokenizer_loaded")
+                processing = processor, tokenizer_data
+            else:
+                trace("processor_reused")
+                trace("grammar_tokenizer_reused")
+            return processing
+
         def load(torch, checkpoint, files, mark):
             nonlocal resident_model
             if resident_model is not None:
@@ -90,8 +131,9 @@ def run_joint(input_dirs, checkpoint, output_dirs, runtime, trace, *, runner_pat
             torch.cuda.reset_peak_memory_stats()
             load_mapper(torch, model, shards, layout, stack, owners, rename=lambda key: key, tensors=750)
             materialize_rope(torch, model)
+            bound_prefill_workspace(model, torch, tokens=prefill_mlp_tokens)
             timing["model_mapping_seconds"] = perf_counter() - started
-            mark("weights_mapped", tensors=len(owners), **timing)
+            mark("weights_mapped", tensors=len(owners), prefill_mlp_tokens=prefill_mlp_tokens, **timing)
             resident_model = model
             return resident_model
 
@@ -105,7 +147,8 @@ def run_joint(input_dirs, checkpoint, output_dirs, runtime, trace, *, runner_pat
             ]
             output.mkdir(mode=0o700, exist_ok=True)
             started = perf_counter()
-            require(runner.main([str(arg) for arg in args], ats_loader=load, ats_reuse_model=bool(index)) == 0,
+            require(runner.main([str(arg) for arg in args], ats_loader=load, ats_reuse_model=bool(index),
+                                ats_processing_loader=load_processing) == 0,
                     "Worker visual no completado")
             trace("visual_view_finished", view=index + 1, seconds=perf_counter() - started)
         resident_model = None

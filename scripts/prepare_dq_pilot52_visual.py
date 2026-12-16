@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from research.dq_pilot_e1_multivisual import request_image_layout
 from research.dq_pilot_gb10_runtime_v1 import load_and_validate_request
 from research.dq_pilot_real_adapters_v1 import MetadataOnlyMapillaryPanelAdapter
 from research.dq_pilot_supervised_visual_v1 import (
@@ -69,8 +70,11 @@ def materialize_native(expected, *, media, output):
     payload = native_bytes(request)
     require(expected['input_sha256'] == digest(inp) and file_digest(payload) == inp['request_sha256']
             and request['session_id'] == expected['session_id'] and request['round_index'] == int(expected['stage'][1:]), 'entrada nativa divergente')
-    for index, row in enumerate(request['images'], 1):
-        require(row['logical_path'] == f'media/I{index}.jpg' and len(row['sha256']) == 64
+    layout = request_image_layout(request)
+    require([(row['image_ref'], row['candidate_ref']) for row in request['images']] == layout,
+            'orden de medios divergente')
+    for (image_ref, _), row in zip(layout, request['images'], strict=True):
+        require(row['logical_path'] == f'media/{image_ref}.jpg' and len(row['sha256']) == 64
                 and all(c in '0123456789abcdef' for c in row['sha256']), 'ruta de medio divergente')
         source = media/f"{row['sha256']}.jpg"
         require(source.is_file() and not source.is_symlink() and source.stat().st_size == row['size_bytes'], 'medio no disponible')

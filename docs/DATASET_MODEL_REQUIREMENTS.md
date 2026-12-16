@@ -1,5 +1,17 @@
 # Requisitos de datos de CrossText2Loc y GOTPR
 
+## Elegibilidad exterior
+
+Para una trayectoria con referencia real, el cotejo de custodia debe confirmar que el relato y, cuando se disponga de ella, la foto testigo representan la posición exterior del observador. La referencia geográfica corresponde a esa posición. Se documentan su procedencia y su incertidumbre. Una etiqueta de coordenadas de cámara requiere cotejo con la escena cuando el lugar visible y la cartografía discrepan. Las fotos candidatas representan vistas desde el exterior y conservan sus controles de procedencia, cobertura y exclusión.
+
+El control se aplica en desarrollo y acreditación y en la recepción de las 50 descripciones definitivas que alimentarán las 400 ejecuciones. Si un expediente resulta inelegible, se conserva la incidencia y el criterio de sustitución en el registro previo al análisis. La selección de un sustituto se basa en la elegibilidad y el orden del protocolo, con independencia del ranking.
+
+La validación funcional de generación de preguntas puede usar escenas exteriores sintéticas previamente fijadas. Sus observaciones simuladas quedan fuera de los insumos de inferencia hasta que el observador envía una respuesta. Estas escenas carecen de GT y se registran aparte de las referencias reales de desarrollo y acreditación.
+
+Para las 50 descripciones oficiales se requerirá un relato inicial realista, coordenadas verificadas de la posición exterior del observador, correspondencia entre el relato y el GT y evidencia privada suficiente para contestar sin inventar información. Cuando se usen fotografías, se priorizarán vistas exteriores representativas desde una perspectiva peatonal, con contexto alrededor de los detalles y utilidad para ilustrar la memoria y la defensa. La selección conservará diversidad de dificultad y será independiente de los rankings. Las fotos iniciales, los demás testigos privados y el GT quedarán en custodia, con las fotos excluidas también de los paneles candidatos de DialogueVPR y VLM.
+
+La recepción coteja la posición de cámara con la cobertura del catálogo fijado antes del experimento. Registra la fuente, el grado de corroboración del encuadre y la incertidumbre disponible. Una coordenada con decimales aporta resolución nominal. La estimación de error requiere evidencia adicional. El GT y las fotos testigo se custodian fuera del flujo de modelos. Las exclusiones de fotos se verifican por identificador, huella y contenido antes del despacho.
+
 ## Arquitectura auditada del catálogo
 
 La arquitectura vigente separa una preparación offline de una inferencia
@@ -22,7 +34,7 @@ oficial de GOTPR.
 | LLM como intérprete geográfico | VIABLE CON ADAPTACIÓN | D017, D026 y `schemas/llm_geo_query.schema.json` | Proveedor e implementación del adaptador | El LLM puede introducir restricciones no justificadas |
 | OpenStreetMap | CONFIRMADO | Snapshot raw D004 y bundles geométricos F3 validados: `osm-madrid-pilot-osmxml-sha256-f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141` | Preparar en F4 representaciones visuales sin modificar raw ni bundles F3 | Etiquetas incompletas o inconsistentes |
 | Overpass API | CONFIRMADO | Cliente, caché, validación y adquisición real HTTP 200 en un intento | Revisar política y disponibilidad antes de cada nueva adquisición | Límites de carga o cobertura |
-| Catálogo geográfico de Madrid | CONFIRMADO | F1, F3 y [`PHASE3_CLOSURE.md`](PHASE3_CLOSURE.md) | Elegir experimentalmente 25 m o 50 m mediante D003 | El catálogo puede no cubrir el lugar correcto |
+| Catálogo geográfico de Madrid | CONFIRMADO | F1, F3 y [`PHASE3_CLOSURE.md`](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md) | Elegir experimentalmente 25 m o 50 m mediante D003 | El catálogo puede no cubrir el lugar correcto |
 | Generación de imágenes OSM | VIABLE CON ADAPTACIÓN | `external/CVG-Text/download_osm_street.py:17-74` | Wrapper corregido y validación del recorte/área | Incompatibilidad de escala o formato |
 | Embeddings visuales | VIABLE CON ADAPTACIÓN | `external/CVG-Text/model_loader.py:27-215`; `evaluate.py:24-54` | Checkpoint fijado e índice persistente | Licencia o pesos no confirmados |
 | Imágenes satelitales | EXPERIMENTAL | `external/CVG-Text/config.yaml:11-20`; `zeroshot.py:36-40` | Fuente con permisos de almacenamiento y embeddings | Restricciones del proveedor |
@@ -45,7 +57,7 @@ El smoke aislado produjo 3/3 JSON válidos, tardó 34,83 s incluida la carga y u
 un pico CUDA asignado de 4.479.027.712 B. El acuerdo ordinal con las anotaciones
 humanas fue 1/3 y se observaron sobreafirmaciones, por lo que no se integra ni se
 usa para reranking. No se descargó el modelo 4B. Véase
-[PHASE_VLM_VISUAL_RERANKING_PLAN.md](PHASE_VLM_VISUAL_RERANKING_PLAN.md).
+[PHASE_VLM_VISUAL_RERANKING_PLAN.md](../fases/04_integracion_ia/Refinamiento/VLM/README.md#04-integracion-ia-phase_vlm_visual_reranking_plan).
 
 La fase de cobertura Mapillary implementa una separación estricta entre
 adquisición y evaluación local. `acquire_mapillary_d004_inventory.py` consulta
@@ -55,7 +67,7 @@ manifests F1 reales y únicamente las filas de rankings H11-H25, sin abrir el
 dataset de referencias. Calcula radios 10/25/50/100 m para 1.115 candidatos de
 25 m, 253 de 50 m y 88 candidatos Top-10 únicos. La adquisición real y sus
 porcentajes siguen pendientes de autorización; véase
-[MAPILLARY_COVERAGE.md](MAPILLARY_COVERAGE.md).
+[MAPILLARY_COVERAGE.md](../fases/03_catalogo/Mapillary/README.md).
 
 Actualización del piloto: la adquisición ampliada usa un buffer de 100 m en
 EPSG:25830 y una cuadrícula 2×2 para evitar truncamiento de borde y submuestreo de
@@ -69,7 +81,7 @@ descargadas. Estas cifras no miden utilidad visual.
 La auditoría inicial se realizó sobre código local clonado, sin descargar
 datasets, imágenes masivas ni checkpoints. Posteriormente se completó una
 reproducción separada de NewYork-mixed OSM con los artefactos oficiales; véase
-[`CROSSTEXT2LOC.md`](CROSSTEXT2LOC.md#resultado-de-la-reproducción-oficial). Esa reproducción
+[`CROSSTEXT2LOC.md`](../fases/04_integracion_ia/CT2L/README.md#docs-crosstext2loc-resultado-de-la-reproducción-oficial). Esa reproducción
 no resuelve la generación de una galería compatible ni la transferencia a
 Madrid.
 
@@ -80,16 +92,16 @@ Contiene 23.019 nodes seleccionados por bbox y 2.518 nodes adicionales para
 completar 4.240 ways, además de 498 relations contextuales. Sus members no
 resueltos son consecuencia prevista de no expandir relations, no un fallo de
 integridad; todos los `nd ref` de ways sí están resueltos. Véase
-[`PHASE2_OSM_SNAPSHOT.md`](PHASE2_OSM_SNAPSHOT.md).
+[`PHASE2_OSM_SNAPSHOT.md`](../fases/02_cartografia_osm/Preparacion/README.md).
 
 La política geométrica D049 fija `way_is_area-v1` junto con una copia exacta y
 versionada de `osm-polygon-features` v0.9.2. F3 la aplicó al snapshot real y
 materializó asociaciones `candidate_id`–OSM para 25 m y 50 m. El cierre se
-documenta en [`PHASE3_CLOSURE.md`](PHASE3_CLOSURE.md).
+documenta en [`PHASE3_CLOSURE.md`](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md).
 
 D050 acepta el contrato global del dataset derivado F3. Sus inputs, outputs,
 identidad, predicados, serialización, provenance y publicación se detallan en
-[`PHASE3_GEOMETRIC_ASSOCIATIONS.md`](PHASE3_GEOMETRIC_ASSOCIATIONS.md). El
+[`PHASE3_GEOMETRIC_ASSOCIATIONS.md`](../fases/03_catalogo/Asociaciones/README.md). El
 entorno efectivo quedó fijado en NumPy 2.5.4, Shapely 2.1.2 y GEOS 3.13.1.
 
 | Repositorio | URL | Commit auditado |
@@ -509,7 +521,7 @@ desarrollar contratos, geometría, preselección, loaders y métricas con fixtur
 
 Esta sección concentra los requisitos técnicos auditados de GeoBridge. Su
 posición arquitectónica se resume en [PROJECT.md](PROJECT.md#47-estado-de-geobridge-en-este-proyecto),
-los permisos en [LICENSES_AND_PERMISSIONS.md](LICENSES_AND_PERMISSIONS.md#auditoría-específica-de-geobridge-y-geoloc)
+los permisos en [LICENSES_AND_PERMISSIONS.md](LICENSES_AND_PERMISSIONS.md)
 y las decisiones D036–D039 en [DECISIONS.md](DECISIONS.md).
 
 ### Fuente y versión auditada

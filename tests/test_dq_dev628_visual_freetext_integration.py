@@ -6,7 +6,7 @@ import pytest
 
 from backend.atlas_api.freetext_sessions import FreeTextSessionService
 from backend.atlas_api.dialogue_freetext_executor import FreeTextRuntimeExecutor, RuntimeQuestionPort
-from src.tfg_phase0.dialogue_freetext_v1 import FreeTextDialogueExecutor
+from freetext_historico import FreeTextDialogueExecutor
 from src.tfg_phase0.question_policy import QuestionPolicyDecision, VisualV8QuestionPolicyAdapter, canonical, normalize_visual_v10_result
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from math import atan2, degrees, isfinite
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Mapping
 
 from shapely.geometry import LineString, Point, box, mapping
@@ -27,6 +28,7 @@ DISTANCE_RELATIONS = {"near", "next_to", "approximate_distance"}
 TOPOLOGICAL_RELATIONS = {"inside", "outside", "intersects"}
 CARDINAL_AXES = {"east_of": (0, 1), "west_of": (0, -1), "north_of": (1, 1), "south_of": (1, -1)}
 ADDITIONAL_RELATIONS = {"between", "connected_to", "streets_into", "surrounded", *CARDINAL_AXES}
+IDENTITY_TAG_KEYS = {"amenity", "building", "historic", "leisure", "man_made", "place", "tourism"}
 Status = Literal["supported", "contradicted", "unverifiable"]
 Ranking = Mapping[str, Any]
 
@@ -364,17 +366,40 @@ class OSMGeometryVerifier:
             raise ValueError("expected a named OSM snapshot in EPSG:25830")
         self._index = build_osm_spatial_index(inventory)
         self._objects_by_ref = {item.osm_ref: item for item in inventory.objects}
+        self._unlocated = tuple(item for item in inventory.objects if not item.associable)
         self._snapshot_id = osm_snapshot_id
         self._geometry_policy = inventory.geometry_policy
+        self._park_areas = ()
         self._way_node_refs = dict(way_node_refs or {})
 
     @classmethod
-    def from_f3_inputs(cls, inputs: VerifiedF3Inputs) -> OSMGeometryVerifier:
+    def from_f3_inputs(cls, inputs: VerifiedF3Inputs, *, park_export: tuple[Path, str] | None = None) -> OSMGeometryVerifier:
         """Build once from verified F3 inputs, including the original way topology."""
-        return cls(
+        verifier = cls(
             normalize_osm_geometries(inputs), osm_snapshot_id=inputs.snapshot.osm_snapshot_id,
             way_node_refs={f"way/{way.osm_id}": way.ordered_node_refs for way in inputs.inventory.ways},
         )
+        if park_export is not None:
+            from .osm_park_areas import verified_park_areas
+            export, checksum = park_export
+            verifier._park_areas = verified_park_areas(inputs, export, checksum)
+            verifier._geometry_policy += "+complete-park-relations-sha256-" + checksum
+        return verifier
+
+    def _complete_park_evidence(self, item: Evidence, cell: CandidateCell) -> Evidence:
+        claim = item.claim
+        if (item.status != "unverifiable" or item.reason not in {"no_matching_osm_target_in_search",
+                "target_area_required","other_matching_objects_may_exist"} or item.scope != "possible_observer"
+                or claim.kind != "geometric" or claim.relation != "inside" or claim.subject is not None
+                or claim.negated or claim.uncertain or claim.reference_frame != "none"
+                or claim.target != OSMSelector(any_tags=(("leisure","park"),))):
+            return item
+        for park in self._park_areas:
+            supported = self._check(claim, cell, None, park, None)
+            if supported.status == "supported":
+                return replace(supported, reason="complete_audited_relation_interior",
+                               limitations=(*supported.limitations,"audited_multipolygon_pilot"))
+        return item
 
     def _matching_objects(
         self, selector: OSMSelector, anchor: BaseGeometry, radius: float, *,
@@ -686,17 +711,33 @@ class OSMGeometryVerifier:
     def _evaluate_tag(self, claim: Claim, cell: CandidateCell | None) -> Evidence:
         result = Evidence(claim, "unverifiable", "unbound_or_uncertain_attribute", "osm_attribute",
                           ("recorded_tag_only", "missing_or_different_tag_is_neutral"))
-        if (cell is None or claim.target is None or not claim.target.osm_ref
-                or claim.expected_tag is None or claim.negated or claim.uncertain):
+        if (cell is None or claim.target is None or claim.expected_tag is None or claim.negated or claim.uncertain):
             return result
-        targets = self._matching_objects(claim.target, cell.geometry, claim.context_radius_m, require_local=True)
-        if not targets or not targets[0].associable:
-            return result
-        target = targets[0]
-        result = replace(result, target=OSMReference.from_object(target), reason="expected_tag_not_confirmed")
+        selector = claim.target
+        named = not selector.osm_ref
         key, value = claim.expected_tag
+        if named:
+            if (not selector.name or not selector.any_tags or
+                    any(k == key or k not in IDENTITY_TAG_KEYS for k, _ in selector.any_tags)):
+                return result
+            if any(selector.matches(item) for item in self._unlocated):
+                return replace(result, reason="named_attribute_has_unlocated_match")
+        targets = self._matching_objects(selector, cell.geometry, 0.0 if named else claim.context_radius_m, require_local=True)
+        if named:
+            targets = tuple(item for item in targets if item.associable and
+                            cell.geometry.relate_pattern(item.geometry, "T********"))
+        if len(targets) != 1 or not targets[0].associable:
+            return replace(result, reason="named_attribute_not_unique_in_cell") if named else result
+        target = targets[0]
+        if ((claim.subject_entity and claim.target_entity and claim.subject_entity != claim.target_entity) or
+                (claim.subject is not None and not claim.subject.matches(target))):
+            return replace(result, reason="attribute_subject_target_mismatch")
+        if named and key.startswith("building:") and (target.geometry_role != "area" or
+                dict(target.tags).get("building") in {None, "no"}):
+            return replace(result, reason="attribute_requires_same_building_geometry")
+        result = replace(result, target=OSMReference.from_object(target), reason="expected_tag_not_confirmed")
         if dict(target.tags).get(key) == value:
-            return replace(result, status="supported", reason="explicit_osm_tag_match",
+            return replace(result, status="supported", reason=("unique_named_osm_tag_match" if named else "explicit_osm_tag_match"),
                            matched_tags=((target.osm_ref, key, value),))
         return result
 
@@ -754,6 +795,24 @@ class OSMGeometryVerifier:
         return Evidence(claim, "unverifiable", "no_matching_osm_target_in_search", scope,
                         ("osm_coverage_may_be_incomplete",))
 
+    @staticmethod
+    def _consistent_attributes(evidence):
+        owners = {item.claim.target_entity for item in evidence if item.status == "supported"
+                  and item.claim.relation == "attribute_equals" and item.claim.target_entity}
+        if not owners:
+            return evidence
+        references = {owner: set() for owner in owners}
+        for item in evidence:
+            if item.status != "supported":
+                continue
+            for entity, obj in ((item.claim.target_entity, item.target), (item.claim.subject_entity, item.subject)):
+                if entity in references and obj is not None:
+                    references[entity].add(obj.osm_ref)
+        conflicts = {entity for entity, matches in references.items() if len(matches) > 1}
+        return tuple(replace(item, status="unverifiable", reason="conflicting_osm_referent_in_cell", matched_tags=())
+                     if item.status == "supported" and item.claim.relation == "attribute_equals"
+                     and item.claim.target_entity in conflicts else item for item in evidence)
+
     def verify(
         self, refinement_result: RefinementResult, claims: tuple[Claim, ...],
         cells: Mapping[str, CandidateCell], *, projected_crs: str = CRS,
@@ -781,7 +840,9 @@ class OSMGeometryVerifier:
             if cell is not None and cell.candidate_id != candidate_id:
                 raise ValueError("cell and reserve candidate IDs differ")
             usable_cell = cell if cell is not None and _valid_cell(cell) else None
-            evidence = tuple(self._evaluate(claim, usable_cell) for claim in claims)
+            evidence = self._consistent_attributes(tuple(self._evaluate(claim, usable_cell) for claim in claims))
+            if self._park_areas and usable_cell is not None and len(evidence) == 1:
+                evidence = (self._complete_park_evidence(evidence[0], usable_cell),)
             row = rows.get(candidate_id)
             candidates.append(CandidateVerification(
                 candidate_id, None if row is None else row["cosine_similarity"],

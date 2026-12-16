@@ -220,7 +220,7 @@ def _split_nullable_enums(value: Any) -> None:
 
 def parse_resolve_and_validate_extraction(
     text: str, language: str, protected_toponyms: Sequence[str], raw_output: str, *,
-    allow_literal_metric: bool = False,
+    allow_literal_metric: bool = False, ambiguity_spans: tuple[tuple[int, int], ...] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     try:
         parsed = json.loads(raw_output)
@@ -228,7 +228,7 @@ def parse_resolve_and_validate_extraction(
         return None, validation_result(False, False, [issue("invalid_json", "error", f"JSON inválido: {error.msg}")])
     if not isinstance(parsed, dict):
         return None, validation_result(False, False, [issue("root_not_object", "error", "La raíz debe ser un objeto JSON.")])
-    resolution_issues = resolve_literal_evidence_spans(text, parsed)
+    resolution_issues = resolve_literal_evidence_spans(text, parsed, ambiguity_spans=ambiguity_spans)
     if resolution_issues:
         return parsed, validation_result(False, False, resolution_issues)
     structural = validate_extraction_structure(parsed)
@@ -239,9 +239,17 @@ def parse_resolve_and_validate_extraction(
     return parsed, validation_result(True, not any(row["severity"] == "error" for row in semantic), semantic)
 
 
-def resolve_literal_evidence_spans(text: str, extraction: Mapping[str, Any]) -> list[dict[str, str]]:
+def resolve_literal_evidence_spans(
+    text: str, extraction: Mapping[str, Any], *, ambiguity_spans: tuple[tuple[int, int], ...] | None = None,
+) -> list[dict[str, str]]:
     issues = []
     evidences = []
+    known_spans = {}
+    if ambiguity_spans is not None:
+        ambiguities = extraction.get("ambiguities", [])
+        if len(ambiguities) != len(ambiguity_spans) or any(row.get("evidence") is None for row in ambiguities):
+            return [issue("invalid_literal_evidence", "error", "Los rangos de ambigüedad no corresponden a las citas.")]
+        known_spans = {id(row["evidence"]): span for row, span in zip(ambiguities, ambiguity_spans, strict=True)}
     for entity in extraction.get("entities", []):
         if isinstance(entity, Mapping):
             evidences.append(entity.get("evidence"))
@@ -255,6 +263,13 @@ def resolve_literal_evidence_spans(text: str, extraction: Mapping[str, Any]) -> 
     for evidence in evidences:
         if not isinstance(evidence, dict) or set(evidence) != {"text", "support"} or not isinstance(evidence.get("text"), str) or not evidence["text"]:
             issues.append(issue("invalid_literal_evidence", "error", "Evidence debe contener únicamente text literal y support.")); continue
+        if span := known_spans.get(id(evidence)):
+            start, end = span
+            if not (0 <= start < end <= len(text) and text[start:end] == evidence["text"]):
+                issues.append(issue("evidence_span_mismatch", "error", "El rango de ambigüedad diverge del texto exacto."))
+            else:
+                evidence["span"] = {"start": start, "end": end}
+            continue
         starts = [match.start() for match in re.finditer(re.escape(evidence["text"]), text)]
         if not starts:
             issues.append(issue("evidence_not_literal", "error", f"La evidencia no aparece literalmente: {evidence['text']}")); continue

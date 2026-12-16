@@ -19,13 +19,13 @@ class SelectorPipelineError(ValueError):
     pass
 
 
-def physical_task_id(model: Mapping[str, Any], image_sha256: str, claim: Mapping[str, Any], *, policy_unverifiable: bool) -> str:
-    prompt = None if policy_unverifiable else verdict_only_prompt(claim)
+def physical_task_id(model: Mapping[str, Any], image_sha256: str, claim: Mapping[str, Any], *, policy_unverifiable: bool, verification_prompt=verdict_only_prompt) -> str:
+    prompt = None if policy_unverifiable else verification_prompt(claim)
     payload = {"model_id": model["model_id"], "revision": model["revision"], "weight_sha256": model["weight_sha256"], "image_sha256": image_sha256, "claim_sha256": hashlib.sha256(canonical_bytes(claim)).hexdigest(), "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest() if prompt else None, "schema_sha256": hashlib.sha256(canonical_bytes(verdict_only_schema())).hexdigest(), "generation": {"do_sample": False, "max_new_tokens": 24, "batch_size": 1}, "execution_mode": "policy_unverifiable" if policy_unverifiable else "model"}
     return "physical-visual-task-sha256-" + hashlib.sha256(canonical_bytes(payload)).hexdigest()
 
 
-def build_physical_plan(arm_manifests: Mapping[str, Mapping[str, Any]], assets: Mapping[str, Mapping[str, Any]], claims_by_query: Mapping[str, Sequence[Mapping[str, Any]]], models: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+def build_physical_plan(arm_manifests: Mapping[str, Mapping[str, Any]], assets: Mapping[str, Mapping[str, Any]], claims_by_query: Mapping[str, Sequence[Mapping[str, Any]]], models: Mapping[str, Mapping[str, Any]], *, verification_prompt=verdict_only_prompt) -> dict[str, Any]:
     reject_ground_truth(arm_manifests, path="arm_manifests")
     reject_ground_truth(assets, path="assets")
     tasks = {}
@@ -39,7 +39,7 @@ def build_physical_plan(arm_manifests: Mapping[str, Mapping[str, Any]], assets: 
             for claim in claims_by_query[association["query_id"]]:
                 policy_unverifiable = bool(claim["requires_orientation"] and not association.get("orientation_comparable", False))
                 for model_key, model in sorted(models.items()):
-                    task_id = physical_task_id(model, asset["sha256"], claim, policy_unverifiable=policy_unverifiable)
+                    task_id = physical_task_id(model, asset["sha256"], claim, policy_unverifiable=policy_unverifiable, verification_prompt=verification_prompt)
                     task = {"task_id": task_id, "model_key": model_key, "image_id": image_id, "image_sha256": asset["sha256"], "claim": claim, "policy_unverifiable": policy_unverifiable}
                     previous = tasks.get(task_id)
                     identity_keys = ("task_id", "model_key", "image_sha256", "claim", "policy_unverifiable")

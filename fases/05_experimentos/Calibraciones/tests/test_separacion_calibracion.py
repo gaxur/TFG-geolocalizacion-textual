@@ -1,0 +1,152 @@
+"""Solo coordenadas ficticias para la aritmética de la recepción."""
+from importlib import import_module
+from io import StringIO
+import json
+
+import pytest
+
+geo = import_module("fases.05_experimentos.Calibraciones.validar_separacion")
+
+
+def hoja():
+    yield "region,banda,palabras,sistema,x_o_longitud,y_o_latitud,incertidumbre_m,id_opaco\n"
+    for i, zona in enumerate(("Centro", "Retiro")):
+        for j, (banda, palabras) in enumerate(geo.BANDAS.items()):
+            yield f"{zona},{banda},{palabras},EPSG:25830,{400000+150*(3*i+j)},4500000,25,secreto\n"
+
+
+def test_solo_totales_y_sin_autorizacion():
+    resumen = geo.calcular(hoja())
+    assert resumen == dict(posiciones_declaradas=6, sin_datos=0, separados=15, conflictos=0,
+                           indeterminados=0, acredita_camaras=False, verifica_otras_particiones=False)
+    assert all(v not in json.dumps(resumen) for v in ("secreto", "400000", "4500000"))
+
+
+def test_parcial():
+    datos = "".join(hoja()).replace("EPSG:25830,400000,4500000,25", ",,,")
+    assert geo.calcular(StringIO(datos))["sin_datos"] == 5
+
+
+@pytest.mark.parametrize("d,resultado", [("150", "separados"), ("149.9999999999999999999", "indeterminados"),
+                                        ("50", "indeterminados"), ("49.9999", "conflictos")])
+def test_limites(d, resultado):
+    assert geo.comparar((0, 0, 25), (geo.magnitud(d), 0, 25)) == resultado
+
+
+@pytest.mark.parametrize("antes,despues", [
+    ("25,secreto", "0,secreto"), ("25,secreto", "NaN,secreto"), ("25,secreto", "25.00001,secreto"),
+    ("EPSG:25830", "EPSG:4326"), ("400000", "-3.6"), ("400000", ""), ("Centro", "Retiro"),
+    ("25-45", "55-85"), ("id_opaco", "sistema"),
+])
+def test_hoja_incompatible(antes, despues):
+    with pytest.raises(ValueError):
+        geo.calcular(StringIO("".join(hoja()).replace(antes, despues)))
+
+
+def trazas():
+    base = list(hoja())
+    base[0] = base[0].strip() + (",metodo,fuente_autor_permiso,fecha_con_zona,justificacion_cota,"
+                                "revisor_independiente,cotejo_y_discrepancia,particiones_contrastadas,"
+                                "foto_sha256,lecturas_sha256,control_reservado_sha256,exclusiones_SHA256\n")
+    for i in range(1, 7):
+        base[i] = (base[i].strip() + str(i) + ",prueba,fuente,2026-01-01T10:00:00+01:00,medida,"
+                   "testigo,discrepancia,particiones," + ",".join(f"{n:064x}" for n in (i, i+6, i+12, 19))+"\n")
+    return "".join(base)
+
+
+def test_integridad_de_lote_sin_duplicar_archivos_ni_publicar_rutas(tmp_path):
+    from hashlib import sha256
+    tabla = trazas()
+    rutas = []
+    for i in range(1, 20):
+        archivo = tmp_path / f"privado-{i}"
+        archivo.write_text(f"ejemplo-{i}")
+        tabla = tabla.replace(f"{i:064x}", sha256(archivo.read_bytes()).hexdigest())
+        rutas.append(str(archivo))
+    def cotejar():
+        return geo.recepcion(StringIO(tabla), archivos=iter(rutas))
+    resumen = cotejar()
+    assert resumen["archivos"] == {"cotejados": 19, "faltan": 0} and resumen["listo_para_cotejo"]
+    assert "privado" not in json.dumps(resumen) and not resumen["acredita_camaras"]
+    rutas.pop()
+    assert not cotejar()["listo_para_cotejo"]
+    archivo.write_text("alterado")
+    rutas.append(str(archivo))
+    with pytest.raises(ValueError):
+        cotejar()
+    rutas[-1] = rutas[0]
+    with pytest.raises(ValueError):
+        cotejar()
+    alias = tmp_path / "alias"
+    alias.symlink_to(rutas[0])
+    rutas[0] = str(alias)
+    with pytest.raises(ValueError):
+        cotejar()
+
+
+def test_recepcion_sin_identidades_ni_autoratificacion():
+    hoja_prueba = trazas()
+    resumen = geo.recepcion(StringIO(hoja_prueba))
+    assert resumen["listo_para_cotejo"] and not resumen["ratifica_independencia"]
+    assert not resumen["acredita_camaras"] and not resumen["verifica_otras_particiones"]
+    assert "secreto" not in json.dumps(resumen)
+    for x, compatible in [(399850, True), (399851, False), (400000, False)]:
+        control = referencias(f"EPSG:25830,{x},4500000,25")
+        cotejo = geo.recepcion(StringIO(hoja_prueba), control)
+        assert cotejo["listo_para_cotejo"] is compatible
+        assert not cotejo["ratifica_independencia"]
+    assert not geo.recepcion(StringIO(hoja_prueba.replace("testigo,", ",", 1)))["listo_para_cotejo"]
+    for a, b in [("secreto2", "secreto1"), (f"{13:064x}", f"{7:064x}"), ("+01:00", ""), (f"{6:064x}", "x")]:
+        with pytest.raises(ValueError):
+            geo.recepcion(StringIO(hoja_prueba.replace(a, b)))
+
+
+def referencias(*filas):
+    return StringIO(",".join(geo.CAMPOS) + "\n" + "".join(fila + "\n" for fila in filas))
+
+
+def test_cruce_reservado_cuenta_pares_sin_revelar_la_proyeccion():
+    externo = referencias("EPSG:25830,399850,4500000,25", "EPSG:25830,400000,4500000,25")
+    resumen = geo.calcular(hoja(), externo)
+    assert resumen["cruce_reservado"] == dict(referencias=2, sin_datos=0, separados=11,
+                                             conflictos=1, indeterminados=0)
+    assert "399850" not in json.dumps(resumen) and not resumen["verifica_otras_particiones"]
+    assert not resumen["acredita_camaras"]
+
+
+def test_radio_historico_amplio_no_produce_un_falso_conflicto_por_elevar_al_cuadrado():
+    externo = referencias("EPSG:25830,400000,4500000,125")
+    cruce = geo.calcular(hoja(), externo)["cruce_reservado"]
+    assert cruce["indeterminados"] == 2 and cruce["separados"] == 4 and not cruce["conflictos"]
+
+
+@pytest.mark.parametrize("linea", ["", "EPSG:4326,400000,4500000,25", ",,,",
+                                   "EPSG:25830,400000,4500000,", "EPSG:25830,400000,4500000,25,otro"])
+def test_cruce_rechaza_proyeccion_incompleta_o_con_campos_extra(linea):
+    with pytest.raises(ValueError):
+        geo.calcular(hoja(), referencias(linea))
+
+
+def test_cobertura_no_revela_celdas_ni_posiciones():
+    regiones = {"Centro": (399975, 400325, 4499975, 4500025), "Retiro": (400470, 400625, 4499975, 4500025)}
+    resultado = geo.recepcion(StringIO(trazas()), regiones=regiones)
+    assert resultado["cobertura_catalogo"] == {
+        "interiores": 4, "exteriores": 1, "borde_incierto": 1, "sin_medicion": 0}
+    assert not resultado["acredita_camaras"] and not resultado["listo_para_cotejo"]
+    assert not any(x in json.dumps(resultado) for x in ("400000", "4500000", "secreto", "Centro", "Retiro"))
+    regiones["Retiro"] = (400470, 400775, 4499975, 4500025)
+    borde = geo.recepcion(StringIO(trazas()), regiones=regiones)
+    assert borde["cobertura_catalogo"]["borde_incierto"] == 1
+    assert borde["listo_para_cotejo"] and not borde["acredita_camaras"]
+
+
+def test_cobertura_distingue_bordes_y_esquinas_con_radio():
+    cuadro = geo.limites([dict(center_easting_m=25, center_northing_m=25)])
+    assert cuadro == (0, 50, 0, 50)
+    assert geo.situar((25, 25, 25), cuadro) == "interiores"
+    assert geo.situar((26, 25, 25), cuadro) == "borde_incierto"
+    assert geo.situar((-3, -4, 5), cuadro) == "borde_incierto"
+    assert geo.situar((-4, -4, 5), cuadro) == "exteriores"
+    for xy in ([], [(1, 2), (1, 2)], [(25, 25), (75, 75)], [(25, 25), (25, 125)]):
+        with pytest.raises(ValueError):
+            geo.limites(dict(center_easting_m=x, center_northing_m=y) for x, y in xy)

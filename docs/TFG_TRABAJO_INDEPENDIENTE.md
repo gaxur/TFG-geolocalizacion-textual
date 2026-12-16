@@ -2,15 +2,15 @@
 
 ## Piloto funcional público
 
-**Preparación autorizada. Lanzamiento pendiente.** Se abrió un expediente de desarrollo nuevo, separado del piloto Q1 archivado, de los seis casos de calibración y de la cohorte definitiva. El testigo observa únicamente una fotografía de Commons publicada en dominio público por Gryffindor. El original verificado es JPEG de 1.536 × 1.024. La fecha del historial se registró como fecha de publicación. Las coordenadas del objeto de la ficha quedan fuera de la solicitud y de cualquier cálculo de precisión. [Ficha y licencia del original](https://commons.wikimedia.org/wiki/File:Plaza_de_la_Villa,_Madrid.jpg) · [Expediente local](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/expediente-publico.json).
+**Preparación autorizada. Lanzamiento pendiente.** Se abrió un expediente de desarrollo nuevo, separado del piloto Q1 archivado, de los seis casos de calibración y de la cohorte definitiva. El testigo observa únicamente una fotografía de Commons publicada en dominio público por Gryffindor. El original verificado es JPEG de 1.536 × 1.024. La fecha del historial se registró como fecha de publicación. Las coordenadas del objeto de la ficha quedan fuera de la solicitud y de cualquier cálculo de precisión. [Ficha y licencia del original](https://commons.wikimedia.org/wiki/File:Plaza_de_la_Villa,_Madrid.jpg) · Expediente local (evidencia local).
 
 > Estoy en un espacio abierto pavimentado. Delante hay una fachada larga de ladrillo rojizo, con franjas de piedra clara, ventanas alineadas y dos entradas grandes. El tejado es oscuro y tiene varias ventanas salientes.
 
 El testigo recibe la pregunta y sus aclaraciones y usa sólo rasgos visibles en la imagen publicada. El expediente registra, aparte del literal inicial, el balcón corrido, la torre que aparece a la izquierda del encuadre y los escudos tallados. La toma carece de certificación de orientación del observador y de evidencia sobre el estado actual de la escena. El texto pasó `InteractiveStart` en modo `witness` con DialogueVPR, OSM y VLM. La prueba del contrato no creó una sesión. [Ruta de inicio](../backend/atlas_api/dialogue_interactive_routes.py).
 
-La exclusión del testigo es un borrador real de `atlas-global-photo-exclusion/v1`. Contiene un ID, dos URLs, un SHA-256 de fotografía, seis huellas perceptuales y cero secuencias porque la fuente es una imagen individual de Commons. Se verificó el rechazo por contenido bajo otro proveedor, ID de Commons y URL. El canónico es `7a022614945b6eb354d06ea364c25f1f6d9541a49757e74f24d94563d8064efb` y el de archivo `7b375c3b4834ad67f52c018f795b786cf49df12fe380f5f221121e9bb1615750`. Su alcance es la vista pública que fundamenta este caso. [Inventario público](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/inventario-publico.json) · [Huellas](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/exclusion-testigo-huellas.json).
+La exclusión del testigo es un borrador real de `atlas-global-photo-exclusion/v1`. Contiene un ID, dos URLs, un SHA-256 de fotografía, seis huellas perceptuales y cero secuencias porque la fuente es una imagen individual de Commons. Se verificó el rechazo por contenido bajo otro proveedor, ID de Commons y URL. El canónico es `7a022614945b6eb354d06ea364c25f1f6d9541a49757e74f24d94563d8064efb` y el de archivo `7b375c3b4834ad67f52c018f795b786cf49df12fe380f5f221121e9bb1615750`. Su alcance es la vista pública que fundamenta este caso. Inventario público (evidencia local) · Huellas (evidencia local).
 
-La ruta ordinaria admite una adquisición local sin credencial Mapillary. Para hacerla válida, el inventario regional, el índice y los blobs de esa sesión deben proceder del mismo corpus cerrado y lícito. El puerto actual consume metadatos y JPEG candidatos de Mapillary. La foto de Commons es sólo evidencia del testigo y objeto de exclusión. Cargar un corpus de candidatos Commons como si fueran activos Mapillary rompería su procedencia. El lote candidato tiene procedencia Commons. Falta acreditar que el ejecutor y los workers sólo pueden acceder a los activos habilitados para la sesión y que su cobertura alcanza el mínimo del selector. Una vez disponible, sellar el inventario cerrado, verificar ambas huellas, ausencia de acceso a otras galerías, la única ruta de fotos para panel y VLM y el veto ordinario de cobertura inferior a nueve. Conserva el catálogo cartográfico de 1.671 candidatos y Top-50 de reserva. La estabilidad de 60 s y todas las guardas siguen aplicándose. El titular aprueba el sello y autoriza una sesión específica antes de cualquier POST que pueda inferir. [Adquisición ordinaria](../backend/atlas_api/dialogue_expansion_native.py) · [Exclusión](PHASE5_GEOGRAPHIC_EVALUATION.md#generación-y-sellado-en-custodia).
+La ruta ordinaria admite una adquisición local sin credencial Mapillary. Para hacerla válida, el inventario regional, el índice y los blobs de esa sesión deben proceder del mismo corpus cerrado y lícito. El puerto actual consume metadatos y JPEG candidatos de Mapillary. La foto de Commons es sólo evidencia del testigo y objeto de exclusión. Cargar un corpus de candidatos Commons como si fueran activos Mapillary rompería su procedencia. El lote candidato tiene procedencia Commons. Falta acreditar que el ejecutor y los workers sólo pueden acceder a los activos habilitados para la sesión y que su cobertura alcanza el mínimo del selector. Una vez disponible, sellar el inventario cerrado, verificar ambas huellas, ausencia de acceso a otras galerías, la única ruta de fotos para panel y VLM y el veto ordinario de cobertura inferior a nueve. Conserva el catálogo cartográfico de 1.671 candidatos y Top-50 de reserva. La estabilidad de 60 s y todas las guardas siguen aplicándose. El titular aprueba el sello y autoriza una sesión específica antes de cualquier POST que pueda inferir. [Adquisición ordinaria](../backend/atlas_api/dialogue_expansion_native.py) · [Exclusión](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#generación-y-sellado-en-custodia).
 
 ### Corpus candidato de Commons
 
@@ -26,7 +26,7 @@ Commons no aporta una secuencia de captura en estos registros. La
 falta de orientación se conserva como dato ausente. Un punto de la
 cuadrícula quedó sin respuesta por saturación del proveedor. Se
 rechazaron 25 descargas por tamaño, dimensiones o formato.
-[Manifiesto candidato](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/commons-corpus-candidato/manifest-v2.json) ·
+Manifiesto candidato (evidencia local) ·
 [Geocodificación de Commons](https://commons.wikimedia.org/wiki/Commons:Geocoding) ·
 [Condiciones de reutilización](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia).
 
@@ -83,7 +83,7 @@ Se cambió una sola condición generativa en la sonda autorizada. Para el paquet
 | Tokens de entrada / salida | 1.371 / 161 | 1.371 / 161 | 1.371 / 161 |
 | Terminal y liberación | Conforme | Detenido, liberación acreditada | `SUCCEEDED`, liberación acreditada |
 
-El JSON crudo y el expandido del nuevo par son idénticos al CPU y terminan con EOS. La admisión ordinaria reproducida offline sobre el handoff autorizado dio las mismas cinco decisiones, incluido el mismo claim elegible y el mismo fallback. La geometría y el ranking posterior de este nuevo lanzamiento quedan pendientes en la ruta ordinaria. El supervisor registró una ejecución, cero reintentos, salida 0, cero OOM y procesos CUDA, cgroup retirado y StageLease liberado. El muestreo del monitor abarcó 42,65 s. Pico del asignador CUDA 451,96 MiB y pico de memoria del cgroup 1,79 GiB. En la NVIDIA GB10, con Qwen3-8B original y BF16, la generación fue 8,14× más rápida, aproximadamente un 87,71 % menos de tiempo para este caso. La diferencia frente a 22,92 s no permite atribuir el cierre conforme a la caché en un host compartido. La operación ordinaria autorizada se registra en el apartado siguiente. Las entradas adicionales se evaluarán conforme al protocolo en la calibración. [Plan, fases y terminal](../.runtime/mvp-general-development/fase-04-f53-cache-estatica-20261130).
+El JSON crudo y el expandido del nuevo par son idénticos al CPU y terminan con EOS. La admisión ordinaria reproducida offline sobre el handoff autorizado dio las mismas cinco decisiones, incluido el mismo claim elegible y el mismo fallback. La geometría y el ranking posterior de este nuevo lanzamiento quedan pendientes en la ruta ordinaria. El supervisor registró una ejecución, cero reintentos, salida 0, cero OOM y procesos CUDA, cgroup retirado y StageLease liberado. El muestreo del monitor abarcó 42,65 s. Pico del asignador CUDA 451,96 MiB y pico de memoria del cgroup 1,79 GiB. En la NVIDIA GB10, con Qwen3-8B original y BF16, la generación fue 8,14× más rápida, aproximadamente un 87,71 % menos de tiempo para este caso. La diferencia frente a 22,92 s no permite atribuir el cierre conforme a la caché en un host compartido. La operación ordinaria autorizada se registra en el apartado siguiente. Las entradas adicionales se evaluarán conforme al protocolo en la calibración. Plan, fases y terminal (evidencia local).
 
 ### Perfil ordinario seleccionable y cotejo offline
 
@@ -124,12 +124,12 @@ validan la proyección, con las comprobaciones de host reservadas
 para la operación supervisada.
 [Puerto ordinario](../backend/atlas_api/dialogue_refinement_native.py) ·
 [Plan y worker](../scripts/qwen_gb10_supervised_text.py) ·
-[Recibo offline](../.runtime/mvp-general-development/f53-ordinario-offline-20261130/replay.json) ·
-[Fallback exacto](../.runtime/mvp-general-development/f53-ordinario-offline-20261130/exact-fallback.json).
+Recibo offline (evidencia local) ·
+Fallback exacto (evidencia local).
 
 ### Operación ordinaria autorizada
 
-La operación `e7df611b-15cc-4945-8e6a-a8fbf82eafe7` ejecutó una
+La operación `ID_LOCAL` ejecutó una
 extracción F5.3 con el puerto ordinario y el entorno operativo.
 El plan selló 1.371 tokens de entrada y 2.139 posiciones. La
 generación terminó en EOS a los **25,30 s**. La extracción
@@ -146,7 +146,7 @@ a utilizar se califique para su recorrido. Los 76,16 s corresponden
 a esta etapa y a este host, con su estado de memoria y su paquete.
 Las proyecciones de campaña conservan por separado el delta
 original de generación.
-[Resultado autorizado y recibo](../.runtime/mvp-general-development/f53-ordinario-offline-20261130/qualification/qualification.json).
+Resultado autorizado y recibo (evidencia local).
 
 ## Reutilización y equivalencia entre variantes
 
@@ -164,19 +164,19 @@ Los recibos factoriales ahora incluyen la huella de entrada de cada operación y
 | F5.3 y OSM | Esquema, prompt, decoder, entrada acumulada y evidencias admitidas. Snapshot, geometrías, política, orden y puntuaciones de entrada |
 | VLM | Foto y preprocesamiento, resolución y orden, modelo y dtype, gate, embeddings visuales, claims/OCR, veredictos y fusión |
 
-La comparación histórica de desarrollo ya mostró E0 y CT2L iguales con cambio del octavo JPEG. En ese caso quedan fuera de reutilización el panel y el diálogo. La prueba factorial focalizada reproducible mantiene E0 y el ranking de CT2L y verifica que sustituir la octava foto en una misma entrada cambia su huella consumida por la pregunta. El encoder visual reutilizado dentro de una vista y las respuestas que ya acredita el observador conservan sus propios recibos. Un resultado compartido entre variantes necesita huella consumidora, recibo de origen y reloj de lectura. Los informes deben distinguir trabajo nuevo, reuso acreditado y tiempo reconstruido. Para 400 filas se conservan las proyecciones de **57,67 h** y **23,13 h**, con **34,54 h** y **59,9 %** potenciales. [Comparación de paneles y presupuesto](PHASE5_GEOGRAPHIC_EVALUATION.md#equivalencias-acreditadas-hasta-el-cotejo-offline).
+La comparación histórica de desarrollo ya mostró E0 y CT2L iguales con cambio del octavo JPEG. En ese caso quedan fuera de reutilización el panel y el diálogo. La prueba factorial focalizada reproducible mantiene E0 y el ranking de CT2L y verifica que sustituir la octava foto en una misma entrada cambia su huella consumida por la pregunta. El encoder visual reutilizado dentro de una vista y las respuestas que ya acredita el observador conservan sus propios recibos. Un resultado compartido entre variantes necesita huella consumidora, recibo de origen y reloj de lectura. Los informes deben distinguir trabajo nuevo, reuso acreditado y tiempo reconstruido. Para 400 filas se conservan las proyecciones de **57,67 h** y **23,13 h**, con **34,54 h** y **59,9 %** potenciales. [Comparación de paneles y presupuesto](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#equivalencias-acreditadas-hasta-el-cotejo-offline).
 
-La caché fotográfica evita ahora la publicación atómica y el fsync del índice cuando el JSON queda idéntico. Conserva el lock, la verificación SHA-256 del blob, el registro de referencias activas y la escritura durable cuando cambia un alias, la última actividad o una referencia. La prueba nueva comprobó cero publicaciones en lecturas sin cambios y una en una adquisición que muta el índice. OSM y VLM conservan sus reglas y parámetros. [Caché](../src/tfg_phase0/interactive_photo_cache.py) · [Prueba](../tests/test_interactive_photo_cache.py).
+La caché fotográfica evita ahora la publicación atómica y el fsync del índice cuando el JSON queda idéntico. Conserva el lock, la verificación SHA-256 del blob, el registro de referencias activas y la escritura durable cuando cambia un alias, la última actividad o una referencia. La prueba nueva comprobó cero publicaciones en lecturas sin cambios y una en una adquisición que muta el índice. OSM y VLM conservan sus reglas y parámetros. [Caché](../src/tfg_phase0/interactive_photo_cache.py) · [Prueba](../fases/03_catalogo/Mapillary/tests/test_interactive_photo_cache.py).
 
 ## Entorno independiente
 
-El lock de CPython 3.12 en Linux AArch64 fija 68 ruedas. Incluye las 62 distribuciones DQ56 ya resueltas, el decodificador y su cierre adicional mediante Pydantic. Se cotejaron 96 aristas activas con las versiones elegidas y la compatibilidad de tags. Las URLs fijan los artefactos de PyPI. Cada instalación nueva valida bytes contra la huella publicada antes de aceptar la rueda. El historial instalado de vllm-docker carece de una prueba equivalente de procedencia. El nuevo lock da identidad reproducible a la instalación propia, con ámbito DQ56/F5.3. [Lock de artefactos](../config/python-dq56-aarch64-candidate.lock.txt) · [Grafo archivado](../.runtime/mvp-general-development/dq-stable-60s-20261130/python-migration-readonly.json).
+El lock de CPython 3.12 en Linux AArch64 fija 68 ruedas. Incluye las 62 distribuciones DQ56 ya resueltas, el decodificador y su cierre adicional mediante Pydantic. Se cotejaron 96 aristas activas con las versiones elegidas y la compatibilidad de tags. Las URLs fijan los artefactos de PyPI. Cada instalación nueva valida bytes contra la huella publicada antes de aceptar la rueda. El historial instalado de vllm-docker carece de una prueba equivalente de procedencia. El nuevo lock da identidad reproducible a la instalación propia, con ámbito DQ56/F5.3. [Lock de artefactos](../config/python-dq56-aarch64-candidate.lock.txt) · Grafo archivado (evidencia local).
 
 Se descargaron y verificaron los **2.879.492.803 bytes** de las 68 ruedas, incluida Torch. La instalación
 desde el wheelhouse pasó `pip check` sin red. Los 13 imports comprobados y 16 mapeos de bibliotecas NVIDIA
 salieron del venv propio con CUDA oculta. PyTorch declara compilación CUDA 13.0. La prueba no inicializó
 la GPU ni cargó modelos. La comprobación posterior con CUDA activa cubrió inicialización y operaciones tensoriales. Quedan pendientes los perfiles de aplicación y las dependencias del backend y de los demás workers. El entorno operativo se conserva durante esa calificación.
-[Prueba de imports del venv](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/cpu-imports.json).
+Prueba de imports del venv (evidencia local).
 
 El decodificador archivado incluía un cambio de import de `PreTrainedTokenizerBase` y metadatos locales.
 La rueda oficial se dejó intacta. El adaptador de compatibilidad de Transformers 5.9 permitió comparar
@@ -225,10 +225,10 @@ inferencia supervisada con ese intérprete.
 El cambio de workers y servicios requiere autorización y el arranque
 anterior sigue siendo la vía de reversión.
 [Comprobación ABI y CUDA](../scripts/qualify_f53_independent_cuda.py) ·
-[Primera sonda](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/cuda-tensor-qualification.json) ·
-[Diagnóstico cuBLAS](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/cuda-workspace-diagnostic.json) ·
+Primera sonda (evidencia local) ·
+Diagnóstico cuBLAS (evidencia local) ·
 [Lock CT2L](../config/ct2l_isolated_runtime_requirements.lock.txt) ·
-[Sello del decodificador](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/decoder-seal.json).
+Sello del decodificador (evidencia local).
 
 ## Mapa de reorganización física
 
@@ -253,19 +253,19 @@ Marcar para revisión los parches de perfiles sustituidos, los lanzadores de ram
 
 | Componente | Implementación, algoritmo y límite |
 |---|---|
-| Cartografía y catálogo | F2 vincula el snapshot y su procedencia. F3 proyecta a EPSG:25830 y usa STRtree para cribar y después intersección exacta para asociar objetos a celdas, con contexto de relaciones acotado. El bundle canónico congela CRS, inputs, identidad y checksums. [Cierre F3](PHASE3_CLOSURE.md). |
-| Recuperación | CT2L compara representaciones de texto e imagen por coseno y conserva el ranking exhaustivo, las puntuaciones y la reserva. La identidad de la galería y sus arrays forma parte del perfil. E0 y el ranking archivado se conservan como evidencia y queda pendiente la repetición integral autorizada que proceda. [Contrato de recuperación](DQ_ITERATIVE_CONTEXT_VALIDATION.md). |
-| DialogueVPR | B_adaptive verifica correspondencia Top-10 y orden del panel, con mínimo de nueve fotos. DQ-Pilot codifica vista por vista y genera sobre el panel conjunto. Las actualizaciones preservan interrogativas, aclaraciones y respuestas literales y controlan redundancia, temporalidad y soporte. [Informe técnico](DIALOGUEVPR_TECHNICAL_REPORT.md). |
+| Cartografía y catálogo | F2 vincula el snapshot y su procedencia. F3 proyecta a EPSG:25830 y usa STRtree para cribar y después intersección exacta para asociar objetos a celdas, con contexto de relaciones acotado. El bundle canónico congela CRS, inputs, identidad y checksums. [Cierre F3](../fases/03_catalogo/Asociaciones/PHASE3_CLOSURE.md). |
+| Recuperación | CT2L compara representaciones de texto e imagen por coseno y conserva el ranking exhaustivo, las puntuaciones y la reserva. La identidad de la galería y sus arrays forma parte del perfil. E0 y el ranking archivado se conservan como evidencia y queda pendiente la repetición integral autorizada que proceda. [Contrato de recuperación](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation). |
+| DialogueVPR | B_adaptive verifica correspondencia Top-10 y orden del panel, con mínimo de nueve fotos. DQ-Pilot codifica vista por vista y genera sobre el panel conjunto. Las actualizaciones preservan interrogativas, aclaraciones y respuestas literales y controlan redundancia, temporalidad y soporte. [Informe técnico](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report). |
 | F5.3 y geometría OSM | F5.3 valida JSON estricto y admite evidencias de extracción y fuentes independientes bajo la política vigente. OSM verifica relaciones geométricas sobre la reserva regional, con evidencia positiva provisional, peso unitario para `inside`, β=0,1 y cobertura mínima 0,5 en el puerto ordinario. El ranking de origen se conserva como fallback. [Implementación de refinamiento](../backend/atlas_api/dialogue_refinement.py). |
-| VLM | La calidad, pose y exclusión anteceden al gate y los claims. Se conserva caché de preprocesado y encoder dentro de una vista, decisión de evidencia supervisada y neutralidad de la falta de imagen. La fusión normaliza la base sobre Top-50 y mantiene la política visual vigente; la falta de soporte produce fallback verificable. [Plan visual](PHASE_VLM_VISUAL_RERANKING_PLAN.md). |
-| Operación y persistencia | StageLease, terminales ligados a UUID y SHA, cgroups, memoria, cancelación, postflight y liberación delimitan cada operación. API y MapLibre muestran el Top-10 persistido y SSE permite recuperar el estado. [Catálogo de evidencias](DIALOGUEVPR_EVIDENCE_CATALOG.md). |
+| VLM | La calidad, pose y exclusión anteceden al gate y los claims. Se conserva caché de preprocesado y encoder dentro de una vista, decisión de evidencia supervisada y neutralidad de la falta de imagen. La fusión normaliza la base sobre Top-50 y mantiene la política visual vigente; la falta de soporte produce fallback verificable. [Plan visual](../fases/04_integracion_ia/Refinamiento/VLM/README.md#04-integracion-ia-phase_vlm_visual_reranking_plan). |
+| Operación y persistencia | StageLease, terminales ligados a UUID y SHA, cgroups, memoria, cancelación, postflight y liberación delimitan cada operación. API y MapLibre muestran el Top-10 persistido y SSE permite recuperar el estado. [Catálogo de evidencias](../fases/05_experimentos/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_evidence_catalog). |
 
 La preparación científica conserva **0/6** y **0/50** admitidos. El expediente público queda fuera de ambas particiones. Los requisitos de custodia, calibración, congelación, auditoría documental posterior, PR 1, autorización de las 400 filas y PR 2 siguen vigentes. [ROADMAP](TFG_COMPLETION_ROADMAP.md).
 
 ## Calificación supervisada de F5.3 con Python independiente
 
 El titular autorizó un lanzamiento de la operación
-`7cbbeafb-0b7f-44a6-bd64-dd970f73f9b0`, con plan
+`ID_LOCAL`, con plan
 `62c4bfd1d1d1b82fc60627e48659fc57d98edc6854c4462208cb0985b75d1447`
 y alcance `f455bf8c1e3bd5cf2d0e8f7e279ba84fc882ad84ce35a786a2fac367182f7940`.
 El plan fijó el checkpoint original, GB10, BF16, SDPA y
@@ -277,8 +277,8 @@ biblioteca acreditaron el intérprete propio y el driver del host.
 El cotejo de módulos, rutas Python y mapeos excluyó `vllm-docker`.
 El cgroup quedó retirado y el recibo de StageLease acreditó la
 liberación, con cero procesos CUDA y cero reintentos.
-[Alcance](../.runtime/mvp-general-development/f53-qualification-independent-final-20261130/authorization.request.json) ·
-[Recibo de calificación](../.runtime/mvp-general-development/f53-qualification-independent-final-20261130/qualification-recovered.json).
+Alcance (evidencia local) ·
+Recibo de calificación (evidencia local).
 
 | Medición del expediente | Runtime ordinario archivado | Worker independiente |
 |---|---:|---:|
@@ -331,7 +331,7 @@ versiones, huellas de METADATA y RECORD y la referencia a la rueda
 cuando existe en el lock compartido. Las cifras de esta tabla son
 del grafo transitivo por perfil y no suman instalaciones separadas.
 [Auditoría de metadatos](../scripts/audit_model_python_dependencies.py) ·
-[Recibo](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/model-dependency-audit.json).
+Recibo (evidencia local).
 
 | Perfil | Distribuciones | Requisitos activos | Próxima comprobación |
 |---|---:|---:|---|
@@ -354,7 +354,7 @@ activación autorizada, volver a la configuración y raíz de runtime
 anteriores y retirar las variables del intérprete independiente.
 Conservar los paquetes y recibos de operaciones ya selladas.
 [Configuración DQ56 preparada](../scripts/prepare_dq_gb10_sequential_runtime.sh) ·
-[Recibo estático DQ56](../.runtime/mvp-general-development/python-dq56-f53-independiente-20261130/dq56-processor-runtime-static.json) ·
+Recibo estático DQ56 (evidencia local) ·
 [Configuración de los workers](../.env.mvp.example).
 
 CrossText2Loc conserva NumPy 1.26.4 y las ruedas Torch 2.11.0
@@ -372,7 +372,7 @@ si coinciden sus huellas. Conservar los checkpoints y embeddings
 en sus ubicaciones actuales.
 [Lock CT2L de artefactos](../config/ct2l-aarch64-wheel-candidate.lock.txt) ·
 [Lock de identidad](../config/ct2l_isolated_runtime_requirements.lock.txt) ·
-[Rueda local](../.runtime/mvp-general-development/ct2l-reproducible-20261130/clip-wheel/clip-1.0-py3-none-any.whl) ·
+Rueda local (evidencia local) ·
 [Versiones PyTorch](https://pytorch.org/get-started/previous-versions/) ·
 [Metadatos PyPI](https://docs.pypi.org/api/json/).
 
@@ -406,8 +406,8 @@ declaradas y cero secuencias declaradas. Su SHA-256 canónico y de
 archivo es `ca8bce2e805e2e23d1de616d643aa7c96e1ccc13ba009ae1c2700f270713f44b`.
 El control de exclusión del testigo pasó sobre el conjunto
 completo.
-[Manifiesto público v3](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/commons-corpus-candidato/manifest-v3.json) ·
-[Procedimiento](../scripts/extend_public_commons_corpus.py) ·
+Manifiesto público v3 (evidencia local) ·
+Procedimiento histórico (evidencia local) ·
 [Política de acceso a la API de Wikimedia](https://www.mediawiki.org/wiki/Wikimedia_APIs/Access_policy).
 
 La criba individual da **78/1.671 (4,67 %)**, con 43/1.120 en Centro
@@ -434,7 +434,7 @@ sobre la salida CT2L de cada ronda. Si una ronda queda bajo nueve,
 se aplica el comportamiento B_adaptive vigente. El control
 positivo acredita el puerto, los hashes y el orden del panel
 persistido. El control sin cobertura activó el umbral ordinario.
-[Cotejo del puerto y distribuciones](../.runtime/mvp-general-development/piloto-publico-plaza-20261130/commons-port-audit-v3.json).
+Cotejo del puerto y distribuciones (evidencia local).
 
 El adaptador enlaza el corpus cerrado con el puerto ordinario de
 adquisición y su selector. Verifica los dos sellos, la procedencia,
@@ -448,7 +448,7 @@ atribución y la licencia. Mapillary conserva su adquisición por
 API y su caché. El lote de Commons usa blobs locales de sólo
 lectura, ninguna consulta durante la selección y ninguna secuencia
 inventada. Los campos ciegos de DQ conservan la misma preparación.
-[Puerto](../src/tfg_phase0/closed_commons.py) ·
+Puerto histórico (evidencia local) ·
 [Selector](../backend/atlas_api/dialogue_panel.py) ·
 [Créditos en la interfaz](../frontend/src/dialogue-session.js).
 

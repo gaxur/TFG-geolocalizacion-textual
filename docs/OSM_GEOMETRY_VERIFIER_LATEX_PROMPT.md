@@ -12,13 +12,13 @@ verificación funcional y evaluación y la trazabilidad de afirmaciones.
 
 ### Material de partida
 
-- Consulta el [informe OSM](OSM_GEOMETRY_VERIFIER.md), la
-  [síntesis](OSM_GEOMETRY_VERIFIER_THESIS_SYNTHESIS.md), el
-  [catálogo](OSM_GEOMETRY_VERIFIER_EVIDENCE_CATALOG.md) y el
+- Consulta el [informe OSM](../fases/04_integracion_ia/Refinamiento/Verificador_OSM/README.md#04-integracion-ia-osm_geometry_verifier), la
+  [síntesis](../fases/06_analisis_documentacion/OSM_GEOMETRY_VERIFIER_THESIS_SYNTHESIS.md), el
+  [catálogo](../fases/05_experimentos/Verificador_OSM/README.md#04-integracion-ia-osm_geometry_verifier_evidence_catalog) y el
   [código TikZ](OSM_GEOMETRY_VERIFIER_TIKZ.tex).
-- Para mantener continuidad, consulta el [informe DialogueVPR](DIALOGUEVPR_TECHNICAL_REPORT.md),
-  su [síntesis](DIALOGUEVPR_THESIS_SYNTHESIS.md)
-  y su [catálogo](DIALOGUEVPR_EVIDENCE_CATALOG.md).
+- Para mantener continuidad, consulta el [informe DialogueVPR](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report),
+  su [síntesis](../fases/06_analisis_documentacion/DIALOGUEVPR_THESIS_SYNTHESIS.md)
+  y su [catálogo](../fases/05_experimentos/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_evidence_catalog).
   Están en la copia hermana del repositorio. Las evaluaciones allí
   descritas pertenecen a DialogueVPR.
 - Sigue la [configuración LaTeX](../latex-memory/config.tex), las

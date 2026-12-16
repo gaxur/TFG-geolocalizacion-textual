@@ -18,9 +18,42 @@ from scripts.audit_pgx_custody_mount import DENIED, audit, open_file, require, s
 from src.tfg_phase0.pgx_supervisor_dispatch import canonical_bytes, digest, peer_uid
 
 
-def write_checks(allowed, denied):
+CUSTODY_MARKER = "PGX custody-only\n"
+
+
+def preserve_observer_marker(path):
+    """Conservar el testigo anterior del observador antes de exigir otra creación exclusiva."""
+    if not os.path.lexists(path):
+        return
+    parent = path.parent.stat()
+    require(path.name == "custody-probe.txt" and path.parent.name == "cache"
+            and path.parent.resolve(strict=True) == path.parent and parent.st_uid == os.geteuid()
+            and not parent.st_mode & 0o022, "Directorio de la sonda del observador incompatible")
+    marker = path.lstat()
+    require(stat.S_ISREG(marker.st_mode) and marker.st_uid == os.geteuid()
+            and stat.S_IMODE(marker.st_mode) == 0o600 and marker.st_nlink == 1
+            and marker.st_size == len(CUSTODY_MARKER), "Testigo de custodia no reconocido")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        require(os.fstat(fd) == marker and os.read(fd, marker.st_size + 1) == CUSTODY_MARKER.encode()
+                and path.lstat() == os.fstat(fd), "Testigo de custodia divergente")
+        # link falla si el destino ya existe. Nunca se reemplaza una copia anterior.
+        backup = path.with_name(f"custody-probe.{time.time_ns()}.prev")
+        os.link(path, backup, follow_symlinks=False)
+        require(all(os.path.samestat(p.lstat(), os.fstat(fd)) for p in (path, backup)),
+                "Identidad del testigo divergente")
+        path.unlink()
+    finally:
+        os.close(fd)
+
+
+def write_checks(allowed, denied, *, observer=False):
+    if observer:
+        preserve_observer_marker(Path(allowed))
     with Path(allowed).open("x", encoding="utf-8") as receipt:
-        receipt.write("PGX custody-only\n")
+        if observer:
+            os.fchmod(receipt.fileno(), 0o600)
+        receipt.write(CUSTODY_MARKER)
         receipt.flush()
         os.fsync(receipt.fileno())
     denials = {}
@@ -185,7 +218,8 @@ def main():
     else:
         checks = spec["audit"]
         results = check_supervisor(checks) if args.mode == "supervisor" else audit(checks)
-        results["write_denials"] = write_checks(spec["write"], checks["allow"] | checks["deny"])
+        results["write_denials"] = write_checks(spec["write"], checks["allow"] | checks["deny"],
+                                               observer=args.mode == "observer")
         if args.mode == "supervisor":
             results["resources"] = resource_checks()
         if args.mode == "runner":

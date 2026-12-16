@@ -29,7 +29,8 @@ from src.tfg_phase0.osm_geometry_verifier import (
 )
 from src.tfg_phase0.private_photo_exclusion import excludes_photo
 from src.tfg_phase0.refinement_pipeline import OptionalStage
-from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2, plan_multiview_associations
+from src.tfg_phase0.visual_claims_material_candidate import explicit_visual_objects, grounded_visual_details
+from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2, plan_multiview_associations, qualify_visual_verdict
 
 from .dialogue_sessions import atomic
 from .dialogue_interactive import digest
@@ -166,7 +167,17 @@ def _literal_admission(source, plan, raw):
 def admit_osm_extraction(source, plan, raw):
     version = plan["prompt_version"]
     if version not in {CLOSURE_PROMPT_VERSION, STRUCTURED_PROMPT_VERSION, *bounded.VERSIONS}:
-        return _literal_admission(source, plan, raw)
+        from src.tfg_phase0.f53_unconfirmed_admission import unconfirmed_observation_issues
+
+        audit = _literal_admission(source, plan, raw)
+        qwen = audit["qwen"]
+        validation = qwen["validation"]
+        if validation["semantically_valid"]:
+            issues = unconfirmed_observation_issues(observations_text(source), qwen["evidence"].extraction)
+            if issues:
+                qwen["validation"] = validation_result(True, False, [*validation["issues"], *issues])
+                audit["evidence"] = replace(audit["evidence"], decisions=())
+        return audit
     if plan != prepare_osm_extraction(source, plan["session_id"], version=version):
         raise ValueError("Plan de polaridad F5.3 divergente")
     # La revisión reutiliza el esquema, evidencia literal y selectores del formato sellado.
@@ -175,7 +186,7 @@ def admit_osm_extraction(source, plan, raw):
         from jsonschema import ValidationError
 
         try:
-            compact = bounded.to_compact(raw, plan)
+            compact = bounded.to_compact(raw, plan, anchor_ambiguities=True)
         except (ValueError, TypeError, ValidationError) as error:
             code = str(error) if isinstance(error, bounded.OutputError) else "schema_or_syntax"
             audit = finalize_hybrid_extraction(source, base, None, independent_literal=True)
@@ -222,19 +233,73 @@ def admit_osm_extraction(source, plan, raw):
 
 def visual_claims(source):
     observations = (source.original_description, *source.human_answers)
-    # El compilador de presencia no resuelve negaciones, duda ni corrección entre turnos.
-    if any(re.search(r"\b(?:no|sin|nunca|ningun[oa]?|ningún|quizá(?:s)?|tal vez|creo|parece|podría)\b",
+    signed_objects = None
+    if any(re.search(r"\b(?:no|sin|nunca|ningun[oa]?|ningún|quizá(?:s)?|tal vez|creo|parece|podría|"
+                     r"rectifico|me corrijo|quise decir|en realidad)\b",
                      text, re.IGNORECASE) for text in observations):
-        return []
+        # La mera mención de una entidad en una duda no acredita presencia.
+        # Usar solo referentes afirmativos que concuerden con el historial
+        # bilingüe admitido. Una corrección o cobertura incompleta bloquea.
+        from src.tfg_phase0 import (
+            dialogue_text_blocks as blocks, qwen_cartographic_lexicon as lexicon,
+            qwen_cartographic_normalization as contextual,
+        )
+
+        state = source.reviewed_text_blocks
+        if not state:
+            return []
+        try:
+            history, active = blocks._replay(state)
+            if (state["original"]["literal"] != source.original_description
+                    or tuple(turn["answer"] for turn in history) != source.human_answers
+                    or any(event["review"]["update_kind"] != "append" for event in state["events"])):
+                return []
+            unchanged_turns = {
+                row["turn"] for event in state["events"]
+                if event["arm"] == "flexible" and event["review"].get("admission") == contextual.ADMISSION
+                for row in event["proposal"]["output"]
+                if row["turn"] > 0 and not row["units"]
+                and (contextual.UNINFORMATIVE_ANSWER.fullmatch(observations[row["turn"]])
+                     or contextual.anchored_abstention(source.original_description, history[row["turn"] - 1], active))
+            }
+            comparison = (observations[0], *(contextual.observer_reply_for_comparison(observations[0], item)
+                                             for item in history))
+            by_turn = [
+                ({}, ()) if turn in unchanged_turns else lexicon._parse((text,), "es")
+                for turn, text in enumerate(comparison)
+            ]
+            accepted, unknown = lexicon._parse(active.values(), "en")
+        except (ValueError, KeyError, TypeError, IndexError):
+            return []
+        if unknown or any(remaining for _, remaining in by_turn):
+            return []
+        facts = {fact for parsed, _ in by_turn for fact in parsed}
+        if facts != set(accepted):
+            return []
+        unresolved = {fact.arguments[0] for fact in facts if fact.modality != "asserted" or fact.negated}
+        signed_objects = [{fact.arguments[0] for fact in parsed if fact.predicate in {"existence", "visibility"}
+                           and fact.modality == "asserted" and not fact.negated} - unresolved
+                          for parsed, _ in by_turn]
+        for objects, (parsed, _) in zip(signed_objects, by_turn, strict=True):
+            if "balcony" not in unresolved and any(
+                fact.predicate == "visible_balcony_railings" and fact.modality == "asserted" and not fact.negated
+                for fact in parsed
+            ):
+                objects.add("balcony")
     reviewed = {}
     for turn, text in enumerate(observations):
         plan = compile_atomic_claims_v2(text, proper_toponyms=tuple(re.findall(r"«([^»]+)»", text)))
-        for claim in plan["claims"]:
+        additions = tuple(explicit_visual_objects(text))
+        for claim in (*plan["claims"], *additions):
             if claim["kind"] not in {"object_presence", "visible_text"}:
+                continue
+            if (signed_objects is not None and (claim["kind"] != "object_presence"
+                    or claim["value"]["object_type"] not in signed_objects[turn])):
                 continue
             key = (claim["kind"], claim["evidence"]["text"].casefold())
             reviewed.setdefault(key, {"claim": claim, "source_turn": turn,
-                                      "review_ref": plan["extractor"]["version"]})
+                                      "review_ref": ("affirmative-visual-objects-v1" if claim in additions
+                                                     else plan["extractor"]["version"])})
     return list(reviewed.values())
 
 
@@ -280,26 +345,45 @@ class ExpansionRefinement:
         if not claims:
             return neutral
         verified = {}
+        parks = getattr(self, "park_exports", None)
+        if parks is not None and parks.keys() != self.profile.manifests.keys():
+            raise ValueError("El suplemento de parques debe cubrir todas las regiones")
+        seed_directory = getattr(self.profile, "seed_directory", None)
+        seed_options = {} if seed_directory is None else {"seed_directory": seed_directory}
         for region, files in self.profile.manifests.items():
             if cancelled.is_set():
                 raise StageStopped("CANCELLED")
-            ids = tuple(row["candidate_id"] for row in ranking[:len(source.reserve_top_n)] if row["region"] == region)
+            ids = tuple(cid for cid in source.reserve_top_n if self.profile.candidate_regions[cid] == region)
             if not ids:
                 continue
             inputs = load_expansion_f3_inputs(
                 self.profile.catalog.parent.parent, files["f2"].parent,
                 ROOT / "data/raw/osm/f4_sources/madrid-geofabrik-20261014",
-                ROOT / "third_party/osm-polygon-features/v0.9.2/polygon-features.json", region=region,
+                ROOT / "third_party/osm-polygon-features/v0.9.2/polygon-features.json", region=region, **seed_options,
             )
-            verifier = OSMGeometryVerifier.from_f3_inputs(inputs)
+            options = {"park_export": parks[region]} if parks is not None else {}
+            verifier = OSMGeometryVerifier.from_f3_inputs(inputs, **options)
             regional = verifier.verify_catalog(replace(source, reserve_top_n=ids), claims, inputs.catalog)
             verified.update((row.candidate_id, row) for row in regional.candidates)
+        geometry = "regional-f3-epsg25830"
+        if parks is not None:
+            geometry += "+complete-parks-" + digest({region: export[1] for region, export in parks.items()})
         return replace(neutral, candidates=tuple(verified[cid] for cid in source.reserve_top_n),
-                       geometry_policy="regional-f3-epsg25830")
+                       geometry_policy=geometry)
 
     def osm(self, operation, payload, directory, cancelled):
         handoff = payload["handoff"]
         source = refinement(handoff)
+        if handoff.get("provenance", {}).get("refinement_text_policy"):
+            from .dialogue_literal_refinement import POLICY, score_literal_osm
+            if handoff["provenance"]["refinement_text_policy"] == POLICY:
+                # Cada operación conserva su propio vínculo cartográfico.
+                from copy import copy
+                local = copy(self)
+                local.park_exports = self.profile.madrid_park_exports()
+                return score_literal_osm(local, source, operation, directory, cancelled)
+        if getattr(self.inference, "conditioned_f53", False):
+            return self.conditioned_osm(operation, handoff, source, directory, cancelled)
         pending = directory / "pending.json"
         version = read(pending)["expected"]["input"]["prompt_version"] if pending.is_file() else STRUCTURED_PROMPT_VERSION
         plan = prepare_osm_extraction(source, operation["session_id"], version=version)
@@ -318,11 +402,7 @@ class ExpansionRefinement:
         decisions = audit["evidence"].decisions
         claims = tuple(row.claim for row in decisions if row.status == "eligible")
         started = monotonic()
-        verified = self.verification(source, claims, cancelled)
-        policy = ScoringPolicy("osm-positive-provisional",
-                               {claim.claim_id: EvidenceWeight(1.0) for claim in claims if claim.relation == "inside"},
-                               0.1, minimum_coverage=0.5, mode="positive")
-        scored = score_verification(verified, policy)
+        verified, policy, scored = self.score_osm(source, claims, cancelled)
         scores = {row.candidate_id: asdict(row) for row in scored.candidate_scores}
         reserve = set(source.reserve_top_n)
         order = tuple(cid for cid in scored.candidate_order if cid in reserve)
@@ -342,6 +422,64 @@ class ExpansionRefinement:
             fallback = "extraction_worker_failed"
         return OptionalStage(order, scores, evidence, fallback), {
             **telemetry, "extraction_wall_seconds": extraction_seconds,
+            "geometry_and_scoring_seconds": monotonic() - started,
+        }
+
+    def score_osm(self, source, claims, cancelled):
+        verified = self.verification(source, claims, cancelled)
+        policy = ScoringPolicy("osm-positive-provisional",
+                               {claim.claim_id: EvidenceWeight(1.0) for claim in claims if claim.relation == "inside"},
+                               0.1, minimum_coverage=0.5, mode="positive")
+        return verified, policy, score_verification(verified, policy)
+
+    def conditioned_osm(self, operation, handoff, source, directory, cancelled):
+        from . import dialogue_refinement_selector_candidate as selector
+        from .dialogue_refinement_conditioned import admit_conditioned_extraction
+        from src.tfg_phase0.f53_selector_contract import selection_input
+
+        started = monotonic()
+        session_id = operation["session_id"]
+        report = admit_conditioned_extraction(source, session_id)
+        calls, telemetry = 0, {}
+        if report["status"] == "selection_required":
+            if not getattr(self.inference, "f53_selector_runtime", None):
+                raise StageStopped("F53_SELECTION_UNVERIFIED", "El menú requiere su calificación independiente.")
+            contextual = True
+            prepared = selector.prepare(source, session_id, contextual=contextual)
+            pending = directory / "pending.json"
+            if pending.is_file():
+                sealed_selection = read(pending)["expected"]["input"]["selection_sha256"]
+                if sealed_selection != prepared["selection"]["sha256"]:
+                    contextual = False
+                    prepared = selector.prepare(source, session_id, contextual=contextual)
+                    if sealed_selection != prepared["selection"]["sha256"]:
+                        raise StageStopped("INVALID_F53_EVIDENCE", "El menú persistido no coincide con su entrada.")
+            inputs = selection_input(prepared)
+            raw, telemetry = self.inference.extract(operation, handoff, inputs, directory, cancelled)
+            if raw is None:
+                raise StageStopped("INVALID_F53_EVIDENCE", "El selector no devolvió un resultado liberado.")
+            calls = 1
+            report = selector.admit(source, session_id, answer=raw, selection_sha256=inputs["selection_sha256"],
+                                    contextual=contextual)
+        if report["status"] not in {"admitted", "coverage_blocked"}:
+            raise StageStopped("INVALID_F53_EVIDENCE", report["status"])
+        extraction_seconds = monotonic() - started
+        claims = tuple(row.claim for row in report["decisions"] if row.status == "eligible")
+        started = monotonic()
+        verified, policy, scored = self.score_osm(source, claims, cancelled)
+        evidence = {"f53_status": report["status"], "coverage": report["coverage"],
+                    "coverage_accredited": report["coverage_accredited"],
+                    "selection_sha256": report["selection_sha256"], "policy": asdict(policy),
+                    **({"selection_vetoes": report["selection_vetoes"]} if report.get("selection_vetoes") else {}),
+                    "decisions": [asdict(row) for row in report["decisions"]],
+                    "candidates": [asdict(row) for row in verified.candidates]}
+        atomic(directory / "extraction-admission.json", evidence)
+        reserve = set(source.reserve_top_n)
+        order = tuple(cid for cid in scored.candidate_order if cid in reserve)
+        scores = {row.candidate_id: asdict(row) for row in scored.candidate_scores}
+        fallback = ("f53_coverage_blocked" if report["status"] == "coverage_blocked" else scored.fallback_reason)
+        return OptionalStage(order, scores, evidence, fallback), {
+            **telemetry, "f53_model_calls": calls, "extraction_wall_seconds": extraction_seconds,
             "geometry_and_scoring_seconds": monotonic() - started,
         }
 
@@ -368,7 +506,9 @@ class ExpansionRefinement:
                           cartographic_provenance=handoff["provenance"]["catalog_identity"],
                           dialogue_provenance=handoff["provenance"])
         reviewed = visual_claims(source)
-        plan = prepare_visual_refinement(visual, reviewed)
+        details = grounded_visual_details(source, reviewed)
+        plan = prepare_visual_refinement(visual, reviewed,
+                                         ground_compound_claims=bool(self.cuda_visual_batch))
         deferred_ids = {item["claim_id"] for item in plan["claims"][self.max_visual_claims:]}
         reviewed = [item for item in reviewed if item["claim"]["claim_id"] not in deferred_ids]
         report, qualified, receipts = {}, {}, {}
@@ -395,7 +535,8 @@ class ExpansionRefinement:
             def assess_batch(views):
                 if not joint_claims:
                     return {}
-                responses, receipt = self.cuda_visual_batch(operation, views, joint_claims, directory, cancelled)
+                responses, receipt = self.cuda_visual_batch(operation, views, joint_claims, directory, cancelled,
+                                                             handoff_sha256=digest(handoff))
                 joint_workers.append(receipt)
                 for cid, response in responses.items():
                     for record in response["records"]:
@@ -407,10 +548,12 @@ class ExpansionRefinement:
             qualified, report, receipts, view_timing = self.qualified_views(
                 operation, source, directory, cancelled, assess=joint_assessment,
                 assess_batch=assess_batch if self.cuda_visual_batch else None,
+                candidate_order=order,
             )
             visual = replace(visual, mapillary_evidence_by_candidate=qualified)
         if deferred_ids or qualified:
-            plan = prepare_visual_refinement(visual, reviewed)
+            plan = prepare_visual_refinement(visual, reviewed,
+                                             ground_compound_claims=bool(self.cuda_visual_batch))
 
         reused, remaining = {}, []
         for task in plan["physical"]["tasks"]:
@@ -441,8 +584,17 @@ class ExpansionRefinement:
         verdict_seconds = monotonic() - started
         if joint_workers:
             telemetry["visual_workers"] = [*joint_workers, *telemetry["visual_workers"]]
+            if len(telemetry["visual_workers"]) == 1 and joint_workers[0].get("protected_dispatch"):
+                telemetry.update({key: joint_workers[0][key]
+                                  for key in ("supervisor_terminal", "pgx_authority_sha256")})
         started = monotonic()
-        outcome = combine_visual_refinement(visual, plan, results, beta_visual=0.1)
+        qualified_results = {
+            task["task_id"]: qualify_visual_verdict(task["claim"], results[task["task_id"]])
+            for task in plan["physical"]["tasks"]
+        }
+        outcome = combine_visual_refinement(
+            visual, plan, qualified_results, beta_visual=0.1, require_distinctive_evidence=True,
+        )
         reranking_seconds = monotonic() - started
         fallback = outcome["fallback"]
         if fallback and not plan["claims"]:
@@ -451,7 +603,9 @@ class ExpansionRefinement:
             fallback = "no_quality_admitted_view"
         return OptionalStage(outcome["vlm_order"], outcome["scores"], {
             "photography": report, "quality": receipts, "results": outcome["visual_results"],
-            "physical_results": results, "plan": plan, "deferred_claim_ids": sorted(deferred_ids),
+            "physical_results": qualified_results, "plan": plan, "deferred_claim_ids": sorted(deferred_ids),
+            "grounded_text_details": details,
+            "generic_support_suppressed": outcome["generic_support_suppressed"],
         }, fallback), {**telemetry, "visual_timing": {**view_timing,
                        "remaining_verdicts_wall_seconds": verdict_seconds,
                        "reranking_seconds": reranking_seconds}}
@@ -467,7 +621,8 @@ class ExpansionRefinement:
         atomic(receipt, {"gate_and_claims": combined})
         return combined
 
-    def qualified_views(self, operation, source, directory, cancelled, *, assess=None, assess_batch=None):
+    def qualified_views(self, operation, source, directory, cancelled, *, assess=None, assess_batch=None,
+                        candidate_order=None):
         if assess is None and assess_batch is None:
             assess = self.inference.quality
         if hasattr(self.inference, "visual_profile"):
@@ -480,19 +635,25 @@ class ExpansionRefinement:
                 raise StageStopped("VISUAL_PROFILE_MISMATCH")
             else:
                 atomic(mode, {"profile": profile})
-        rows = [{"candidate_id": row["candidate_id"], "rank": row["rank"],
-                 "lat": row["latitude"], "lon": row["longitude"]}
-                for row in source.last_valid_ranking["results"][:PANEL_SIZE]]
         reference = operation["operation_id"]
         selection_file = directory / "photo-selection.json"
         started = monotonic()
         selection_reused = selection_file.is_file()
+        ranking = source.last_valid_ranking["results"]
+        rows_by_id = {row["candidate_id"]: row for row in ranking}
         if selection_reused:
             saved = read(selection_file)
         else:
+            order = candidate_order if candidate_order is not None else tuple(
+                row["candidate_id"] for row in ranking[:PANEL_SIZE]
+            )
+            rows = [{"candidate_id": cid, "rank": position,
+                     "lat": rows_by_id[cid]["latitude"], "lon": rows_by_id[cid]["longitude"]}
+                    for position, cid in enumerate(order, 1)]
             try:
                 selected, report = self.acquisition.acquire(rows, reference=reference, cancelled=cancelled,
-                                                            allow_network=self.allow_network)
+                                                            allow_network=self.allow_network,
+                                                            refinement=candidate_order is not None)
                 options = sorted(selected.values(), key=lambda row: (
                     row["classification"] != "camera_inside_candidate", row["surface_distance_m"],
                     row["rank"], row["global_record_id"],
@@ -517,8 +678,9 @@ class ExpansionRefinement:
             finally:
                 self.acquisition.cache.release(reference)
         selection_seconds = monotonic() - started
-        candidates = {row["candidate_id"]: row for row in source.last_valid_ranking["results"]
-                      if row["candidate_id"] in saved["photos"]}
+        candidates = {cid: rows_by_id[cid] for cid in saved["photos"]}
+        if candidate_order is not None and candidates.keys() - set(candidate_order):
+            raise StageStopped("INVALID_TERMINAL", "La selección visual contiene un candidato fuera de la reserva")
         qualified, receipts = {}, {}
         admissible_views = {}
         geometry_seconds = worker_seconds = 0.0

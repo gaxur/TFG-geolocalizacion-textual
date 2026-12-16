@@ -33,8 +33,6 @@ const apiRequests = [];
 const externalMapRequests = [];
 const pmtilesRangeRequests = [];
 const mapContextRequests = [];
-const progressConnections = new Map();
-const progressSequences = new Map();
 const cellCollections = new Map();
 const localMapManifestPath = path.join(mapAssetsRoot, 'map-assets.json');
 const hasLocalCells = fs.existsSync(localMapManifestPath) &&
@@ -102,73 +100,6 @@ const syntheticMapAssets = {
 const mapAssets = realMapManifest || syntheticMapAssets;
 const candidateAt = (galleryId, index) => cellsForGallery(galleryId).features[index];
 const candidateKeyAt = (galleryId, index) => `${galleryId}:${candidateAt(galleryId, index).properties.candidate_id}`;
-
-const freeTextSessionId = 'freetext-operational-00000000-0000-0000-0000-000000000001';
-let freeTextStage = 0;
-function freeTextSession() {
-  const snapshots = Array.from({ length: freeTextStage + 1 }, (_, stageIndex) => {
-    const collection = cellsForGallery('madrid-50m');
-    const offset = stageIndex * 10;
-    return {
-      stage: `E${stageIndex}`,
-      gallery_id: 'madrid-50m',
-      candidate_count: mapAssets.galleries['madrid-50m'].candidate_count,
-      ranking_sha256: String(stageIndex + 1).repeat(64),
-      results: Array.from({ length: 10 }, (_, index) => {
-        const properties = collection.features[offset + index].properties;
-        return {
-          rank: index + 1,
-          candidate_id: properties.candidate_id,
-          latitude: properties.center_latitude,
-          longitude: properties.center_longitude,
-          cosine_similarity: .9 - index * .01,
-        };
-      }),
-    };
-  });
-  const completed = freeTextStage === 3;
-  return {
-    schema_version: '1.0', contract_version: 'atlas-dialogue-freetext-operational-session-public-v1',
-    session_id: freeTextSessionId, policy_id: 'dialogue-vpr-freetext-v1-operational',
-    status: completed ? 'completed' : 'waiting_user', final_stage: `E${freeTextStage}`,
-    turns: Array.from({ length: freeTextStage + (completed ? 0 : 1) }, (_, index) => ({
-      index: index + 1, question: `Pregunta ${index + 1}`,
-      answer_literal: index < freeTextStage ? `Respuesta ${index + 1}` : null,
-    })),
-    current_question: completed ? null : { turn_index: freeTextStage + 1, question_id: `q${freeTextStage + 1}`, question: `Pregunta ${freeTextStage + 1}`, question_sha256: 'e'.repeat(64) },
-    stage_snapshots: snapshots,
-  };
-}
-
-function publishProgress(queryId, eventType, stageId, status, message, extra = {}) {
-  const response = progressConnections.get(queryId);
-  if (!response || response.destroyed || response.writableEnded) return;
-  const sequence = (progressSequences.get(queryId) || 0) + 1;
-  progressSequences.set(queryId, sequence);
-  response.write(`data: ${JSON.stringify({ schema_version: '1.0', event_type: eventType, query_id: queryId, sequence, stage_id: stageId, state: status, message, ...extra })}\n\n`);
-}
-
-function simulateProgressForTest(body, { complete = true } = {}) {
-  const queryId = body.query.query_id;
-  publishProgress(queryId, 'pipeline', 'pipeline', 'running', 'Fixture de eventos de prueba.');
-  publishProgress(queryId, 'stage', 'llm', body.processing_mode === 'with_llm' ? 'running' : 'skipped', body.processing_mode === 'with_llm' ? 'Qwen de prueba está activo.' : 'Fixture: consulta sin LLM.');
-  if (body.processing_mode === 'with_llm') publishProgress(queryId, 'stage', 'llm', 'completed', 'Transformación fake de prueba terminada.');
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'running', 'CT2L fake de prueba en curso.');
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'running', 'Codificación fake de prueba.', { subphase: { id: 'text_encoding', state: 'running' } });
-  if (!complete) return;
-  finishProgressForTest(body);
-}
-
-function finishProgressForTest(body) {
-  const queryId = body.query.query_id;
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'running', 'Codificación fake de prueba terminada.', { subphase: { id: 'text_encoding', state: 'completed', elapsed_ms: 0.4 } });
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'running', 'Ranking fake de prueba.', { subphase: { id: 'ranking', state: 'running', gallery_id: body.gallery_id } });
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'running', 'Ranking fake de prueba terminado.', { subphase: { id: 'ranking', state: 'completed', elapsed_ms: 0.3, gallery_id: body.gallery_id } });
-  publishProgress(queryId, 'stage', 'crosstext2loc', 'completed', 'Top-10 fake de prueba listo.', { elapsed_ms: 1 });
-  publishProgress(queryId, 'stage', 'vlm', 'skipped', 'Fixture: postprocesado visual omitido.');
-  publishProgress(queryId, 'stage', 'dialoguevpr', 'unavailable', 'Fixture: DialogueVPR no integrado.');
-  publishProgress(queryId, 'pipeline', 'pipeline', 'completed', 'Fixture de pipeline de prueba completada.', { elapsed_ms: 2 });
-}
 
 function fakeRetrieval(body) {
   const galleryCount = mapAssets.galleries[body.gallery_id]?.candidate_count || (body.gallery_id === 'madrid-25m' ? 1115 : 253);
@@ -263,93 +194,29 @@ const server = http.createServer((request, response) => {
     response.end(fs.readFileSync(localPmtilesProvenancePath));
     return;
   }
-  const progressPath = /^\/api\/v1\/progress\/(.+)$/.exec(url.pathname);
-  if (progressPath && request.method === 'GET') {
-    const queryId = decodeURIComponent(progressPath[1]);
-    response.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache, no-transform',
-      'X-Accel-Buffering': 'no',
-    });
-    progressConnections.set(queryId, response);
-    response.on('close', () => {
-      if (progressConnections.get(queryId) === response) progressConnections.delete(queryId);
-    });
-    response.write(`data: ${JSON.stringify({ schema_version: '1.0', event_type: 'connected', query_id: queryId, sequence: 0 })}\n\n`);
-    return;
-  }
   if (url.pathname === '/api/v1/capabilities') {
     response.writeHead(200, { 'Content-Type': 'application/json' });
      response.end(JSON.stringify({ schema_version: '1.0', api_version: 'v3-experimental', retrievers: [{ id: 'crosstext2loc', available: true, scores_are_probabilities: false }], processing_modes:[{id:'no_llm',available:true,variant:'es_original'},{id:'with_llm',available:true,variant:'en_cartographic',experimental:true}], postprocessing_capabilities:[{id:'topn_visual_promotion',available:false,enabled:false,source:null,online_inference:false}], pipeline_progress:{transport:'sse',endpoint_template:'/api/v1/progress/{query_id}',stages:[{id:'llm',available:true},{id:'crosstext2loc',available:true},{id:'vlm',available:false,online_inference:false},{id:'dialoguevpr',available:false,reason:'not_integrated_in_mvp_endpoint'}]}, galleries: [{ gallery_id: 'madrid-50m', candidate_count: 253 }, { gallery_id: 'madrid-25m', candidate_count: 1115 }], search_area: { region_id: 'madrid_pilot', crs: 'EPSG:4326', bbox: { north: 40.42, south: 40.412, east: -3.699, west: -3.709 } }, supported_languages: { policy_status: 'experimental', accepted_codes: ['es'] } }));
     return;
   }
-  if (url.pathname === '/api/v1/dialogue/queries') {
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ available: false, queries: [], adaptive_sessions: [] }));
-    return;
-  }
-  if (url.pathname === '/api/v1/dialogue/variants') {
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ contract_version: 'description-length-experiments-v1', variant_count: 0, condition_count: 0, scope_query_ids: [], variants: [] }));
-    return;
-  }
-  if (url.pathname === '/api/v1/dialogue-freetext/pilots') {
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ contract_version: 'atlas-dialogue-freetext-policy-catalogue-v1', policies: [{ policy_id: 'dialogue-vpr-freetext-v1-operational', available: true, enabled: true }] }));
-    return;
-  }
-  if (url.pathname === '/api/v1/dialogue-freetext/pilot') {
-    response.writeHead(404, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Sin piloto histórico.' } }));
-    return;
-  }
-  if (url.pathname === '/api/v1/dialogue-freetext/sessions' && request.method === 'POST') {
-    freeTextStage = 0;
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify(freeTextSession()));
-    return;
-  }
-  const freeTextEventsPath = new RegExp(`^/api/v1/dialogue-freetext/sessions/${freeTextSessionId}/events$`);
-  if (freeTextEventsPath.test(url.pathname)) {
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify({ events: [{ event_id: freeTextStage + 1, stage: `E${freeTextStage}`, status: freeTextStage === 3 ? 'completed' : 'waiting_user' }] }));
-    return;
-  }
-  const freeTextSessionPath = new RegExp(`^/api/v1/dialogue-freetext/sessions/${freeTextSessionId}$`);
-  if (freeTextSessionPath.test(url.pathname) && request.method === 'GET') {
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify(freeTextSession()));
-    return;
-  }
-  const freeTextAnswerPath = new RegExp(`^/api/v1/dialogue-freetext/sessions/${freeTextSessionId}/answers$`);
-  if (freeTextAnswerPath.test(url.pathname) && request.method === 'POST') {
-    freeTextStage = Math.min(3, freeTextStage + 1);
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify(freeTextSession()));
-    return;
-  }
   if (url.pathname === '/api/v1/retrievals' && request.method === 'POST') {
-      let raw = '';
-      request.on('data', chunk => raw += chunk);
-      request.on('end', () => {
-      const body = JSON.parse(raw); apiRequests.push(body);
+    let raw = '';
+    request.on('data', chunk => raw += chunk);
+    request.on('end', () => {
+      const body = JSON.parse(raw);
+      apiRequests.push(body);
       if (body.query.text === 'trigger-busy') {
-        publishProgress(body.query.query_id, 'pipeline', 'pipeline', 'failed', 'Fixture: runtime ocupado.', { outcome: 'RUNTIME_BUSY' });
         response.writeHead(503, { 'Content-Type': 'application/json' });
         response.end(JSON.stringify({ error: { code: 'RUNTIME_BUSY', message: 'busy', request_id: body.query.query_id } }));
         return;
       }
       const send = () => {
-        if (body.query.text === 'trigger-slow') finishProgressForTest(body);
-        else simulateProgressForTest(body);
         if (response.destroyed || response.writableEnded) return;
         response.writeHead(200, { 'Content-Type': 'application/json', 'X-Request-ID': body.query.query_id });
         response.end(JSON.stringify(fakeRetrieval(body)));
       };
-      if (body.query.text === 'trigger-slow') {
-        simulateProgressForTest(body, { complete: false });
-        setTimeout(send, 8000);
-      } else send();
+      if (body.query.text === 'trigger-slow') setTimeout(send, 1200).unref();
+      else send();
     });
     return;
   }
@@ -398,165 +265,89 @@ try {
      const image = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
      fs.writeFileSync(path.join(output, filename), Buffer.from(image.data, 'base64'));
    };
-   const waitFor = async expression => { for (let i = 0; i < 120; i++) { if (await evaluate(expression)) return; await delay(100); } throw new Error(`Timeout: ${expression}`); };
-   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
-   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1080, deviceScaleFactor: 1, mobile: false });
-   await send('Page.navigate', { url: baseUrl });
-   await waitFor(`!!document.querySelector('#description') && !document.querySelector('[data-dropdown="gallery"]').disabled`);
-   await waitFor(`document.querySelector('#results-map')?.dataset.renderer === 'maplibre' && document.querySelectorAll('#results-map canvas.maplibregl-canvas').length === 1`);
-   const initialMapInstance = await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`);
-    assert.equal(await evaluate(`document.querySelectorAll('#results-map canvas').length`), 1, 'la aplicación principal monta un solo canvas MapLibre');
-    assert.ok(mapContextRequests.includes('/map-context/madrid-context-2000m.pmtiles'), 'MapLibre solicita la ruta PMTiles local exacta');
-    assert.deepEqual([...new Set(mapContextRequests)].filter(route => route !== '/map-context/madrid-context-2000m.pmtiles.provenance.json'), ['/map-context/madrid-context-2000m.pmtiles'], 'no se solicitan rutas de contexto cartográfico inesperadas');
-   if (hasLocalPmtiles) assert.ok(mapContextRequests.includes('/map-context/madrid-context-2000m.pmtiles.provenance.json'), 'se solicita la provenance local exacta');
-   assert.match(await evaluate(`document.querySelector('.service-badge').textContent`), /CrossText2Loc/);
-  assert.equal(await evaluate(`document.querySelectorAll('.result-card').length`), 0);
-  await fill('Una plaza amplia rodeada de edificios y calles estrechas');
-   await click('.search-button');
-     await waitFor(`document.querySelectorAll('.result-card').length === 10`);
-     await waitFor(`document.querySelector('.pipeline-panel')?.dataset.pipelineOverall === 'completed'`);
-     assert.equal(await evaluate(`document.querySelector('.result-card h3').textContent`), candidateAt('madrid-50m', 0).properties.candidate_id);
-     assert.equal(await evaluate(`document.querySelector('.pipeline-query p').textContent`), 'Una plaza amplia rodeada de edificios y calles estrechas', 'la descripción enviada sigue visible junto al progreso');
-   assert.match(await evaluate(`document.querySelector('.score-row').textContent`), /Similitud coseno\s*0\.3100/);
-   assert.equal(await evaluate(`document.querySelector('.score-row').textContent.includes('%')`), false, 'la similitud coseno se presenta como puntuación, no como porcentaje');
-    assert.match(await evaluate(`document.querySelector('.results-footnote').textContent`), /no (?:representa|es) una probabilidad/);
-    assert.equal(await evaluate(`document.querySelector('[data-stage="llm"]').classList.contains('state-skipped')`), true);
-    assert.equal(await evaluate(`document.querySelector('[data-stage="crosstext2loc"]').classList.contains('state-completed')`), true);
-    assert.equal(await evaluate(`document.querySelector('[data-stage="dialoguevpr"]').classList.contains('state-unavailable')`), true);
-      await waitFor(`document.querySelectorAll('.map-result-marker').length === 10`);
-    assert.equal(await evaluate(`document.querySelector('#results-map').dataset.renderer`), 'maplibre');
-    assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), initialMapInstance, 'la primera búsqueda actualiza la instancia ya montada');
+  const waitFor = async expression => {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      if (await evaluate(expression)) return;
+      await delay(100);
+    }
+    throw new Error(`Timeout: ${expression}; frontend: ${JSON.stringify(errors)}; red: ${JSON.stringify(failedRequests)}`);
+  };
+  const waitForRanking = async galleryId => {
+    await waitFor(`document.querySelectorAll('.result-card').length === 10 &&
+      document.querySelector('#results-map')?.dataset.mapCellCount === '10'`);
+    const expected = cellsForGallery(galleryId).features.slice(0, 10).map(row => row.properties.candidate_id);
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.result-card h3'), node => node.textContent)`), expected);
+    assert.equal(await evaluate(`document.querySelectorAll('.map-result-marker').length`), 10);
     assert.equal(await evaluate(`document.querySelectorAll('#results-map canvas.maplibregl-canvas').length`), 1);
-   assert.equal(await evaluate(`document.querySelectorAll('.map-result-marker').length`), 10);
-   assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapCandidateCount`), '10');
-    assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapCellCount`), '10');
-    assert.match(await evaluate(`document.querySelector('.cell-legend').textContent`), /50 × 50 m/);
-      assert.equal(await evaluate(`document.querySelectorAll('.map-result-marker.is-top-result').length`), 1);
-      if (hasLocalPmtiles) {
-        try {
-          await waitFor(`document.querySelector('#results-map').dataset.mapBasemap === 'ready' && !document.querySelector('[data-map-action="mode-3d"]').disabled`);
-        } catch (error) {
-          const mapState = await evaluate(`({dataset:{...document.querySelector('#results-map').dataset},status:document.querySelector('#map-data-status')?.textContent,mode3dDisabled:document.querySelector('[data-map-action="mode-3d"]')?.disabled})`);
-          throw new Error(`${error.message}; estado local del mapa: ${JSON.stringify(mapState)}; fallos de red: ${JSON.stringify(failedRequests)}; errores JS: ${JSON.stringify(errors)}`);
-        }
-       assert.ok(pmtilesRangeRequests.length > 0, 'MapLibre lee PMTiles real mediante HTTP Range local');
-       assert.ok(pmtilesRangeRequests.some(range => range.end >= localPmtilesTileDataOffset), 'MapLibre leyó bytes de teselas, no solo la cabecera/metadata');
-       assert.match(await evaluate(`document.querySelector('#map-data-status').textContent`), /6\/3517.*105\/2510.*no es una medición independiente/i);
-       assert.match(await evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /OpenStreetMap contributors/);
-       await click('[data-map-action="mode-3d"]');
-       assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapMode`), '3d');
-       assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapBuilding3dLayer`), 'ready');
-       assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapBuilding3dVisibility`), 'visible');
-       await waitFor(`Number(document.querySelector('#results-map').dataset.mapBuilding3dRenderedFeatureCount) > 0`);
-       await click('[data-map-action="mode-2d"]');
-       assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapMode`), '2d');
-       assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapBuilding3dVisibility`), 'none');
-     } else {
-       assert.equal(await evaluate(`document.querySelector('[data-map-action="mode-3d"]').disabled`), true);
-     }
-    await click('[data-map-action="grid"]');
-    assert.equal(await evaluate(`document.querySelector('[data-map-action="grid"]').getAttribute('aria-pressed')`), 'true');
-    await click('[data-map-action="grid"]');
-    await click('[data-map-action="north"]');
-    await click('[data-map-action="reset"]');
-    const mapInstance = await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`);
-   await click(`[data-select="${candidateKeyAt('madrid-50m', 1)}"]`);
-   assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), mapInstance, 'el renderer permanece montado entre actualizaciones');
-    assert.equal(await evaluate(`document.querySelector('[data-select="${candidateKeyAt('madrid-50m', 1)}"]').getAttribute('aria-pressed')`), 'true');
-    assert.equal(await evaluate(`document.querySelector('.map-result-marker[data-candidate-key="${candidateKeyAt('madrid-50m', 1)}"]').getAttribute('aria-pressed')`), 'true');
-    await click(`.map-result-marker[data-candidate-key="${candidateKeyAt('madrid-50m', 2)}"]`);
-    assert.equal(await evaluate(`document.querySelector('[data-select="${candidateKeyAt('madrid-50m', 2)}"]').getAttribute('aria-pressed')`), 'true');
+  };
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Network.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: `${baseUrl}/#explore` });
+  await waitFor(`document.querySelector('#description') && !document.querySelector('[data-dropdown="gallery"]').disabled`);
+  await waitFor(`document.querySelector('#results-map')?.dataset.renderer === 'maplibre' &&
+    document.querySelectorAll('#results-map canvas.maplibregl-canvas').length === 1`);
+  assert.match(await evaluate(`document.querySelector('.service-badge').textContent`), /CrossText2Loc/);
+  assert.equal(await evaluate(`document.querySelectorAll('.result-card').length`), 0);
+
+  await fill('Una plaza amplia rodeada de edificios y calles estrechas');
+  await click('.search-button');
+  await waitForRanking('madrid-50m');
   assert.equal(apiRequests.length, 1);
   assert.equal(apiRequests[0].contract_version, 'atlas-experimental-retrieval-request-v2');
-  assert.equal(apiRequests[0].gallery_id, 'madrid-50m'); assert.equal(apiRequests[0].processing_mode,'no_llm');
+  assert.equal(apiRequests[0].gallery_id, 'madrid-50m');
+  assert.equal(apiRequests[0].processing_mode, 'no_llm');
   assert.ok(!Object.hasOwn(apiRequests[0], 'ground_truth'));
+  assert.match(await evaluate(`document.querySelector('.results-footnote').textContent`), /no es una probabilidad/);
+  assert.match(await evaluate(`document.querySelector('.score-row').textContent`), /0\.3100/);
+  const selectedKey = candidateKeyAt('madrid-50m', 1);
+  await click(`[data-select="${selectedKey}"]`);
+  await waitFor(`document.querySelector('#results-map')?.dataset.selectedKey === ${JSON.stringify(selectedKey)}`);
+  assert.equal(await evaluate(`document.querySelector('.map-result-marker.is-selected').dataset.candidateKey`), selectedKey);
+  await capture('exploracion-escritorio.png');
+
   await click('[data-dropdown="gallery"]');
-  await waitFor(`!!document.querySelector('[data-select-id="gallery"][data-select-value="madrid-25m"]')`);
-   await click('[data-select-id="gallery"][data-select-value="madrid-25m"]');
-   assert.match(await evaluate(`document.querySelector('#gallery-value').textContent`), /25 m/);
-   await fill('Una plaza madrileña junto a calles peatonales');
-    await click('.search-button');
-    await waitFor(`document.querySelectorAll('.result-card').length === 10 && document.querySelector('#results-map').dataset.mapCellCount === '10'`);
-    await waitFor(`document.querySelector('.pipeline-panel')?.dataset.pipelineOverall === 'completed'`);
-    assert.equal(await evaluate(`document.querySelectorAll('.map-result-marker').length`), 10);
-    await click('[data-dropdown="processing"]'); await click('[data-select-id="processing"][data-select-value="with_llm"]');
-   assert.match(await evaluate(`document.querySelector('#processing-value').textContent`), /Con LLM/);
-    assert.match(await evaluate(`document.querySelector('.cell-legend').textContent`), /25 × 25 m/);
-   await fill('Una descripción con una plaza y una estación cercana');
-   await click('.search-button');
-   await waitFor(`document.querySelectorAll('.result-card').length === 10 && document.querySelector('.pipeline-panel')?.dataset.pipelineOverall === 'completed'`);
-   assert.equal(await evaluate(`document.querySelector('[data-stage="llm"]').classList.contains('state-completed')`), true);
-   assert.equal(await evaluate(`document.querySelector('[data-stage="crosstext2loc"]').classList.contains('state-completed')`), true);
-   await fill('trigger-busy');
-   await click('.search-button');
-   await waitFor(`document.querySelector('.service-state.error')?.textContent.includes('ocupado')`);
-   assert.equal(await evaluate(`document.querySelector('.pipeline-panel')?.dataset.pipelineOverall`), 'failed');
-   await fill('trigger-slow');
-   const mapInstanceBeforeSlow = await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`);
-   await click('.search-button');
-   await waitFor(`!!document.querySelector('[data-action="cancel"]')`);
-   await waitFor(`document.querySelector('[data-stage="crosstext2loc"]')?.classList.contains('state-running')`);
-   const slowQueryId = await evaluate(`document.querySelector('.pipeline-panel')?.dataset.queryId`);
-   assert.match(await evaluate(`document.querySelector('.pipeline-subphase')?.textContent || ''`), /Codificando/);
-   assert.equal(await evaluate(`document.querySelector('.pipeline-panel').getAttribute('aria-busy')`), 'true');
-   assert.equal(await evaluate(`document.querySelector('[data-stage="crosstext2loc"]').getAttribute('aria-current')`), 'step');
-   assert.equal(await evaluate(`document.querySelector('.pipeline-steps').getAttribute('aria-label')`), 'Etapas del procesamiento');
-   assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), mapInstanceBeforeSlow, 'los eventos activos de progreso no reconstruyen MapLibre');
-   assert.equal(await evaluate(`document.querySelector('#description').value`), 'trigger-slow', 'la descripción permanece en el campo durante la ejecución');
-   await capture('pipeline-progress-desktop.png');
-   await click('[data-action="cancel"]');
-   await waitFor(`document.querySelector('#toast')?.textContent.includes('cancelada')`);
-   assert.equal(await evaluate(`document.querySelector('.pipeline-panel')?.dataset.pipelineOverall`), 'cancelled');
-   await fill('trigger-busy');
-   await click('.search-button');
-   await waitFor(`document.querySelector('.service-state.error')?.textContent.includes('ocupado')`);
-   const latestQueryId = await evaluate(`document.querySelector('.pipeline-panel')?.dataset.queryId`);
-   assert.notEqual(latestQueryId, slowQueryId, 'una consulta nueva obtiene su propio identificador');
-   await delay(8200);
-    assert.equal(await evaluate(`document.querySelector('.pipeline-panel')?.dataset.queryId`), latestQueryId, 'la respuesta/evento tardío anterior no cambia la consulta nueva');
-    assert.equal(await evaluate(`document.querySelector('.pipeline-panel')?.dataset.pipelineOverall`), 'failed');
-     await waitFor(`!!document.querySelector('#freetext-start:not([disabled])')`);
-    await click('#freetext-start');
-    await waitFor(`document.querySelector('[data-freetext-stage="E0"]')?.getAttribute('aria-current') === 'true' && document.querySelectorAll('.result-card').length === 10`);
-    const freeTextMapInstance = await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`);
-    assert.equal(freeTextMapInstance, initialMapInstance, 'E0 conserva la instancia MapLibre principal');
-    for (let stage = 0; stage <= 3; stage += 1) {
-      const topKey = candidateKeyAt('madrid-50m', stage * 10);
-      await waitFor(`document.querySelector('[data-freetext-stage="E${stage}"]')?.getAttribute('aria-current') === 'true' && document.querySelector('#results-map').dataset.selectedKey === ${JSON.stringify(topKey)}`);
-      assert.equal(await evaluate(`document.querySelectorAll('.result-card').length`), 10, `E${stage} muestra Top-10`);
-      assert.equal(await evaluate(`document.querySelector('.result-card .rank-badge').textContent`), '01', `E${stage} mantiene Top-1 primero`);
-      assert.equal(await evaluate(`document.querySelector('.result-card').classList.contains('selected')`), true, `E${stage} selecciona Top-1`);
-      assert.equal(await evaluate(`document.querySelector('.map-result-marker.is-top-result.is-selected')?.dataset.candidateKey`), topKey, `E${stage} sincroniza Top-1 en mapa`);
-      assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), freeTextMapInstance, `E${stage} actualiza sin reconstruir MapLibre`);
-      assert.equal(await evaluate(`document.querySelectorAll('#results-map canvas.maplibregl-canvas').length`), 1, `E${stage} conserva un canvas`);
-      if (stage < 3) {
-        await waitFor(`!!document.querySelector('#freetext-answer')`);
-        await evaluate(`document.querySelector('#freetext-answer').value='Respuesta ${stage + 1}';document.querySelector('#freetext-answer').dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#freetext-answer-form').requestSubmit()`);
-      }
-    }
-    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    await delay(250);
-   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true);
-    assert.equal(await evaluate(`document.querySelector('[data-mobile="results"]').getAttribute('aria-pressed')`), 'true', 'la consulta abre el panel de progreso/mapa en móvil');
-    assert.equal(await evaluate(`document.querySelectorAll('.pipeline-step').length`), 4);
-    assert.equal(await evaluate(`getComputedStyle(document.querySelector('.pipeline-steps')).gridTemplateColumns.split(' ').length`), 1, 'la cronología compacta móvil mantiene una columna legible');
-     await click('[data-mobile="description"]');
-     assert.equal(await evaluate(`document.querySelector('[data-mobile="description"]').getAttribute('aria-pressed')`), 'true');
-     assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), freeTextMapInstance, 'ocultar el mapa en móvil conserva su instancia');
-     await click('[data-mobile="results"]');
-     assert.equal(await evaluate(`document.querySelector('[data-mobile="results"]').getAttribute('aria-pressed')`), 'true');
-     await waitFor(`document.querySelector('#results-map canvas.maplibregl-canvas')?.width > 0 && document.querySelector('#results-map canvas.maplibregl-canvas')?.clientWidth === document.querySelector('#results-map').clientWidth`);
-     assert.equal(await evaluate(`document.querySelector('#results-map').dataset.mapInstanceId`), freeTextMapInstance, 'mostrar y redimensionar el mapa móvil no lo reconstruye');
-     assert.equal(await evaluate(`document.querySelectorAll('#results-map canvas.maplibregl-canvas').length`), 1, 'el toggle móvil conserva un solo canvas');
-   const renderer = await evaluate(`document.querySelector('#results-map').dataset.renderer`);
-   const localBasemap = await evaluate(`document.querySelector('#results-map').dataset.mapBasemap`);
-  await send('Page.navigate', { url: `${baseUrl}/?legacy=1#explore` });
-  await waitFor(`!!document.querySelector('#description')`);
-  assert.match(await evaluate(`document.querySelector('.service-badge').textContent`), /CrossText2Loc/);
-  assert.equal(await evaluate(`document.querySelectorAll('.result-card').length`), 0, 'El parámetro antiguo no activa datos sintéticos');
+  await click('[data-select-id="gallery"][data-select-value="madrid-25m"]');
+  await click('[data-dropdown="processing"]');
+  await click('[data-select-id="processing"][data-select-value="with_llm"]');
+  await fill('Una descripción con una plaza y una estación cercana');
+  await click('.search-button');
+  await waitForRanking('madrid-25m');
+  assert.equal(apiRequests[1].processing_mode, 'with_llm');
+  assert.equal(apiRequests[1].gallery_id, 'madrid-25m');
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await waitFor('document.documentElement.scrollWidth <= window.innerWidth');
+  await click('[data-mobile="description"]');
+  await click('[data-mobile="results"]');
+  await waitForRanking('madrid-25m');
+  await capture('exploracion-movil.png');
+  await click('[data-mobile="description"]');
+  await fill('trigger-busy');
+  await click('.search-button');
+  await waitFor(`document.querySelector('.service-state.error')?.textContent.includes('ocupado')`);
+  await fill('trigger-slow');
+  await click('.search-button');
+  await waitFor(`Boolean(document.querySelector('[data-action="cancel"]'))`);
+  for (let attempt = 0; apiRequests.length < 4 && attempt < 50; attempt += 1) await delay(20);
+  assert.equal(apiRequests.length, 4);
+  await click('[data-action="cancel"]');
+  await waitFor(`document.querySelector('#toast')?.textContent.includes('cancelada')`);
+  await fill('trigger-busy');
+  await click('.search-button');
+  await waitFor(`document.querySelector('.service-state.error')?.textContent.includes('ocupado')`);
+  await delay(1400);
+  assert.equal(await evaluate(`document.querySelectorAll('.result-card').length`), 0);
+  assert.equal(new Set(apiRequests.map(request => request.query.query_id)).size, 5);
+  assert.ok(mapContextRequests.includes('/map-context/madrid-context-2000m.pmtiles'));
+  if (hasLocalPmtiles) {
+    assert.ok(mapContextRequests.includes('/map-context/madrid-context-2000m.pmtiles.provenance.json'));
+    assert.ok(pmtilesRangeRequests.some(range => range.end >= localPmtilesTileDataOffset));
+  }
   assert.deepEqual(errors, []);
-   assert.equal(externalMapRequests.length, 0, 'la vista cartográfica no contacta proveedores externos');
-     console.log(`OK: contrato HTTP, renderer ${renderer}, PMTiles ${localBasemap}, rangos ${pmtilesRangeRequests.length}, celdas ${hasLocalCells ? 'F1 reales' : 'sintéticas'}, sincronización, responsive y cero proveedores externos.`);
+  assert.deepEqual(externalMapRequests, []);
+  console.log(`OK: Top-10 en dos galerías, mapa ${hasLocalCells ? 'F1 real' : 'de prueba'}, escritorio y móvil, error, cancelación y cero peticiones externas.`);
 } finally {
   ws?.close(); browser.kill(); server.close();
 }

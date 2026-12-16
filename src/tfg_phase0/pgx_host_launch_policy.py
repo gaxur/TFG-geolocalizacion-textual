@@ -1,6 +1,6 @@
 """Comandos cerrados para el intermediario Atlas, separados del socket del supervisor."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -8,21 +8,32 @@ import re
 import stat
 
 from .append_jsonl_checkpoint import canonical_bytes
-from .pgx_derived_ledger import PROFILES
-from .pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_session, valid_sha
+from .pgx_derived_ledger import PROFILES, REFINEMENT_PROFILES
+from .pgx_native_session import bound_native_session
+from .pgx_supervisor_dispatch import (
+    REFINEMENT_DISPATCH_PROFILES, bounded_file, decode, digest, expiry, must, valid_session, valid_sha,
+)
+from .pgx_trajectory_scope import REFINEMENT_WINDOW_SECONDS
 
 
-NATIVE = {profile: (seconds, memory) for profile, seconds, memory in PROFILES.values() if memory is not None}
+NATIVE = {profile: (seconds, memory)
+          for profile, seconds, memory in (PROFILES | REFINEMENT_PROFILES).values() if memory is not None}
 NAMESPACES = ("mnt", "user", "net", "ipc")
+CUDA_PROFILE = "atlas-tfg-cuda-v1"
 DENY = ("accept accept4 connect getpeername getsockname getsockopt recv recvfrom recvmmsg "
         "recvmmsg_time64 recvmsg send sendmmsg sendmsg sendto shutdown socketcall socketpair "
         "io_uring_setup io_uring_enter io_uring_register")
 
 
+def worker_namespace(profile):
+    """DQ56 distingue la identidad del lanzador y el PID 1 que genera la pregunta."""
+    return ("--pid", "--kill-child=SIGKILL", "--mount-proc") if profile == "dq-question" else ()
+
+
 def launcher_request(value):
     """El IPC ofrece identidades, sin argumentos, rutas ni propiedades de systemd."""
     must(isinstance(value, dict) and value.keys() == {"action", "session_id", "operation_sha256"}
-         and value["action"] in ("launch", "status", "stop")
+         and value["action"] in ("preflight", "launch", "status", "stop")
          and valid_session(value["session_id"]) and valid_sha(value["operation_sha256"]),
          "PGX_LAUNCH_REQUEST_INVALID")
     return value
@@ -51,6 +62,17 @@ def trusted_bootstrap(path, fingerprint):
     return sha256(bounded_file(path, 0)).hexdigest() == fingerprint
 
 
+def check_refinement_window(issued, reservation, *, now=None):
+    scope = issued["dispatch"]["scope"]
+    if scope["profile"] in REFINEMENT_DISPATCH_PROFILES:
+        reserved_at = expiry(reservation["reserved_at"])
+        latest_end = min(expiry(issued["dispatch"]["approval"]["expires_at"]),
+                         reserved_at + timedelta(seconds=REFINEMENT_WINDOW_SECONDS))
+        now = now or datetime.now(timezone.utc)
+        must(reserved_at <= now and now + timedelta(seconds=scope["timeout_seconds"]) <= latest_end,
+             "PGX_TRAJECTORY_WINDOW_EXPIRED")
+
+
 def launch_argv(issued, reservation, *, packet, permitted_mount, packet_uid,
                 bootstrap, bootstrap_sha256, caller_namespaces, native_expected, lease_claim, now=None):
     """Compila el único lanzamiento permitido. El intermediario fija todos estos parámetros."""
@@ -72,14 +94,14 @@ def launch_argv(issued, reservation, *, packet, permitted_mount, packet_uid,
     must(scope["timeout_seconds"] == seconds == op["budget"]["timeout_s"]
          and memory == op["budget"]["memory_bytes"] and scope["session_id"] == op["session_id"],
          "PGX_LAUNCH_BUDGET_DIVERGENT")
+    check_refinement_window(issued, reservation, now=now)
     packet = Path(packet)
     mount = mount_document(issued, packet, permitted_mount, packet_uid=packet_uid)
     native_approval = bounded_file(packet / "authorization.operator.json", packet_uid)
     must(sha256(native_approval).hexdigest() == scope["native_approval_sha256"], "PGX_LAUNCH_NOT_REGISTERED")
     native_authority = decode(native_approval)["approved_sha256"]
-    native_session = native_expected["session_id"]
-    pgx_session = native_expected["input"]["pgx_session_id"] if scope["profile"] == "dq-question" else native_session
-    must(digest(native_expected) == scope["native_operation_sha256"] and pgx_session == scope["session_id"]
+    native_session = bound_native_session(scope["profile"], native_expected, scope["session_id"])
+    must(digest(native_expected) == scope["native_operation_sha256"]
          and lease_claim["operation_sha256"] == scope["native_operation_sha256"]
          and lease_claim["session_id"] == native_session and lease_claim["operation_id"] == native_id
          and valid_sha(native_authority) and lease_claim["authorization_sha256"] == native_authority,
@@ -110,8 +132,10 @@ def launch_argv(issued, reservation, *, packet, permitted_mount, packet_uid,
         *(("--property=MemorySwapMax=0",) if scope["profile"] == "ct2l-text" else ()),
         "--property=NoNewPrivileges=yes", "--property=SystemCallArchitectures=native",
         "--property=SystemCallErrorNumber=EPERM", "--property=SystemCallFilter=~" + DENY,
-        "--", "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "/usr/bin/aa-exec", "-p", "rootlesskit", "--",
-        "/usr/bin/unshare", "--user", "--map-root-user", "--mount", "--net", "--ipc", "/usr/bin/python3",
+        "--", "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "/usr/bin/aa-exec", "-p",
+        CUDA_PROFILE if permitted_mount["devices"] else "rootlesskit", "--",
+        "/usr/bin/unshare", "--user", "--map-root-user", "--mount", "--net", "--ipc",
+        *worker_namespace(scope["profile"]), "/usr/bin/python3",
         "-IB", str(bootstrap), str(mount), scope["mount_sha256"], *caller_namespaces,
     )
 

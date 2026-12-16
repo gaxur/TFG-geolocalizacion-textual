@@ -20,6 +20,8 @@ from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes, finalize_jso
 ADMIN_SCOPE = PROJECT / "config/pgx_custody_administrative_scope.json"
 LIMIT = 4096
 PROJECTED = {"qwen-text/dq-question": ("transformers", "sympy", "pygments"), "ct2l-text": ()}
+RUNTIME_FOR_PROFILE = {"qwen-text": "qwen-text/dq-question", "ct2l-text": "ct2l-text",
+                       "dq-question": "qwen-text/dq-question"}
 
 
 def require(condition, message):
@@ -70,6 +72,72 @@ def record_inventory(rows):
 
 def binding(source, target, kind):
     return {"source": str(source), "target": str(target), "type": kind}
+
+
+def madrid_release_bindings(rows, release):
+    """Reubica el catálogo del inventario de desarrollo en una entrega CT2L CPU extraída."""
+    from scripts import pgx_native_ct2l as ct
+
+    release = Path(release)
+    require(release.is_absolute() and release.resolve(strict=True) == release and release.is_dir()
+            and len(rows) == 37 and all(r["identity"] == "ct2l-text" and r["access"] == "bind_file_ro"
+                                        for r in rows), "Entrega CT2L de Madrid incompleta")
+    profiles = [Path(row["destination"]) for row in rows if row["purpose"] == "profile"]
+    require(len(profiles) == 1, "Perfil CT2L de origen ambiguo")
+    old = [binding(r["resolved_source"], r["destination"], "file") for r in rows]
+    moved = ct.promote_madrid(old, profiles[0])
+    statics, data, assets, entries = [], 0, set(), set()
+    for row, item in zip(rows, moved, strict=True):
+        source, target = Path(item["source"]), Path(item["target"])
+        if target.is_relative_to(PROJECT / "data/processed"):
+            require(source == target == source.resolve(strict=True) and checksum(source).hex() == row["sha256"],
+                    "Activo cartográfico sin equivalencia")
+            target = release / source.relative_to(PROJECT)
+            data += 1
+        elif target in (ct.MADRID_PROFILE, ct.SOURCE):
+            entries.add(target)
+            installed = release / target.relative_to(PROJECT)
+            require(installed.resolve(strict=True) == installed and checksum(installed) == checksum(target),
+                    "Perfil o adaptador de otra entrega")
+            source = target = installed
+        else:
+            name = "loader" if row["purpose"] == "historical_loader" else row["purpose"]
+            require(name != "profile" and row["sha256"] == ct.MADRID_ASSETS.get(name)
+                    and source == target == source.resolve(strict=True) and source.stat().st_size == row["size_bytes"],
+                    "Activo fuera del perfil CT2L")
+            if name == "clip_wheel" and not source.is_relative_to(release):
+                relative = Path("clip-wheel/clip-1.0-py3-none-any.whl")
+                require(source == source.parent.parent / relative and checksum(source).hex() == row["sha256"],
+                        "Rueda CLIP ajena a la entrega")
+                target = release / relative
+            assets.add(name)
+        statics.append(binding(source, target, "file"))
+    worker = release / ct.CPU_SOURCE.relative_to(PROJECT)
+    require(data == 29 and entries == {ct.MADRID_PROFILE, ct.SOURCE}
+            and assets == ct.MADRID_ASSETS.keys() - {"profile"}
+            and worker.resolve(strict=True) == worker and checksum(worker) == checksum(ct.CPU_SOURCE),
+            "Trabajador o catálogo de otra entrega")
+    statics.append(binding(worker, worker, "file"))
+    require(len({item["target"] for item in statics}) == 38, "Montaje de Madrid repetido")
+    return statics
+
+
+def operation_profile_bindings(profile, inventory, runtime, *, additional=(), madrid_release=None):
+    """Reúne las vistas estáticas ya revisadas sin buscar ni copiar otros archivos."""
+    rows = inventory["operational_static_bindings"][profile]
+    sealed = runtime["runtime_profiles"][RUNTIME_FOR_PROFILE[profile]]["bindings"]
+    require(all(row["identity"] == profile and row["access"] == "bind_file_ro" for row in rows),
+            "Activo estático fuera del perfil")
+    files = [binding(row["resolved_source"], row["destination"], "file") for row in rows]
+    if madrid_release is not None:
+        require(profile == "ct2l-text", "Solo CT2L CPU usa la entrega del catálogo de Madrid")
+        files = madrid_release_bindings(rows, madrid_release)
+    targets = {}
+    for row in (*sealed, *files, *additional):
+        target = row["target"]
+        require(target not in targets or targets[target] == row, f"Origen ambiguo para el destino {target}")
+        targets[target] = row
+    return [targets[target] for target in sorted(targets)]
 
 
 def bindings_for_site(site, allowed, projections):

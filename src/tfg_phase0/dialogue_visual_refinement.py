@@ -1,17 +1,20 @@
 """Adaptación offline de la reserva OSM al verificador visual existente."""
 from collections import defaultdict
+from collections.abc import Mapping
 from copy import deepcopy
 from hashlib import sha256
 from math import isfinite
 import re
 
+from .dialogue_visual_candidate_policy import require_distinctive_support
 from .mapillary_visual_pilot import reject_ground_truth
 from .selector_e2e import build_physical_plan, project_results
 from .visual_quality_gate import accepted_associations
 from .visual_verifier import SUPPORTED_LOCAL_MODELS
 from .structured_osm_reranking import normalize_text
 from .visual_reranking import (
-    VERDICTS, aggregate_candidate_evidence, canonical_bytes, plan_multiview_associations,
+    VERDICTS, aggregate_candidate_evidence, canonical_bytes, grounded_verdict_prompt, plan_multiview_associations,
+    parse_verdict_only, qualify_visual_verdict, visual_binding_facets, visual_binding_probe,
 )
 
 VISUAL_ARM = "dialogue-top50"
@@ -77,7 +80,8 @@ def visual_geometry_admissible(photo):
             and photo["classification"] in ("camera_inside_candidate", "camera_outside_view_compatible"))
 
 
-def prepare_visual_refinement(handoff, reviewed_claims, *, views_per_candidate=3):
+def prepare_visual_refinement(handoff, reviewed_claims, *, views_per_candidate=3,
+                              ground_compound_claims=False):
     """Planifica tareas de una foto, sobre vistas que ya aprobaron los gates."""
     reject_ground_truth(reviewed_claims)
     reject_ground_truth(handoff.mapillary_evidence_by_candidate)
@@ -145,8 +149,9 @@ def prepare_visual_refinement(handoff, reviewed_claims, *, views_per_candidate=3
             associations.append({**association, "query_id": query_id,
                                  "orientation_comparable": photo.get("orientation_comparable") is True,
                                  "photo_provenance": dict(photo)})
+    prompt_options = {"verification_prompt": grounded_verdict_prompt} if ground_compound_claims else {}
     physical = build_physical_plan({VISUAL_ARM: {"associations": associations}}, assets,
-                                   {query_id: claims}, {VISUAL_MODEL: model})
+                                   {query_id: claims}, {VISUAL_MODEL: model}, **prompt_options)
     return {"contract_version": "dialogue_visual_plan/v1", "osm_order": order, "reviewed_claims": reviewed,
             "claims": claims, "osm_duplicate_claim_ids": suppressed, "associations": associations, "assets": assets, "physical": physical,
             "model": deepcopy(model), "session_id": query_id,
@@ -186,7 +191,27 @@ def visual_task_batches(plan, *, batch_size=1):
         yield tuple(tasks[start:start + batch_size])
 
 
-def combine_visual_refinement(handoff, plan, physical_results, *, beta_visual, minimum_valid_verdicts=1):
+def _qualify_automatic_binding(task, result, probe):
+    claim = task["claim"]
+    if not visual_binding_facets(claim):
+        return dict(result)
+    if probe is not None:
+        expected = visual_binding_probe(claim)
+        if (probe["claim_id"] != expected["claim_id"] or probe["image_sha256"] != task["image_sha256"]
+                or any(result.get(key) != probe.get(key) for key in ("candidate_id", "sequence_id"))
+                or probe["status"] != "valid" or parse_verdict_only(probe["raw_output"]) != probe["verdict"]):
+            raise ValueError("El cotejo automático pertenece a otra afirmación o vista")
+        result = {**result, "binding_probe": probe}
+    if result["verdict"] == "unverifiable":
+        return dict(result)
+    if result["status"] == "valid" and probe is not None and probe["verdict"] == result["verdict"]:
+        return result
+    return {**result, "native_verdict": result["verdict"], "verdict": "unverifiable",
+            "qualification_reason": "binding_probe_missing" if probe is None else "binding_probe_disagreement"}
+
+
+def combine_visual_refinement(handoff, plan, physical_results, *, beta_visual, minimum_valid_verdicts=1,
+                              require_distinctive_evidence=False, grounding_reviews=None, binding_results=None):
     """Agrega veredictos comprobados y conserva cuatro rankings y puntuaciones separadas."""
     if (type(beta_visual) not in (float, int) or not isfinite(beta_visual) or not 0 <= beta_visual <= 1
             or type(minimum_valid_verdicts) is not int or minimum_valid_verdicts < 1):
@@ -200,6 +225,11 @@ def combine_visual_refinement(handoff, plan, physical_results, *, beta_visual, m
     tasks = {row["task_id"]: row for row in plan["physical"]["tasks"]}
     if len(order) != 50 or set(physical_results) != tasks.keys():
         raise ValueError("El resultado visual debe cubrir el expediente físico del Top-50")
+    grounding_reviews = grounding_reviews or {}
+    if (grounding_reviews.keys() - tasks.keys() or binding_results is not None
+            and (grounding_reviews or binding_results.keys() - tasks.keys())):
+        raise ValueError("El cotejo visual pertenece a otra tarea")
+    qualified_results = {}
     for task_id, result in physical_results.items():
         task = tasks[task_id]
         if (result["physical_task_id"] != task_id or result["image_id"] != task["image_sha256"]
@@ -207,13 +237,34 @@ def combine_visual_refinement(handoff, plan, physical_results, *, beta_visual, m
                 or (task["policy_unverifiable"]
                     and (result["verdict"] != "unverifiable" or result["status"] == "valid"))):
             raise ValueError("Veredicto visual fuera de contrato")
+        if binding_results is not None:
+            qualified_results[task_id] = _qualify_automatic_binding(task, result, binding_results.get(task_id))
+            continue
+        # Un dictamen ligado puede confirmar el signo o retirar el apoyo del worker.
+        review = grounding_reviews.get(task_id)
+        if (not isinstance(review, Mapping) or not str(review.get("observation") or "").strip() or
+                review.get("verdict") not in VERDICTS or review.get("claim_id") != result["atomic_claim_id"] or
+                review.get("image_sha256") != result["image_id"] or
+                review.get("result_sha256") != sha256(canonical_bytes(result)).hexdigest()):
+            review = None
+        if review and result["verdict"] != "unverifiable" and review["verdict"] != result["verdict"]:
+            qualified_results[task_id] = {**result, "native_verdict": result["verdict"], "verdict": "unverifiable",
+                                          "qualification_reason": "independent_visual_disagreement"}
+        else:
+            qualified_results[task_id] = qualify_visual_verdict(task["claim"], result, grounding_review=review)
+    physical_results = qualified_results
     projected = project_results(plan["physical"], physical_results, arm=VISUAL_ARM, model_key=VISUAL_MODEL)
-    aggregate = aggregate_candidate_evidence(plan["claims"], plan["associations"], projected, candidate_ids=order)
+    aggregate = aggregate_candidate_evidence(plan["claims"], plan["associations"], projected, candidate_ids=order,
+                                             corroborate_bindings=binding_results is not None)
+    if require_distinctive_evidence:
+        scoring_evidence, generic_support_suppressed = require_distinctive_support(aggregate, plan["claims"])
+    else:
+        scoring_evidence, generic_support_suppressed = aggregate, []
     baseline = {row.candidate_id: row for row in handoff.osm_candidate_scores}
     if baseline.keys() != set(order):
         raise ValueError("Puntuaciones OSM incompletas")
     scores = {}
-    for row in aggregate["candidates"]:
+    for row in scoring_evidence["candidates"]:
         candidate_id = row["candidate_id"]
         osm = baseline[candidate_id]
         base = osm.ct2l_normalized if handoff.osm_fallback_reason else osm.combined_score
@@ -231,6 +282,7 @@ def combine_visual_refinement(handoff, plan, physical_results, *, beta_visual, m
             "ct2l_ranking": refinement.original_ct2l_ranking, "dialogue_ranking": refinement.last_valid_ranking,
             "osm_order": order, "vlm_order": final, "visible": visible, "scores": scores,
             "aggregate": aggregate, "visual_results": projected, "physical_results": physical_results,
+            **({"generic_support_suppressed": generic_support_suppressed} if require_distinctive_evidence else {}),
             "visual_plan": plan, "dialogue_provenance": handoff.dialogue_provenance,
             "cartographic_provenance": handoff.cartographic_provenance,
             "fallback": "no_discriminating_visual_adjustment" if fallback else None}

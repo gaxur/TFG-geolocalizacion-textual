@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "contract_version": "ndev-v9b-ct2l-ranking-authorization-request-v1",
+  "status": "PENDING_COHORT_AND_EXPLICIT_AUTHORIZATION",
+  "approved": false,
+  "gpu_authorized": false,
+  "cohort_manifest_sha256": null,
+  "query_ids": [],
+  "proposed_future_limits_not_authorized": {
+    "maximum_model_loads": 1,
+    "maximum_ct2l_calls": 6,
+    "maximum_calls_per_query": 1,
+    "automatic_retries": 0,
+    "fallback": false,
+    "batching": false,
+    "gallery_id": "madrid-50m",
+    "variant": "es_original",
+    "candidate_count": 253
+  },
+  "effective_authorized_budget": {
+    "model_loads": 0,
+    "ct2l_calls": 0
+  },
+  "constraints": {
+    "ground_truth_permitted": false,
+    "references_permitted": false,
+    "qwen_text_permitted": false,
+    "vlm_permitted": false,
+    "h38_h61_permitted": false,
+    "ranking_must_precede_question_generation": true
+  }
+}

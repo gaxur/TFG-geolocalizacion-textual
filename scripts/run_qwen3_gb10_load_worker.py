@@ -16,6 +16,22 @@ def bind_runtime(runtime):
     sys.path.insert(0, str(runtime))
 
 
+def block_prefill_mlp(module, torch, *, tokens=512):
+    original = module.forward
+
+    def forward(hidden_states):
+        if (not torch.is_inference_mode_enabled() or hidden_states.dtype != torch.bfloat16
+                or hidden_states.shape[-2] <= tokens):
+            return original(hidden_states)
+        result = torch.empty_like(hidden_states)
+        for start in range(0, hidden_states.shape[-2], tokens):
+            end = start + tokens
+            result[..., start:end, :].copy_(original(hidden_states[..., start:end, :]))
+        return result
+
+    module.forward = forward
+
+
 def checkpoint_layout(checkpoint, shards):
     """Verifica las cabeceras y la cobertura exacta del índice oficial."""
     from scripts.prepare_dq_pilot52_visual import read, require

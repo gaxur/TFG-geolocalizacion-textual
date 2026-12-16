@@ -3,23 +3,36 @@
 from collections import Counter
 import csv
 from hashlib import sha256
+from io import StringIO
+from itertools import combinations, product
 import json
-from math import isfinite
+from math import isfinite, prod
+import os
 from pathlib import Path
 from datetime import datetime, timezone
+from statistics import mean
+from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Callable
 
 from .append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock, finalize_json_atomic
+from .dialogue_continuity import PARTIAL_OUTCOME, PARTIAL_POLICY, PARTIAL_STOP
+from .dq_recovery_policy import MAX_GENERATIONS, TECHNICAL_END
 from .f4_evaluation import haversine_m
 from .mapillary_visual_pilot import reject_ground_truth
-from .refinement_pipeline import plan_factorial_runs
+from .refinement_pipeline import (
+    FACTORIAL_LOCATION_COUNT, PGX_DEVELOPMENT_TEXT_SHA256, pgx_development_case, plan_factorial_runs,
+)
 
 K_VALUES = (1, 5, 10)
 DEFAULT_THRESHOLDS_M = (25, 50, 100, 500)
 PROTOCOL = {"reserve": 50, "k_dialogue": 10, "k_output": 10, "automatic_retries": 0}
-TERMINAL_STATES = {"succeeded", "valid_without_refinement", "coverage_missing", "failed"}
-VALID_STATES = {"succeeded", "valid_without_refinement"}
+PREFIX_REUSE = "released-factorial-prefix/v1"
+DEVELOPMENT_BLOCK = "factorial-development-block/v1"
+VALID_STATES = {"succeeded", "valid_without_refinement", PARTIAL_OUTCOME}
+TERMINAL_STATES = VALID_STATES | {"coverage_missing", "failed"}
+FACTOR_NAMES = ("dialogue", "osm", "vlm")
+FACTOR_LEVELS = tuple(product((-1, 1), repeat=len(FACTOR_NAMES)))
 
 
 class CampaignPaused(Exception):
@@ -38,6 +51,7 @@ class CampaignUnsuccessful(Exception):
         if status not in {"failed", "coverage_missing"}:
             raise ValueError("Cierre factorial incompatible")
         self.status = status
+        self.code = code
         self.diagnostic = diagnostic
 
 
@@ -64,7 +78,7 @@ def _write(path, body):
     finalize_json_atomic(output_path=path, document=sealed(body))
 
 
-def plan_campaign(cohort, catalog, runtime):
+def plan_campaign(cohort, catalog, runtime, *, development=False):
     reject_ground_truth((cohort, catalog, runtime))
     if (not isinstance(catalog, list) or len(catalog) < 50
             or any(not isinstance(cid, str) or not cid for cid in catalog)
@@ -80,20 +94,34 @@ def plan_campaign(cohort, catalog, runtime):
         description = item["description"]
         if not isinstance(description, str) or not description.strip():
             raise ValueError("Descripción vacía")
+        bound_id = pgx_development_case(item["location_id"])
+        bound_text = sha256(description.strip().encode()).hexdigest() == PGX_DEVELOPMENT_TEXT_SHA256
+        if (bound_id or bound_text) and not (
+                development and bound_id and bound_text and description == description.strip()):
+            raise ValueError("La descripción no corresponde a la proyección de desarrollo de PGX")
         descriptions[item["location_id"]] = description
         locations.append({key: value for key, value in item.items() if key != "description"})
     if len(set(descriptions.values())) != len(locations):
         raise ValueError("Cada ubicación debe aportar una descripción distinta")
     jobs = []
-    for row in plan_factorial_runs(locations):
+    for row in plan_factorial_runs(locations, development=development):
         modules = row.pop("modules")
         switches = {name: getattr(modules, name) for name in ("dialogue", "osm", "vlm")}
         jobs.append({
             **row, "modules": {"qwen": True, "ct2l": True, **switches},
             "description_sha256": sha256(descriptions[row["location_id"]].encode()).hexdigest(),
         })
+    if "pgx_session_config_sha256" in runtime:
+        # Solo el bloque protegido de Centro empieza por el brazo de diálogo sin refinadores.
+        if (not development or len(descriptions) != 1 or not pgx_development_case(jobs[0]["location_id"])
+                or not all(isinstance(runtime.get(key), str) and len(runtime[key]) == 64
+                           and all(c in "0123456789abcdef" for c in runtime[key])
+                           for key in ("pgx_session_config_sha256", "pgx_runtime_config_sha256",
+                                       "dialogue_development_sha256"))):
+            raise ValueError("Identidad de sesión exterior fuera de desarrollo")
+        jobs.sort(key=lambda job: job["variant"] != "D1-O0-V0")
     manifest = sealed({
-        "contract": "factorial-inference/v1", "protocol": PROTOCOL, "runtime": runtime,
+        "contract": DEVELOPMENT_BLOCK if development else "factorial-inference/v1", "protocol": PROTOCOL, "runtime": runtime,
         "catalog_count": len(catalog), "catalog_sha256": digest(catalog), "jobs": jobs,
     })
     return manifest, descriptions
@@ -104,12 +132,26 @@ def _paths(directory, index):
     return row / "start.json", row / "terminal.json"
 
 
-def _check_result(job, result, catalog):
+def outcome_class(status, stages, runtime):
+    if status == PARTIAL_OUTCOME:
+        return "partial_dialogue_with_top10"
+    if status not in VALID_STATES:
+        return "failed_without_result"
+    if runtime.get("recovery_used"):
+        return "complete_after_technical_recovery"
+    if any(row["status"] == "fallback" for row in stages):
+        return "complete_with_fallback"
+    return "complete_satisfactory"
+
+
+def _check_result(job, result, catalog, *, continuity=False):
     reject_ground_truth(result)
     required = {"stages", "ct2l_e0", "ct2l_terminal", "reserve_order", "final_order"}
     if set(result) - {"runtime"} != required:
         raise ValueError("Salida del adaptador factorial incompatible")
     stages = result["stages"]
+    metadata = result.get("runtime")
+    partial = metadata is not None and metadata["outcome"] == PARTIAL_OUTCOME
     expected = [name for name, enabled in job["modules"].items() if enabled]
     # El orden de módulos es de protocolo y el JSON canónico ordena claves.
     order = ("qwen", "ct2l", "dialogue", "osm", "vlm")
@@ -117,7 +159,9 @@ def _check_result(job, result, catalog):
         raise ValueError("Etapas incompletas o fuera de orden")
     for row in stages:
         seconds = row["elapsed_seconds"]
-        allowed = {"succeeded"} if row["name"] in ("qwen", "ct2l") else {"succeeded", "fallback"}
+        allowed = {"succeeded", "fallback"} if row["name"] in ("osm", "vlm") else {"succeeded"}
+        if row["name"] == "dialogue" and partial:
+            allowed = {"partial"}
         if (row["status"] not in allowed or type(seconds) not in (int, float)
                 or not isfinite(seconds) or seconds < 0):
             raise ValueError("Estado o duración de etapa inválidos")
@@ -145,12 +189,25 @@ def _check_result(job, result, catalog):
         raise ValueError("El ranking final debe conservar la reserva completa")
     if not any(row["name"] in {"osm", "vlm"} and row["status"] == "succeeded" for row in stages) and final != base:
         raise ValueError("El orden cambió sin refinamiento efectivo")
-    metadata = result.get("runtime")
     if metadata is not None and (
-        metadata["outcome"] not in VALID_STATES or (metadata["outcome"] == "valid_without_refinement") != (final == base)
+        metadata["outcome"] not in VALID_STATES
+        or (not partial and (metadata["outcome"] == "valid_without_refinement") != (final == base))
         or not isfinite(metadata["elapsed_seconds"]) or metadata["elapsed_seconds"] < 0
     ):
         raise ValueError("Estado o duración del runtime factorial incompatibles")
+    if partial:
+        receipt = metadata["dialogue_continuation"]
+        rounds = receipt["completed_rounds"]
+        if (not continuity or not job["modules"]["dialogue"] or type(rounds) is not int or rounds not in range(3)
+                or metadata["stop_code"] != PARTIAL_STOP or metadata["completed_rounds"] != rounds
+                or metadata["last_ct2l_round"] != rounds or receipt["policy"] != PARTIAL_POLICY
+                or receipt["exhausted_round"] != rounds + 1 or receipt["cause"] != TECHNICAL_END
+                or [row["attempt"] for row in receipt["attempts"]] != list(range(1, MAX_GENERATIONS + 1))
+                or (rounds == 0 and terminal != e0)):
+            raise ValueError("El resultado parcial diverge del cierre de DialogueVPR")
+    if continuity and (metadata is None or metadata.get("outcome_class") != outcome_class(metadata["outcome"], stages, metadata)
+                       or metadata.get("completed_rounds") != (rounds if partial else 3 * job["modules"]["dialogue"])):
+        raise ValueError("Falta la clase terminal o el número de rondas admitidas")
     canonical_bytes(result)
 
 
@@ -175,7 +232,7 @@ def _verify_start(start, expected):
         raise ValueError("Identidad de intento divergente")
 
 
-def _read_terminal(path, start, job, catalog):
+def _read_terminal(path, start, job, catalog, *, continuity=False):
     document = read(path)
     body = verify(document)
     if body["start_sha256"] != start["sha256"] or body["status"] not in TERMINAL_STATES:
@@ -183,7 +240,7 @@ def _read_terminal(path, start, job, catalog):
     if body["status"] in VALID_STATES:
         if body["error"] is not None:
             raise ValueError("Un resultado correcto no puede incluir un error terminal")
-        _check_result(job, body["result"], catalog)
+        _check_result(job, body["result"], catalog, continuity=continuity)
         if body["status"] != body["result"].get("runtime", {}).get("outcome", "succeeded"):
             raise ValueError("El estado terminal contradice el resultado del runtime")
     elif body["result"] is not None or not body["error"]:
@@ -191,15 +248,62 @@ def _read_terminal(path, start, job, catalog):
     return document
 
 
-def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable, maximum_new=None, resume=None, admit_new=None):
+def _read_campaign_terminals(directory, manifest, catalog):
+    continuity = manifest["runtime"].get("dialogue_continuation_policy") == PARTIAL_POLICY
+    records = []
+    for index, job in enumerate(manifest["jobs"]):
+        start_path, terminal_path = _paths(directory, index)
+        start = read(start_path)
+        _verify_start(start, _run_identity(manifest, index))
+        records.append(_read_terminal(terminal_path, start, job, catalog, continuity=continuity))
+    return records
+
+
+def _write_operational_export(directory, manifest, terminal_hashes, rows):
+    completion = {"manifest_sha256": manifest["sha256"], "terminal_sha256": terminal_hashes}
+    _write(directory / "completion.json", completion)
+    report = {
+        "contract": "factorial-operation-report/v1",
+        "campaign_contract": manifest["contract"],
+        "manifest_sha256": manifest["sha256"],
+        "completion_sha256": digest(completion),
+        "rows": rows,
+        "continuity": _continuity_rates(rows),
+        "question_rounds": _question_rounds([row for row in rows if row["variant"].startswith("D1-")]),
+    }
+    _write(directory / "operations.json", report)
+    return sealed(report)
+
+
+def export_operations(directory, *, catalog):
+    """Reconstruye el cierre y el informe a partir de todos los terminales verificados."""
+    with checkpoint_writer_lock(directory / "campaign"):
+        manifest = read(directory / "manifest.json")
+        verify(manifest)
+        reject_ground_truth(manifest)
+        contract = manifest["contract"]
+        if (contract not in {DEVELOPMENT_BLOCK, "factorial-inference/v1"} or manifest["protocol"] != PROTOCOL
+                or manifest["catalog_sha256"] != digest(list(catalog)) or manifest["catalog_count"] != len(catalog)):
+            raise ValueError("Campaña, protocolo o catálogo incompatibles")
+        jobs = manifest["jobs"]
+        _factorial_blocks(jobs, locations=1 if contract == DEVELOPMENT_BLOCK else FACTORIAL_LOCATION_COUNT)
+        records = _read_campaign_terminals(directory, manifest, set(catalog))
+        rows = [_operational_row(job, record) for job, record in zip(jobs, records, strict=True)]
+        return _write_operational_export(directory, manifest, [row["sha256"] for row in records], rows)
+
+
+def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable,
+                 maximum_new=None, resume=None, admit_new=None, development=False):
     """El adaptador reanuda una sesión existente por identidad, sin relanzar un intento."""
     if maximum_new is not None and (type(maximum_new) is not int or maximum_new < 0):
         raise ValueError("El límite de nuevas filas debe ser un entero no negativo")
-    manifest, descriptions = plan_campaign(cohort, catalog, runtime)
+    manifest, descriptions = plan_campaign(cohort, catalog, runtime, development=development)
+    continuity = runtime.get("dialogue_continuation_policy") == PARTIAL_POLICY
     universe = set(catalog)
     with checkpoint_writer_lock(directory / "campaign"):
         finalize_json_atomic(output_path=directory / "manifest.json", document=manifest)
         terminal_hashes = []
+        operational_rows = []
         new = 0
         for index, job in enumerate(manifest["jobs"]):
             start_path, terminal_path = _paths(directory, index)
@@ -208,7 +312,7 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                 start = read(start_path)
                 _verify_start(start, expected)
                 if terminal_path.exists():
-                    record = _read_terminal(terminal_path, start, job, universe)
+                    record = _read_terminal(terminal_path, start, job, universe, continuity=continuity)
                 elif resume is None:
                     record = _terminal(terminal_path, start, error={"type": "Interrupted",
                                                                     "message": "Inicio persistido sin terminal"})
@@ -233,7 +337,7 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                 before = monotonic()
                 try:
                     result = callback(job, descriptions[job["location_id"]])
-                    _check_result(job, result, universe)
+                    _check_result(job, result, universe, continuity=continuity)
                 except CampaignPaused as pause:
                     reject_ground_truth(pause.detail)
                     wait = {**pause.detail, "start_sha256": start["sha256"]}
@@ -243,7 +347,8 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                 except CampaignUnsuccessful as error:
                     record = _terminal(terminal_path, start, elapsed=error.diagnostic.get("elapsed_seconds"),
                                        status=error.status, diagnostic=error.diagnostic,
-                                       error={"type": type(error).__name__, "message": str(error)})
+                                       error={"type": type(error).__name__, "message": str(error),
+                                              **({"code": error.code} if continuity else {})})
                 except Exception as error:
                     record = _terminal(terminal_path, start, elapsed=monotonic() - before,
                                        error={"type": type(error).__name__, "message": str(error)})
@@ -253,10 +358,52 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                                        status=metadata.get("outcome"),
                                        elapsed=metadata.get("elapsed_seconds", monotonic() - before))
             terminal_hashes.append(record["sha256"])
+            operational_rows.append(_operational_row(job, record))
         if len(terminal_hashes) == len(manifest["jobs"]):
-            _write(directory / "completion.json", {"manifest_sha256": manifest["sha256"],
-                                                    "terminal_sha256": terminal_hashes})
+            _write_operational_export(directory, manifest, terminal_hashes, operational_rows)
     return {"finished": len(terminal_hashes), "new": new, "planned": len(manifest["jobs"])}
+
+
+def _operational_row(job, record):
+    result = record["result"] or {}
+    runtime = result.get("runtime") or record.get("diagnostic") or {}
+    stages = result.get("stages", [])
+    continuation = runtime.get("dialogue_continuation", {})
+    error = record["error"] or {}
+    reserve = result.get("reserve_order", [])
+    final = result.get("final_order", [])
+    failure = continuation.get("cause")
+    if error:
+        failure = error.get("code") or runtime.get("stop_code") or error["type"]
+    return {
+        "location_id": job["location_id"], "variant": job["variant"],
+        "terminal_sha256": record["sha256"], "status": record["status"],
+        "elapsed_seconds": record["elapsed_seconds"], "stages": stages,
+        "outcome_class": outcome_class(record["status"], stages, runtime),
+        "completed_rounds": runtime.get("completed_rounds", 3 if final and job["modules"]["dialogue"] else 0),
+        "final_top10_available": bool(final),
+        "top1_changed": reserve[0] != final[0] if final else None,
+        "top10_order_changed": reserve[:10] != final[:10] if final else None,
+        "top10_membership_changed": set(reserve[:10]) != set(final[:10]) if final else None,
+        "failure_cause": failure,
+        "recovery_used": runtime.get("recovery_used", []),
+        "runtime": {key: runtime[key] for key in (
+            "dialogue_continuation", "question_attempts", "observer_answers", "execution_window_wait_seconds",
+        ) if key in runtime},
+    }
+
+
+def _check_position(latitude, longitude):
+    if (type(latitude) not in (int, float) or type(longitude) not in (int, float)
+            or not (-90 <= latitude <= 90 and -180 <= longitude <= 180)):
+        raise ValueError("Coordenadas de evaluación inválidas")
+
+
+def _check_radii(thresholds):
+    if (not isinstance(thresholds, (list, tuple)) or not thresholds
+            or any(type(t) not in (int, float) or not isfinite(t) or t <= 0 for t in thresholds)
+            or len(set(thresholds)) != len(thresholds)):
+        raise ValueError("Umbrales geográficos incompatibles")
 
 
 def score_order(order, reference, centers, *, thresholds=DEFAULT_THRESHOLDS_M):
@@ -268,8 +415,10 @@ def score_order(order, reference, centers, *, thresholds=DEFAULT_THRESHOLDS_M):
     if (status == "assigned") != (candidate is not None) or (candidate is not None and candidate not in centers):
         raise ValueError("Asignación exacta incompatible con el catálogo")
     latitude, longitude = reference["latitude"], reference["longitude"]
-    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-        raise ValueError("Coordenadas de referencia inválidas")
+    _check_radii(thresholds)
+    _check_position(latitude, longitude)
+    for cid in order[:10]:
+        _check_position(*centers[cid])
     distances = [haversine_m(latitude, longitude, *centers[cid]) for cid in order[:10]]
     exact_eligible = status in {"assigned", "outside_catalog_coverage"}
     return {
@@ -283,8 +432,7 @@ def score_order(order, reference, centers, *, thresholds=DEFAULT_THRESHOLDS_M):
 
 def evaluate_campaign(directory, *, catalog, load_references, thresholds=DEFAULT_THRESHOLDS_M):
     """Verifica las 400 filas selladas antes de abrir el archivo de referencias."""
-    if not thresholds or any(not isfinite(t) or t <= 0 for t in thresholds) or len(set(thresholds)) != len(thresholds):
-        raise ValueError("Umbrales geográficos incompatibles")
+    _check_radii(thresholds)
     with checkpoint_writer_lock(directory / "campaign"):
         manifest = read(directory / "manifest.json")
         verify(manifest)
@@ -292,26 +440,32 @@ def evaluate_campaign(directory, *, catalog, load_references, thresholds=DEFAULT
         verify(completion)
         jobs = manifest["jobs"]
         universe = set(catalog)
-        if (manifest["contract"] != "factorial-inference/v1" or manifest["protocol"] != PROTOCOL
-                or len(jobs) != 400 or manifest["catalog_sha256"] != digest(list(catalog))
+        if (manifest["contract"] != "factorial-inference/v1" or digest(manifest["protocol"]) != digest(PROTOCOL)
+                or len(jobs) != 400 or len(universe) != len(catalog) or len(universe) < 50
+                or type(manifest["catalog_count"]) is not int or manifest["catalog_count"] != len(universe)
+                or any(not isinstance(cid, str) or not cid for cid in universe)
+                or manifest["catalog_sha256"] != digest(list(catalog))
                 or completion["manifest_sha256"] != manifest["sha256"]):
             raise ValueError("Campaña, protocolo o catálogo incompatibles")
-        records = []
-        for index, job in enumerate(jobs):
-            start_path, terminal_path = _paths(directory, index)
-            start = read(start_path)
-            _verify_start(start, _run_identity(manifest, index))
-            records.append(_read_terminal(terminal_path, start, job, universe))
+        blocks = _factorial_blocks(jobs)
+        continuity = manifest["runtime"].get("dialogue_continuation_policy") == PARTIAL_POLICY
+        records = _read_campaign_terminals(directory, manifest, universe)
         if [row["sha256"] for row in records] != completion["terminal_sha256"]:
             raise ValueError("Los resultados difieren del cierre sellado")
 
-    references, centers = load_references()
+        # La carga relee las identidades de campaña. Conservar su exclusión
+        # hasta recibir los dos mapas y detectar una sustitución no cooperativa.
+        references, centers = load_references()
+        if (digest(read(directory / "manifest.json")) != digest(manifest)
+                or digest(read(directory / "completion.json")) != digest(completion)):
+            raise ValueError("La identidad de campaña cambió durante la carga de referencias")
     if set(references) != {job["location_id"] for job in jobs} or set(centers) != universe:
         raise ValueError("Referencias o centros incompatibles con la cohorte")
     rows = []
     for job, record in zip(jobs, records, strict=True):
         result = record["result"]
         order = result["final_order"] if result else []
+        runtime = (result.get("runtime") if result else record.get("diagnostic")) or {}
         reference = references[job["location_id"]]
         rows.append({
             "location_id": job["location_id"], "region": job["region"],
@@ -323,6 +477,14 @@ def evaluate_campaign(directory, *, catalog, load_references, thresholds=DEFAULT
             "reference_in_reserve": reference.get("candidate_id") in order if reference.get("candidate_id") else None,
             **score_order(order, reference, centers, thresholds=thresholds),
         })
+        if continuity:
+            rows[-1].update(
+                outcome_class=outcome_class(record["status"], rows[-1]["stages"], runtime),
+                completed_rounds=runtime.get("completed_rounds", 0), final_top10_available=bool(order),
+                failure_cause=(runtime.get("dialogue_continuation", {}).get("cause") if result
+                               else record["error"].get("code") or runtime.get("stop_code") or record["error"]["message"]),
+                recovery_used=runtime.get("recovery_used", []),
+            )
     summary = {}
     for name in sorted({row["variant"] for row in rows}):
         group = [row for row in rows if row["variant"] == name]
@@ -332,9 +494,137 @@ def evaluate_campaign(directory, *, catalog, load_references, thresholds=DEFAULT
             "georecall": {str(k): {str(t): _rate(row["georecall"][str(k)][str(t)] for row in group)
                                   for t in thresholds} for k in K_VALUES},
         }
-    return sealed({"contract": "factorial-evaluation/v1", "completion_sha256": completion["sha256"],
+        if continuity:
+            summary[name]["continuity"] = _continuity_rates(group)
+    factorial_effects = {
+        "n_locations": len(blocks),
+        "unit": "proportion_difference",
+        "recall": {
+            str(k): _paired_effects(blocks, [row["recall"][str(k)] for row in rows])
+            for k in K_VALUES
+        },
+        "georecall": {
+            str(k): {
+                str(t): _paired_effects(blocks, [row["georecall"][str(k)][str(t)] for row in rows])
+                for t in thresholds
+            }
+            for k in K_VALUES
+        },
+    }
+    report = {"contract": "factorial-evaluation/v2" if continuity else "factorial-evaluation/v1",
+                   "completion_sha256": completion["sha256"],
                    "reference_sha256": digest({"references": references, "centers": centers}),
-                   "thresholds_m": list(thresholds), "rows": rows, "summary": summary})
+                   "thresholds_m": list(thresholds), "rows": rows, "summary": summary,
+                   "factorial_effects": factorial_effects}
+    if continuity:
+        dialogue = [row for row in rows if row["variant"].startswith("D1-")]
+        report["dialogue_continuation_policy"] = PARTIAL_POLICY
+        report["continuity"] = {
+            "all": _continuity_rates(rows), "dialogue_enabled": _continuity_rates(dialogue),
+            "dialogue_disabled": _continuity_rates([row for row in rows if row["variant"].startswith("D0-")]),
+            "question_rounds": _question_rounds(dialogue),
+        }
+    return sealed(report)
+
+
+def _continuity_rates(rows):
+    dialogue = [row for row in rows if row["variant"].startswith("D1-")]
+    return {
+        "planned_rows": len(rows),
+        "outcome_classes": dict(Counter(row["outcome_class"] for row in rows)),
+        "final_top10": _rate(row["final_top10_available"] for row in rows),
+        "complete": _rate(row["outcome_class"].startswith("complete_") for row in rows),
+        "three_dialogue_rounds": _rate(row["completed_rounds"] == 3 for row in dialogue),
+        "technical_recovery": _rate(bool(row["recovery_used"]) and row["final_top10_available"] for row in rows),
+        "dialogue_exhaustions": _rate(bool((row["runtime"] or {}).get("dialogue_continuation")) for row in dialogue),
+        "partial_dialogue_with_top10": _rate(row["outcome_class"] == "partial_dialogue_with_top10" for row in rows),
+        "failed_without_result": _rate(not row["final_top10_available"] for row in rows),
+    }
+
+
+def _question_rounds(rows):
+    rounds = []
+    for number in range(1, 4):
+        attempts = [item for row in rows for item in (row["runtime"] or {}).get("question_attempts", [])
+                    if item["round"] == number]
+        by_attempt = []
+        for trial in range(1, MAX_GENERATIONS + 1):
+            group = [row for row in attempts if row["attempt"] == trial]
+            by_attempt.append({
+                "attempt": trial, "operational": len(group),
+                "new_attempts": sum(not row.get("reused", False) for row in group),
+                "levels": {level: sum(row.get("level") == level for row in group) for level in "ABC"},
+                "admission_evaluable": _rate(row["level"] in {"A", "B"} for row in group if "level" in row),
+                "admission_operational": _rate(row.get("level") in {"A", "B"} for row in group),
+                "technical_vetoes": sum(row["technical_veto"] for row in group),
+                "redundancies": sum("nonredundant" in row.get("reasons", []) for row in group),
+            })
+        rounds.append({
+            "round": number, "planned_rows": len(rows),
+            "admitted_rows": sum(any(item["round"] == number and item.get("level") in {"A", "B"}
+                                     for item in (row["runtime"] or {}).get("question_attempts", [])) for row in rows),
+            "completed_rows": sum(row["completed_rounds"] >= number for row in rows),
+            "by_attempt": by_attempt,
+        })
+    return rounds
+
+
+def _factorial_blocks(jobs, *, locations=FACTORIAL_LOCATION_COUNT):
+    blocks = {}
+    descriptions = {}
+    for index, job in enumerate(jobs):
+        if (set(job) != {"location_id", "region", "description_length", "description_sha256", "variant", "modules"}
+                or set(job["modules"]) != {"qwen", "ct2l", *FACTOR_NAMES}
+                or job["modules"]["qwen"] is not True or job["modules"]["ct2l"] is not True):
+            raise ValueError("Identidad o módulos comunes del factorial incompatibles")
+        seal = job["description_sha256"]
+        pair = (job["region"], job["description_length"], seal)
+        if (not isinstance(seal, str) or len(seal) != 64 or any(c not in "0123456789abcdef" for c in seal)
+                or descriptions.setdefault(job["location_id"], pair) != pair):
+            raise ValueError("Los brazos de un bloque deben compartir descripción, región y estrato")
+        switches = tuple(job["modules"][name] for name in FACTOR_NAMES)
+        if any(type(switch) is not bool for switch in switches):
+            raise ValueError("Factor distinto de ON u OFF")
+        variant = f"D{int(switches[0])}-O{int(switches[1])}-V{int(switches[2])}"
+        if job["variant"] != variant:
+            raise ValueError("Los módulos no corresponden a su variante factorial")
+        levels = tuple(1 if switch else -1 for switch in switches)
+        block = blocks.setdefault(job["location_id"], {})
+        if levels in block:
+            raise ValueError("Variante factorial duplicada para una ubicación")
+        block[levels] = index
+
+    if len({v[2] for v in descriptions.values()}) != len(descriptions):
+        raise ValueError("Una descripción compartida entre ubicaciones no es independiente")
+    # Volver a validar los estratos sin recuperar texto, fotografías o referencias.
+    plan_factorial_runs([dict(location_id=key, region=row[0], description_length=row[1])
+                         for key, row in descriptions.items()], development=locations == 1)
+    if len(blocks) != locations or any(len(block) != len(FACTOR_LEVELS) for block in blocks.values()):
+        raise ValueError(f"El manifiesto exige {locations} ubicaciones con las ocho variantes emparejadas")
+    return [tuple(block[levels] for levels in FACTOR_LEVELS) for block in blocks.values()]
+
+
+def _paired_effects(blocks, outcomes):
+    eligible = []
+    for block in blocks:
+        values = [outcomes[index] for index in block]
+        if all(value is None for value in values):
+            continue
+        if any(value is None for value in values):
+            raise ValueError("La elegibilidad de un bloque difiere entre variantes")
+        eligible.append(values)
+
+    effects = {}
+    for order in range(1, len(FACTOR_NAMES) + 1):
+        for factors in combinations(range(len(FACTOR_NAMES)), order):
+            label = "*".join(FACTOR_NAMES[factor] for factor in factors)
+            signs = [prod(levels[factor] for factor in factors) for levels in FACTOR_LEVELS]
+            contrasts = [
+                sum(sign * value for sign, value in zip(signs, values, strict=True)) / (len(signs) / 2)
+                for values in eligible
+            ]
+            effects[label] = {"effect": mean(contrasts) if contrasts else None, "n": len(contrasts)}
+    return effects
 
 
 def _rate(values):
@@ -344,8 +634,9 @@ def _rate(values):
 
 
 def export_report(output, report):
-    finalize_json_atomic(output_path=output / "evaluation.json", document=report)
-    with (output / "metrics.csv").open("x", encoding="utf-8", newline="") as stream:
+    report_path = output / "evaluation.json"
+    metrics_path = output / "metrics.csv"
+    with StringIO(newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(("variant", "metric", "k", "distance_m", "hits", "n", "rate"))
         for variant, measures in report["summary"].items():
@@ -354,3 +645,28 @@ def export_report(output, report):
             for k, thresholds in measures["georecall"].items():
                 for threshold, value in thresholds.items():
                     writer.writerow((variant, "GeoRecall", k, threshold, value["hits"], value["n"], value["rate"]))
+        payload = stream.getvalue().encode("utf-8")
+
+    with checkpoint_writer_lock(output / ".evaluation"):
+        if metrics_path.exists() and not report_path.is_file():
+            raise ValueError("CSV existente sin informe JSON de origen")
+        finalize_json_atomic(output_path=report_path, document=report)
+        if metrics_path.exists():
+            existing = metrics_path.read_bytes()
+            if existing == payload:
+                return
+            if not payload.startswith(existing):
+                raise ValueError("output existente diferente")
+
+        with TemporaryDirectory(prefix=".metrics-", dir=output) as temporary:
+            staged = Path(temporary) / metrics_path.name
+            with staged.open("wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            staged.replace(metrics_path)
+            directory = os.open(output, os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)

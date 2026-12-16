@@ -37,6 +37,45 @@ def binding(expected):
     return plan, dict(authorization=auth, approved_sha256=file_digest(native_bytes(auth)), now=NOW)
 
 
+def test_adaptive_host_plan_keeps_nine_visual_inputs_and_one_launch(tmp_path):
+    _, _, _, expected = operation(tmp_path)
+    expected["mode"] = "real"
+    expected["session_id"] = f"dq-dev-b-flexible-{expected['operation_id']}"
+    inp = expected["input"]
+    request = inp["request"]
+    request.update(session_id=expected["session_id"], visual_profile="B_adaptive",
+                   missing_candidate_refs=["C8"])
+    request["images"] = [
+        {"image_ref": f"I{rank}", "candidate_ref": f"C{rank}"} for rank in range(1, 11) if rank != 8
+    ]
+    inp["request_sha256"] = file_digest(native_bytes(request))
+    expected["input_sha256"] = digest(inp)
+    files = {"runtime": expected["configuration_sha256"], "host_runtime": "a" * 64}
+
+    with pytest.raises(ValueError, match="fuera de alcance"):
+        launch_plan(expected, files=files, image_id=None)
+    plan = launch_plan(expected, files={**files, "grouped_contract": "b" * 64}, image_id=None)
+    assert plan["experimental_visual_inputs"] == 9
+    assert plan["visual_profile"] == "B_adaptive"
+    assert plan["maximum_launches"] == 1
+    assert plan["retries"] == 0
+
+
+def test_adaptive_authorization_uses_the_sealed_image_count():
+    seal = "a" * 64
+    files = {key: seal for key in ("runtime", "runtime_implementation", "worker", "supervisor",
+                                  "panel", "ranking", "processor", "normalized_runtime", "lineage")}
+    plan = dict(files=files, request_sha256=seal, configuration_sha256=seal, panel_sha256=seal, ranking_sha256=seal,
+                experimental_visual_inputs=9, visual_profile="B_adaptive", execution_variant="gb10_ats_sequential")
+    report = {"checkpoint_manifest_sha256": seal, "auxiliary_sha256": {}}
+    authorization, envelope = pending_native_documents(
+        plan, report, manifest_sha256=seal, checkpoint_path="/checkpoint", output_path="/execution", prior_sha256=seal)
+    assert authorization["images"] == 9
+    assert authorization["maximum_generate_calls"] == 1
+    assert authorization["approved"] is authorization["gpu_authorized"] is False
+    assert envelope["authorization_sha256"] == file_digest(native_bytes(authorization))
+
+
 def snapshot():
     return dict(samples=[{}]*5, host_available_bytes=85*1024**3, host_available_spread_bytes=4096, memory_psi_avg10=0.0,
                 foreign_cuda_processes=[], ollama_models=[], blocking_vmstat_deltas={}, disk_free_bytes=1024**3)

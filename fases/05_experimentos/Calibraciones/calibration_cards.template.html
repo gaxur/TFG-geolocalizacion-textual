@@ -1,0 +1,137 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="table_sha256" content="@TABLE@">
+<title>Calibraciones exteriores · Madrid</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.48 system-ui,sans-serif;background:#f1f3f0;color:#142d37;margin:auto;max-width:980px;padding:24px}
+h1,h2{font:600 2.4em/1.15 Georgia,serif;margin:.45em 0 .2em}h3{font-size:1.04em;margin:.4em 0}p{margin:.35em 0}
+nav,.measures,.route,header{display:flex;gap:.55em;align-items:center;flex-wrap:wrap}
+nav{margin:1em 0}a,button{background:white;border:1px solid #bbcfcc;border-radius:4px;padding:.55em .85em;font:inherit;color:#14514d;text-decoration:none}
+button{color:white;background:#194e50;cursor:pointer}a:hover{background:#e8f4ec}
+section{margin:24px 0;padding:clamp(16px,4vw,36px);background:white;border-top:5px solid #125e5c}
+article{border-top:1px solid #99b4b1;padding:1em 0}.note,footer,.blank{color:#4b6067}.note{font-size:.92em}
+header{justify-content:space-between;font-size:.81em;text-transform:uppercase;letter-spacing:.1em;color:#175452}
+.route{font-size:.85em;font-weight:600;color:#125e5c}.route strong{background:#e4f1ed;padding:3px 8px}
+.reserve{margin-left:auto;color:#7a4009}.measures{margin:.8em 0}.measures label{font-size:.87em}
+input{display:block;width:100%;margin-top:3px;color:inherit;font:inherit;max-width:15em;border:1px solid #789793;padding:6px;border-radius:2px}
+output{font-weight:600;font-size:.9em;color:#155d56;flex:1 0 165px}output[data-alert="yes"]{color:#8e3211}
+footer{padding-top:.7em;border-top:1px solid #9db5b7;font-size:.84em}.blank{display:none}
+@page{size:A4;margin:14mm 15mm 12mm}
+@media print{body{padding:0;margin:0;font:10pt/1.25 Arial,sans-serif;background:white;max-width:none}
+aside{display:none}section{margin:0;padding:3mm 0 0;break-before:page;border-width:2pt}section:first-child{break-before:auto}
+article{padding:2.6mm 0;break-inside:avoid}h2{font-size:22pt;margin:2.7mm 0 1.4mm}h3{font-size:10pt;margin:1.2mm 0}
+p{margin:1mm 0}.measures{margin:1.6mm 0;gap:4mm}.measures label{font-size:9pt}input{padding:1mm;width:43mm;height:7mm}
+.route strong{padding:0}.blank{display:block;border-bottom:1px dotted #88999c;height:8mm;margin-top:1.2mm;font-size:8pt}
+footer{font-size:8.5pt;margin-top:1mm}.note{font-size:9pt}output:empty{display:none}}
+</style></head>
+<body><aside><h1>Calibraciones exteriores</h1>
+<p>Seis fichas de Madrid para preparar las mediciones. Empezar por las filas 16 y 13 en Retiro y por la 11 en Centro.</p>
+<nav>@NAV@</nav>
+<p>Las magnitudes se calculan en este dispositivo. La hoja no guarda cambios al cerrar. Exportar las medidas para reanudarlas aquí o completar las actas en custodia. La importación solo rellena casillas vacías. No introducir coordenadas, testimonios ni fotografías.</p>
+<nav><button type="button" onclick="window.print()">Imprimir fichas</button>
+<button type="button" id="download">Exportar medidas</button>
+<button type="button" id="resume">Reanudar medidas</button><span id="feedback" role="status"></span></nav></aside>
+<main>@CARDS@</main>
+<script>
+const sheet=@SHEET@,lim=@MAXIMA@,scale=10n**24n
+const all=(p,s)=>Array.from(p.querySelectorAll(s))
+function decimal(value){
+  const [whole,fraction='']=value.split('.')
+  return BigInt(whole)*scale+BigInt(fraction.padEnd(24,'0'))
+}
+function show(value){
+  const s=value.toString().padStart(25,'0'),f=s.slice(-24).replace(/0+$/,'')
+  return s.slice(0,-24)+(f?','+f:'')
+}
+function measure(input){
+  const t=input.value.trim().replace(',','.')
+  const good=!t || (t.length<=24 && /^\d+(?:\.\d+)?$/.test(t))
+  input.setCustomValidity(good?'':'Introducir una magnitud decimal no negativa')
+  return good?(t?decimal(t):null):undefined
+}
+function recalc(){
+  document.getElementById('feedback').textContent=''
+  for(const section of all(document,'section')){
+    const radius=measure(section.querySelector('input'))
+    for(const group of all(section,'.measures')){
+      const inputs=all(group,'input'),id=Number(inputs[0].dataset.row),v=inputs.map(measure)
+      const out=group.querySelector('output')
+      function set(text='',flag=false){out.textContent=text;out.dataset.alert=flag?'yes':'no'}
+      if(v.includes(undefined)){set('Corregir la magnitud',true);continue}
+      if(v.includes(null)){set();continue}
+      if(id<0 || lim[id]){
+        const ok=v[0]<=decimal(id<0?'25':lim[id])
+        set(ok?'Dentro del límite numérico':'Supera el límite',!ok)
+      }else if(id===13 || id===16){
+        if(id===16 && radius==null){set('Falta el radio de cámara',true);continue}
+        const d=v[0],r=v[1]+(id===16?radius:0n),lower=d>r?d-r:0n,upper=d+r
+        const msg=id===13?(upper<=25n*scale?'Dentro de 25 m':lower>25n*scale?'Fuera del marco':'Cruza 25 m'):
+                          (lower>=100n*scale?'Separación suficiente':upper<100n*scale?'Conflicto':'Indeterminado')
+        set(show(lower)+'–'+show(upper)+' m · '+msg,id===13?upper>25n*scale:lower<100n*scale)
+      }
+    }
+  }
+}
+function slot(draft,input){
+  const id=Number(input.dataset.row),location=draft.expedientes[Number(input.closest('section').dataset.case)-1]
+  return id<0?location:location.filas.find(row=>row.fila===id)
+}
+function exportable(){
+  recalc()
+  const draft=structuredClone(sheet)
+  for(const input of all(document,'input')){
+    if(!input.reportValidity())return null
+    slot(draft,input)[input.dataset.key]=input.value.trim().replace(',','.') || null
+  }
+  return draft
+}
+async function resume(file){
+  const feedback=document.getElementById('feedback')
+  try{
+    if(!file || file.size>32768)throw Error()
+    const raw=(await file.text()).replace(/\r\n/g,'\n').trimEnd()
+    const draft=JSON.parse(raw), changes=[]
+    // Only the canonical local export is accepted. Duplicate keys cannot round-trip.
+    if(JSON.stringify(draft,null,2)!==raw)throw Error()
+    for(const input of all(document,'input')){
+      const target=slot(draft,input), key=input.dataset.key, value=target[key]
+      if(value===null)continue
+      if(typeof value!=='string' || value.length>24 || !/^\d+(?:\.\d+)?$/.test(value))throw Error()
+      const current=measure(input)
+      if(current===undefined || (current!==null && current!==decimal(value))){
+        feedback.textContent='Hay una medida incompatible. Se conservan todas las casillas.'
+        return false
+      }
+      if(current===null)changes.push([input,value])
+      target[key]=null
+    }
+    if(JSON.stringify(draft)!==JSON.stringify(sheet))throw Error()
+    for(const [input,value] of changes)input.value=value.replace('.',',')
+    recalc()
+    feedback.textContent='Casillas recuperadas · '+changes.length
+    return true
+  }catch{
+    feedback.textContent='Archivo incompatible. Seleccionar una exportación original de medidas sin actas.'
+    return false
+  }
+}
+document.getElementById('resume').addEventListener('click',()=>{
+  const picker=document.createElement('input')
+  picker.type='file'
+  picker.accept='.json'
+  picker.addEventListener('change',()=>{ if(picker.files.length)resume(picker.files[0]) })
+  picker.click()
+})
+document.addEventListener('input',recalc)
+document.getElementById('download').addEventListener('click',()=>{
+  const data=exportable()
+  if(!data)return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download='medidas-calibracion.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  document.getElementById('feedback').textContent='Completar lecturas, cotejos y actas en custodia.'
+})
+</script></body></html>

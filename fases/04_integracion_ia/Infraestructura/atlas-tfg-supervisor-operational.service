@@ -1,0 +1,27 @@
+[Unit]
+Description=TFG PGX supervisor operativo
+
+[Service]
+Type=exec
+User=dataai
+Group=dataai
+WorkingDirectory=/opt/atlas-tfg/releases/operational-control
+Environment=HOME=/srv/atlas-tfg/operator
+UnsetEnvironment=DOCKER_HOST DOCKER_CONTEXT CONTAINER_HOST XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=tmpfs
+ProtectProc=invisible
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=/srv/atlas-tfg/atlas-custody /srv/atlas-tfg/atlas-observer /srv/atlas-tfg/atlas-runner
+InaccessiblePaths=-/run/docker.sock -/run/user -/run/systemd/private -/run/dbus
+BindPaths=@STAGELEASE@:/srv/atlas-tfg/lease-view @STAGELEASE@
+ReadWritePaths=/srv/atlas-tfg/operator /srv/atlas-tfg/supervisor-ipc /srv/atlas-tfg/operational-outbox /srv/atlas-tfg/lease-view @STAGELEASE@ /opt/atlas-tfg/releases/operational-control/state
+Restart=no
+ExecStartPre=/usr/bin/python3 -IB /opt/atlas-tfg/releases/operational-control/scripts/pgx_probe_operational_channels.py --uid 1000
+ExecStart=/opt/atlas-tfg/releases/operational-control/venv/bin/python -IB /opt/atlas-tfg/releases/operational-control/scripts/pgx_supervisor_service.py --config /opt/atlas-tfg/etc/supervisor-operational.json

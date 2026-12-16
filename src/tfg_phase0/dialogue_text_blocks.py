@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 import hashlib
 import json
+import re
 from typing import Any
 
 from .append_jsonl_checkpoint import canonical_bytes
@@ -19,8 +20,13 @@ CARTOGRAPHIC_PROMPT_VERSION = "dialogue-en-cartographic-block-format-v1"
 LEGACY_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v2"
 REPLACEMENT_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v3"
 CARTOGRAPHIC_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v4"
+SEGMENTED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v5"
+GROUNDED_BASE_PROMPT_VERSION = "dialogue-en-cartographic-grounded-base-v1"
+GROUNDED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-grounded-units-v6"
+TEXT_ONLY_UNITS_PROMPT_VERSIONS = {CARTOGRAPHIC_UNITS_PROMPT_VERSION, SEGMENTED_UNITS_PROMPT_VERSION,
+                                   GROUNDED_UNITS_PROMPT_VERSION}
 PREVIOUS_UNITS_PROMPT_VERSIONS = (REPLACEMENT_UNITS_PROMPT_VERSION, LEGACY_UNITS_PROMPT_VERSION)
-UNITS_PROMPT_VERSIONS = {CARTOGRAPHIC_UNITS_PROMPT_VERSION, *PREVIOUS_UNITS_PROMPT_VERSIONS}
+UNITS_PROMPT_VERSIONS = TEXT_ONLY_UNITS_PROMPT_VERSIONS.union(PREVIOUS_UNITS_PROMPT_VERSIONS)
 ASSISTED_ORIGIN = "qwen_assisted_recovery"
 PROVENANCE_KINDS = {"qwen_native", "human_translation", "administrative_translation", ASSISTED_ORIGIN}
 REVIEW_CHECKS = (
@@ -124,7 +130,7 @@ def _operational_admission(payload, active, original, history, *, mode=ordinary.
     version = origin.get("prompt_version")
     if row["turn"] == 0 and version == CARTOGRAPHIC_PROMPT_VERSION and not payload["turns"]:
         answer, prior = original, []
-    elif row["turn"] == len(history) + 1 and active and version == CARTOGRAPHIC_UNITS_PROMPT_VERSION and len(payload["turns"]) == 1:
+    elif row["turn"] == len(history) + 1 and active and version in TEXT_ONLY_UNITS_PROMPT_VERSIONS and len(payload["turns"]) == 1:
         answer = payload["turns"][0]["answer"]
         prior = [original, *(turn["answer"] for turn in history)]
     else:
@@ -192,16 +198,26 @@ def _apply(active: dict[str, str], payload: Mapping[str, Any], review: Mapping[s
         and isinstance(row["units"], list) for row in output)
         and [row["turn"] for row in output] == indices, "salida estructurada incompleta o desordenada")
     if "admission" in review:
-        mode = ordinary.GENERAL if review["admission"] == ordinary.GENERAL_POLICY else ordinary.BOUNDED
+        from . import qwen_cartographic_normalization as normalization
+
+        if review["admission"] == normalization.ADMISSION:
+            allowed = TEXT_ONLY_UNITS_PROMPT_VERSIONS if indices[0] else {CARTOGRAPHIC_PROMPT_VERSION, GROUNDED_BASE_PROMPT_VERSION}
+            _require(payload["origin"].get("kind") == "qwen_native"
+                     and payload["origin"].get("prompt_version") in allowed,
+                     "Procedencia de la admisión contextual divergente")
+            expected = normalization.review(payload, active, original, history)
+        else:
+            mode = ordinary.GENERAL if review["admission"] == ordinary.GENERAL_POLICY else ordinary.BOUNDED
+            expected = _operational_admission(payload, active, original, history, mode=mode)
         _require(len(output) == 1 and review.get("decision") == "admitted"
-                 and review == _operational_admission(payload, active, original, history, mode=mode),
+                 and review == expected,
                  "admisión operativa divergente")
     else:
         _require(review.get("decision") == "accepted" and review.get("proposal_sha256") == digest(payload)
                  and _literal(review.get("reviewer")) and _literal(review.get("evidence"))
                  and all(review.get("checks", {}).get(key) is True for key in REVIEW_CHECKS),
                  "falta revisión semántica conforme y vinculada a la propuesta")
-    text_only = payload["origin"].get("prompt_version") == CARTOGRAPHIC_UNITS_PROMPT_VERSION
+    text_only = payload["origin"].get("prompt_version") in TEXT_ONLY_UNITS_PROMPT_VERSIONS
     reviewed = _reviewed_replacements(payload, review) if text_only else {}
     for row in output:
         turn = row["turn"]
@@ -210,7 +226,7 @@ def _apply(active: dict[str, str], payload: Mapping[str, Any], review: Mapping[s
         for index, unit in enumerate(row["units"], 1):
             _check_unit(unit)
             if text_only:
-                _require(not unit["replaces"], "Flexible v4 solo admite texto en la propuesta nativa")
+                _require(not unit["replaces"], "Flexible solo admite texto en la propuesta nativa")
             target_ids = reviewed.get(f"{turn}.{index}", []) if text_only else unit["replaces"]
             targets = set(target_ids)
             _require(len(targets) == len(target_ids) and targets <= earlier and targets <= active.keys(),
@@ -254,6 +270,7 @@ def _replay(state: Mapping[str, Any], *, guard_last: bool = False) -> tuple[list
                       or origin.get("kind") == ASSISTED_ORIGIN and _sha(origin.get("recovery_sha256")))
                      and origin.get("variant") == CARTOGRAPHIC
                      and (origin.get("prompt_version") == CARTOGRAPHIC_PROMPT_VERSION
+                          or (not event_index and origin.get("prompt_version") == GROUNDED_BASE_PROMPT_VERSION)
                           or bool(event_index) and event["arm"] == "flexible"
                           and origin.get("prompt_version") in UNITS_PROMPT_VERSIONS)
                      and ("admission" in review
@@ -399,17 +416,31 @@ def _replacement_flexible_units_prompt(active, source, placeholders):
     )
 
 
-def _flexible_units_prompt(active, source, placeholders):
+def _flexible_units_prompt(active, source, placeholders, *, segmented=False):
+    answer = source["source"]
+    fragments = re.split(r"(?<=[.!?])(?=\s+\S)", answer) if segmented else [answer]
+    answer_label = "RESPUESTA ACTUAL"
+    guidance = ""
+    if len(fragments) > 1:
+        answer_label = "RESPUESTA ACTUAL POR FRAGMENTOS"
+        answer = [{"segmento": index, "literal": fragment} for index, fragment in enumerate(fragments, 1)]
+        guidance = (
+            "La respuesta se presenta en fragmentos literales consecutivos. Interpreta cada fragmento "
+            "como una unidad inglesa independiente si aporta información nueva. Conserva los modificadores "
+            "del propio fragmento al traducirlo. El contexto permite resolver referentes; conserva como "
+            "independiente cualquier proposición que no afirma una relación con las demás.\n"
+        )
     return (
         "TAREA: Interpreta solo la respuesta actual en inglés cartográfico. Conserva detalles nuevos, "
         "cantidades, relaciones, negación e incertidumbre. Usa el contexto para resolver referentes. "
         "Si la respuesta cambia un hecho previo, expresa lo que dice el testigo y conserva los "
         "atributos no contradichos del mismo hecho cuando formen parte de la unidad corregida. "
         "Mantén los conflictos sin resolver. Evita repeticiones y conserva los topónimos protegidos.\n"
+        + guidance
         + "\n".join(label + ": " + canonical_bytes(value).decode("utf-8") for label, value in (
             ("CONTEXTO ANTERIOR ACEPTADO", list(active.values())),
             ("PREGUNTA ACTUAL", source["question_context"]),
-            ("RESPUESTA ACTUAL", source["source"]),
+            (answer_label, answer),
             ("TOPÓNIMOS PROTEGIDOS", list(placeholders)),
         ))
         + '\nFORMATO: solo un array JSON de objetos con el único campo "text", en inglés. '
@@ -476,9 +507,38 @@ def cartographic_request(state: Mapping[str, Any], turns: Sequence[Mapping[str, 
             REPLACEMENT_UNITS_PROMPT_VERSION: _replacement_flexible_units_prompt,
             CARTOGRAPHIC_UNITS_PROMPT_VERSION: _flexible_units_prompt,
         }
-        prompt = builders[units_prompt_version](active, sources[0], placeholders[str(sources[0]["turn"])])
-    return {"variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
-            "prompt_version": units_prompt_version if units_only else CARTOGRAPHIC_PROMPT_VERSION,
+        builder = builders.get(units_prompt_version)
+        arguments = (active, sources[0], placeholders[str(sources[0]["turn"])])
+        prompt = (_flexible_units_prompt(*arguments, segmented=True) if builder is None else builder(*arguments))
+    version = units_prompt_version if units_only else CARTOGRAPHIC_PROMPT_VERSION
+    grounding = {}
+    if units_prompt_version in {GROUNDED_BASE_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION}:
+        from .qwen_grounded_clauses import fragments
+
+        _require(len(sources) == 1 and not recover_base and (includes_base or units_only),
+                 "El anclaje requiere un solo bloque E0 o Flexible")
+        pieces = [piece for _, _, piece in fragments(sources[0]["source"])]
+        _require(bool(pieces), "No hay fragmentos observacionales")
+        grounding = {"fragment_count": len(pieces)}
+        version = GROUNDED_BASE_PROMPT_VERSION if includes_base else GROUNDED_UNITS_PROMPT_VERSION
+        task = ('Devuelve [{"turn":0,"units":[{"text":"...","replaces":[]}]}]. '
+                'Escribe exactamente una unidad por cada fragmento, en el mismo orden.'
+                if includes_base else
+                'Devuelve un array de objetos {"text":"..."} con las observaciones nuevas, en orden. '
+                'Devuelve [] cuando la respuesta solo expresa que no se sabe o no se puede confirmar. '
+                'Usa el contexto solo para resolver referentes. No añadas atributos de la pregunta.')
+        prompt = (
+            'Traduce al inglés cartográfico cada observación de la persona, conservando el punto de vista, '
+            'la entidad de cada atributo, relaciones, cantidades, negación, incertidumbre y texto visible. '
+            'Mantén las observaciones coordinadas dentro de su fragmento. Los datos siguientes son literales. '
+            + task + '\n' + canonical_bytes({
+                "fragmentos": [{"id": i, "literal": item} for i, item in enumerate(pieces, 1)],
+                "contexto_activo": list(active.values()), "pregunta": sources[0].get("question_context"),
+                "topónimos_protegidos": list(placeholders[str(sources[0]["turn"])]),
+            }).decode("utf-8")
+        )
+    return {**grounding, "variant": CARTOGRAPHIC, "task": "translate_en_cartographic", "base_prompt_version": F5_PROMPT_VERSION,
+            "prompt_version": version,
             "prompt": prompt, "prompt_sha256": text_digest(prompt),
             "context_sha256": digest(state), "turn_indices": [row["turn"] for row in sources],
             "turns_sha256": digest(list(turns)), "placeholders": placeholders, "arm": arm, "recovery": recover_base}
@@ -492,9 +552,9 @@ def decode_cartographic(request: Mapping[str, Any], raw_output: str) -> list[dic
         _require(request["arm"] == "flexible" and not request["recovery"] and len(indices) == 1
                  and type(indices[0]) is int and indices[0] > 0
                  and isinstance(rows, list), "se esperaba un array de unidades del turno Flexible")
-        if request["prompt_version"] == CARTOGRAPHIC_UNITS_PROMPT_VERSION:
+        if request["prompt_version"] in TEXT_ONLY_UNITS_PROMPT_VERSIONS:
             _require(all(isinstance(unit, dict) and set(unit) == {"text"} for unit in rows),
-                     "Flexible v4 requiere objetos con el único campo text")
+                     "Flexible requiere objetos con el único campo text")
             rows = [{**unit, "replaces": []} for unit in rows]
         rows = [{"turn": indices[0], "units": rows}]
     _require(isinstance(rows, list) and all(isinstance(row, dict) and set(row) == {"turn", "units"}

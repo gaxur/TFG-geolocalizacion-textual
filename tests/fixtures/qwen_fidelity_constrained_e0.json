@@ -1,0 +1,23 @@
+[
+  {
+    "id": "tower-wall",
+    "source": "Veo una torre. El muro está delante de la torre. No veo fuentes.",
+    "reference": [
+      "I see a tower.",
+      "The wall is in front of the tower.",
+      "I cannot see fountains."
+    ],
+    "assessment": "Conservar el muro y la torre como referentes definidos de la relación. Mantener el sentido de delante y la falta de visibilidad de las fuentes."
+  },
+  {
+    "id": "door-bench",
+    "source": "Veo una puerta. Hay un banco. No veo fuentes. No hay portones.",
+    "reference": [
+      "I see a door.",
+      "There is a bench.",
+      "I cannot see fountains.",
+      "There are no gates."
+    ],
+    "assessment": "Mantener la visibilidad de la puerta, la presencia del banco, la falta de visibilidad de las fuentes y la ausencia de portones como cuatro proposiciones distintas."
+  }
+]

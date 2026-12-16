@@ -4,11 +4,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-cer
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY index.html development.html development-operator.html vite.config.js ./
+COPY index.html vite.config.js ./
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
 COPY tests ./tests
+ENV VITE_ATLAS_UI_MODE=ordinary
 RUN npm run build
 
 ENV CHROME_PATH=/usr/bin/chromium

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from research.dq_pilot53_supervisor import launch_plan
+from research.dq_pilot_e1_multivisual import ADAPTIVE, image_layout, request_image_layout
 from research.dq_pilot_gb10_runtime_v1 import AUTHORIZATION_CONTRACT_V2, GENERATION, validate_authorization
 from research.dq_pilot_runtime_manifest_v2 import load_runtime_manifest
 from research.dq_pilot_supervised_visual_v1 import digest, file_digest, native_bytes, require
@@ -30,12 +31,17 @@ def pending_native_documents(plan, report, *, manifest_sha256, checkpoint_path, 
         checkpoint_auxiliary_sha256={k:v for k,v in report['auxiliary_sha256'].items() if k != 'tokenizer.json'},
         panel_ranking_lineage_sha256=files['lineage'], source_package_manifest_sha256=manifest_sha256,
         failed_run_manifest_sha256=prior_sha256, mode='one_shot')
+    image_count = plan.get('experimental_visual_inputs', 4)
+    adaptive = plan.get('visual_profile') == ADAPTIVE
+    ats_sequential = adaptive and plan.get('execution_variant') == 'gb10_ats_sequential'
     auth = dict(schema_version='1.0', contract_version=AUTHORIZATION_CONTRACT_V2, **identities,
                 status='PENDING_OPERATOR_AUTHORIZATION', approved=False, gpu_authorized=False, authorization_consumed=False,
-                maximum_model_loads=1, maximum_generate_calls=1, queries=1, images=4, generation=GENERATION,
+                maximum_model_loads=1, maximum_generate_calls=1, queries=1, images=image_count, generation=GENERATION,
                 network_permitted=False, downloads_permitted=False, training_permitted=False, ground_truth_permitted=False,
                 retain_private_output=True, automatic_retries=0, fallbacks=0, one_shot=True, reusable=False)
-    validate_authorization(auth, **identities, require_approved=False)
+    validate_authorization(auth, **identities, require_approved=False, image_count=image_count,
+                           cpu_only=image_count != 4 and not ats_sequential, adaptive_visual=adaptive,
+                           ats_sequential=ats_sequential)
     envelope = dict(schema_version='1.0', contract_version='dq-pilot17-launch-envelope-v1',
         authorization_sha256=file_digest(native_bytes(auth)), request_sha256=plan['request_sha256'],
         worker_sha256=files['worker'], supervisor_sha256=files['supervisor'], output_root=output_path, one_shot=True)
@@ -51,10 +57,39 @@ def prepare(expected, context, panel, *, media, checkpoint, packet, image_id, ho
             and panel['ground_truth_used'] is False and panel['round_index'] == int(expected['stage'][1:]),
             'panel o contexto de otra operación')
     ranking, reserve = context['ranking'], context['reserve']
-    require(len(ranking['results']) == 253 and reserve['results'] == ranking['results'][:20]
+    count = 253
+    results = ranking['results']
+    if 'catalog_identity' in ranking:
+        require(ranking['gallery_id'] == 'madrid-centro-retiro-50m' and ranking['candidate_count'] == 1671
+                and ranking['exhaustive'] is True and ranking['ground_truth_used'] is False
+                and ranking['reserve_top50'] == [row['candidate_id'] for row in results[:50]],
+                'identidad de catálogo conjunto divergente')
+        count = 1671
+    require(len(results) == len({row['candidate_id'] for row in results}) == count
+            and reserve['results'] == results[:20]
             and all(digest(doc) == inp[key] for key, doc in (
                 ('ranking_sha256', ranking), ('reserve_sha256', reserve))), 'ranking/reserva completos divergentes')
-    for candidate, image, row in zip(panel['candidates'], panel['images'], inp['request']['images'], strict=True):
+    candidates = {candidate['candidate_ref']: candidate for candidate in panel['candidates']}
+    image_candidates = {image['candidate_ref'] for image in panel['images']}
+    require(len(candidates) == len(panel['candidates']), 'candidatos duplicados')
+    request = inp['request']
+    if request.get('visual_profile') == ADAPTIVE:
+        layout = request_image_layout(request)
+        require(panel.get('visual_profile') == ADAPTIVE
+                and list(candidates) == [ref for _, ref in image_layout('DEV')]
+                and [(image['image_ref'], image['candidate_ref']) for image in panel['images']] == layout,
+                'cobertura adaptativa divergente del panel')
+        for rank, (ref, candidate) in enumerate(candidates.items(), 1):
+            covered = ref in image_candidates
+            require(candidate['source_rank'] == rank and candidate['candidate_id'] == results[rank-1]['candidate_id']
+                    and candidate['visual_status'] == ('available' if covered else 'unavailable')
+                    and candidate['image_ref'] == (f'I{rank}' if covered else None)
+                    and candidate['missing_reason'] == (None if covered else 'NO_ELIGIBLE_LOCAL_IMAGE'),
+                    'candidato adaptativo divergente del ranking')
+        panel_candidates = [candidates[image['candidate_ref']] for image in panel['images']]
+    else:
+        panel_candidates = panel['candidates']
+    for candidate, image, row in zip(panel_candidates, panel['images'], request['images'], strict=True):
         rank = candidate['source_rank']
         require(1 <= rank <= 20 and reserve['results'][rank-1]['candidate_id'] == candidate['candidate_id']
                 and (row['image_ref'], row['sha256'], row['size_bytes'], row['candidate_ref']) ==

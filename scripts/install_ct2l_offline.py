@@ -42,7 +42,7 @@ def package_index(site):
     return result
 
 
-def record_rows(dist, site):
+def record_rows(dist, site, *, hash_file=sha):
     for relative, checksum, size in csv.reader(dist.read_text("RECORD").splitlines()):
         path = site / relative
         if not path.resolve().is_relative_to(site):
@@ -53,7 +53,7 @@ def record_rows(dist, site):
             continue
         if ".." in Path(relative).parts or path.is_symlink() or not checksum.startswith("sha256="):
             raise ValueError(f"Entrada de RECORD sin integridad verificable: {relative}")
-        if path.stat().st_size != int(size) or sha(path) != urlsafe_b64decode(checksum[7:] + "=").hex():
+        if path.stat().st_size != int(size) or hash_file(path) != urlsafe_b64decode(checksum[7:] + "=").hex():
             raise ValueError(f"Contenido divergente de RECORD: {relative}")
         yield relative, checksum, size
 

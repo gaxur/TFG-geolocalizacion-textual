@@ -21,7 +21,9 @@ def _literal_evidence(refinement, schema):
     context = evidence_context_sha256(refinement)
     empty = PreparedEvidence(context, SOURCE, ())
     text = observations_text(refinement)
-    match = original_observer_clause(refinement.original_description, refinement.human_answers)
+    match = original_observer_clause(
+        refinement.original_description, refinement.human_answers, questions=refinement.human_questions,
+    )
     if match is None or text.count(match[0]) != 1 or text.count(match["entity"]) != 1:
         return empty, {}, None
     area, tag = AREA_TAGS[match["entity"].casefold().split()[-1]]

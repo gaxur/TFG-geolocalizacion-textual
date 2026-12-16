@@ -242,6 +242,6 @@ del plan nativo. V2 sigue como comparador operativo, v3 como candidato
 offline, Retiro E0 en reserva y sus controles bilingües con etiquetas
 separadas. También se preservan el cierre de E3, la calificación CT2L,
 los recibos históricos y el sello H38–H61.
-[Recibo offline](../.runtime/mvp-general-development/pgx-custody-dispatch-offline-20261201/readback.json) ·
-[Calificación CT2L](CT2L_INDEPENDENT_QUALIFICATION.md) ·
-[Cierre E3](F53_E3_OPERATIONAL_CLOSURE.md).
+Recibo offline (evidencia local) ·
+[Calificación CT2L](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification) ·
+[Cierre E3](../fases/05_experimentos/Extractor_Evidencias/README.md#docs-f53_e3_operational_closure).

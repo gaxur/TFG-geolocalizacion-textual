@@ -1,0 +1,72 @@
+# Los tres valores entre llaves se obtienen del enlace LAN y del bridge de Docker.
+map $http_host $personal_origin {
+    default "";
+    "127.0.0.1:8080" "http://127.0.0.1:8080";
+    "localhost:8080" "http://localhost:8080";
+    "{lan_ip}:8080" "http://{lan_ip}:8080";
+}
+map $request_method $expected_origin {
+    default $http_origin;
+    POST $personal_origin;
+}
+map "$request_method/$http_sec_fetch_site" $wrong_site {
+    default 0;
+    "POST/" 0;
+    "POST/same-origin" 0;
+    ~^POST/ 1;
+}
+map $request_method $uds_origin {
+    default "";
+    POST "http://127.0.0.1:8080";
+}
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    index index.html;
+    client_max_body_size 16k;
+    allow {lan_net};
+    allow 127.0.0.1;
+    allow {bridge_gateway};
+    deny all;
+    if ($personal_origin = "") { return 403; }
+    if ($http_origin != $expected_origin) { return 403; }
+    if ($wrong_site) { return 403; }
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+
+    location ^~ /api/ {
+        proxy_pass http://unix:/dialogue-operator/api.sock:;
+        proxy_http_version 1.1;
+        # Tras el cotejo del origen público, el salto privado usa el origen del controlador sellado.
+        proxy_set_header Host 127.0.0.1;
+        proxy_set_header Origin $uds_origin;
+        proxy_set_header Sec-Fetch-Site same-origin;
+        proxy_set_header X-Atlas-Public-Origin $personal_origin;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_set_header X-Atlas-App-Loopback "";
+        proxy_set_header Authorization "";
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 900s;
+        proxy_send_timeout 45s;
+    }
+    location ^~ /internal/ { return 404; }
+    location ^~ /map-assets/ {
+        alias /usr/share/nginx/map-assets/;
+        types {
+            application/json json;
+            image/jpeg jpg;
+            application/geo+json geojson;
+            application/vnd.pmtiles pmtiles;
+        }
+    }
+    location = /index.html { expires -1; }
+    location = /healthz { default_type text/plain; }
+    location / { try_files $uri $uri/ /index.html; }
+    location ~* \.(?:css|js|png|svg|woff2?)$ { expires 1h; try_files $uri =404; }
+}

@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 import os
+import socket
+from types import SimpleNamespace
 from threading import Event, Thread
 
 import pytest
@@ -105,6 +107,53 @@ def test_launch_is_used_once_and_status_matches_persistent_receipt(tmp_path):
     assert adapter.launches == 1
 
 
+def test_native_question_rejection_can_be_released_without_a_public_question(tmp_path):
+    from src.tfg_phase0.dq_question_admission import native_rejection
+    from src.tfg_phase0.pgx_supervisor_client import verify_terminal
+
+    request_sha = "d" * 64
+    raw_sha = "e" * 64
+    decision = json.dumps({"decision": "REJECT", "reason_codes": ["question:incomplete"],
+                           "publishable": False, "request_sha256": request_sha,
+                           "raw_commit_sha256": raw_sha}).encode()
+    native = json.dumps({
+        "contract_version": "dq-pilot-generation-terminal-commit-v1", "status": "HOST_REJECTED",
+        "request_sha256": request_sha,
+        "refs": {"raw_commit_sha256": raw_sha, "host_decision_sha256": sha256(decision).hexdigest()},
+    }).encode()
+    assert native_rejection(native, decision + b" ", request_sha) is None
+    issue = native_rejection(native, decision, request_sha)
+    assert issue == "incomplete_question"
+    key = "a" * 64
+    destination = tmp_path / "receipt.json"
+    accepted = {**Harness.terminal("INVALID_QUESTION"), "question_issue": issue}
+    receipt = dispatch.Dispatcher._finish(key, destination, {"sha256": "c" * 64}, accepted)
+    verify_terminal(receipt, key)
+    assert "output_sha256" not in receipt
+    with pytest.raises(dispatch.Denied, match="PGX_RELEASE_UNVERIFIED"):
+        dispatch.Dispatcher._finish(key, destination, {"sha256": "c" * 64},
+                                    {**accepted, "question_issue": "texto privado arbitrario"})
+
+
+def test_explicit_transport_probe_leaves_operation_pending(tmp_path):
+    supervisor, adapter, value, _ = setup(tmp_path)
+    calls = []
+
+    def transport(operation, record):
+        assert operation == value["operation_sha256"]
+        assert record["scope"]["session_id"] == value["session_id"]
+        calls.append(operation)
+        return {"launcher": "verified"}
+
+    adapter.preflight_transport = transport
+    result = send(supervisor, value, "preflight")
+    assert result["proof_sha256"] == dispatch.digest({"launcher": "verified"})
+    assert send(supervisor, value, "status")["status"] == "PENDING"
+    assert adapter.launches == 0
+    assert send(supervisor, value, "submit")["status"] == "SUCCEEDED"
+    assert calls == [value["operation_sha256"]]
+
+
 def test_cancel_is_owned_and_does_not_reload(tmp_path):
     supervisor, adapter, value, _ = setup(tmp_path)
     adapter.blocked = True
@@ -142,3 +191,47 @@ def test_custody_class_and_expiry_prevent_launch(tmp_path, options, error):
     with pytest.raises(dispatch.Denied, match=error):
         send(supervisor, value, "submit")
     assert adapter.launches == 0
+
+
+def test_listener_identity_allows_access_time_only(tmp_path):
+    with socket.socket(socket.AF_UNIX) as server:
+        path = tmp_path / "s"
+        server.bind(str(path))
+        fields = {name: getattr(path.lstat(), name) for name in (
+            "st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink", "st_mtime_ns",
+            "st_ctime_ns", "st_atime", "st_atime_ns")}
+        original = dispatch._socket_identity(path.lstat())
+        for name in fields:
+            changed = SimpleNamespace(**{**fields, name: fields[name] + 1})
+            assert (dispatch._socket_identity(changed) == original) == name.startswith("st_atime")
+
+
+@pytest.mark.parametrize("action", ["connection", "replaced", "chmod", "missing"])
+def test_listener_only_retires_its_own_endpoint(tmp_path, monkeypatch, action):
+    tmp_path.chmod(0o2700)
+    path = tmp_path / "s"
+    runner = os.geteuid() + 1
+
+    def stop_after_use(server):
+        if action == "connection":
+            with socket.socket(socket.AF_UNIX) as client:
+                client.connect(str(path))
+                server.handle_request()
+        elif action == "replaced":
+            path.unlink()
+            path.write_text("ajeno")
+        elif action == "chmod":
+            path.chmod(0o600)
+        else:
+            path.unlink()
+
+    monkeypatch.setattr(dispatch.BoundedServer, "serve_forever", stop_after_use)
+    dispatch.serve(path, runner, None)
+    if action == "replaced":
+        assert path.read_text() == "ajeno"
+    elif action == "chmod":
+        assert path.is_socket()
+    else:
+        assert not path.exists()
+        dispatch.serve(path, runner, None)
+        assert not path.exists()

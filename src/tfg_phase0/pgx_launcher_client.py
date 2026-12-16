@@ -65,6 +65,12 @@ class LauncherClient:
              and ".." not in Path(identity["cgroup_path"]).parts, "PGX_LAUNCHER_IDENTITY_DIVERGENT")
         return identity
 
+    def preflight(self):
+        result = self._exchange("preflight")
+        must(result == {"status": "PREFLIGHT_OK", "operation_sha256": self.body["operation_sha256"]},
+             "PGX_LAUNCHER_RESPONSE_DIVERGENT")
+        return result
+
     def start(self):
         result = self._exchange("launch")
         must(result.keys() == {"identity", "status"} and result["status"] == "STARTED",

@@ -13,12 +13,14 @@ from scripts.qwen_cpu_parallelism import PARALLELISM
 from src.tfg_phase0.dialogue_text_blocks import text_digest
 from src.tfg_phase0.f53_budgeted_contract import GROUNDED_FORMAT, ROWS_FORMAT, VERSIONS
 from src.tfg_phase0.expansion_profile import checksum
+from src.tfg_phase0.pgx_native_session import visual_operation_id
 from src.tfg_phase0.visual_reranking import parse_verdict_only
 
 from .dialogue_interactive import ApprovedStage, InteractiveAdmission, InteractiveDeferred
 from . import dialogue_cpu_deadline
 from .dialogue_native import PreflightDiagnostics, digest, host, local_path, qwen, read, record_live_preflight, require
 from .dialogue_refinement import refresh_visual_exit
+from src.tfg_phase0.f53_selector_contract import FORMAT as SELECTOR_FORMAT
 from .dialogue_sessions import atomic
 from .dialogue_workers import StageStopped
 
@@ -204,16 +206,25 @@ class F53CPUSupervisor(qwen.QwenCPUSupervisor):
 class NativeRefinement:
     def __init__(self, workers, source_root, checkpoint_runtime, *, decoder_root=None,
                  reuse_vision_features=True, quality_policy=None, strict_worker_status=False, visual_profile="cpu",
-                 f53_profile="cpu", f53_independent_runtime=None, visual_independent_runtime=None):
+                 f53_profile="cpu", f53_independent_runtime=None, visual_independent_runtime=None,
+                 visual_prefill_mlp_tokens=None, conditioned_f53=False, visual_explicit_cuda_close=False,
+                 f53_selector_runtime=None):
         self.workers = workers
         self.strict_worker_status = strict_worker_status
         self.visual_profile = visual_profile
         self.visual_independent_runtime = visual_independent_runtime
+        self.visual_prefill_mlp_tokens = visual_prefill_mlp_tokens
+        self.visual_explicit_cuda_close = visual_explicit_cuda_close
         self.source_root = source_root
         self.checkpoint_runtime = checkpoint_runtime
         self.osm_worker = source_root / "scripts/run_osm_extraction_supervised.py"
         self.decoder_root = decoder_root
         self.f53_profile = f53_profile
+        self.conditioned_f53 = conditioned_f53
+        if f53_selector_runtime is not None:
+            require(conditioned_f53 and f53_profile == cuda_text.F53_PROFILE,
+                    "El selector requiere el perfil condicionado GB10")
+        self.f53_selector_runtime = f53_selector_runtime
         self.f53_independent_runtime = f53_independent_runtime
         require(f53_profile in {"cpu", cuda_text.F53_PROFILE}, "Perfil F5.3 desconocido")
         require(f53_profile == "cpu" or decoder_root is not None or f53_independent_runtime is not None,
@@ -244,20 +255,22 @@ class NativeRefinement:
         self.cuda_visual_batch = None
         if visual_profile == "gb10_ats_joint":
             from scripts import qwen_vl_gb10_supervised as cuda
+            self.cuda_visual_worker = Path(cuda.__file__).resolve().with_name("run_visual_fixture_v4.py")
 
             require(self.vision_cache_source is not None and
                     (decoder_root is not None or visual_independent_runtime is not None),
                     "El perfil VLM CUDA requiere caché visual y decodificador local sellado")
             if visual_independent_runtime:
-                from scripts.f53_independent_runtime import installed_assets
-
-                decoder_assets_sha = digest(installed_assets(visual_independent_runtime))
+                decoder_assets_sha = digest(cuda.independent_helper().installed_assets(visual_independent_runtime))
             else:
                 decoder_assets_sha = digest(self.osm_runtime.decoder_assets(decoder_root))
                 require(decoder_assets_sha == self.osm_runtime.DECODER_ASSETS_SHA256,
                         "Decodificador visual divergente del perfil validado")
             self.cuda_visual_batch = self.visual_batch
+            grounding = Path(cuda.__file__).resolve().parents[1] / "src/tfg_phase0/visual_reranking.py"
             self.cuda_visual_config = digest({"visual_contract": self.visual_config, "profile": cuda.PROFILE,
+                                              "runner": checksum(self.cuda_visual_worker),
+                                              "visual_grounding": checksum(grounding),
                                               "decoder": decoder_assets_sha, "versions": cuda.VERSIONS,
                                               "environment": cuda.ENV, "memory_max": cuda.MEMORY_MAX,
                                               "timeout": cuda.TIMEOUT, "validator": checksum(Path(__file__))})
@@ -269,6 +282,23 @@ class NativeRefinement:
         self.approval = InteractiveAdmission(workers.lease, frozenset(approvals))
 
     def supervised(self, operation, expected, plan, port, supervisor, directory, cancelled, *, build):
+        if getattr(self.workers, "protected_dispatch", False):
+            dispatch = getattr(self.workers, "protected_refinement_dispatch", None)
+            if dispatch is None or plan["image_id"] is not None:
+                raise StageStopped("PGX_REFINEMENT_NOT_QUALIFIED",
+                                   "El refinamiento con modelo requiere un puerto protegido de Atlas.")
+            self.workers.seal(directory, expected, plan)
+            terminal = dispatch(operation, expected, plan, cancelled)
+            if terminal.status != "SUCCEEDED" or not terminal.released or cancelled.is_set():
+                code = ("RELEASE_UNVERIFIED" if not terminal.released else
+                        "CANCELLED" if cancelled.is_set() else terminal.status)
+                raise StageStopped(code, terminal.reason)
+            proof = terminal.telemetry["supervisor_terminal"]
+            return terminal.result, {"operation_sha256": plan["operation_sha256"],
+                                     "terminal_sha256": proof["terminal_sha256"], "release_sha256": proof["release_sha256"],
+                                     "status": terminal.status, "protected_dispatch": True,
+                                     "supervisor_terminal": proof,
+                                     "pgx_authority_sha256": terminal.telemetry["pgx_authority_sha256"]}
         self.workers.seal(directory, expected, plan)
         stage, _ = self.workers.stage(supervisor, port, operation, expected, plan, directory, lambda row: row, build=build)
         operation_sha = plan["operation_sha256"]
@@ -291,17 +321,20 @@ class NativeRefinement:
                     report = read(directory / "preflight.json")
                     return {"status": report["status"], **report["proof"]}
 
-                approved = self.approval.prepare(operation, stage, profile="interactive", preflight=preflight,
+                # La ventana activa y el preflight nativo se comprueban bajo el mismo StageLease.
+                native_preflight_only = stage.monitored_gpu and getattr(self.workers, "stability_monitor", None) is not None
+                approved = self.approval.prepare(operation, stage, profile="interactive",
+                                                 preflight=None if native_preflight_only else preflight,
                                                  cancelled=cancelled)
                 atomic(directory / "interactive-approval.json", {
                     "authorization": approved.authorization, "approved_sha256": approved.approved_sha256,
+                    "preflight": "native_under_stagelease" if native_preflight_only else "preparation_and_native",
                 })
                 if cancelled.is_set():
                     raise StageStopped("CANCELLED")
                 record_live_preflight(lease, port, directory)
                 preparing = False
-                terminal = stage.supervisor.run(expected, plan, authorization=approved.authorization,
-                                                approved_sha256=approved.approved_sha256, output=stage.output)
+                terminal = self.workers.run_native(approved, cancelled)
         except InteractiveDeferred as error:
             atomic(directory / "preparation-error.json", diagnostics.measure(error.stop_code, str(error)))
             raise StageStopped(error.stop_code, str(error)) from error
@@ -354,8 +387,10 @@ class NativeRefinement:
                     "El contrato F5.3 compacto requiere el perfil CUDA independiente sellado")
         if self.decoder_root is not None or self.f53_profile == cuda_text.F53_PROFILE:
             inputs["constrained_decoding"] = self.osm_runtime.CONSTRAINED_DECODING
-        if self.f53_profile == cuda_text.F53_PROFILE and self.f53_independent_runtime:
-            maximum = self.f53_independent_runtime.get("max_new_tokens", extraction["generation"]["max_new_tokens"])
+        runtime = (self.f53_selector_runtime if extraction.get("native_format") == SELECTOR_FORMAT
+                   else self.f53_independent_runtime)
+        if self.f53_profile == cuda_text.F53_PROFILE and runtime:
+            maximum = runtime.get("max_new_tokens", extraction["generation"]["max_new_tokens"])
             require(type(maximum) is int and 0 < maximum <= extraction["generation"]["max_new_tokens"],
                     "Presupuesto de salida F5.3 fuera del perfil")
             inputs["generation"] = {**extraction["generation"], "max_new_tokens": maximum}
@@ -448,7 +483,12 @@ class NativeRefinement:
                     fetch_expected=self.workers.live(directory, cancelled))
 
     def prepare_cuda(self, operation, inputs, model, *, token_budget=None, pending=None):
-        runtime = pending.get("f53_independent_runtime") if pending else self.f53_independent_runtime
+        configured_runtime = (self.f53_selector_runtime if inputs.get("native_format") == SELECTOR_FORMAT
+                              else self.f53_independent_runtime)
+        runtime = pending.get("f53_independent_runtime") if pending else configured_runtime
+        if inputs.get("native_format") == SELECTOR_FORMAT:
+            require(runtime is not None and runtime == configured_runtime,
+                    "Calificación del selector F5.3 divergente")
         require(runtime is not None or self.decoder_root is not None, "Falta el decodificador sellado F5.3 CUDA")
         if pending:
             cache, token_sha = pending["f53_static_cache"], pending["f53_input_ids_sha256"]
@@ -476,7 +516,7 @@ class NativeRefinement:
                               fetch_expected=self.workers.live(directory, cancelled), cancelled=cancelled)
         result, receipt = self.supervised(operation, expected, plan, port, cuda_text.Supervisor, directory,
                                           cancelled, build=cuda_text.build_f53)
-        if result:
+        if result and not receipt.get("protected_dispatch"):
             receipt["worker"] = read(port.output / "worker-cuda.json")
         return result["raw_output"] if result else None, receipt
 
@@ -549,17 +589,34 @@ class NativeRefinement:
         require(checksum(image) == photo["sha256"], "Entrada fotográfica divergente")
         return documents, image
 
-    def visual_batch(self, operation, views, claims, directory, cancelled):
+    def visual_batch(self, operation, views, claims, directory, cancelled, *, handoff_sha256=None):
         from scripts import qwen_vl_gb10_supervised as cuda
 
         if cancelled.is_set():
             raise StageStopped("CANCELLED")
+        protected = getattr(self.workers, "protected_dispatch", False)
+        if protected:
+            from src.tfg_phase0.pgx_supervisor_dispatch import valid_sha
+
+            require(valid_sha(handoff_sha256), "El lote protegido requiere un handoff sellado")
+            pgx = getattr(getattr(self.workers, "protected_refinement_dispatch", None), "__self__", None)
+            if pgx is None or "vlm-batch" not in pgx.refinement_profiles:
+                raise StageStopped("PGX_REFINEMENT_NOT_QUALIFIED")
         require(1 <= len(claims) <= 4 and all(not claim["requires_orientation"] for claim in claims),
                 "El worker conjunto requiere claims ejecutables")
         model = local_path("ATLAS_INTERACTIVE_VLM_MODEL", Path.home() / "models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8")
-        fixtures = [self.visual_fixture(cid, photo, claims) for cid, photo in views.items()]
-        operation = {**operation, "operation_id": digest([operation["operation_id"], cuda.PROFILE,
-                                                         [f["fixture_id"] for f, _ in fixtures]])}
+        fixtures = [self.visual_fixture(photo.get("candidate_id", key), photo, claims)
+                    for key, photo in views.items()]
+        keyed_views = any(key != selection["candidate_id"]
+                          for key, (_, selection) in zip(views, fixtures, strict=True))
+        if keyed_views:
+            require(all(key == selection["image_id"] for key, (_, selection) in zip(views, fixtures, strict=True)),
+                    "Las vistas múltiples se identifican por su fotografía")
+        parent_id = operation["operation_id"]
+        batch_sha = digest([parent_id, cuda.PROFILE, [fixture["fixture_id"] for fixture, _ in fixtures]])
+        # Los lotes ya preparados conservan su operación, montaje y autorización anteriores.
+        legacy = (directory / batch_sha).exists()
+        operation = {**operation, "operation_id": batch_sha if legacy else visual_operation_id(batch_sha)}
         packet = directory / operation["operation_id"]
         names = [f"{index:02d}" for index in range(len(fixtures))]
         inputs = [packet / "views" / name for name in names]
@@ -573,14 +630,21 @@ class NativeRefinement:
             require(digest(decoder_files) == self.osm_runtime.DECODER_ASSETS_SHA256, "Decodificador visual divergente")
         expected = self.workers.expected(operation, "qwen3_vl_final", v4.MODEL, cuda.REVISION,
             self.cuda_visual_config, cuda.POLICY_SHA256, {
-                "profile": cuda.PROFILE, "checkpoint": str(model), "runner": str(self.visual_worker),
+                "profile": cuda.PROFILE, "checkpoint": str(model), "runner": str(self.cuda_visual_worker),
                 "cache": str(self.vision_cache_source), "decoder": str(self.decoder_root),
                 "decoder_files": decoder_files, "views": names, "operation_input_sha256": operation["input_sha256"],
+                **({"view_identity": "image_id"} if keyed_views else {}),
+                **({"handoff_sha256": handoff_sha256} if protected else {}),
+                **({"parent_operation_id": parent_id, "batch_sha256": batch_sha} if not legacy else {}),
+                **({"prefill_mlp_tokens": self.visual_prefill_mlp_tokens}
+                   if self.visual_prefill_mlp_tokens is not None else {}),
+                **({"explicit_cuda_close": True} if self.visual_explicit_cuda_close else {}),
                 **({"independent_runtime": independent} if independent else {}),
             })
 
         def live_files():
-            return cuda.assets(packet, expected, decoder_files)
+            target = pgx.visual_packet_target(expected) if protected else None
+            return cuda.assets(packet, expected, decoder_files, packet_target=target)
 
         plan = cuda.build(expected, files=live_files(), image_id=None)
 
@@ -603,11 +667,13 @@ class NativeRefinement:
                         if independent:
                             require(proof["independent_runtime"]["python"] == independent["python"],
                                     "Recibo de entorno VLM divergente")
+                        if expected["input"].get("explicit_cuda_close"):
+                            require(cuda.valid_cuda_close(proof), "Cierre explícito VLM divergente")
                         records = {}
-                        for name, (fixture, selection), target in zip(names, fixtures, inputs, strict=True):
+                        for key, name, (fixture, selection), target in zip(views, names, fixtures, inputs, strict=True):
                             path = output / name / "run.json"
                             require(proof["runs"][name] == checksum(path), "Resultado de vista divergente")
-                            records[selection["candidate_id"]] = validate_gate_and_claims(
+                            records[key] = validate_gate_and_claims(
                                 read(path), fixture, selection, target, self.gate,
                                 quality_policy=self.quality_policy, vision_cache=self.vision_cache_source, cuda=True,
                             )

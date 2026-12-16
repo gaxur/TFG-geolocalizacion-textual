@@ -1,0 +1,134 @@
+"""Presupuesto con ocho brazos sintéticos, sin catálogo ni expedientes."""
+import pytest
+import importlib.util
+from pathlib import Path
+
+_spec=importlib.util.spec_from_file_location('measured_budget',Path(__file__).resolve().parents[4]/
+    'fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py')
+budget=importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(budget)
+
+
+def fixture():
+    records={}
+    for mask in range(8):
+        costs=dict(text=5,retrieval=4,queued=1)
+        if mask&4:costs.update(question=15,awaiting_answer=3)
+        if mask&1:costs.update(osm=2)
+        if mask&2:costs.update(vlm=8)
+        records[f'V{mask+1:02d}']=dict(seconds=costs,scene='b' if mask&4 else 'a',
+              material={'description':str(mask&4)},local_answer_count=3 if mask&4 else 0)
+    return records
+
+
+def test_transfer_only_removes_shared_prefix_and_answers():
+    obj=fixture()
+    out=budget.estimate(obj)
+    full=out['separate']
+    shared=out['two_prefixes_if_verified']
+    assert sum(full['seconds_by_arm'].values())==80+4*18+4*2+4*8
+    assert sum(shared['seconds_by_arm'].values())==8+2*9+18+4*2+4*8
+    assert shared['events_for_50_blocks']==dict(prefixes=100,answers=150,transfers=300,vlm=200,osm=200)
+    assert full['events_for_50_blocks']==dict(prefixes=400,answers=600,vlm=200,osm=200)
+    other=budget.estimate(obj,seconds_per_answer=30,seconds_per_transfer=5)
+    assert other['separate']['hours_for_50_blocks']-full['hours_for_50_blocks']==pytest.approx(29*600/3600)
+    assert other['two_prefixes_if_verified']['hours_for_50_blocks']-shared['hours_for_50_blocks']==pytest.approx(
+        (29*150+300*5)/3600)
+    assert obj==fixture() and not budget.report(obj)['launch_authorized']
+
+
+@pytest.mark.parametrize('bad',[-1,None,False,'3',float('inf'),float('nan')])
+def test_bad_delays(bad):
+    with pytest.raises(ValueError):budget.estimate(fixture(),seconds_per_transfer=bad)
+    if bad is not None:
+        with pytest.raises(ValueError):budget.estimate(fixture(),seconds_per_answer=bad)
+
+
+@pytest.mark.parametrize('changed',['description','rankings','units','panels','turns','policy','text'])
+def test_change_invalidates_pooling(changed):
+    obj=fixture()
+    obj["V07"]['material'][changed]='diferente'
+    with pytest.raises(ValueError):budget.estimate(obj)
+
+
+def test_absent_or_partial():
+    obj=fixture()
+    del obj['V08']
+    with pytest.raises(ValueError):budget.estimate(obj)
+    with pytest.raises(ValueError):budget.elapsed([{'status':'queued'},{'status':'stopped'}])
+
+
+@pytest.mark.parametrize('value',['2026-01-01T10:00:00+00:00','2026-01-01T11:00:01'])
+def test_clocks(value):
+    with pytest.raises(ValueError):budget.elapsed([dict(status='queued',at="2026-01-01T11:00:00+00:00"),
+                                                   dict(status='completed',at=value)])
+
+
+def test_sensitivity_only_adds_external_cost_per_materialized_prefix():
+    scenarios = budget.sensitivity(fixture())
+    for arm, prefixes in (("separate", 400), ("two_prefixes_if_verified", 100)):
+        values = [x["scenarios"][arm] for x in scenarios.values()]
+        assert values[0]["total_hours"] < values[1]["total_hours"] < values[2]["total_hours"]
+        central = values[1]
+        assert central["total_days"] == pytest.approx((central["hours_for_50_blocks"] +
+                                                      65*prefixes/3600)*1.15/24)
+
+
+def interactive_fixture():
+    from uuid import uuid4
+
+    def operation(name):
+        return dict(operacion=uuid4().hex, componente=name, estado="SUCCEEDED",
+                    cgroup_retirado=True, cuda_propia_liberada=True)
+
+    def session(i):
+        rounds = 4 if i > 4 else 1
+        return dict(uuid=str(uuid4()), variante=f"V{i:02d}", estado="completed",
+                    perfil="exterior-interactivo-nativo-v9", descripcion="literal privado",
+                    total_s=60, admision_s=3, segundos_estado={"awaiting_answer": (rounds-1)*2},
+                    recursos=[operation(name) for _ in range(rounds) for name in ("qwen","crosstext2loc")],
+                    recuperaciones_fisicas=rounds, turnos=[{}] * (rounds-1), generadas=rounds-1,
+                    elegidas=0, resultado="partial", top10="ranking privado", reserva50="reserva privada")
+    return {i:session(i) for i in range(1,9)}
+
+
+def test_browser_estimate_weights_variants_and_reports_failures_separately():
+    from uuid import uuid4
+
+    rows = interactive_fixture()
+    rows[9] = dict(rows[1], uuid=str(uuid4()), estado="stopped", recursos=[], total_s=120)
+    rows[10] = dict(interactive_fixture()[2], total_s=120)
+    result = budget.interactive_budget(rows)
+    assert result["variants"]["V01"]["delivered"] == 1
+    assert result["variants"]["V02"]["mean_s"] == 90
+    estimate = result["sequential_50_blocks"]
+    assert estimate["mean_h"] == pytest.approx((8*60+30)*50/3600)
+    assert estimate["failed_attempts_extra_h"] == pytest.approx(120*50/3600)
+    assert estimate["mean_h_if_30s_per_answer"] == pytest.approx(estimate["mean_h"] + 600*28/3600)
+    assert "privad" not in repr(result)
+    assert not result["launch_authorized"]
+
+
+def test_browser_estimate_does_not_impute_missing_variant():
+    rows = interactive_fixture()
+    rows[4]["estado"] = "stopped"
+    result = budget.interactive_budget(rows)
+    assert result["missing_delivery"] == ["V04"]
+    assert result["sequential_50_blocks"] is None
+
+
+@pytest.mark.parametrize("error", ["duplicate", "replay", "unreleased", "time", "round"])
+def test_browser_estimate_rejects_unusable_evidence(error):
+    rows = interactive_fixture()
+    if error == "duplicate":
+        rows[1]["uuid"] = rows[2]["uuid"]
+    if error == "replay":
+        rows[1]["recursos"][0] = rows[2]["recursos"][0]
+    if error == "unreleased":
+        rows[2]["recursos"][0]["cgroup_retirado"] = False
+    if error == "time":
+        rows[1]["total_s"] = float("nan")
+    if error == "round":
+        rows[6]["recuperaciones_fisicas"] = 3
+    with pytest.raises(ValueError):
+        budget.interactive_budget(rows)

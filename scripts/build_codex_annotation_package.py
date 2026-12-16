@@ -84,7 +84,7 @@ def main() -> int:
     shutil.copy2(ROOT / "schemas/visual_atomic_human_annotations.schema.json", schemas / "visual_atomic_human_annotations.schema.json")
     shutil.copy2(ROOT / "scripts/validate_codex_ai_proposals.py", scripts / "validate_codex_ai_proposals.py")
     shutil.copy2(ROOT / "scripts/render_codex_proposal_review.py", scripts / "render_codex_proposal_review.py")
-    (args.output_root / "CODEX_PROMPT.md").write_text((ROOT / "docs/CODEX_LOCAL_VISUAL_ANNOTATION_PROMPT.md").read_text(encoding="utf-8"), encoding="utf-8")
+    (args.output_root / "CODEX_PROMPT.md").write_text((ROOT / "fases/05_experimentos/Evaluacion_humana/CODEX_LOCAL_VISUAL_ANNOTATION_PROMPT.md").read_text(encoding="utf-8"), encoding="utf-8")
 
     attribution = ["# Atribución Mapillary", "", "Las fotografías se usan para anotación académica local. No redistribuir públicamente sin revisar de nuevo licencia, privacidad y alcance autorizado.", ""]
     for row in manifest:

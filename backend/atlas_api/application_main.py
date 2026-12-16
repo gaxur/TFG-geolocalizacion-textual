@@ -11,23 +11,22 @@ from typing import Callable
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from .errors import install_error_handlers
+from .errors import ApiServiceUnavailable, install_error_handlers
 from .lifespan import build_lifespan, default_retriever_factory, default_transformer_factory
-from .routes.health import router as health_router
+from .routes.health import capabilities as retrieval_capabilities
+from .routes.health import live, ready as retrieval_ready
 from .routes.dialogue_application import router as dialogue_router
 from .routes.progress import router as progress_router
 from .routes.retrieval import router as retrieval_router
 from .routes.freetext import router as freetext_router, supervisor_router
 from .progress import ProgressHub
-from .dialogue_sessions import DialogueSessionService
+from .dialogue_application_sessions import DialogueSessionService, sha256_file
 from .application_settings import Settings
 from .dialogue_freetext_executor import FreeTextRuntimeExecutor
 from .dialogue_executor import SequentialDialogueExecutor
 from .freetext_operational import OperationalFreeTextSessionService
 from .freetext_application import ApplicationFreeTextSessionService
-from .dialogue_sessions import sha256_file
 from .model_gate import ModelGate
-from .dq_iterative_sessions import IterativeDialogueSessionService
 
 
 def create_app(*, settings: Settings | None = None, retriever_factory: Callable | None = None, transformer_factory: Callable | None = None, visual_factory: Callable | None = None, dialogue_executor=None, freetext_service=None, freetext_operational_service=None, freetext_application_service=None, dq_iterative_service=None, operational_retriever_factory: Callable | None = None, operational_transformer_factory: Callable | None = None, freetext_question_policy_factory: Callable | None = None, freetext_final_ranking_postprocessor_factory: Callable | None = None) -> FastAPI:
@@ -102,6 +101,8 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
         )
     app.state.freetext_application_service = freetext_application_service
     if dq_iterative_service is None and settings.dq_iterative_enabled:
+        from .dq_iterative_sessions import IterativeDialogueSessionService
+
         dq_iterative_service = IterativeDialogueSessionService(
             session_root=settings.dq_iterative_session_root,
             enabled=True,
@@ -129,7 +130,45 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
 
     install_error_handlers(app)
 
-    app.include_router(health_router)
+    app.get("/api/v1/health/live")(live)
+
+    @app.get("/api/v1/health/ready")
+    async def ready(request: Request):
+        application = app.state.freetext_application_service
+        if application is not None:
+            if not application.policy()["available"]:
+                raise ApiServiceUnavailable("APPLICATION_PROFILE_NOT_APPROVED",
+                                            "El perfil FreeText application no está aprobado.")
+            return {"status": "ready", "runtime": "resident-sequential-lazy-v1"}
+        dq_iterative = app.state.dq_iterative_service
+        if dq_iterative is not None and app.state.retriever is None:
+            runtime = "crosstext2loc" if dq_iterative.executable else "dq-pilot-blocked-no-models-loaded"
+            return {"status": "ready", "runtime": runtime, "gallery_ids": ["madrid-50m"],
+                    "processing_modes": {"no_llm": True, "with_llm": False}}
+        result = await retrieval_ready(request)
+        if settings.freetext_operational_enabled:
+            result["runtime"] = "freetext-sequential-workers"
+        return result
+
+    @app.get("/api/v1/capabilities")
+    async def capabilities(request: Request):
+        result = await retrieval_capabilities(request)
+        if settings.freetext_operational_enabled:
+            result["retrievers"][0]["available"] = False
+            for mode in result["processing_modes"]:
+                mode["available"] = False
+        if app.state.dq_iterative_service is not None:
+            result["galleries"] = [{"gallery_id": "madrid-50m", "candidate_count": 253}]
+            if app.state.retriever is None:
+                result["retrievers"][0]["blocked_reason"] = "real_inference_authorization_required"
+        policies = [] if freetext_service is None else list(freetext_service.policies()["policies"])
+        for service in (app.state.freetext_operational_service, app.state.freetext_application_service,
+                        app.state.dq_iterative_service):
+            if service is not None:
+                policies.append(service.policy())
+        result["freetext_policies"] = policies
+        return result
+
     if not settings.freetext_application_enabled and freetext_application_service is None:
         @app.get("/api/v1/dialogue/variants")
         async def dialogue_variants():

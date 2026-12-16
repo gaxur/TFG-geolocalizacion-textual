@@ -1,0 +1,96 @@
+--- a/src/tfg_phase0/dialogue_text_blocks.py
++++ b/src/tfg_phase0/dialogue_text_blocks.py
+@@ -23,8 +23,8 @@
+ SEGMENTED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-flexible-units-v5"
+ GROUNDED_BASE_PROMPT_VERSION = "dialogue-en-cartographic-grounded-base-v1"
+ GROUNDED_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-grounded-units-v6"
+-OBSERVATION_BASE_PROMPT_VERSION = "dialogue-en-cartographic-observations-base-v4"
+-OBSERVATION_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-observations-units-v10"
++OBSERVATION_BASE_PROMPT_VERSION = "dialogue-en-cartographic-observations-base-v5"
++OBSERVATION_UNITS_PROMPT_VERSION = "dialogue-en-cartographic-observations-units-v11"
+ GROUNDED_BASE_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, OBSERVATION_BASE_PROMPT_VERSION}
+ OBSERVATION_VERSIONS = {OBSERVATION_BASE_PROMPT_VERSION, OBSERVATION_UNITS_PROMPT_VERSION}
+ GROUNDED_VERSIONS = {GROUNDED_BASE_PROMPT_VERSION, GROUNDED_UNITS_PROMPT_VERSION, *OBSERVATION_VERSIONS}
+@@ -579,7 +579,7 @@
+         from . import qwen_observation_frames as frames
+         _require(request["frame_contract"] == frames.VERSION, "Contrato de proposiciones divergente")
+         units = frames.project(request["observation_frames"], raw_output,
+-                               allow_uncovered=request["prompt_version"] in OBSERVATION_VERSIONS)
++                               verify_arguments=False)
+         return [{"turn": request["turn_indices"][0], "units": [{"text": t, "replaces": []} for t in units]}]
+     rows = _parse_qwen_json(raw_output)
+     if request["prompt_version"] in UNITS_PROMPT_VERSIONS:
+@@ -619,7 +619,12 @@
+              and request["prompt_sha256"] == text_digest(request["prompt"]), "solicitud divergente")
+     if not request["recovery"] or base_state is not None:
+         _require(request["turns_sha256"] == digest(list(turns)), "literales ajenos a la solicitud")
+-    rows = decode_cartographic(request, raw_output)
++    if (raw_output == "[]" and turns and not request["recovery"]
++            and request["prompt_version"] == OBSERVATION_UNITS_PROMPT_VERSION):
++        # Una reducción acreditada conserva el bruto en el recibo y vuelve a cotejar el turno vacío.
++        rows = [{"turn": request["turn_indices"][0], "units": []}]
++    else:
++        rows = decode_cartographic(request, raw_output)
+     if request["recovery"]:
+         if base_state is None:
+             _require(not state["events"] and not turns, "primero se acepta la base común")
+--- a/src/tfg_phase0/qwen_cartographic_normalization.py
++++ b/src/tfg_phase0/qwen_cartographic_normalization.py
+@@ -307,7 +307,7 @@
+     if re.fullmatch(grammar(request), raw) is None:
+         raise blocks.BlockError("Salida fuera del contrato contextual E0–E3")
+     rows = blocks.decode_cartographic(request, raw)
+-    if request["prompt_version"] in blocks.GROUNDED_BASE_VERSIONS and any(
++    if request["prompt_version"] in blocks.GROUNDED_BASE_VERSIONS - blocks.OBSERVATION_VERSIONS and any(
+             len(tuple(grounded.fragments(unit["text"]))) != 1 for unit in rows[0]["units"]):
+         raise blocks.BlockError("El bloque E0 no conserva una unidad por fragmento")
+     return rows
+@@ -1106,12 +1106,6 @@
+         if (not planned or request.get("frame_contract") != frames.VERSION
+                 or planned != request["observation_frames"] or frames.prompt(planned) != request["prompt"]):
+             raise blocks.BlockError("Las proposiciones del turno no proceden del literal sellado")
+-        try:
+-            frames.project(planned, raw, allow_uncovered=request["prompt_version"] in blocks.OBSERVATION_VERSIONS)
+-        except frames.ArgumentMismatch as error:
+-            verdict = {"decision": "terminal", "reason": error.reason, "category": error.category,
+-                       "policy": frames.VERSION}
+-            return {**receipt, "structural": {"decision": "accept"}, "original_verdict": verdict, "final_verdict": verdict}
+     try:
+         row, = decode(request, raw) if decoded is None else decoded
+     except (ValueError, TypeError) as error:
+@@ -1143,7 +1137,12 @@
+                 "proposed_output": "[]", "corrected_output": "[]", "admitted_units": [],
+                 "final_verdict": _verdict("No puedo confirmarlo." if bound_abstention else source, [], prior, active)}
+     if request["prompt_version"] in blocks.OBSERVATION_VERSIONS:
+-        from . import qwen_coverage_policy as coverage
++        from . import qwen_retrieval_continuity as coverage
++        if turn and units and initial.get("reason") == "REDUNDANT_TURN":
++            repeated = _verdict(comparison, [], prior, active, source_bound=source_bound, question=turns[0]["question"])
++            if repeated == initial:
++                return {**receipt, "changes_applied": True, "proposed_output": "[]", "corrected_output": "[]",
++                        "admitted_units": []}
+         effective = coverage.decide(initial, comparison, units, prior, active, _verdict)
+         receipt["final_verdict"] = effective
+         if effective["decision"] == "continue_with_warning":
+@@ -1279,7 +1278,7 @@
+     source_bound = proposal["origin"].get("prompt_version") in blocks.GROUNDED_VERSIONS
+     verdict = _verdict(comparison, [unit["text"] for unit in units], prior, active, source_bound=source_bound, question=turns[0]["question"] if turn else None)
+     if proposal["origin"].get("prompt_version") in blocks.OBSERVATION_VERSIONS:
+-        from . import qwen_coverage_policy as coverage
++        from . import qwen_retrieval_continuity as coverage
+         verdict = coverage.decide(verdict, comparison, [unit["text"] for unit in units], prior, active, _verdict)
+     kind, replacements = "append", {}
+     if verdict["decision"] == "apply_correction":
+--- a/scripts/qwen_gb10_supervised_text.py
++++ b/scripts/qwen_gb10_supervised_text.py
+@@ -196,8 +196,8 @@
+         from src.tfg_phase0 import qwen_relative_observations
+         from src.tfg_phase0 import qwen_spatial_predicates
+         from src.tfg_phase0 import qwen_nominal_groups, qwen_referent_history, qwen_event_clauses, qwen_path_events, qwen_property_clauses
+-        from src.tfg_phase0 import personal_text_confirmation, qwen_coverage_policy
+-        modules = (personal_text_confirmation, qwen_coverage_policy, qwen_property_clauses, qwen_path_events, qwen_event_clauses, qwen_referent_history, qwen_nominal_groups, qwen_spatial_predicates, qwen_relative_observations, qwen_observation_frames, textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
++        from src.tfg_phase0 import personal_text_confirmation, qwen_coverage_policy, qwen_retrieval_continuity
++        modules = (personal_text_confirmation, qwen_coverage_policy, qwen_retrieval_continuity, qwen_property_clauses, qwen_path_events, qwen_event_clauses, qwen_referent_history, qwen_nominal_groups, qwen_spatial_predicates, qwen_relative_observations, qwen_observation_frames, textual, textual.blocks, textual.constrained, textual.lexicon, textual.grounded, comparator,
+                    comparator.observer, dialogue_observer_position, comparator.baseline, comparator.baseline.grammar,
+                    sys.modules[comparator.baseline.Proposition.__module__])
+         paths = {Path(module.__file__).resolve() for module in modules}

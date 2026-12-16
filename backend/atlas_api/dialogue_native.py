@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from src.tfg_phase0 import dialogue_text_blocks as blocks
 from src.tfg_phase0 import dq_iterative_context
+from src.tfg_phase0 import dq_recovery_policy
 from src.tfg_phase0.dialogue_vpr_phase_trace import trace_receipt
 from src.tfg_phase0.qwen_cartographic_blocks import operation_input
 from src.tfg_phase0.private_photo_exclusion import PhotoExclusion, excludes_photo
@@ -309,10 +310,33 @@ class NativeWorkers(SupervisedWorkers):
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lease = StageLease.for_host()
         self.text_profile = os.getenv("ATLAS_QWEN_TEXT_PROFILE", "cpu")
-        if self.text_profile not in {"cpu", "gb10_ats"}:
+        if self.text_profile not in {"cpu", "gb10_ats", "gb10_ats_contextual"}:
             raise ValueError("Perfil de Qwen textual desconocido")
+        self.cartographic_fidelity = self.text_profile == "gb10_ats_contextual"
+        default_units_prompt = (blocks.SEGMENTED_UNITS_PROMPT_VERSION if self.cartographic_fidelity
+                                else blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION)
+        self.qwen_units_prompt_version = os.getenv("ATLAS_QWEN_UNITS_PROMPT", default_units_prompt)
+        if (self.qwen_units_prompt_version not in blocks.TEXT_ONLY_UNITS_PROMPT_VERSIONS
+                or (self.qwen_units_prompt_version in {blocks.SEGMENTED_UNITS_PROMPT_VERSION, blocks.GROUNDED_UNITS_PROMPT_VERSION}
+                    and not self.cartographic_fidelity)):
+            raise ValueError("El prompt textual segmentado requiere el perfil contextual de Qwen")
+        mlp_tokens = os.getenv("ATLAS_QWEN_TEXT_PREFILL_MLP_TOKENS")
+        if mlp_tokens is not None and (mlp_tokens != "256" or not self.cartographic_fidelity):
+            raise ValueError("Los bloques MLP de Qwen requieren el perfil contextual de 256 posiciones")
+        self.text_prefill_mlp_tokens = int(mlp_tokens) if mlp_tokens is not None else None
         self.question_profile = os.getenv("ATLAS_DQ_PILOT_PROFILE", "cpu")
         self.compact_history = os.getenv("ATLAS_DQ_COMPACT_HISTORY", "false") == "true"
+        self.question_recovery_policy = os.getenv("ATLAS_DQ_RECOVERY_POLICY")
+        if self.question_recovery_policy not in (None, *dq_recovery_policy.VERSIONS):
+            raise ValueError("Política de recuperación de preguntas desconocida")
+        if self.question_recovery_policy and self.question_profile != SEQUENTIAL_GB10:
+            raise ValueError("La recuperación de preguntas requiere DQ-Pilot GB10 secuencial")
+        if self.question_recovery_policy:
+            for name in ("dq_iterative_context.py", "dq_recovery_policy.py"):
+                deployed = host.ROOT / "src/tfg_phase0" / name
+                local = ROOT / "src/tfg_phase0" / name
+                require(deployed.is_file() and deployed.read_bytes() == local.read_bytes(),
+                        "La política de preguntas del worker diverge del controlador")
         self.dq_runtime = independent_runtime("ATLAS_DQ_INDEPENDENT_RUNTIME")
         if self.dq_runtime and (self.question_profile != SEQUENTIAL_GB10
                                 or "independent" not in signature(host.runtime_receipt).parameters):
@@ -330,6 +354,11 @@ class NativeWorkers(SupervisedWorkers):
                     and all(path.is_file() for path in sources.values())
                     and (not self.compact_history or "exact_question_repetition" in sources),
                     "Faltan fuentes selladas del perfil DQ-Pilot secuencial")
+            if self.question_recovery_policy in dq_recovery_policy.DIRECTED_OBSERVATION_VERSIONS:
+                deployed = sources.get("exact_question_repetition")
+                local = ROOT / "scripts/dq_exact_question_repetition.py"
+                require(deployed is not None and deployed.read_bytes() == local.read_bytes(),
+                        "El decodificador de la política v8 diverge del controlador")
         exclusion_path = os.getenv("ATLAS_PRIVATE_PHOTO_EXCLUSION")
         exclusion_sha = os.getenv("ATLAS_PRIVATE_PHOTO_EXCLUSION_SHA256")
         require(bool(exclusion_path) == bool(exclusion_sha), "Falta la ruta o huella de exclusión fotográfica")
@@ -380,7 +409,7 @@ class NativeWorkers(SupervisedWorkers):
                             "proposal_sha256": blocks.digest(proposal), "proposal": proposal}
             if admission is not None:
                 request_body["admission_assessment"] = admission
-            text_only = proposal["origin"].get("prompt_version") == blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION
+            text_only = proposal["origin"].get("prompt_version") in blocks.TEXT_ONLY_UNITS_PROMPT_VERSIONS
             if text_only:
                 request_body["update_review"] = {
                     "update_kind": ["append", "explicit_correction"],
@@ -696,7 +725,7 @@ class NativeWorkers(SupervisedWorkers):
             raise StageStopped(code, str(error)) from error
         return SupervisedStage(stage.supervisor, stage.expected, stage.plan, stage.output,
                                approval["authorization"], approval["approved_sha256"],
-                               stage.input_sha256, stage.project, stage.telemetry)
+                               stage.input_sha256, stage.project, stage.telemetry, stage.monitored_gpu)
 
     def preflight(self, operation, stage, port, root, *, diagnostics=None):
         operation_sha = digest(stage.expected)
@@ -773,7 +802,8 @@ class NativeWorkers(SupervisedWorkers):
             return summary
 
         return SupervisedStage(supervisor, expected, plan, port.output, {}, "", operation["input_sha256"],
-                               project, telemetry), port
+                               project, telemetry, monitored_gpu=isinstance(port, ClosingHostPort)
+                               or operation["stage"] == "retrieval"), port
 
     @staticmethod
     def live(root, cancelled):
@@ -789,29 +819,49 @@ class NativeWorkers(SupervisedWorkers):
                               units_prompt_version=request["prompt_version"])
         require(inp["request"] == payload["request"], "Prompt en_cartographic divergente")
         pending = root / "pending.json"
-        if self.text_profile == "gb10_ats" or pending.is_file():
+        if self.text_profile in {"gb10_ats", "gb10_ats_contextual"} or pending.is_file():
             from scripts import qwen_gb10_supervised_text as cuda_text
 
-            use_cuda = (read(pending)["expected"]["configuration_sha256"] == cuda_text.CONFIGURATION
-                        if pending.is_file() else self.text_profile == "gb10_ats")
+            saved = read(pending)["expected"] if pending.is_file() else None
+            blocks_mlp = (saved.get("text_prefill_mlp_tokens") if saved is not None
+                          else getattr(self, "text_prefill_mlp_tokens", None))
+            configuration = cuda_text.TEXT_PREFILL_CONFIGURATION if blocks_mlp is not None else cuda_text.CONFIGURATION
+            use_cuda = saved is None or saved["configuration_sha256"] in {
+                cuda_text.CONFIGURATION, cuda_text.TEXT_PREFILL_CONFIGURATION,
+            }
             if use_cuda:
                 model = local_path("ATLAS_QWEN_MODEL_PATH", Path.home() / "models/hf/Qwen3-8B-b968826d9c46")
                 expected = self.expected(operation, "qwen", qwen.BLOCK_MODEL, qwen.QWEN_IDENTITY["revision"],
-                                         cuda_text.CONFIGURATION, cuda_text.POLICY_SHA256, inp)
+                                         configuration, cuda_text.POLICY_SHA256, inp)
                 expected["checkpoint"] = str(model)
-                if pending.is_file():
-                    runtime = read(pending)["expected"].get("text_independent_runtime")
+                if blocks_mlp is not None:
+                    expected["text_prefill_mlp_tokens"] = blocks_mlp
+                if saved is not None:
+                    runtime = saved.get("text_independent_runtime")
                 else:
                     runtime = independent_runtime("ATLAS_QWEN_TEXT_RUNTIME")
                 if runtime is not None:
                     expected["text_independent_runtime"] = runtime
+                if saved is not None and "cartographic_fidelity" in saved:
+                    expected["cartographic_fidelity"] = saved["cartographic_fidelity"]
+                    if "explicit_cuda_close" in saved:
+                        expected["explicit_cuda_close"] = saved["explicit_cuda_close"]
+                elif saved is None and self.cartographic_fidelity:
+                    from src.tfg_phase0 import qwen_cartographic_normalization as textual
+
+                    expected["cartographic_fidelity"] = {"format": textual.format_binding(request)}
                 plan = cuda_text.build(expected, files=cuda_text.text_assets(expected), image_id=None)
                 self.seal(root, expected, plan)
                 port = cuda_text.Port(root, expected, plan, lease=self.lease,
                                       fetch_expected=self.live(root, cancelled), cancelled=cancelled)
-                return self.stage(cuda_text.Supervisor, port, operation, expected, plan, root,
-                                  lambda native: {"raw_output": native["result"]["raw_output"],
-                                                  "producer": qwen.BLOCK_MODEL["model_id"]})
+                def project(native):
+                    result = native["result"]
+                    projection = {"raw_output": result["raw_output"], "producer": qwen.BLOCK_MODEL["model_id"]}
+                    if "format_proof" in result:
+                        projection["format_proof"] = result["format_proof"]
+                    return projection
+
+                return self.stage(cuda_text.Supervisor, port, operation, expected, plan, root, project)
         configuration = qwen.QWEN_CPU_CONFIG_SHA256
         if (root / "pending.json").is_file():
             configuration = read(root / "pending.json")["expected"]["configuration_sha256"]
@@ -857,6 +907,8 @@ class NativeWorkers(SupervisedWorkers):
                "accumulated_description_sha256": blocks.text_digest(text), "candidate_set_sha256": digest(sorted(ids)),
                "visual_dataset_id": read(resource / gallery["visual_bundle"] / "manifest.json")["visual_dataset_id"],
                "embedding_dataset_id": read(resource / gallery["embedding_bundle"] / "manifest.json")["embedding_dataset_id"]}
+        if "text_admission_sha256" in payload:
+            inp["text_admission_sha256"] = payload["text_admission_sha256"]
         expected = self.expected(operation, "crosstext2loc", ct2l.CT2L_IDENTITY, ct2l.CT2L_IDENTITY["cvg_commit"],
                                  ct2l.sha(ct2l.CONFIG), ct2l.POLICY_SHA256, inp)
         loader = CT2L_TEXT_LOADER if operation["session_id"] == H26_SESSION else "direct_mmap"
@@ -921,7 +973,22 @@ class NativeWorkers(SupervisedWorkers):
         builder = sequential_plan if sequential else plan_builder(root)
         return self.stage(visual.VisualSupervisor, port, operation, expected, plan, root, project, build=builder)
 
-    def prepare_visual(self, operation, payload, root):
+    def prepare_visual(self, operation, payload, root, *, mounted_packets=None):
+        prepare_packet, runtime_manifest = prepare, RUNTIME
+        materialize_request = materialize_native
+        if mounted_packets is not None:
+            from importlib.util import module_from_spec, spec_from_file_location
+
+            def qualified_source(name):
+                spec = spec_from_file_location("atlas_mounted_" + name, host.ROOT / "scripts" / (name + ".py"))
+                module = module_from_spec(spec)
+                spec.loader.exec_module(module)
+                return module
+
+            native_preparer = qualified_source("prepare_dq_pilot53_worker")
+            prepare_packet, runtime_manifest = native_preparer.prepare, native_preparer.RUNTIME
+            materialize_request = qualified_source("prepare_dq_pilot52_visual").materialize_native
+            native_preparer.materialize_native = materialize_request
         index = operation["round"]
         session = f"dq-dev-b-flexible-{operation['operation_id']}"
         ranking = payload["ranking"]["native_ranking"]
@@ -930,6 +997,9 @@ class NativeWorkers(SupervisedWorkers):
             # native result remains available to the E0–E3 handoff.
             ranking = {**{key: value for key, value in ranking.items() if key != "ranking"},
                        "results": ranking["ranking"]}
+        if mounted_packets is not None:
+            ranking = {**ranking, "gallery_id": payload["ranking"]["gallery_id"],
+                       "candidate_count": payload["ranking"]["candidate_count"], "exhaustive": True}
         ranking_sha = digest(ranking)
         # The native packet consumes a 20-row prefix. The application independently preserves its Top-N.
         reserve = {"contract_version": "dq-development-reserve-v1", "step": f"E{index}",
@@ -937,11 +1007,29 @@ class NativeWorkers(SupervisedWorkers):
                    "results": ranking["results"][:20]}
         selected = payload["panel"]
         adaptive = selected["profile"] == ADAPTIVE_PROFILE
-        checkpoint = Path(read(RUNTIME)["model"]["checkpoint_root"])
+        checkpoint = Path(read(runtime_manifest)["model"]["checkpoint_root"])
         independent = getattr(self, "dq_runtime", None)
         python = Path(independent["python"]) if independent else host.PYTHON
         options = {"independent": independent} if independent else {}
-        runtime = host.runtime_receipt(python, RUNTIME, **options)
+        runtime = host.runtime_receipt(python, runtime_manifest, **options)
+
+        def independent_processor(path, checkpoint_path, *, sha256, measure_layout=False):
+            code = (
+                "import json, sys; from pathlib import Path; sys.path[:0] = sys.argv[1:3]; "
+                "from scripts.check_dq_pilot53_processor import processor_check; "
+                "print(json.dumps(processor_check(Path(sys.argv[3]), Path(sys.argv[4]), "
+                "sha256=sys.argv[5], measure_layout=sys.argv[6] == 'yes')))"
+            )
+            process = subprocess.run(
+                [str(python), "-IB", "-c", code, str(host.ROOT), str(ROOT), str(path),
+                 str(checkpoint_path), sha256, "yes" if measure_layout else "no"],
+                check=True, capture_output=True, text=True, timeout=90,
+                env={**host.ENV, "CUDA_VISIBLE_DEVICES": "", "NVIDIA_VISIBLE_DEVICES": "void"},
+            )
+            return json.loads(process.stdout)
+
+        if mounted_packets is not None:
+            native_preparer.processor_check = independent_processor
         candidates, rows, blind = [], [], []
         with TemporaryDirectory(dir=root) as scratch:
             scratch = Path(scratch)
@@ -988,6 +1076,11 @@ class NativeWorkers(SupervisedWorkers):
                 request["observer_context_version"] = dq_iterative_context.observer_version(
                     index, compact=self.compact_history, archived=payload.get("question_prompt_version"),
                 )
+                if "question_recovery" in payload:
+                    require(self.question_recovery_policy == payload["question_recovery"]["version"]
+                            and request["observer_context_version"] == dq_iterative_context.UNNUMBERED_OBSERVER_VERSION,
+                            "Política de recuperación fuera del perfil DQ-Pilot")
+                    request["question_recovery"] = payload["question_recovery"]
                 if index:
                     request["iterative_context"] = dq_iterative_context.from_session(
                         payload["original"], payload["history"],
@@ -1005,23 +1098,14 @@ class NativeWorkers(SupervisedWorkers):
                        candidates_and_photos_sha256=digest({"candidates": candidates, "images": rows}), request=request)
             model = {"model_id": "graysonggg/dlgpr", "revision": visual.MODEL_REVISION}
             expected = self.expected(operation, "dq_pilot", model, visual.MODEL_REVISION,
-                                     file_digest(RUNTIME.read_bytes()), visual.POLICY_SHA256, inp, session_id=session)
+                                     file_digest(runtime_manifest.read_bytes()), visual.POLICY_SHA256, inp, session_id=session)
+            if mounted_packets is not None:
+                require(independent and self.question_profile == SEQUENTIAL_GB10, "DQ-Pilot montado exige GB10 independiente")
+                inp["pgx_session_id"] = operation["session_id"]
             seal_expected(expected)
-            temporary = materialize_native(expected, media=media, output=scratch / "native")
+            temporary = materialize_request(expected, media=media, output=scratch / "native")
             if independent:
-                code = (
-                    "import json, sys; from pathlib import Path; sys.path[:0] = sys.argv[1:3]; "
-                    "from scripts.check_dq_pilot53_processor import processor_check; "
-                    "print(json.dumps(processor_check(Path(sys.argv[3]), Path(sys.argv[4]), "
-                    "sha256=sys.argv[5], measure_layout=True)))"
-                )
-                process = subprocess.run(
-                    [str(python), "-IB", "-c", code, str(host.ROOT), str(ROOT), str(temporary),
-                     str(checkpoint), inp["request_sha256"]],
-                    check=True, capture_output=True, text=True, timeout=90,
-                    env={**host.ENV, "CUDA_VISIBLE_DEVICES": "", "NVIDIA_VISIBLE_DEVICES": "void"},
-                )
-                report = json.loads(process.stdout)
+                report = independent_processor(temporary, checkpoint, sha256=inp["request_sha256"], measure_layout=True)
             else:
                 report = processor_check(temporary, checkpoint, sha256=inp["request_sha256"], measure_layout=True)
             request["processor_expectation"] = report["expectation"]
@@ -1043,7 +1127,10 @@ class NativeWorkers(SupervisedWorkers):
             context = dict(mode="real", stage=expected["stage"], session_id=session, ranking=ranking, reserve=reserve,
                            **{key: inp[key] for key in ("ranking_sha256", "reserve_sha256", "ct2l_terminal_sha256",
                                                        "accumulated_description_sha256")})
-            manifest = prepare(expected, context, panel, media=media, checkpoint=checkpoint, packet=root / "packet",
-                               image_id=None, host_runtime=runtime, host_output=root / "execution",
-                               extra_assets=assets, plan_builder=builder)
+            if mounted_packets is not None:
+                root = mounted_packets / digest(expected)
+                root.mkdir(mode=0o700, exist_ok=True)
+            manifest = prepare_packet(expected, context, panel, media=media, checkpoint=checkpoint, packet=root / "packet",
+                                      image_id=None, host_runtime=runtime, host_output=root / "execution",
+                                      extra_assets=assets, plan_builder=builder)
         return expected, manifest["plan"]

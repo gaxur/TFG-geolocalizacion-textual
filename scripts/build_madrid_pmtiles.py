@@ -59,6 +59,7 @@ def build_archive(
     *,
     output_path: Path,
     margin_m: float = DEFAULT_MARGIN_METERS,
+    east_extension_m: float = 0,
     min_zoom: int = DEFAULT_MIN_ZOOM,
     max_zoom: int = DEFAULT_MAX_ZOOM,
     source_dir: Path | None = None,
@@ -79,7 +80,7 @@ def build_archive(
     features, audit = audit_local_pbf(
         source_dir,
         ROOT / "config/madrid.yaml",
-        margin_m=margin_m,
+        margin_m=margin_m, east_extension_m=east_extension_m,
     )
     audit["toolchain"].update({
         "mapbox_vector_tile": version("mapbox-vector-tile"),
@@ -145,6 +146,9 @@ def build_archive(
                 audit["interpretation"]["context_bbox_wgs84"],
             )
             provenance = json.loads(stage_provenance.read_text(encoding="utf-8"))
+            if east_extension_m:
+                provenance["extent"].update(east_extension_m=east_extension_m,
+                    navigation_bounds_wgs84=audit["interpretation"]["navigation_bounds_wgs84"])
             provenance["catalog_lineage"] = {
                 "manifests_are_f1_geometry": True,
                 "osm_snapshot_id": None,
@@ -191,6 +195,7 @@ def main() -> int:
         default=ROOT / "data/processed/map-assets/madrid.pmtiles",
     )
     parser.add_argument("--margin-m", type=float, default=DEFAULT_MARGIN_METERS)
+    parser.add_argument("--east-extension-m", type=float, default=0, help="Metros adicionales de cartografía al este.")
     parser.add_argument("--min-zoom", type=int, default=DEFAULT_MIN_ZOOM)
     parser.add_argument("--max-zoom", type=int, default=DEFAULT_MAX_ZOOM)
     parser.add_argument("--source-dir", type=Path, help="Directorio F4 verificado con source.osm.pbf y provenance.json.")
@@ -200,6 +205,7 @@ def main() -> int:
     result = build_archive(
         output_path=args.output,
         margin_m=args.margin_m,
+        east_extension_m=args.east_extension_m,
         min_zoom=args.min_zoom,
         max_zoom=args.max_zoom,
         source_dir=args.source_dir,

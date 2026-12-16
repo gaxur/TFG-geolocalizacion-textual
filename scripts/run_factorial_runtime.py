@@ -7,29 +7,47 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import os
 from pathlib import Path
+import signal
+import subprocess
 import sys
+from time import sleep
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src import tfg_phase0
 
 SOURCE = ROOT.with_name(f"{ROOT.name}-maplibre-pgx")
+if not SOURCE.is_dir():
+    SOURCE = ROOT
 tfg_phase0.__path__.append(str(SOURCE / "src" / "tfg_phase0"))
 
 from src.tfg_phase0.append_jsonl_checkpoint import checkpoint_writer_lock, finalize_json_atomic
+from src.tfg_phase0.dialogue_continuity import PARTIAL_POLICY
+from src.tfg_phase0.dialogue_text_blocks import SEGMENTED_UNITS_PROMPT_VERSION
+from src.tfg_phase0.development_dialogue_profile import TEXT as EXTERIOR_TEXT, VERSION as EXTERIOR_VERSION
 from src.tfg_phase0.expansion_profile import ExpansionProfile
-from src.tfg_phase0.factorial_observer import ObserverClient, private_read, validate_public
-from src.tfg_phase0.factorial_execution import evaluate_campaign, export_report, plan_campaign, read, run_campaign, verify
+from src.tfg_phase0.dq_recovery_policy import DIRECTED_OBSERVATION_VERSIONS, FLEXIBLE_VERSIONS, VERSIONS as DQ_RECOVERY_POLICIES
+from src.tfg_phase0.factorial_observer import (
+    PROTOCOL as OBSERVER_PROTOCOL, ObserverFailure, observer_work_timeout, private_read, private_write, validate_public,
+)
+from src.tfg_phase0.factorial_execution import (
+    DEVELOPMENT_BLOCK, PREFIX_REUSE, evaluate_campaign, export_operations, export_report, plan_campaign, read,
+    run_campaign, verify,
+)
 from src.tfg_phase0.private_photo_exclusion import PhotoExclusion
+from src.tfg_phase0.pgx_supervisor_dispatch import digest, valid_sha
 
 VARIANT_LABELS = {
     "D0-O0-V0": "V01", "D0-O1-V0": "V02", "D0-O0-V1": "V03", "D0-O1-V1": "V04",
     "D1-O0-V0": "V05", "D1-O1-V0": "V06", "D1-O0-V1": "V07", "D1-O1-V1": "V08",
 }
 INDEPENDENT_RUNTIMES = (
-    ("qwen_text_runtime", "ATLAS_QWEN_TEXT_RUNTIME", "qwen_text_profile", "gb10_ats"),
-    ("dq_pilot_runtime", "ATLAS_DQ_INDEPENDENT_RUNTIME", "dq_pilot_profile", "gb10_ats_sequential"),
-    ("vlm_runtime", "ATLAS_INTERACTIVE_VLM_RUNTIME", "vlm_profile", "gb10_ats_joint"),
+    ("qwen_text_runtime", "ATLAS_QWEN_TEXT_RUNTIME", "qwen_text_profile", ("gb10_ats", "gb10_ats_contextual")),
+    ("dq_pilot_runtime", "ATLAS_DQ_INDEPENDENT_RUNTIME", "dq_pilot_profile", ("gb10_ats_sequential",)),
+    ("f53_runtime", "ATLAS_INTERACTIVE_F53_RUNTIME", "f53_profile", ("gb10_ats_static",)),
+    ("f53_selector_runtime", "ATLAS_INTERACTIVE_F53_SELECTOR_RUNTIME", "f53_profile", ("gb10_ats_static",)),
+    ("vlm_runtime", "ATLAS_INTERACTIVE_VLM_RUNTIME", "vlm_profile", ("gb10_ats_joint",)),
 )
 
 
@@ -37,27 +55,91 @@ def checksum(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def development_dialogue(environment, *, development, protected):
+    """Liga el perfil del ejecutor exterior al manifiesto antes de abrir sesiones."""
+    from src.tfg_phase0.development_dialogue_profile import VERSION, read_profile
+
+    if environment.get("ATLAS_DQ_RECOVERY_POLICY") != VERSION:
+        return {}
+    seal = os.environ.get("ATLAS_DEVELOPMENT_DIALOGUE_SHA256")
+    if not development or not protected or not valid_sha(seal):
+        raise ValueError("Se requiere el perfil exterior de desarrollo bajo Atlas")
+    profile = read_profile(ROOT, expected=seal, environment=environment)
+    if profile.get("simulation_only") or profile.get("dispatch_allowed") is False:
+        raise ValueError("La copia de simulación no permite el despacho protegido")
+    if "ATLAS_EXPANSION_PHOTO_INVENTORY" in environment and profile.get("pgx_scope") == "development_only":
+        from scripts.pgx_exterior import EXTERIOR_SHA256
+
+        catalogue = Path(environment["ATLAS_EXPANSION_PHOTO_INVENTORY"]) / "actas-exterior-1412.json"
+        if ("MAPILLARY_ACCESS_TOKEN" in os.environ or not valid_sha(environment.get("ATLAS_PRIVATE_PHOTO_EXCLUSION_SHA256"))
+                or catalogue.resolve(strict=True) != catalogue or checksum(catalogue) != EXTERIOR_SHA256):
+            raise ValueError("El panel de desarrollo requiere caché cerrada, exclusiones y actas verificadas")
+    return {"dialogue_development_profile": profile, "dialogue_development_sha256": seal}
+
+
 def native_environment(config, directory, profile):
     runtime = directory / "native"
+    refinement_source = Path(config.get("refinement_source", SOURCE)).resolve(strict=True)
+    if not refinement_source.is_dir():
+        raise ValueError("La fuente de refinamiento debe ser un directorio")
     if (runtime.resolve() != runtime or any(
             (runtime / name).resolve() != runtime / name for name in ("expanded", "history", "history/sessions"))):
         raise ValueError("El expediente exige almacenes de sesiones propios")
     compact_history = config.get("dq_compact_history", False)
     if type(compact_history) is not bool or (compact_history and config.get("dq_pilot_profile") != "gb10_ats_sequential"):
         raise ValueError("Historial compacto factorial fuera del perfil secuencial")
+    question_policy = config.get("dq_recovery_policy")
+    if "dq_recovery_policy" in config and (
+        question_policy not in DQ_RECOVERY_POLICIES or config.get("dq_pilot_profile") != "gb10_ats_sequential"
+    ):
+        raise ValueError("Política de recuperación factorial fuera del perfil secuencial")
+    continuous_stability = config.get("continuous_stability", False)
+    reuse_native_preflight = config.get("reuse_native_preflight", False)
+    if (type(continuous_stability) is not bool or type(reuse_native_preflight) is not bool
+            or (reuse_native_preflight and not continuous_stability)):
+        raise ValueError("Configuración factorial de estabilidad inválida")
+    conditioned_f53 = config.get("conditioned_f53", False)
+    f53_profile = config.get("f53_profile", "cpu")
+    if type(conditioned_f53) is not bool or f53_profile not in ("cpu", "gb10_ats_static"):
+        raise ValueError("Configuración factorial de F5.3 inválida")
+    if "f53_selector_runtime" in config and not conditioned_f53:
+        raise ValueError("El selector semántico requiere el extractor condicionado")
     visual_profile = config.get("vlm_profile", "cpu")
     visual_views = config.get("vlm_max_views", 1)
+    visual_close = config.get("vlm_explicit_cuda_close", False)
     if (type(visual_views) is not int or not 1 <= visual_views <= 4
             or (visual_views > 1 and (visual_profile, config["vlm_worker"]) != ("gb10_ats_joint", "joint"))):
         raise ValueError("Presupuesto visual fuera del perfil multivista CUDA calificado")
+    if type(visual_close) is not bool or (visual_close and (
+        (visual_profile, config["vlm_worker"]) != ("gb10_ats_joint", "joint") or "vlm_runtime" not in config
+    )):
+        raise ValueError("El cierre explícito VLM requiere el worker conjunto CUDA independiente")
+    visual_grounding_env = {}
+    if "vlm_grounding_refiner" in config:
+        binding = config["vlm_grounding_refiner"]
+        if ((visual_profile, config["vlm_worker"]) != ("gb10_ats_joint", "joint")
+                or visual_views < 2 or not isinstance(binding, dict) or set(binding) != {"path", "sha256"}):
+            raise ValueError("El cotejo factorial requiere el refinador sellado y dos vistas CUDA")
+        path = Path(binding["path"]).resolve(strict=True)
+        if checksum(path) != binding["sha256"]:
+            raise ValueError("La huella del refinador visual factorial no coincide")
+        visual_grounding_env = {"ATLAS_INTERACTIVE_VLM_REFINER": str(path),
+                                "ATLAS_INTERACTIVE_VLM_REFINER_SHA256": binding["sha256"]}
     text_profile = config.get("qwen_text_profile", "cpu")
+    text_prefill = config.get("qwen_text_prefill_mlp_tokens")
+    if "qwen_text_prefill_mlp_tokens" in config and (
+        type(text_prefill) is not int or text_prefill != 256 or text_profile != "gb10_ats_contextual"
+                or "qwen_text_runtime" not in config
+    ):
+        raise ValueError("Los bloques MLP de Qwen requieren el perfil contextual independiente")
     independent_env = {}
-    for key, variable, profile_key, required_profile in INDEPENDENT_RUNTIMES:
+    for key, variable, profile_key, accepted_profiles in INDEPENDENT_RUNTIMES:
         if key in config:
             binding = config[key]
-            if (config.get(profile_key) != required_profile or not isinstance(binding, dict)
+            if (config.get(profile_key) not in accepted_profiles or not isinstance(binding, dict)
                     or set(binding) != {"path", "sha256"}):
-                raise ValueError(f"{key} requiere el perfil {required_profile} y una ruta sellada")
+                profiles = " o ".join(accepted_profiles)
+                raise ValueError(f"{key} requiere el perfil {profiles} y una ruta sellada")
             path = Path(binding["path"]).resolve(strict=True)
             if checksum(path) != binding["sha256"]:
                 raise ValueError(f"La huella del entorno {key} no coincide")
@@ -75,57 +157,119 @@ def native_environment(config, directory, profile):
     return {
         **exclusion_env,
         **independent_env,
+        **visual_grounding_env,
+        **({"ATLAS_DQ_RECOVERY_POLICY": question_policy} if question_policy else {}),
         "ATLAS_MVP_MODE": "real", "ATLAS_DIALOGUE_NATIVE_ROOT": str(Path(config["native_root"]).resolve(strict=True)),
         "ATLAS_DIALOGUE_ROOT": str(runtime / "history" / "sessions"),
         "ATLAS_DIALOGUE_ADMISSION_POLICY": "general", "ATLAS_DIALOGUE_AUTOMATIC_ABSTENTION": "false",
         "ATLAS_QWEN_TEXT_PROFILE": text_profile,
+        **({"ATLAS_QWEN_UNITS_PROMPT": EXTERIOR_TEXT if question_policy == EXTERIOR_VERSION
+            else SEGMENTED_UNITS_PROMPT_VERSION} if text_profile == "gb10_ats_contextual" else {}),
+        **({"ATLAS_QWEN_TEXT_PREFILL_MLP_TOKENS": str(text_prefill)} if text_prefill else {}),
         "ATLAS_DQ_PILOT_PROFILE": config.get("dq_pilot_profile", "cpu"),
         "ATLAS_DQ_COMPACT_HISTORY": str(compact_history).lower(),
+        "ATLAS_INTERACTIVE_DIALOGUE_PAUSED": "false",
+        **({"ATLAS_CONTINUOUS_STABILITY": "true"} if continuous_stability else {}),
+        **({"ATLAS_REUSE_NATIVE_PREFLIGHT": "true"} if reuse_native_preflight else {}),
         "ATLAS_FACTORIAL_STRICT_WORKER_STATUS": "true",
-        "ATLAS_DIALOGUE_VISUAL_PROFILE": "B_adaptive", "ATLAS_DIALOGUE_VISUAL_MINIMUM": "9",
+        "ATLAS_DIALOGUE_VISUAL_PROFILE": "B_adaptive",
+        "ATLAS_DIALOGUE_VISUAL_MINIMUM": "0" if question_policy == EXTERIOR_VERSION else "9",
         "ATLAS_DIALOGUE_RESERVE_SIZE": "50", "ATLAS_EXPANSION_PROFILE": str(profile.path),
         "ATLAS_EXPANSION_PROFILE_SHA256": profile.seal, "ATLAS_EXPANSION_RUNTIME": str(runtime / "expanded"),
         "ATLAS_EXPANSION_PHOTO_INVENTORY": str(Path(config["photo_inventory"]).resolve(strict=True)),
         "ATLAS_INTERACTIVE_F53_DECODER": str(Path(config["f53_decoder"]).resolve(strict=True)),
-        "ATLAS_INTERACTIVE_REFINEMENT_SOURCE": str(SOURCE),
+        "ATLAS_INTERACTIVE_F53_CONDITIONED": str(conditioned_f53).lower(),
+        "ATLAS_INTERACTIVE_F53_PROFILE": f53_profile,
+        "ATLAS_INTERACTIVE_REFINEMENT_SOURCE": str(refinement_source),
         "ATLAS_INTERACTIVE_VLM_CHECKPOINT_RUNTIME": str(Path(config["vlm_checkpoint_runtime"]).resolve(strict=True)),
         "ATLAS_INTERACTIVE_VLM_REUSE_VISION_FEATURES": "true",
         "ATLAS_INTERACTIVE_VLM_PROFILE": visual_profile, "ATLAS_INTERACTIVE_VLM_MAX_VIEWS": str(visual_views),
+        **({"ATLAS_INTERACTIVE_VLM_EXPLICIT_CUDA_CLOSE": "true"} if visual_close else {}),
         "ATLAS_INTERACTIVE_VLM_GATE_AND_CLAIMS": str(config["vlm_worker"] == "joint").lower(),
     }
 
 
 def runtime_identity(config, environment, profile, protocol, observer, directory):
     required = {"native_root", "photo_inventory", "f53_decoder", "vlm_checkpoint_runtime", "vlm_worker"}
-    optional = {"photo_exclusion", "qwen_text_profile", "dq_pilot_profile", "dq_compact_history",
-                "vlm_profile", "vlm_max_views", *(entry[0] for entry in INDEPENDENT_RUNTIMES)}
+    optional = {"photo_exclusion", "refinement_source", "qwen_text_profile", "qwen_text_prefill_mlp_tokens",
+                "dq_pilot_profile", "dq_compact_history", "dq_recovery_policy",
+                "continuous_stability", "reuse_native_preflight", "conditioned_f53", "f53_profile", "reuse_admitted_prefixes",
+                "vlm_profile", "vlm_max_views", "vlm_explicit_cuda_close", "vlm_grounding_refiner",
+                *(entry[0] for entry in INDEPENDENT_RUNTIMES)}
     if not required <= config.keys() <= required | optional:
         raise ValueError("Configuración del runtime factorial incompatible")
     if config["vlm_worker"] not in {"separate", "joint"}:
         raise ValueError("Modo de worker visual inválido")
+    reuse_prefixes = config.get("reuse_admitted_prefixes", False)
+    if type(reuse_prefixes) is not bool:
+        raise ValueError("Configuración factorial de reutilización inválida")
     local_files = (
         "backend/atlas_api/main.py", "backend/atlas_api/dialogue_sessions.py", "backend/atlas_api/dialogue_catalogs.py",
+        "backend/atlas_api/dialogue_checkpoint.py", "backend/atlas_api/dialogue_interactive_routes.py",
         "backend/atlas_api/dialogue_panel.py", "backend/atlas_api/dialogue_handoff.py",
         "backend/atlas_api/dialogue_expansion_native.py", "backend/atlas_api/dialogue_native.py",
+        "backend/atlas_api/dialogue_supervised.py", "backend/atlas_api/dialogue_workers.py",
+        "backend/atlas_api/dialogue_interactive.py",
         "backend/atlas_api/dialogue_refinement.py", "backend/atlas_api/dialogue_refinement_native.py",
         "backend/atlas_api/factorial_adapter.py", "scripts/run_factorial_runtime.py",
         "backend/atlas_api/routes/dialogue.py", "src/tfg_phase0/factorial_observer.py",
         "scripts/run_factorial_observer.py", "src/tfg_phase0/interactive_mapillary.py",
+        "src/tfg_phase0/interactive_photo_cache.py", "src/tfg_phase0/camera_candidate_spatial.py",
         "src/tfg_phase0/private_photo_exclusion.py", "scripts/dq_gb10_sequential_backend.py",
-        "src/tfg_phase0/dq_iterative_context.py",
+        "src/tfg_phase0/dq_iterative_context.py", "src/tfg_phase0/dq_recovery_policy.py",
+        "src/tfg_phase0/dq_question_admission.py", "src/tfg_phase0/dialogue_text_blocks.py",
+        "src/tfg_phase0/dialogue_visual_refinement.py", "src/tfg_phase0/dialogue_visual_candidate_policy.py",
+        "src/tfg_phase0/dialogue_continuity.py", "src/tfg_phase0/factorial_execution.py", "src/tfg_phase0/refinement_pipeline.py",
+        "src/tfg_phase0/h26_h37_reference_access.py",
+        "src/tfg_phase0/osm_geometry_verifier.py", "src/tfg_phase0/osm_candidate_scoring.py",
+        "src/tfg_phase0/osm_f53_adapter.py", "src/tfg_phase0/compact_osm_extraction.py",
+        "src/tfg_phase0/f53_budgeted_contract.py", "src/tfg_phase0/f53_closure_evidence.py",
+        "src/tfg_phase0/f53_self_contained.py", "src/tfg_phase0/f53_literal_grounding.py",
+        "src/tfg_phase0/f53_unconfirmed_admission.py", "src/tfg_phase0/dialogue_osm_extraction.py",
+        "src/tfg_phase0/f5_geographic_extraction.py", "src/tfg_phase0/hybrid_osm_extraction.py",
+        "src/tfg_phase0/literal_observer_location.py", "src/tfg_phase0/expansion_f3.py",
+        "src/tfg_phase0/visual_reranking.py",
         "backend/atlas_api/dialogue_cpu_deadline.py",
     )
     if "qwen_text_runtime" in config:
         local_files += ("scripts/qwen_gb10_ats_text.py", "scripts/qwen_gb10_supervised_text.py",
-                        "src/tfg_phase0/dialogue_append_admission.py", "src/tfg_phase0/dialogue_text_blocks.py")
-    if "vlm_runtime" in config:
-        local_files += ("scripts/qwen_vl_gb10_ats_joint.py", "scripts/qwen_vl_gb10_supervised.py")
+                        "src/tfg_phase0/dialogue_append_admission.py")
+    if config.get("qwen_text_profile") == "gb10_ats_contextual":
+        local_files += ("src/tfg_phase0/qwen_fidelity_constrained.py", "src/tfg_phase0/qwen_cartographic_normalization.py",
+                        "src/tfg_phase0/qwen_cartographic_lexicon.py", "src/tfg_phase0/qwen_grounded_clauses.py",
+                        "src/tfg_phase0/dialogue_fidelity_equivalence.py",
+                        "src/tfg_phase0/dialogue_fidelity_candidate.py", "src/tfg_phase0/dialogue_observer_position.py",
+                        "src/tfg_phase0/dialogue_general_admission_candidate.py", "src/tfg_phase0/dialogue_propositions.py")
+    if config.get("continuous_stability"):
+        local_files += ("backend/atlas_api/dialogue_passive_window.py", "src/tfg_phase0/pgx_compute_occupancy.py")
+    if config.get("conditioned_f53"):
+        local_files += ("backend/atlas_api/dialogue_refinement_conditioned.py",
+                        "backend/atlas_api/dialogue_refinement_selector_candidate.py",
+                        "src/tfg_phase0/f53_hybrid.py", "src/tfg_phase0/f53_literal_plan.py",
+                        "src/tfg_phase0/f53_selector_contract.py")
+    if config.get("f53_profile") == "gb10_ats_static" and "qwen_text_runtime" not in config:
+        local_files += ("scripts/qwen_gb10_ats_text.py", "scripts/qwen_gb10_supervised_text.py")
+    if environment.get("ATLAS_INTERACTIVE_VLM_PROFILE") == "gb10_ats_joint":
+        local_files += ("scripts/qwen_vl_gb10_ats_joint.py", "scripts/qwen_vl_gb10_supervised.py",
+                        "scripts/run_visual_fixture_v4.py")
+    if environment.get("ATLAS_INTERACTIVE_VLM_REFINER"):
+        local_files += ("backend/atlas_api/dialogue_literal_refinement.py",
+                        "src/tfg_phase0/literal_refinement_evidence.py",
+                        "src/tfg_phase0/witness_facts.py", "src/tfg_phase0/witness_spatial.py")
+    if environment.get("ATLAS_INTERACTIVE_VLM_EXPLICIT_CUDA_CLOSE") == "true":
+        local_files += ("scripts/pgx_cuda_context_close.py",)
+    if (environment.get("ATLAS_QWEN_TEXT_PROFILE") in {"gb10_ats", "gb10_ats_contextual"}
+            or environment.get("ATLAS_INTERACTIVE_F53_PROFILE") == "gb10_ats_static"
+            or environment.get("ATLAS_INTERACTIVE_VLM_PROFILE") == "gb10_ats_joint"):
+        local_files += ("scripts/run_qwen3_gb10_load_worker.py", "scripts/dq56_host_close.py")
     if any(entry[0] in config for entry in INDEPENDENT_RUNTIMES):
         local_files += ("scripts/f53_independent_runtime.py",)
-    pgx_files = (
-        "src/tfg_phase0/factorial_execution.py", "src/tfg_phase0/refinement_pipeline.py",
+    refinement_files = (
+        "scripts/run_osm_extraction_supervised.py", "src/tfg_phase0/compact_osm_extraction.py",
         "scripts/run_visual_fixture_v4.py", "src/tfg_phase0/qwen_visual_feature_cache.py",
+        "src/tfg_phase0/visual_quality_gate.py", "config/visual_quality_gate_v1.json",
     )
+    refinement_source = Path(environment["ATLAS_INTERACTIVE_REFINEMENT_SOURCE"])
     photo = Path(environment["ATLAS_EXPANSION_PHOTO_INVENTORY"])
     native = Path(environment["ATLAS_DIALOGUE_NATIVE_ROOT"])
     question_sources = {}
@@ -134,33 +278,242 @@ def runtime_identity(config, environment, profile, protocol, observer, directory
             "research/dq_pilot_flexible_v1.py", "research/dq_pilot_gb10_runtime_v1.py",
             "scripts/run_dq_pilot17_generic_worker.py", "src/tfg_phase0/dq_iterative_context.py",
         )}
+        if environment.get("ATLAS_DQ_RECOVERY_POLICY"):
+            question_sources["src/tfg_phase0/dq_recovery_policy.py"] = checksum(
+                native / "src/tfg_phase0/dq_recovery_policy.py"
+            )
+        if environment.get("ATLAS_DQ_RECOVERY_POLICY") in DIRECTED_OBSERVATION_VERSIONS:
+            relative = "scripts/dq_exact_question_repetition.py"
+            question_sources[relative] = checksum(native / relative)
+            if question_sources[relative] != checksum(ROOT / relative):
+                raise ValueError("El decodificador factorial diverge del perfil DialogueVPR v8")
+            local_files += (relative, "backend/atlas_api/dialogue_pgx.py", "scripts/pgx_native_dq.py",
+                            "scripts/pgx_publish_question_review.py",
+                            "src/tfg_phase0/pgx_supervisor_dispatch.py", "src/tfg_phase0/pgx_supervisor_client.py")
     return {
-        "contract": "atlas-ordinary-runtime-factorial/v2", "profile_sha256": profile.seal,
+        "contract": "atlas-ordinary-runtime-factorial/v3", "profile_sha256": profile.seal,
         "observer_sha256": observer["sha256"], "execution_directory": str(directory),
         "variant_labels": VARIANT_LABELS,
         "dq_native_source_sha256": question_sources,
         "protocol_sha256": checksum(protocol), "catalog_identity": profile.area["catalog_identity"],
         "photo_metadata_sha256": {region: checksum(photo / f"{region}-metadata.json") for region in profile.manifests},
-        "source_sha256": {name: checksum(root / name)
-                          for root, names in ((ROOT, local_files), (SOURCE, pgx_files)) for name in names},
+        **({"dialogue_continuation_policy": PARTIAL_POLICY}
+           if environment.get("ATLAS_DQ_RECOVERY_POLICY") in FLEXIBLE_VERSIONS else {}),
+        **({"prefix_reuse": PREFIX_REUSE} if reuse_prefixes else {}),
+        "source_sha256": {name: checksum(ROOT / name) for name in local_files},
+        "refinement_source_sha256": {name: checksum(refinement_source / name) for name in refinement_files},
         "runtime_environment": {key: value for key, value in environment.items()
                                 if key not in {"ATLAS_DIALOGUE_ROOT", "ATLAS_EXPANSION_RUNTIME"}},
     }
 
 
 def verify_authorization(approval, manifest, config):
-    if (approval["contract"] != "atlas-factorial-campaign-authorization/v1"
-            or approval["approved"] is not True or approval["scope"] != "definitive_factorial"
+    development = manifest.get("contract") == DEVELOPMENT_BLOCK
+    contract = "atlas-factorial-development-authorization/v1" if development else "atlas-factorial-campaign-authorization/v1"
+    scope = "development_factorial_block" if development else "definitive_factorial"
+    qualification = "development_runtime_authorized" if development else "dialogue_runtime_qualified"
+    if (approval["contract"] != contract
+            or approval["approved"] is not True or approval["scope"] != scope
             or approval["manifest_sha256"] != manifest["sha256"]
-            or approval["maximum_rows"] != len(manifest["jobs"]) or approval["automatic_retries"] != 0
+            or type(approval["maximum_rows"]) is not int or approval["maximum_rows"] != len(manifest["jobs"])
+            or type(approval["automatic_retries"]) is not int or approval["automatic_retries"] != 0
             or approval["protocol_sha256"] != manifest["runtime"]["protocol_sha256"]
             or approval.get("observer_sha256") != manifest["runtime"]["observer_sha256"]
             or approval.get("observer_transport_retries_authorized") is not True
-            or approval["dialogue_runtime_qualified"] is not True
+            or approval[qualification] is not True
             or approval["vlm_worker"] != config["vlm_worker"]
             or not isinstance(approval["authority"], str) or not approval["authority"].strip()
             or datetime.fromisoformat(approval["expires_at"]) <= datetime.now(timezone.utc)):
         raise ValueError("La campaña no tiene autorización vigente para ese manifiesto y runtime")
+
+
+def session_config_sha256(config):
+    """Identidad de los canales de Atlas antes de solicitar el permiso por sesión."""
+    return digest({key: value for key, value in config.items() if key != "authority_sha256"})
+
+
+def propose_sessions(manifest):
+    """Proyección privada para custodia. No emite tickets ni inicia el bloque."""
+    from backend.atlas_api.factorial_adapter import session_id_for
+
+    namespace = session_namespace(manifest)
+    if "pgx_session_config_sha256" not in manifest["runtime"] or manifest["jobs"][0]["variant"] != "D1-O0-V0":
+        raise ValueError("Se requiere el plan exterior de desarrollo")
+    return {"contract": "atlas-pgx-session-proposal/v1", "namespace_sha256": namespace,
+            "sessions": {VARIANT_LABELS[row["variant"]]: session_id_for(namespace, row) for row in manifest["jobs"]}}
+
+
+def session_namespace(manifest):
+    """Evita que el UUID forme parte de su propia preimagen a través del permiso.
+
+    El manifiesto firmado y los recibos de reutilización conservan el sello
+    completo, incluida la autoridad. Solo el UUID se obtiene antes de la firma.
+    """
+    body = verify(manifest)
+    runtime = dict(body["runtime"])
+    if "pgx_session_config_sha256" not in runtime:
+        return manifest["sha256"]
+    if (body["contract"] != DEVELOPMENT_BLOCK or not valid_sha(runtime["pgx_session_config_sha256"])
+            or not valid_sha(runtime.get("pgx_runtime_config_sha256"))
+            or not valid_sha(runtime.get("dialogue_development_sha256"))):
+        raise ValueError("Identidad exterior incompatible")
+    del runtime["pgx_runtime_config_sha256"]
+    return digest({**body, "runtime": runtime})
+
+
+def load_pgx_runtime(path, observer):
+    from backend.atlas_api.dialogue_pgx import load_pgx_worker_config
+
+    config, seal = load_pgx_worker_config(path)
+    if (observer.get("custody_only") is not False
+            or not valid_sha(observer.get("session_binding_sha256"))
+            or observer.get("grant_publisher_uid") != config["question_publisher_uid"]):
+        raise ValueError("Configuración protegida de Atlas u observador de sesión incompatible")
+    return config, seal
+
+
+def validate_development_observer(manifest, cohort):
+    """Exige un expediente de desarrollo y el mismo servicio de permisos de sesión."""
+    from src.tfg_phase0.h26_h37_reference_access import ALLOWED_IDS
+    from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256, pgx_development_case
+    from src.tfg_phase0.factorial_observer import ACCOUNT_QUOTA_CHECK_SECONDS, OBSERVER_EFFORT, OBSERVER_MODEL
+
+    pgx = len(cohort) == 1 and pgx_development_case(cohort[0]["location_id"])
+    if pgx and (os.geteuid() != 994 or manifest["observer_uid"] != 995
+                or type(manifest["grant_publisher_uid"]) is not int or manifest["grant_publisher_uid"] != 0
+                or manifest["quota_check_timeout_seconds"] != ACCOUNT_QUOTA_CHECK_SECONDS
+                or manifest["max_images"] != 1
+                or manifest["model"] != OBSERVER_MODEL or manifest["model_reasoning_effort"] != OBSERVER_EFFORT
+                or manifest["forced_login_method"] != "chatgpt" or manifest["model_provider"] != "openai"
+                or manifest["max_calls"] != 3 or cohort[0]["region"] != "centro"
+                or sha256(cohort[0]["description"].encode()).hexdigest() != PGX_DEVELOPMENT_TEXT_SHA256):
+        raise ValueError("Perfil o entrada de PGX fuera del alcance de desarrollo")
+    if (len(cohort) != 1 or (not pgx and cohort[0]["location_id"] not in ALLOWED_IDS)
+            or manifest["protocol"] != OBSERVER_PROTOCOL or manifest["partition"] != "development_fixture"
+            or os.geteuid() == 0 or manifest["runner_uid"] != os.geteuid()
+            or manifest["observer_uid"] in {0, os.geteuid()} or manifest["documents"] != 1
+            or manifest.get("custody_only") is not False or not valid_sha(manifest.get("session_binding_sha256"))
+            or type(manifest["max_calls"]) is not int or not 1 <= manifest["max_calls"] <= 6):
+        raise ValueError("El bloque requiere un expediente aislado y permisos operativos por sesión")
+    case = cohort[0]
+    if manifest["document_bindings"] != {case["location_id"]: sha256(case["description"].encode()).hexdigest()}:
+        raise ValueError("El texto de desarrollo no coincide con el expediente congelado")
+
+
+def pgx_ports(config, profile, directory, observer_socket, manifest):
+    from backend.atlas_api.dialogue_pgx import PGXQuestionBinding, PGXWorkerPort, build_pgx_worker
+    from src.tfg_phase0.pgx_observer_session import SessionObserverClient
+    if set(config.get("refinement_profiles", ())) != set(PGXWorkerPort.refinement_stages.values()):
+        raise ValueError("El factorial requiere los puertos protegidos de F5.3 y VLM")
+    worker = build_pgx_worker(config, profile, directory / "native" / "pgx-submissions")
+    binding = PGXQuestionBinding(config["question_envelopes"], publisher_uid=config["question_publisher_uid"])
+    return SessionObserverClient(observer_socket, manifest), worker, binding
+
+
+def memory_kills():
+    """Un cierre por OOM no se considera una caída recuperable del controlador."""
+    group = Path("/proc/self/cgroup").read_text().strip()
+    if not group.startswith("0::/") or ".." in Path(group[3:]).parts:
+        raise ValueError("No se pudo determinar el cgroup del controlador")
+    events = Path("/sys/fs/cgroup") / group[4:] / "memory.events"
+    counters = dict(line.split() for line in events.read_text().splitlines())
+    return int(counters["oom_kill"])
+
+
+def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory_kills):
+    """Solo reabre el controlador. El hijo reconstruye el plan y concilia los intentos durables."""
+    limit = args.verified_approval.get("runner_restart_limit")
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("Falta delegación para reiniciar el controlador")
+    permission = digest(args.verified_approval)
+    folder = args.directory / "controller" / permission
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    total = len(manifest["jobs"])
+
+    def started():
+        return sum(os.path.lexists(args.directory / "runs" / f"{i:03d}" / "start.json") for i in range(total))
+
+    with checkpoint_writer_lock(args.directory / "controller"):
+        identity = folder / "window.json"
+        if not identity.exists():
+            private_write(identity, {"permission": permission, "manifest": manifest["sha256"],
+                                     "maximum_new": args.maximum_new, "initial": started()})
+        scope = private_read(identity)
+        if (scope["permission"] != permission or scope["manifest"] != manifest["sha256"]
+                or scope["maximum_new"] != args.maximum_new):
+            raise ValueError("Ventana de recuperación divergente")
+        count = len(list(folder.glob("restart-*.json")))
+        while window.admits_stage():
+            if read(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
+                raise ValueError("Permiso o manifiesto sustituido durante la ventana")
+            verify_authorization(args.verified_approval, manifest, args.verified_config)
+            delta = started() - scope["initial"]
+            if delta < 0 or (args.maximum_new is not None and delta > args.maximum_new):
+                raise ValueError("Altas incompatibles con la ventana de recuperación")
+            before = kills()
+            code = invoke(None if args.maximum_new is None else args.maximum_new - delta)
+            if code == 0:
+                return
+            # Una salida normal de error, una cancelación, el veto del sistema
+            # o el agotamiento del cupo no relanzan el proceso.
+            if code not in (-signal.SIGKILL, os.EX_TEMPFAIL) or kills() != before or count >= limit:
+                raise RuntimeError(f"Controlador detenido sin reinicio autorizado ({code})")
+            if not window.admits_stage():
+                break
+            count += 1
+            private_write(folder / f"restart-{count}.json", {
+                "window_sha256": scope["sha256"], "exit": code, "number": count,
+                "recorded_at": datetime.now(timezone.utc).isoformat(), "started": started(),
+            })
+            wait(min(5, max(0, (window.drain_at - window.clock()).total_seconds())))
+        raise RuntimeError("Ventana cerrada antes de reabrir el controlador")
+
+
+def resume_observer_window(directory, manifest, window, *, preflight, authorize, run, maximum_new, wait=sleep):
+    """Reabre el transporte autorizado. No crea una segunda fila ni reintenta una generación."""
+    retryable = {"OBSERVER_TRANSPORT_ERROR", "OBSERVER_BUDGET_EXHAUSTED",
+                 "OBSERVER_BUDGET_UNVERIFIED", "OBSERVER_NOT_READY"}
+    total, delay, previous = 0, 2, None
+    result = {"pending": {"status": "awaiting_execution_window"}}
+
+    def record(code, seconds):
+        nonlocal previous
+        path = directory / "observer-waits" / f"{uuid4()}.json"
+        event = private_write(path, {"manifest_sha256": manifest["sha256"], "status": code,
+                                     "at": datetime.now(timezone.utc).isoformat(),
+                                     "wait_seconds": seconds, "previous_sha256": previous})
+        previous = event["sha256"]
+
+    while window.admits_stage():
+        authorize()
+        try:
+            preflight()
+        except ObserverFailure as error:
+            code = str(error)
+            if code not in retryable:
+                raise
+            result = {**result, "pending": {"status": code}}
+        else:
+            if not window.admits_stage():
+                break
+            authorize()
+            if previous:
+                record("OBSERVER_PREFLIGHT_RECOVERED", 0)
+            result = run(None if maximum_new is None else maximum_new - total)
+            total += result["new"]
+            code = (result.get("pending") or {}).get("status")
+            if code not in retryable:
+                return {**result, "new": total}
+        remaining = (window.drain_at - window.clock()).total_seconds()
+        if remaining <= 0:
+            break
+        seconds = min(remaining, 300 if code == "OBSERVER_BUDGET_EXHAUSTED" else delay)
+        record(code, seconds)
+        wait(seconds)
+        delay = min(delay * 2, 60)
+    if previous:
+        record("WINDOW_CLOSED", 0)
+    return {**result, "new": total, "window_closed": True}
 
 
 async def execute(args, manifest, cohort, profile, environment, observer, window, *,
@@ -182,25 +535,70 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
         for key in (variable, variable + "_SHA256"):
             if key not in environment:
                 os.environ.pop(key, None)
+    if pgx_worker is not None:
+        # La vigilancia del despacho protegido pertenece al supervisor. El cliente no repite sus sondas.
+        environment = {key: value for key, value in environment.items()
+                       if key not in {"ATLAS_CONTINUOUS_STABILITY", "ATLAS_REUSE_NATIVE_PREFLIGHT"}}
+    for key in ("ATLAS_CONTINUOUS_STABILITY", "ATLAS_REUSE_NATIVE_PREFLIGHT", "ATLAS_QWEN_TEXT_PREFILL_MLP_TOKENS",
+                "ATLAS_QWEN_UNITS_PROMPT", "ATLAS_DQ_RECOVERY_POLICY", "ATLAS_INTERACTIVE_VLM_EXPLICIT_CUDA_CLOSE",
+                "ATLAS_INTERACTIVE_PGX_RUNTIME_CONFIG"):
+        if key not in environment:
+            os.environ.pop(key, None)
     os.environ.update(environment)
-    app = create_app(poll_dialogue_approvals=False)
+    exterior = development_dialogue(environment, development=args.development_block
+                                     and manifest["contract"] == DEVELOPMENT_BLOCK, protected=pgx_worker is not None)
+    if exterior != {k: v for k, v in manifest["runtime"].items() if k.startswith("dialogue_development_")}:
+        raise ValueError("El perfil de diálogo cambió después de la autorización")
+    if exterior:
+        pgx_worker.capture_requests = True
+    app = create_app(poll_dialogue_approvals=False, **({"pgx_worker": pgx_worker} if exterior else {}))
     async with app.router.lifespan_context(app):
         store = app.state.dialogue.expanded
         acquisition = store.workers.acquisition
-        if (store.workers.source != "supervised" or store.refinement_handoff is None
+        if (store.workers.source != "supervised" or not store.dialogue_available or store.refinement_handoff is None
                 or not acquisition or not store.workers.interactive_panel
                 or (acquisition.client is None and not acquisition.cache.inventory(VARIANT))):
             raise ValueError("Falta el montaje real del panel o del refinamiento")
         if pgx_worker is not None:
             store.workers.ports.update({stage: pgx_worker for stage in ("text", "retrieval", "question")})
+            store.workers.protected_dispatch = True
+            if exterior:
+                store.development_review_client = pgx_worker.client
+                store.development_review = dict(review_client=pgx_worker.client,
+                                                profile_sha256=exterior["dialogue_development_sha256"],
+                                                authority_sha256=pgx_worker.authority_sha256)
+            if getattr(pgx_worker, "refinement_profiles", None):
+                store.workers.protected_refinement_dispatch = pgx_worker.refinement
         adapter = FactorialSessionAdapter(
             store, profile, campaign_sha=manifest["sha256"], observer=observer,
+            session_namespace=session_namespace(manifest),
             answer_receipts=args.directory / "observer-receipts", observer_binding=pgx_observer_binding, window=window,
+            reuse_prefixes=manifest["runtime"].get("prefix_reuse") == PREFIX_REUSE,
+            wait_for_permissions=pgx_worker is not None,
+            continuity_policy=manifest["runtime"].get("dialogue_continuation_policy"),
         )
-        return await asyncio.to_thread(
-            run_campaign, args.directory, cohort=cohort, catalog=list(profile.ids), runtime=manifest["runtime"],
-            execute=adapter.execute, resume=adapter.resume, maximum_new=args.maximum_new, admit_new=window.admits_stage,
-        )
+        def run(limit):
+            return run_campaign(args.directory, cohort=cohort, catalog=list(profile.ids), runtime=manifest["runtime"],
+                                execute=adapter.execute, resume=adapter.resume, maximum_new=limit,
+                                admit_new=window.admits_stage, development=manifest["contract"] == DEVELOPMENT_BLOCK)
+
+        if pgx_worker is None:
+            return await asyncio.to_thread(run, args.maximum_new)
+
+        def preflight():
+            if args.development_block:
+                if observer._call({"action": "preflight"})["status"] != "ready":
+                    raise ObserverFailure("OBSERVER_NOT_READY")
+            else:
+                observer.check(cohort)
+
+        def authorize():
+            if read(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
+                raise ValueError("Permiso o manifiesto sustituido durante la ventana")
+            verify_authorization(args.verified_approval, manifest, args.verified_config)
+
+        return await asyncio.to_thread(resume_observer_window, args.directory, manifest, window,
+                                       preflight=preflight, authorize=authorize, run=run, maximum_new=args.maximum_new)
 
 
 def authorized_references(path, directory, profile):
@@ -252,13 +650,16 @@ def main():
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--profile-sha256", required=True)
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("prepare", "run"):
-        command = commands.add_parser(name)
+    for name in ("prepare", "run", "propose-sessions"):
+        command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--cohort", type=Path, required=True)
         command.add_argument("--runtime-config", type=Path, required=True)
         command.add_argument("--protocol", type=Path, required=True)
         command.add_argument("--observer-manifest", type=Path, required=True)
+        command.add_argument("--development-block", action="store_true", help="Un solo caso de desarrollo, ocho brazos")
+        command.add_argument("--pgx-runtime-config", type=Path)
         if name == "run":
+            command.add_argument("--supervise", action="store_true", help="Admite reinicios del proceso expresamente delegados")
             command.add_argument("--approval", type=Path, required=True)
             command.add_argument("--observer-socket", type=Path, required=True)
             command.add_argument("--maximum-new", type=int)
@@ -267,8 +668,13 @@ def main():
     evaluate = commands.add_parser("evaluate")
     evaluate.add_argument("--references", type=Path, required=True)
     evaluate.add_argument("--output", type=Path, required=True)
+    commands.add_parser("export-operations", help="Recupera el cierre y el informe sin lanzar etapas")
     args = parser.parse_args()
     profile = ExpansionProfile(ROOT, args.profile, args.profile_sha256)
+    if args.action == "export-operations":
+        report = export_operations(args.directory, catalog=list(profile.ids))
+        print(report["sha256"])
+        return
     if args.action == "evaluate":
         report = evaluate_campaign(
             args.directory, catalog=list(profile.ids),
@@ -281,32 +687,96 @@ def main():
     config = read(args.runtime_config)
     environment = native_environment(config, args.directory, profile)
     observer_manifest = private_read(args.observer_manifest)
-    validate_public(observer_manifest, cohort)
+    if args.development_block:
+        validate_development_observer(observer_manifest, cohort)
+    else:
+        validate_public(observer_manifest, cohort)
+        if (observer_manifest.get("budget_mode") != "included_only"
+                or not valid_sha(observer_manifest.get("projection_sha256"))):
+            raise ValueError("Se requiere la proyección textual y el uso incluido de la cuenta")
     runtime = runtime_identity(config, environment, profile, args.protocol, observer_manifest, args.directory)
-    manifest, _ = plan_campaign(cohort, list(profile.ids), runtime)
+    runtime.update(development_dialogue(environment, development=args.development_block,
+                                        protected=args.pgx_runtime_config is not None))
+    pgx_config = None
+    proposing = args.action == "propose-sessions"
+    if proposing and (args.pgx_runtime_config is None or not args.development_block):
+        raise ValueError("Se requiere la configuración de los canales de desarrollo")
+    if args.pgx_runtime_config is not None:
+        if proposing:
+            from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode
+
+            raw = bounded_file(args.pgx_runtime_config, 0)
+            pgx_config = decode(raw)
+            if (not isinstance(pgx_config, dict) or "authority_sha256" in pgx_config
+                    or pgx_config.get("contract") != "atlas-factorial-pgx-runtime/v1"):
+                raise ValueError("El borrador debe describir los canales sin permiso")
+            runtime["pgx_runtime_config_sha256"] = sha256(raw).hexdigest()
+        else:
+            pgx_config, runtime["pgx_runtime_config_sha256"] = load_pgx_runtime(args.pgx_runtime_config, observer_manifest)
+        if runtime.get("dialogue_development_profile", {}).get("pgx_scope") == "development_only":
+            runtime["pgx_session_config_sha256"] = session_config_sha256(pgx_config)
+        runtime["pgx_source_sha256"] = {name: checksum(ROOT / name) for name in (
+            "scripts/run_pgx_session_observer.py", "scripts/run_development_scene_observer.py",
+            "scripts/pgx_verify_observer_egress.py", "scripts/inspect_codex_observer_quota.py",
+            "scripts/pgx_publish_reserved_operation.py", "src/tfg_phase0/pgx_operational_registry.py",
+            "src/tfg_phase0/pgx_derived_ledger.py", "src/tfg_phase0/pgx_observer_dispatch.py",
+            "backend/atlas_api/dialogue_pgx.py", "backend/atlas_api/dialogue_pgx_projection.py",
+            "backend/atlas_api/dialogue_workers.py", "src/tfg_phase0/pgx_supervisor_client.py",
+            "src/tfg_phase0/pgx_supervisor_dispatch.py", "src/tfg_phase0/pgx_observer_session.py",
+            "src/tfg_phase0/factorial_observer_receipts.py", "src/tfg_phase0/observer_custody_review.py",
+            "src/tfg_phase0/pgx_reviewed_trajectory.py", "src/tfg_phase0/development_review_authority.py",
+            "src/tfg_phase0/development_dialogue_profile.py", "scripts/pgx_publish_question_review.py",
+            "scripts/pgx_review_producer.py",
+        )}
+    manifest, _ = plan_campaign(cohort, list(profile.ids), runtime, development=args.development_block)
+    if proposing:
+        proposal = propose_sessions(manifest)
+        with checkpoint_writer_lock(args.directory / "campaign"):
+            finalize_json_atomic(output_path=args.directory / "sessions.json", document=proposal)
+        print(proposal["namespace_sha256"])
+        return
+    if "pgx_session_config_sha256" in runtime and read(args.directory / "sessions.json") != propose_sessions(manifest):
+        raise ValueError("Los canales o las sesiones cambiaron después de la propuesta")
     if args.action == "prepare":
-        finalize_json_atomic(output_path=args.directory / "manifest.json", document=manifest)
+        with checkpoint_writer_lock(args.directory / "campaign"):
+            finalize_json_atomic(output_path=args.directory / "manifest.json", document=manifest)
         print(manifest["sha256"])
         return
     if (manifest != read(args.directory / "manifest.json")
             or (args.maximum_new is not None and not 0 <= args.maximum_new <= len(manifest["jobs"]))):
         raise ValueError("El plan aprobado o el límite de nuevas filas no coincide")
+    if pgx_config is None or "retrieval_profile" not in pgx_config:
+        raise ValueError("La campaña requiere el despacho protegido Atlas con CrossText2Loc CPU FP32 de cuatro hilos")
     from backend.atlas_api.factorial_adapter import ExecutionWindow
 
     if not (environment.get("ATLAS_PRIVATE_PHOTO_EXCLUSION_SHA256")
-            and environment["ATLAS_DQ_PILOT_PROFILE"] == "gb10_ats_sequential"):
-        raise ValueError("La ejecución factorial exige el filtro global sellado y DQ-Pilot secuencial")
+            and environment["ATLAS_DQ_PILOT_PROFILE"] == "gb10_ats_sequential"
+            and runtime.get("dialogue_continuation_policy") == PARTIAL_POLICY):
+        raise ValueError("La ejecución factorial exige el filtro global sellado, DQ-Pilot secuencial y la política de continuidad")
     approval = read(args.approval)
     verify_authorization(approval, manifest, config)
+    args.verified_approval, args.verified_config = approval, config
     window = ExecutionWindow(args.stop_at, args.drain_seconds)
     if window.stop_at > datetime.fromisoformat(approval["expires_at"]):
         raise ValueError("La ventana nocturna excede la autorización de la campaña")
-    if args.drain_seconds < observer_manifest["timeout_seconds"] + 30:
-        raise ValueError("El margen de cierre debe cubrir el timeout del observador y su transporte")
-    observer = ObserverClient(args.observer_socket, observer_manifest)
+    observer_drain = observer_work_timeout(observer_manifest) + 30
+    native_drain = pgx_config["timeout_seconds"]
+    if args.drain_seconds < max(observer_drain, native_drain):
+        raise ValueError("El margen de cierre debe cubrir los límites del observador y del supervisor PGX")
+    if args.supervise:
+        def invoke(limit):
+            argv = [value for value in sys.argv[1:] if value != "--supervise"]
+            if limit is not None:
+                argv += ["--maximum-new", str(limit)]
+            return subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), *argv]).returncode
+
+        return supervise_window(args, manifest, window, invoke)
+    observer, pgx_worker, pgx_binding = pgx_ports(
+        pgx_config, profile, args.directory, args.observer_socket, observer_manifest,
+    )
     with checkpoint_writer_lock(args.directory / "runtime"):
-        observer.check(cohort)
-        print(asyncio.run(execute(args, manifest, cohort, profile, environment, observer, window)))
+        print(asyncio.run(execute(args, manifest, cohort, profile, environment, observer, window,
+                                  pgx_worker=pgx_worker, pgx_observer_binding=pgx_binding)))
 
 
 if __name__ == "__main__":

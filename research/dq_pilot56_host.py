@@ -58,29 +58,45 @@ def ollama_models():
         conn.close()
 
 
-def runtime_receipt(python, runtime):
+def runtime_receipt(python, runtime, *, independent=None):
     spec = load_runtime_manifest(runtime)
+    environment = {}
+    if independent:
+        from scripts.f53_independent_runtime import installed_assets
+
+        require(str(python) == independent["python"], "Intérprete DQ56 no sellado")
+        environment = {"independent_runtime": independent, "installed_assets": installed_assets(independent)}
     code = """import importlib.metadata as m, importlib.util as u, json, platform, sys
 names = ('torch','torchvision','transformers','tokenizers','safetensors','Pillow','numpy','psutil','accelerate','jsonschema')
 mods = ('torch','torchvision','transformers','tokenizers','safetensors','PIL','numpy','psutil','accelerate','jsonschema')
 print(json.dumps(dict(machine=platform.machine(), python=platform.python_version(), prefix=sys.prefix,
  versions={n:m.version(n) for n in names}, locations={n:u.find_spec(n).origin for n in mods},
- model_imported=any(n in sys.modules for n in ('torch','transformers')))))
+ model_imported=any(n in sys.modules for n in ('torch','transformers')), paths=sys.path)))
 """
     evidence = json.loads(command(str(python), '-IB', '-c', code, timeout=15))
     base = python.parent.parent
     require(evidence['machine'] == spec.architecture == 'aarch64' and evidence['python'] == spec.versions.python
             and evidence['prefix'] == str(base) and evidence['model_imported'] is False, 'intérprete histórico divergente')
-    sites = sorted((base/'lib/python3.12/site-packages').glob('dq_pilot_reuse_runtime.pth'))
-    require(len(sites) == 1, 'falta el enlace al site-packages histórico')
-    site = Path(sites[0].read_text().strip()).resolve(strict=True)
+    paths = evidence.pop("paths")
+    if independent:
+        site = base / "lib/python3.12/site-packages"
+        require(all("vllm-docker" not in Path(path).resolve().parts
+                    and ("site-packages" not in Path(path).parts or Path(path).resolve() == site)
+                    for path in paths), "Entorno DQ56 con rutas de paquetes externas")
+    else:
+        sites = sorted((base/'lib/python3.12/site-packages').glob('dq_pilot_reuse_runtime.pth'))
+        require(len(sites) == 1, 'falta el enlace al site-packages histórico')
+        site = Path(sites[0].read_text().strip()).resolve(strict=True)
+        environment["pth_sha256"] = file_digest(sites[0].read_bytes())
     for pkg, key in (('torch','torch'), ('torchvision','torchvision'), ('transformers','transformers'),
                      ('tokenizers','tokenizers'), ('safetensors','safetensors'), ('Pillow','pillow'),
                      ('numpy','numpy'), ('psutil','psutil'), ('accelerate','accelerate')):
         require(evidence['versions'][pkg] == getattr(spec.versions, key).split('+', 1)[0], f'{pkg} divergente')
-    require(all(Path(evidence['locations'][pkg]).is_relative_to(site) for pkg in ('torch','torchvision','transformers')),
-            'imports no resuelven al runtime histórico')
-    return dict(**evidence, executable=str(python), pth_sha256=file_digest(sites[0].read_bytes()),
+    locations = evidence["locations"]
+    packages = locations if independent else ("torch", "torchvision", "transformers")
+    require(all(Path(locations[pkg]).resolve().is_relative_to(site) for pkg in packages),
+            "Paquetes DQ56 fuera de su entorno")
+    return dict(**evidence, **environment, executable=str(python),
                 executable_sha256=file_digest(python.read_bytes()), packages=inspect_static_packages(site, spec))
 
 
@@ -273,10 +289,13 @@ class CPUMemoryGuard(MemoryGuard):
         return 'OK', 'global_micro_psi_diagnostic'
 
 
-def _stable(path):
+def _stable(path, *, on_sample=None):
     rows = []
     for index in range(5):
-        rows.append(_sample())
+        sample = _sample()
+        rows.append(sample)
+        if on_sample is not None:
+            on_sample(sample)
         if index != 4:
             time.sleep(2)
     mem = [row['host_available_bytes'] for row in rows]
@@ -358,7 +377,10 @@ class GB10HostPort:
         require(plan['files'] == {k:file_digest(path.read_bytes()) for k,path in assets.items()}, 'archivos del plan divergentes')
         require(read(assets['host_target']) == dict(packet=str(packet), checkpoint=str(self.checkpoint), output=str(self.output))
                 and self.control == self.output.parent/'dq56-control', 'destino host no autorizado por el plan')
-        require(read(assets['host_runtime']) == runtime_receipt(self.python, assets['runtime']), 'runtime host divergente')
+        recorded_runtime = read(assets['host_runtime'])
+        require(recorded_runtime == runtime_receipt(self.python, assets['runtime'],
+                                                    independent=recorded_runtime.get('independent_runtime')),
+                'runtime host divergente')
         spec = load_runtime_manifest(assets['runtime'])
         require(self.checkpoint == Path(spec.checkpoint_root) and spec.document() == read(assets['normalized_runtime'])
                 and file_digest((self.checkpoint/'atlas-checkpoint-manifest.json').read_bytes()) == spec.checkpoint_manifest_sha256

@@ -66,6 +66,7 @@ class InteractiveAdmission:
                 or any(key in plan and plan[key] != expected[key] for key in (
                     "model_revision", "configuration_sha256", "policy_sha256",
                 ))
+                or (preflight is None and not stage.monitored_gpu)
                 or plan["maximum_launches"] != 1 or plan["retries"] != 0):
             raise ValueError("La operación queda fuera del perfil interactivo aprobado")
         claim = self.lease.root / f"{operation_sha}.claim.json"
@@ -75,11 +76,12 @@ class InteractiveAdmission:
             raise ValueError("La sesión está cancelada")
         if self.lease.owner.exists():
             raise InteractiveDeferred("Recursos ocupados. Puedes volver a comprobar su disponibilidad.")
-        proof = preflight(plan)
-        if (proof["status"] != "PASS_NO_INFERENCE" or proof["exclusive_pipeline_checked"] is not True
-                or proof["expected_operation_sha256"] != operation_sha
-                or proof["verified_plan_sha256"] != plan_sha):
-            raise InteractiveDeferred("El preflight no permite lanzar esta etapa.")
+        if preflight is not None:
+            proof = preflight(plan)
+            if (proof["status"] != "PASS_NO_INFERENCE" or proof["exclusive_pipeline_checked"] is not True
+                    or proof["expected_operation_sha256"] != operation_sha
+                    or proof["verified_plan_sha256"] != plan_sha):
+                raise InteractiveDeferred("El preflight no permite lanzar esta etapa.")
         with self._issuance_lock:
             if cancelled.is_set() or claim.exists() or stage.output.exists():
                 raise ValueError("La operación dejó de estar disponible")

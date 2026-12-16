@@ -6,8 +6,8 @@ redactaron descripciones nuevas a partir de sus píxeles y se conservaron los
 detalles verificables para que Codex responda cuando llegue una pregunta real.
 El permiso, las vistas, las referencias, la configuración, los dos planes
 nativos E0 y los alcances condicionados están vinculados en un expediente
-privado de 99 archivos. [Plan sellado](../.runtime/mvp-general-development/two-development-scenes-20261201/qualification-plan.json) ·
-[SHA-256 de los 99 archivos](../.runtime/mvp-general-development/two-development-scenes-20261201/SHA256SUMS).
+privado de 99 archivos. Plan sellado (evidencia local) ·
+SHA-256 de los 99 archivos (evidencia local).
 
 ## Escenas y referencias
 
@@ -24,7 +24,7 @@ revisadas y el literal de cada escena se preparó en esta ventana. Los puntos
 son referencias nominales del proveedor, con precisión sin verificar.
 Las escenas quedan como desarrollo funcional. La custodia de H38–H61, las
 50 descripciones definitivas y la admisión científica siguen su propio
-protocolo. [Comprobación de pertenencia](../.runtime/mvp-general-development/two-development-scenes-20261201/preparation.json).
+protocolo. Comprobación de pertenencia (evidencia local).
 
 La custodia conserva la autoría, la licencia CC BY-SA 4.0, las URL
 archivadas, la fecha, la posición publicada y las huellas de las dos
@@ -47,7 +47,7 @@ y archivos de otros roles. Las sondas de evaluación y custodia también
 pasaron. El montaje que ejecutará los modelos y el socket autenticado
 del observador aún requieren una comprobación equivalente con sus
 identidades efectivas. B-11 científico sigue abierto.
-[Recibo de aislamiento local](../.runtime/mvp-general-development/two-development-scenes-20261201/role-isolation.json) ·
+Recibo de aislamiento local (evidencia local) ·
 [Custodia operativa](PGX_CUSTODIA_OBSERVADOR.md).
 
 El observador automático reutiliza el contrato de preguntas, el transporte
@@ -71,7 +71,7 @@ privadas ausentes y sin cliente de red. La cota de geometría, probando
 una celda a la vez, es de 242 de 1.120 celdas en Centro y 219 de 551 en
 Retiro con al menos una vista local compatible. La cobertura de cada
 Top-10 y la suficiencia de nueve vistas se determinarán sobre el ranking
-que realmente salga. [Preparación y auditoría](../.runtime/mvp-general-development/two-development-scenes-20261201/preparation.json) ·
+que realmente salga. Preparación y auditoría (evidencia local) ·
 [Fotoexclusión](../src/tfg_phase0/private_photo_exclusion.py).
 
 Si hay déficit, el alcance sucesor usará las asociaciones geométricas
@@ -92,8 +92,8 @@ solo después del recibo. Pasaron paráfrasis, omisión, negación,
 incertidumbre, cantidad, cambio de referente y el control fuera de
 cobertura de Retiro. Los dos montajes del comparador recibieron los
 mismos estados y propuestas y produjeron recibos iguales.
-[Decisiones](../.runtime/mvp-general-development/two-development-scenes-20261201/pipeline/checks/blind-e0-decisions.json) ·
-[Puntuación](../.runtime/mvp-general-development/two-development-scenes-20261201/evaluator/blind-e0-controls-score.json).
+Decisiones (evidencia local) ·
+Puntuación (evidencia local).
 
 En Retiro el comparador congelado reconoce la abundancia de vegetación y
 deja dos cláusulas fuera de cobertura, sobre proximidad al estanque y
@@ -145,7 +145,7 @@ El primer Top-10 real con cobertura podrá servir para Qwen, CT2L,
 DialogueVPR, OSM, VLM y liberación sin duplicar operaciones. Cada
 lanzamiento conserva identidad, autorización y recibo propios. Los
 alcances que dependen de salidas nuevas se han sellado como condiciones
-previas en [operaciones pendientes](../.runtime/mvp-general-development/two-development-scenes-20261201/qualification-plan.json).
+previas en operaciones pendientes (evidencia local).
 El paquete literal, geométrico y fotográfico efectivo se sellará después
 de producir su checkpoint.
 
@@ -161,8 +161,8 @@ La autorización singular identificada es la de Qwen E0 Centro, tras
 acreditar la custodia del montaje efectivo y superar su preflight.
 La autorización se consume únicamente para esa etapa. Los dos planes
 nativos se materializaron y se cotejaron offline. Su comprobación de
-recursos en vivo sigue pendiente. [Centro](../.runtime/mvp-general-development/two-development-scenes-20261201/pipeline/dev-7c9f-qwen-e0.scope.json) ·
-[Retiro](../.runtime/mvp-general-development/two-development-scenes-20261201/pipeline/dev-d4b2-qwen-e0.scope.json).
+recursos en vivo sigue pendiente. Centro (evidencia local) ·
+Retiro (evidencia local).
 
 ## Latencias y conservación
 
@@ -188,7 +188,7 @@ condicionada sobre `a7f3180798d6bad7b1eb2a96075480031b7df1cdec245a917bcfd29ad891
 permanece sin consumir. Se verificaron los 99 archivos del expediente,
 incluidos los 64 JPEG, las huellas canónicas de plan y operación y los 30
 activos declarados por el plan nativo. El directorio de la operación solo
-contenía `pending.json`. [Recibo de custodia](../.runtime/mvp-general-development/centro-e0-custodia-20261201/custody-readback.json).
+contenía `pending.json`. Recibo de custodia (evidencia local).
 
 En `dataai-pgx`, NSS no resolvió `atlas-runner`, `atlas-observer`,
 `atlas-custody` ni el grupo IPC previsto. Tampoco existían los árboles de
@@ -200,7 +200,7 @@ aísla usuario, red e IPC y bloquea la creación de sockets con Landlock.
 Deja la lectura de archivos fuera de esas reglas y carece de un montaje
 privado en su bootstrap. Las sondas por rol del expediente siguen siendo
 evidencia offline. [Custodia operativa](PGX_CUSTODIA_OBSERVADOR.md) ·
-[Aislamiento del plan](../.runtime/mvp-general-development/native-ct2l-text-dq-q3-exact-repeat-20261201/research/dq_pilot56_isolation.py).
+Aislamiento del plan (evidencia local).
 
 El siguiente paso es acreditar el montaje y las identidades efectivas.
 Desde el contexto del pipeline, comprobar acceso a la entrada autorizada
@@ -242,8 +242,8 @@ celdas, reserva `N=50`, `K_dialogue=10` y `K_output=10`. Si el alcance
 incluye la medida de la vista de buffer y acredita la equivalencia,
 registrar las huellas y el tiempo para evitar la copia de 5.133.312 bytes
 con el mismo forward. La prueba offline de igualdad de bytes ya consta.
-[Condiciones selladas de CT2L](../.runtime/mvp-general-development/two-development-scenes-20261201/operations/ct2l.preconditions.json) ·
-[Medición offline](CT2L_INDEPENDENT_QUALIFICATION.md#perfil-objetivo-aceptado-y-estudio-offline-de-latencia).
+Condiciones selladas de CT2L (evidencia local) ·
+[Medición offline](../fases/05_experimentos/CT2L/README.md#docs-ct2l_independent_qualification-perfil-objetivo-aceptado-y-estudio-offline-de-latencia).
 
 El ranking válido habilita la preparación de DialogueVPR. Verificar el
 panel de nueve o diez vistas únicas, incluidas las comprobaciones exacta y
@@ -253,7 +253,7 @@ responde como observador aislado tras la admisión de la pregunta. Una
 respuesta admitida habilita Qwen textual para actualizar la descripción y
 CT2L para la nueva recuperación. Se conservan todos los checkpoints.
 Con cobertura insuficiente, se conserva el último ranking admitido.
-[Condiciones selladas de DialogueVPR](../.runtime/mvp-general-development/two-development-scenes-20261201/operations/dq_pilot.preconditions.json).
+Condiciones selladas de DialogueVPR (evidencia local).
 
 F5.3 condicionado v2 conserva la ruta determinista CPU y el rechazo global.
 El selector GB10 requiere un testimonio natural con cobertura, alternativas
@@ -262,8 +262,8 @@ partir del primer handoff postdiálogo con afirmaciones y vistas admisibles.
 Mantiene Qwen3-VL-8B-Instruct original BF16/SDPA en GB10, entorno
 independiente, gate conservador, Top-50, `β=0,1`, `λ=0`, deduplicación
 con OSM y fallbacks exactos. H33 y la neutralidad de E3 conservan su propio
-alcance. [Condiciones de F5.3](../.runtime/mvp-general-development/two-development-scenes-20261201/operations/f53_selector.preconditions.json) ·
-[Condiciones del VLM](../.runtime/mvp-general-development/two-development-scenes-20261201/operations/vlm.preconditions.json).
+alcance. Condiciones de F5.3 (evidencia local) ·
+Condiciones del VLM (evidencia local).
 
 ### Diagnóstico offline de la cobertura de Retiro
 
@@ -272,7 +272,7 @@ Se reprodujo el control archivado `retire_holdout_coverage` con
 `unresolved / uncovered_literal`, con un único hecho reconocido en ambos
 idiomas, abundancia de vegetación. Quedaron dos tramos sin cubrir por idioma
 y el checkpoint permaneció vacío. Las listas de omisiones y adiciones están
-vacías para el subconjunto interpretable. [Reproducción y seis sondas bilingües](../.runtime/mvp-general-development/centro-e0-custodia-20261201/retire-coverage.json).
+vacías para el subconjunto interpretable. Reproducción y seis sondas bilingües (evidencia local).
 
 | Literal original | Límite reproducido |
 |---|---|
@@ -361,7 +361,7 @@ traza del worker haría falta un alcance nuevo. Conservar pico del cgroup,
 RSS, memoria CUDA y muestra de memoria del host con sus respectivas
 fuentes. Se mantienen 64,29 h sin reutilización factorial y 24,90 h con
 reutilización ideal hasta contar con mediciones representativas.
-[Inventario previo](../.runtime/mvp-general-development/real-qualifications-preparation-20261201/latency-inventory.json).
+Inventario previo (evidencia local).
 
 ## Preparación de custodia y comparador candidato
 
@@ -397,7 +397,7 @@ etiquetadas independientemente antes de sellar los casos. Este puerto
 candidato está acotado a E0 offline. La política operativa v2 y el veto
 E0 de Retiro siguen vigentes. [Gramática candidata](../src/tfg_phase0/dialogue_scene_propositions_v3.py) ·
 [Admisión E0](../src/tfg_phase0/dialogue_proposition_history_v3.py) ·
-[Regresiones](../tests/test_dialogue_proposition_history_v3.py).
+[Regresiones](../fases/05_experimentos/DialogueVPR/tests/test_dialogue_proposition_history_v3.py).
 
 ### Alcance compuesto de Centro hasta el handoff
 

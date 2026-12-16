@@ -23,6 +23,14 @@ NO_CONFIRMATION = re.compile(
     r"(?:puedo|puede|podemos|podría|logro|consigo|alcanzo a)\s+(?:confirmar|determinar|asegurar|decir|verificar|distinguir))"
     r"\s+(?:de\s+)?(?:si|que)\b)", re.IGNORECASE,
 )
+UNRESOLVED_CONFIRMATION_DETAIL = (
+    r"(?:confirmarlo|comprobarlo|precisar el tipo de\s+"
+    r"(?:[\w-]+(?:\s+(?:de|del)\s+[\w-]+)?)|"
+    r"confirmar (?:la anchura|el ancho|el número de carriles|el trazado) de la (?:calle|avenida))"
+)
+ELLIPTICAL_NO_CONFIRMATION = re.compile(
+    rf"no\s+(?:puedo|podemos)(?=\s+{UNRESOLVED_CONFIRMATION_DETAIL}\s*\Z)", re.IGNORECASE,
+)
 UNCERTAINTY = re.compile(r"\b(?:quizás?|tal vez|posiblemente|probablemente|parece[n]?|podría[n]?|puede que)\b", re.IGNORECASE)
 NEGATION = re.compile(r"\b(?:no(?!\s+solo\b)|sin|nunca|ni|ningún|ningun[oa]s?)\b", re.IGNORECASE)
 ENTITY_DENIAL = re.compile(r"\b(?:no\s+(?:hay|existen?|quedan?)|sin|ningún|ningun[oa]s?)\b", re.IGNORECASE)
@@ -63,7 +71,8 @@ def polarity_scopes(text, *, structured=True):
     """Ubica marcadores en tramos literales sin asignar entidad, predicado o hecho."""
     for start, end in _literal_segments(text, structured):
         segment = text[start:end]
-        marker = NO_CONFIRMATION.search(segment)
+        first = len(segment) - len(segment.lstrip())
+        marker = NO_CONFIRMATION.search(segment) or ELLIPTICAL_NO_CONFIRMATION.match(segment, first)
         if marker is not None:
             kind = "unconfirmed"
         elif (marker := UNCERTAINTY.search(segment)) is not None:
@@ -71,7 +80,7 @@ def polarity_scopes(text, *, structured=True):
         else:
             kind, marker = "negated", NEGATION.search(segment)
         if marker is not None and segment[marker.end():].strip():
-            left = start + len(segment) - len(segment.lstrip())
+            left = start + first
             right = start + len(segment.rstrip())
             yield PolarityScope(kind, left, right, start + marker.start(), start + marker.end())
 

@@ -52,7 +52,7 @@ continúa sellado y pendiente.
 El siguiente trabajo del TFG vuelve a la calificación individual de
 Qwen y F5.3. Después siguen DialogueVPR, VLM, integración y el cierre
 experimental según sus dependencias. Este respaldo es intermedio.
-[Hoja de ruta](TFG_COMPLETION_ROADMAP.md) · [Inventario](TFG_GIT_INTEGRATION_INVENTORY.md).
+[Hoja de ruta](TFG_COMPLETION_ROADMAP.md) · [Inventario](../fases/06_analisis_documentacion/Reproducibilidad/README.md).
 
 ## Regresión de este respaldo
 

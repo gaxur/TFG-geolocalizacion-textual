@@ -8,7 +8,10 @@ import stat
 from .append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock, finalize_json_atomic
 from .pgx_supervisor_client import verify_terminal
 from .pgx_supervisor_dispatch import CONTRACT, bounded_file, decode, digest, expiry, must, valid_sha
-from .pgx_trajectory_scope import child, terminal, validate_budget
+from .pgx_trajectory_scope import (
+    CONTROL_CONTRACT, ORDINARY_CONDITIONAL_CONTRACT, ORDINARY_CONTRACTS, REFINEMENT_CONTRACT, REFINEMENT_MEMORY_BYTES,
+    REFINEMENT_STAGES, REFINEMENT_TIME_SECONDS, REVIEWED_CONTRACT, child, stages_for, terminal, validate_budget,
+)
 
 
 PROFILES = {
@@ -19,6 +22,10 @@ PROFILES = {
     "observer": ("observer-session", 120, None),
     "handoff": ("handoff-cpu", 60, None),
 }
+ORDINARY_PROFILES = {**{kind: profile for kind, profile in PROFILES.items() if kind != "observer"},
+                     "answer": ("human-answer", 120, None)}
+REFINEMENT_PROFILES = {kind: (profile, REFINEMENT_TIME_SECONDS, REFINEMENT_MEMORY_BYTES)
+                       for kind, profile in REFINEMENT_STAGES.values()}
 GPU_FIELDS = {"native_operation_sha256", "native_approval_sha256", "mount_sha256"}
 RESULT_FIELDS = {
     "status", "output_sha256", "validated_decision_sha256", "native_terminal_sha256", "release_sha256",
@@ -41,11 +48,20 @@ class DerivedLedger:
         self.approval = decode(canonical_bytes(approval))
         self.custody_sha256 = custody_sha256
         self.materialize, self.verify_result = materialize, verify_result
-        validate_budget(self.document)
+        counts = validate_budget(self.document)
+        contract = self.document["contract"]
+        if contract == REFINEMENT_CONTRACT:
+            self.profiles = {kind: REFINEMENT_PROFILES[kind] for kind in counts}
+        elif contract == CONTROL_CONTRACT:
+            self.profiles = {kind: PROFILES[kind] for kind in counts}
+        elif contract == REVIEWED_CONTRACT:
+            self.profiles = {**PROFILES, "review":("independent-review", 180, None)}
+        else:
+            self.profiles = ORDINARY_PROFILES if contract in ORDINARY_CONTRACTS else PROFILES
         must(self.document["fixed_inputs"].get("custody_receipt") == custody_sha256
              and all(row["id"].isascii() and row["id"].replace("-", "").isalnum()
                      for row in self.document["stage_order"]), "PGX_DERIVATION_AUTHORITY_DIVERGENT")
-        for kind, (_, seconds, memory) in PROFILES.items():
+        for kind, (_, seconds, memory) in self.profiles.items():
             spec = self.document["operation_types"][kind]
             must(spec["timeout_s"] == seconds and spec.get("memory_bytes") == memory, "PGX_DERIVATION_PROFILE_DIVERGENT")
 
@@ -66,9 +82,15 @@ class DerivedLedger:
     def _files(self, slot):
         return (self.state / f"{slot}.{suffix}.json" for suffix in ("issued", "reserved", "terminal"))
 
+    def stages(self):
+        def status(name):
+            closed = self._read(self.state / f"{name}.terminal.json")
+            return closed["terminal"]["status"] if closed else None
+        return stages_for(self.document, status)
+
     def _history(self, slot):
         history = []
-        for row in self.document["stage_order"]:
+        for row in self.stages():
             previous = row["id"]
             if previous == slot:
                 return history
@@ -89,7 +111,7 @@ class DerivedLedger:
         now = now or datetime.now(timezone.utc)
         with checkpoint_writer_lock(self.state / "derivation"):
             history = self._history(slot)
-            stage = self.document["stage_order"][len(history)]
+            stage = next(row for row in self.stages() if row["id"] == slot)
             issued_path, _, _ = self._files(slot)
             existing = self._read(issued_path)
             if existing is not None:
@@ -98,8 +120,14 @@ class DerivedLedger:
                      "PGX_DERIVATION_STATE_DIVERGENT")
                 return existing
             # Coteja la autoridad y los padres antes de llamar al constructor de entradas.
-            self._child(slot, history, {"input_sha256": "0"*64, "plan_sha256": "0"*64}, now)
-            profile, seconds, memory = PROFILES[stage["kind"]]
+            fixed = self.document["fixed_inputs"]
+            identity = {"input_sha256": "0"*64, "plan_sha256": "0"*64}
+            if slot == "qwen-e0" and self.document["contract"] == ORDINARY_CONDITIONAL_CONTRACT:
+                identity = {"input_sha256": fixed["e0_input"], "plan_sha256": fixed["e0_native_plan"]}
+            if self.document["contract"] == REFINEMENT_CONTRACT:
+                identity = {"input_sha256": fixed["stage_input"], "plan_sha256": fixed["native_plan"]}
+            self._child(slot, history, identity, now)
+            profile, seconds, memory = self.profiles[stage["kind"]]
             material = self.materialize(stage, tuple(history), dict(self.document["fixed_inputs"]))
             fields = {"profile", "input_sha256", "plan_sha256"} | (GPU_FIELDS if memory is not None else set())
             must(isinstance(material, dict) and material.keys() == fields and material["profile"] == profile
@@ -150,10 +178,16 @@ class DerivedLedger:
             dispatch = issued["dispatch"]
             if dispatch is not None:
                 verify_terminal(dispatch_receipt, dispatch["approval"]["operation_sha256"])
+                recovery = (self.document["contract"] == REVIEWED_CONTRACT
+                            and issued["material"]["profile"] == "dq-question"
+                            and (evidence["status"], dispatch_receipt["status"]) in {
+                                ("REJECTED_AND_RELEASED", "INVALID_QUESTION"),
+                                ("MEMORY_STOP_AND_RELEASED", "STOPPED_MEMORY")})
                 must(dispatch_receipt["terminal_sha256"] == evidence["native_terminal_sha256"]
                      and dispatch_receipt["release_sha256"] == evidence["release_sha256"]
-                     and (evidence["status"] == "TERMINAL_VETO"
-                          or (dispatch_receipt["status"] == "SUCCEEDED" and "output_sha256" in dispatch_receipt)),
+                     and (recovery or evidence["status"] == "TERMINAL_VETO"
+                          or (dispatch_receipt["status"] == "SUCCEEDED" and "output_sha256" in dispatch_receipt
+                              and evidence["status"] != "MEMORY_STOP_AND_RELEASED")),
                      "PGX_DERIVATION_RELEASE_UNVERIFIED")
             else:
                 must(dispatch_receipt is None, "PGX_DERIVATION_RELEASE_UNVERIFIED")

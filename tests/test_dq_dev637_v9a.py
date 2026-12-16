@@ -7,7 +7,7 @@ from research.dialoguevpr_visual_worker_v11 import finalize_generated_v11
 from research.visual_question_telemetry_v1 import TelemetryRecorder
 from src.tfg_phase0.question_policy_outcome_v2 import build_outcome,from_v10_artifacts,legacy_projection
 from src.tfg_phase0.question_policy import QuestionPolicyDecision,normalize_visual_outcome_v2
-from src.tfg_phase0.dialogue_freetext_v1 import FreeTextDialogueExecutor
+from freetext_historico import FreeTextDialogueExecutor
 from src.tfg_phase0.visual_evidence_v9a import audit_coverage,select_adaptive_v9a
 ROOT=Path(__file__).resolve().parents[1];P=Path('/tmp/opencode/dq-dev615-h27-v8-readiness-v1');A=json.loads((P/'aliases.json').read_text());C=json.loads((P/'context.json').read_text());R=json.loads((P/'request.json').read_text());I={'profile_sha256':'a'*64,'authorization_sha256':'b'*64,'request_id':R['request_id']};M={'model_id':'fixture','revision':'cpu','real_model_inference':False}
 def rows():

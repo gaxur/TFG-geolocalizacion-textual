@@ -1,4 +1,8 @@
+import json
+import sys
 import unittest
+
+from scripts import evaluate_topn_geographic_ceiling
 from src.tfg_phase0.topn_reserve import TopNReserveError,resolve_top_k,validate_top10_prefix
 class TopNReserveTests(unittest.TestCase):
  def test_prefix_validation(self):
@@ -10,4 +14,28 @@ class TopNReserveTests(unittest.TestCase):
   with self.assertRaises(TopNReserveError):resolve_top_k(500,gallery_count=253)
  def test_controlled_ks_are_supported(self):
   for value in (10,20,50,100,200):self.assertEqual(resolve_top_k(value,gallery_count=253),value)
-if __name__=='__main__':unittest.main()
+def test_geographic_ceiling_preserves_empty_strata(tmp_path, monkeypatch):
+    rankings = tmp_path / "rankings.json"
+    dataset = tmp_path / "dataset.json"
+    output = tmp_path / "report.json"
+    rankings.write_text(json.dumps({
+        "top_k": 1,
+        "rows": [{"query_id": "a", "kind": "es_original", "gallery_id": "madrid-50m",
+                  "results": [{"rank": 1, "candidate_id": "one", "latitude": 1, "longitude": 1}]}],
+    }))
+    dataset.write_text(json.dumps({
+        "observations": [{"query_id": "a", "reference": {"latitude": 1, "longitude": 1,
+                          "assignments": {"madrid-50m": {"status": "assigned", "candidate_id": "one"}}}}],
+    }))
+    monkeypatch.setattr(sys, "argv", ["evaluate", "--rankings", str(rankings), "--dataset", str(dataset),
+                                      "--output", str(output)])
+    assert evaluate_topn_geographic_ceiling.main() == 0
+    results = json.loads(output.read_bytes())["aggregates"]
+    present, = [row for row in results if row["count"] == 1]
+    assert present["geo_recall"]["1"]["50"] == {"hits": 1, "total": 1, "value": 1.0}
+    assert all(row["geo_recall"]["1"]["50"] == {"hits": 0, "total": 0, "value": None}
+               for row in results if row["count"] == 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

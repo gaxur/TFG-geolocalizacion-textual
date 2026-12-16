@@ -4,7 +4,7 @@ from datetime import datetime,timezone
 import fcntl,hashlib,json,os,re,uuid
 from pathlib import Path
 from typing import Any,Mapping
-from backend.atlas_api.dialogue_sessions import canonical,sha256_file
+from backend.atlas_api.dialogue_application_sessions import canonical, sha256_file
 from src.tfg_phase0.dialogue_freetext_v1 import validate_full_ranking
 
 class FreeTextUnavailable(RuntimeError):pass

@@ -8,8 +8,8 @@ from time import sleep
 from fastapi.testclient import TestClient
 
 from backend.atlas_api.dq_iterative_sessions import IterativeDialogueSessionService
-from backend.atlas_api.main import create_app
-from backend.atlas_api.settings import Settings
+from backend.atlas_api.application_main import create_app
+from backend.atlas_api.application_settings import Settings
 from research.dq_pilot_iterative_controller_v1 import IterativeDialogueController, digest
 from research.dq_pilot_real_adapters_v1 import RealCT2LRetrieverAdapter, RealTextInterpreterAdapter
 from tests.test_dq_pilot23_iterative_integration import CT2LPort, Panel, Questioner, QwenPort, Translator, Validator

@@ -9,7 +9,13 @@ fi
 HOST=${ATLAS_API_HOST:-127.0.0.1}
 PORT=${ATLAS_API_PORT:-8000}
 
-exec uvicorn backend.atlas_api.main:create_app \
+case "${ATLAS_API_ENTRYPOINT:-mvp}" in
+  mvp) atlas_entrypoint=backend.atlas_api.main:create_app ;;
+  application) atlas_entrypoint=backend.atlas_api.application_main:create_app ;;
+  *) printf '%s\n' 'ATLAS_API_ENTRYPOINT debe ser mvp o application.' >&2; exit 2 ;;
+esac
+
+exec uvicorn "$atlas_entrypoint" \
   --factory \
   --host "$HOST" \
   --port "$PORT" \

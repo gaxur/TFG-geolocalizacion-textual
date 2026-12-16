@@ -1,0 +1,123 @@
+{
+  "description": "Estoy junto a un cruce de calles. Hay pasos de peatones, varios árboles en las aceras y un edificio alto enfrente.",
+  "turns": [
+    {
+      "question": "¿Qué material es predominante en el edificio?",
+      "answer": "El edificio es de ladrillo.",
+      "clarifications": [],
+      "round": 1
+    },
+    {
+      "question": "¿Cuántas plantas tiene el edificio?",
+      "answer": "El edificio tiene ocho plantas.",
+      "clarifications": [],
+      "round": 2
+    },
+    {
+      "question": "¿Cómo es el color del edificio?",
+      "answer": "No distingo ese detalle.",
+      "clarifications": [],
+      "round": 3
+    }
+  ],
+  "panels": [
+    {
+      "images": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "images": [
+        null
+      ]
+    },
+    {
+      "images": [
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "text": [
+    {
+      "raw_output": "[{\"turn\":0,\"units\":[{\"text\":\"I am at a street intersection.\",\"replaces\":[]},{\"text\":\"There are pedestrian crossings, several trees on the sidewalks, and a tall building in front.\",\"replaces\":[]}]}]",
+      "producer": "Qwen/Qwen3-8B",
+      "format_proof": {
+        "grammar_sha256": "5e0532f6fc7f6eb8fe52771154a4f36eba7fd730cd4d69c032fbc8286f739581",
+        "observed_eos_allowed": true,
+        "parser_can_end": true,
+        "parser_eos_ids_allowed": [
+          151645
+        ],
+        "policy": "qwen-cartographic-contextual-v4-admission-v1",
+        "stop_reason": "eos"
+      }
+    },
+    {
+      "raw_output": "[{\"text\":\"The building is made of brick.\"}]",
+      "producer": "Qwen/Qwen3-8B",
+      "format_proof": {
+        "grammar_sha256": "49ec73a93ad6674ad1b6d0f09b045ac495f2df8570a1cf29b4eb398254f9a42e",
+        "observed_eos_allowed": true,
+        "parser_can_end": true,
+        "parser_eos_ids_allowed": [
+          151645
+        ],
+        "policy": "qwen-cartographic-contextual-v4-admission-v1",
+        "stop_reason": "eos"
+      }
+    },
+    {
+      "raw_output": "[{\"text\":\"The building has eight floors.\"}]",
+      "producer": "Qwen/Qwen3-8B",
+      "format_proof": {
+        "grammar_sha256": "3c6e29312cd9ba2ffd1420bae7bf6e2b3adc2da88601825da812ce6c2f92b349",
+        "observed_eos_allowed": true,
+        "parser_can_end": true,
+        "parser_eos_ids_allowed": [
+          151645
+        ],
+        "policy": "qwen-cartographic-contextual-v4-admission-v1",
+        "stop_reason": "eos"
+      }
+    },
+    {
+      "raw_output": "[]",
+      "producer": "Qwen/Qwen3-8B",
+      "format_proof": {
+        "grammar_sha256": "f459daf839fa9fafd4af090ba0ed52a98325e99e1a9c71d663b91452a4bad9cc",
+        "observed_eos_allowed": true,
+        "parser_can_end": true,
+        "parser_eos_ids_allowed": [
+          151645
+        ],
+        "policy": "qwen-cartographic-contextual-v4-admission-v1",
+        "stop_reason": "eos"
+      }
+    }
+  ],
+  "questions": [
+    "¿Cuántas plantas tiene el edificio más alto?",
+    "¿Qué material es predominante en el edificio?",
+    "¿Cuántas plantas tiene el edificio?",
+    "¿Cómo es el color del edificio?"
+  ],
+  "simulation": true,
+  "queries": [
+    {
+      "text": "I am next to a street intersection. There are pedestrian crossings, several trees on the sidewalks, and a tall building in front."
+    },
+    {
+      "text": "I am next to a street intersection. There are pedestrian crossings, several trees on the sidewalks, and a tall building in front. The building is made of brick."
+    },
+    {
+      "text": "I am next to a street intersection. There are pedestrian crossings, several trees on the sidewalks, and a tall building in front. The building is made of brick. The building has eight floors."
+    },
+    {
+      "text": "I am next to a street intersection. There are pedestrian crossings, several trees on the sidewalks, and a tall building in front. The building is made of brick. The building has eight floors."
+    }
+  ]
+}

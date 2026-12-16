@@ -1,19 +1,22 @@
 """Veto Atlas de contenedores con una operación de telemetría fija."""
 
 import http.client
+import json
 import os
 from pathlib import Path
 import socket
 from socketserver import StreamRequestHandler, UnixStreamServer
 import stat
+from urllib.parse import urlencode
 
 from .pgx_supervisor_dispatch import decode, must, peer_uid
 
 
 DOCKER_SOCKET = "/run/docker.sock"
-CONTAINER_MARKERS = ("dq-pilot", "crosstext2loc", "dialogue-worker")
+SCOPE_LABEL = "org.atlas-tfg.accelerator=unleased"
+SCOPE_FILTER = urlencode({"all": 0, "filters": json.dumps({"label": [SCOPE_LABEL]}, separators=(",", ":"))})
 MAX_INVENTORY = 4 * 1024**2
-QUERY = b"check-container-veto\n"
+QUERY = b"check-owned-container-veto\n"
 RESULT = {b"clear\n": True, b"busy\n": False}
 
 
@@ -27,9 +30,9 @@ class DockerInventory(http.client.HTTPConnection):
         self.sock.connect(DOCKER_SOCKET)
 
     def pipeline_absent(self):
-        """Coteja los mismos nombres e imágenes que la guarda histórica."""
+        """Consulta únicamente los contenedores propios marcados para este veto."""
         try:
-            self.request("GET", "/containers/json?all=0", headers={"Connection": "close"})
+            self.request("GET", f"/containers/json?{SCOPE_FILTER}", headers={"Connection": "close"})
             response = self.getresponse()
             must(response.status == 200 and response.headers.get_content_type() == "application/json",
                  "PGX_CONTAINER_INVENTORY_UNAVAILABLE")
@@ -37,16 +40,10 @@ class DockerInventory(http.client.HTTPConnection):
             must(len(raw) <= MAX_INVENTORY, "PGX_CONTAINER_INVENTORY_INVALID")
             rows = decode(raw)
             must(isinstance(rows, list), "PGX_CONTAINER_INVENTORY_INVALID")
-            clear = True
-            for row in rows:
-                must(isinstance(row, dict) and isinstance(row.get("Image"), str)
-                     and isinstance(row.get("Names"), list)
-                     and all(isinstance(name, str) for name in row["Names"]), "PGX_CONTAINER_INVENTORY_INVALID")
-                # Incluye el caso de nombres cualificados y de imágenes con tag.
-                clear = clear and not any(marker in value.casefold()
-                                          for value in [row["Image"], *row["Names"]]
-                                          for marker in CONTAINER_MARKERS)
-            return clear
+            label, value = SCOPE_LABEL.split("=", 1)
+            must(all(isinstance(row, dict) and isinstance(row.get("Labels"), dict)
+                     and row["Labels"].get(label) == value for row in rows), "PGX_CONTAINER_INVENTORY_INVALID")
+            return not rows
         finally:
             self.close()
 

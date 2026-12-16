@@ -35,7 +35,7 @@ set -euo pipefail
 umask 077
 test "$(id -u)" = 0
 test "$(hostname)" = dataai-pgx
-repo=/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual
+repo=$TFG_ROOT
 base=/srv/atlas-tfg
 tools=/opt/atlas-tfg
 for dest in "$base" "$tools"; do
@@ -116,7 +116,7 @@ printf '%s  %s\n' 7371b48c4fa448d20d2714c9a1f775a81155050d383333e0a6c15b1123dda0
 chmod -R u=rwX,go=rX "$tools/cpu"
 run_as atlas-custody "$tools/cpu/bin/python" -B -c 'import PIL; assert PIL.__version__ == "12.2.0"'
 
-vendor=/home/dataai/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-arm64/vendor/aarch64-unknown-linux-musl
+vendor=$HOME/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-arm64/vendor/aarch64-unknown-linux-musl
 install -d -o root -g root -m 0755 "$tools/codex"
 rsync -rt --chmod=D755,F644 "$vendor/" "$tools/codex/"
 chmod 0755 "$tools/codex/bin/codex" "$tools/codex/bin/codex-code-mode-host" "$tools/codex/codex-path/rg"
@@ -196,7 +196,7 @@ run_as atlas-custody /usr/bin/python3 -B scripts/prepare_q1_custody_inventory.py
   --archive-root "$archive" --custody-dir "$custody"
 ```
 
-Entregar la revisión bajo `$custody/inventario-q1` únicamente al titular. Acreditar si el literal E0 tuvo fuentes visuales previas, resolver las coincidencias perceptuales históricas y completar las reservas aplicables con originales, derivados, IDs, secuencias y URLs. Un origen pertinente pendiente mantiene el inventario abierto. El original histórico conserva su ubicación, fuera del alcance del nuevo ejecutor. [Revisión y alcance](PHASE5_GEOGRAPHIC_EVALUATION.md#generación-y-sellado-en-custodia).
+Entregar la revisión bajo `$custody/inventario-q1` únicamente al titular. Acreditar si el literal E0 tuvo fuentes visuales previas, resolver las coincidencias perceptuales históricas y completar las reservas aplicables con originales, derivados, IDs, secuencias y URLs. Un origen pertinente pendiente mantiene el inventario abierto. El original histórico conserva su ubicación, fuera del alcance del nuevo ejecutor. [Revisión y alcance](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#generación-y-sellado-en-custodia).
 
 ## Sellar, publicar y validar Q1
 
@@ -234,7 +234,7 @@ run_as atlas-runner test ! -w "$base/exclusion/$FILE_SHA/exclusion.json"
 printf '%s  %s\n' "$FILE_SHA" "$base/exclusion/$FILE_SHA/exclusion.json" | sha256sum -c -
 ```
 
-El snapshot histórico se encuentra en `.runtime/mvp-general-development/dq-stable-60s-20261130/sessions/159470ad-6f3e-4b97-b5c5-4c4bdf9d605e.json`. Preservar la disposición relativa de los JPEG. Con el snapshot y los JPEG accesibles al nuevo UID, ejecutar desde la copia operativa del repo con el intérprete del piloto y FastAPI y Pillow disponibles. `Q1_SNAPSHOT` y `Q1_PYTHON` apuntan a esa vista del nuevo ejecutor.
+El snapshot histórico se encuentra en `.runtime/mvp-general-development/dq-stable-60s-20261130/sessions/ID_LOCAL.json`. Preservar la disposición relativa de los JPEG. Con el snapshot y los JPEG accesibles al nuevo UID, ejecutar desde la copia operativa del repo con el intérprete del piloto y FastAPI y Pillow disponibles. `Q1_SNAPSHOT` y `Q1_PYTHON` apuntan a esa vista del nuevo ejecutor.
 
 ```bash
 "$Q1_PYTHON" -B scripts/check_q1_photo_exclusion.py \
@@ -244,7 +244,7 @@ El snapshot histórico se encuentra en `.runtime/mvp-general-development/dq-stab
   --canonical-sha256 "$CANONICAL_SHA" --file-sha256 "$FILE_SHA"
 ```
 
-Con `PASS_PANEL` y el paquete idéntico, conservar los 3.421 tokens. Ante una exclusión, aplicar `B_adaptive` al ranking archivado y preparar sólo el panel y paquete afectados. Completar `authorization-q1-after-exclusion.pending.json` con sello, alcance, panel, paquete, configuración efectiva y plan supervisado. El titular autoriza expresamente una sesión desde Q1 hasta Top-10, API, lista, MapLibre y liberación, con cero reintentos. [Solicitud y comprobación](DQ_ITERATIVE_CONTEXT_VALIDATION.md#auditoría-del-manifiesto-y-autorización-pendiente).
+Con `PASS_PANEL` y el paquete idéntico, conservar los 3.421 tokens. Ante una exclusión, aplicar `B_adaptive` al ranking archivado y preparar sólo el panel y paquete afectados. Completar `authorization-q1-after-exclusion.pending.json` con sello, alcance, panel, paquete, configuración efectiva y plan supervisado. El titular autoriza expresamente una sesión desde Q1 hasta Top-10, API, lista, MapLibre y liberación, con cero reintentos. [Solicitud y comprobación](../fases/05_experimentos/DialogueVPR/README.md#hist-dq-iterative-context-validation).
 
 ## Autenticar y acreditar el observador
 

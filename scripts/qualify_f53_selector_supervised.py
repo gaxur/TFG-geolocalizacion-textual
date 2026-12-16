@@ -22,8 +22,10 @@ from research import dq_pilot56_host as host
 from research.dq_pilot53_supervisor import POLICY_SHA256, _owned, check_authorization
 from research.dq_pilot_stage_lease_v1 import StageLease
 from scripts import qwen_gb10_supervised_text as text_port
+from scripts.dq56_host_close import await_cgroup_close
 from scripts.dq_pilot32_e0_contract import GEN
 from scripts.f53_independent_runtime import installed_assets, worker_origins
+from scripts.pgx_cuda_context_close import reset_own_cuda_context
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes, publish, read, require
 from src.tfg_phase0.dialogue_text_blocks import text_digest
 
@@ -44,6 +46,8 @@ def assets():
 
     base = preparation.ROOT
     local = [SOURCE, Path(preparation.__file__), preparation.CONTROL, RUNTIME, DECODER_CODE,
+             base / "scripts/dq56_host_close.py",
+             base / "scripts/pgx_cuda_context_close.py",
              base / "backend/atlas_api/dialogue_refinement_conditioned.py",
              base / "backend/atlas_api/dialogue_refinement.py"]
     modules = ("f53_hybrid", "f53_literal_plan", "f53_budgeted_contract", "f53_self_contained",
@@ -174,6 +178,10 @@ def verify_scope(directory, seal, *, full):
 
 
 class Port(text_port.Port):
+    # El worker conserva su propio PID y espera el muestreo tras cerrar CUDA.
+    supervised_close = True
+    memory_monitor_version = "atlas-dq56-memory-monitor-v4-close-v2"
+
     def __init__(self, directory, scope, seal, lease):
         expected, plan = scope["expected"], scope["native_plan"]
         super().__init__(directory, expected, plan, lease=lease, cancelled=Event(),
@@ -240,7 +248,11 @@ class Supervisor(text_port.Supervisor):
     def _terminal(expected, verdict, observed, output):
         if verdict["status"] == "SUCCEEDED":
             try:
-                validate_proof(expected, read(output / "worker-cuda.json"))
+                proof = read(output / "worker-cuda.json")
+                validate_proof(expected, proof)
+                close = proof["cuda_close"]
+                require(close["device_reset_return_code"] == 0
+                        and 0 < close["before_ns"] <= close["after_ns"], "Cierre CUDA del selector sin acreditar")
             except (OSError, ValueError, KeyError, TypeError):
                 verdict = {**verdict, "status": "FAILED"}
         return text_port.Supervisor._terminal(expected, verdict, observed, output)
@@ -342,6 +354,7 @@ def worker(directory, seal):
                            generate(torch, model, tokenizer, mark, expected))
     proof["independent_runtime"] = worker_origins(runtime, required_packages=preparation.PACKAGES)
     validate_proof(expected, proof)
+    proof["cuda_close"] = reset_own_cuda_context()
     raw = proof["raw_output"]
     result = {**{k: expected[k] for k in ("stage", "session_id", "model")},
               **{k: expected["input"][k] for k in ("description_sha256", "session_sha256", "transcript_sha256", "prompt_sha256")},
@@ -350,6 +363,7 @@ def worker(directory, seal):
     publish(output / "result.json", native_bytes({"operation_sha256": key, "result": result}))
     publish(output / "worker-cuda.json", native_bytes({**proof, "operation_sha256": key, "identity": armed,
             "device": "cuda", "result_sha256": digest(result)}))
+    raise SystemExit(await_cgroup_close(directory / "dq56-control", key, 0))
 
 
 def authorized(directory, seal, approval_record):

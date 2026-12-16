@@ -29,7 +29,7 @@ export function selectVisibleRegion(map, regions, element, focused) {
   return regions.find(containsCenter) ?? null;
 }
 
-export function fitProjectedRegion(map, coordinates, element, { pitch, bearing, padding, duration }) {
+export function fitProjectedRegion(map, coordinates, element, { pitch, bearing, padding, duration, centerFootprint = false }) {
   const [west, south, east, north] = coordinateExtent(coordinates);
   const bounds = [[west, south], [east, north]];
   const original = {
@@ -48,9 +48,21 @@ export function fitProjectedRegion(map, coordinates, element, { pitch, bearing, 
     if (!seed) continue;
     // cameraForBounds gives a flat fit. Check the actual perspective after setting pitch.
     for (let step = 0; step <= 16; step++) {
-      const zoom = Math.max(map.getMinZoom(), seed.zoom - step * .25);
+      const zoom = Math.max(map.getMinZoom(), seed.zoom + (centerFootprint ? .75 : 0) - step * .25);
       const camera = { ...seed, zoom, pitch: inclination, bearing: rotation, padding };
       map.jumpTo(camera, probe);
+      if (centerFootprint) {
+        // En perspectiva, el centro del parque proyectado puede quedar por
+        // encima del centro de la pantalla aunque el centro geográfico coincida.
+        for (let pass = 0; pass < 2; pass++) {
+          const m = frameMargins(map, coordinates, element);
+          const dx = (m.left - m.right - padding.left + padding.right) / 2;
+          const dy = (m.top - m.bottom - padding.top + padding.bottom) / 2;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 2) break;
+          const c = map.project(map.getCenter());
+          map.jumpTo({ center: map.unproject([c.x + dx, c.y + dy]) }, probe);
+        }
+      }
       const margins = frameMargins(map, coordinates, element);
       const horizontalOffset = (margins.left - padding.left) - (margins.right - padding.right);
       if (fits(margins, padding) && Math.abs(horizontalOffset) <= element.clientWidth * .22) {

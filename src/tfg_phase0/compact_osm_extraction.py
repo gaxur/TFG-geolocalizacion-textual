@@ -1,4 +1,5 @@
 """Formato breve de F5.3 y expansión determinista al contrato literal existente."""
+from dataclasses import dataclass
 import json
 
 from jsonschema import Draft202012Validator
@@ -22,6 +23,21 @@ _CLOSED_VOCABULARY_INSTRUCTIONS = """Usa únicamente los valores enumerados en �
 - Omite detalles puramente visuales y alusiones genéricas a cosas sin referente cartográfico identificable. Para una entidad cartográfica concreta de tipo incierto, registra la incertidumbre sin adivinar su clase.
 - Una posición respecto al extremo de una vía no implica cruce, proximidad ni contención. Si el texto no expresa una relación de la lista con exactitud, omítela o registra una ambigüedad literal. Omite también las relaciones que perderían un referente al omitir una entidad.
 """
+
+
+@dataclass(frozen=True)
+class AnchoredCompact:
+    """Proyección interna de rangos comprobados antes de perder sus índices."""
+
+    raw: str
+    ambiguity_spans: tuple[tuple[int, int], ...]
+
+
+def _ambiguity_schema(schema, anchored):
+    if not anchored:
+        return schema
+    properties = schema["properties"]
+    return {**schema, "properties": {**properties, "a": {**properties["a"], "uniqueItems": False}}}
 
 
 def _object(required, **properties):
@@ -93,7 +109,7 @@ def _reference(index):
     return f"e{index}" if index else "observer"
 
 
-def compact_diagnostics(raw_output, schema):
+def compact_diagnostics(raw_output, schema, *, anchored=False):
     """Identifica errores nativos sin corregir ni admitir hechos."""
     try:
         doc = json.loads(raw_output, object_pairs_hook=_unique_keys)
@@ -101,7 +117,7 @@ def compact_diagnostics(raw_output, schema):
         return [{"code": "invalid_compact_json", "path": "$"}]
     errors = [
         {"code": f"compact_schema_{error.validator}", "path": error.json_path}
-        for error in Draft202012Validator(schema).iter_errors(doc)
+        for error in Draft202012Validator(_ambiguity_schema(schema, anchored)).iter_errors(doc)
     ]
     if not isinstance(doc, dict) or not isinstance(doc.get("e"), list) or not isinstance(doc.get("r"), list):
         return errors
@@ -116,9 +132,9 @@ def compact_diagnostics(raw_output, schema):
     return errors
 
 
-def expand_compact_output(raw_output, schema):
+def expand_compact_output(raw_output, schema, *, anchored=False):
     compact = json.loads(raw_output, object_pairs_hook=_unique_keys)
-    if not Draft202012Validator(schema).is_valid(compact):
+    if not Draft202012Validator(_ambiguity_schema(schema, anchored)).is_valid(compact):
         raise ValueError("Salida fuera del esquema compacto F5.3")
     document = literal_evidence_example()
     attributes = []

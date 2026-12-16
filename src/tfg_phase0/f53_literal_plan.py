@@ -4,7 +4,9 @@ from dataclasses import dataclass, replace
 import re
 
 from .f53_budgeted_contract import FIELDS, codebooks, lexemes
-from .f53_closure_evidence import CLAUSE_BOUNDARY, NEGATION, UNCERTAINTY, polarity_scopes
+from .f53_closure_evidence import (
+    CLAUSE_BOUNDARY, NEGATION, UNCERTAINTY, UNRESOLVED_CONFIRMATION_DETAIL, polarity_scopes,
+)
 
 
 HEADS = {
@@ -49,6 +51,23 @@ NON_SCORABLE = (
     r"(?:el suelo|la superficie) est[áa] pavimentad[oa] con (?:piedra|ladrillo|adoquines|asfalto)"
     r"(?: y apenas hay vegetaci[oó]n)?|"
     r"(?:veo|observo|hay) (?:muy )?poca vegetaci[oó]n"
+)
+VISUAL_DESCRIPTION = (
+    rf"(?:{POSITION}en (?:una |la )?(?:calle|avenida) "
+    r"(?:estrecha|ancha)(?: y (?:asfaltada|adoquinada|pavimentada))?"
+    rf"|{OBSERVATION}(?:el |un )?arco de (?:piedra|ladrillo|madera|metal)"
+    rf"|{OBSERVATION}(?:la |una )?torre con (?:un |el )?reloj"
+    rf"|{OBSERVATION}(?:(?:{ARTICLE}) )?(?:farmacias?|fuentes? ornamental(?:es)?|"
+    r"surtidor(?:es)? de agua potable|bancos? para sentarse|cenador(?:es)?|setos?|monumentos?)"
+    r"|(?:la|una) (?:calle|avenida) (?:es|está) (?:asfaltada|adoquinada|pavimentada)"
+    r"|es una torre (?:alta|baja) de ladrillo (?:rojizo|claro|oscuro)"
+    rf"|{OBSERVATION}(?:los |unos )?balcones con barandillas? "
+    r"(?:metálicas?|de (?:hierro|metal|madera))"
+    rf"|{OBSERVATION}(?:los |unos )?edificios{STOREYS}{ARCHITECTURAL_DETAIL}"
+    rf"|{OBSERVATION}(?:(?:el|un|los|unos) )?(?:gran )?edificios?"
+    rf"(?: hist[oó]ric[oa]s?)?{STOREYS}"
+    r"(?: de (?:ladrillo|piedra|madera|hormigón)(?: (?:rojiz|clar|blanc|gris|oscur)[ao]s?)?)?"
+    r"|(?:suelo de |pavimento de )?(?:losas|adoquines) de (?:piedra|ladrillo)(?: clar[ao]| oscur[ao])?)"
 )
 IRRELEVANT = r"(?:hola|muchas gracias|gracias|buenos d[ií]as|buenas tardes|buenas noches)"
 COORDINATOR = r"(?:,\s*|\s+y\s+)"
@@ -233,6 +252,10 @@ def evidence_plan(text, base_schema, *, conditioned=False, contextual=False):
                 "near": r"cerca de(?:l)? ",
                 "next_to": r"junto (?:a|al) ",
             }
+            if contextual and first.kind in {"park", "square"}:
+                # The observer's explicit location in an area is geometric evidence.
+                inside = recognized_position["inside"]
+                recognized_position["inside"] = rf"(?:{inside}|en )"
             for predicate, cue in recognized_position.items():
                 if fits(POSITION + cue, prefix) and (not suffix or property_match):
                     wire["r"].append(relation(predicate, None, (first,), start, last.end))
@@ -368,6 +391,8 @@ def evidence_plan(text, base_schema, *, conditioned=False, contextual=False):
     def supported_uncertainty(scope, current):
         prefix = text[scope.start:scope.marker_start]
         after = text[scope.marker_end:scope.end].strip()
+        if scope.kind == "unconfirmed" and not prefix.strip() and fits(UNRESOLVED_CONFIRMATION_DETAIL, after):
+            return True
         if prefix:
             return (len(current) == 1 and current[0].end <= scope.marker_start
                     and fits(OBSERVATION, text[scope.start:current[0].start])
@@ -442,6 +467,8 @@ def evidence_plan(text, base_schema, *, conditioned=False, contextual=False):
                 reason, subject = extended_affirmative(start, end, current)
                 if reason is None and contextual:
                     reason = contextual_affirmative(start, end, current)
+                    if reason is None and fits(VISUAL_DESCRIPTION, text[start:end]):
+                        reason = "non_scorable_visual_description"
                 if reason is None and not current:
                     if fits(NON_SCORABLE, text[start:end]):
                         reason = "non_scorable_surface_or_vegetation_amount"

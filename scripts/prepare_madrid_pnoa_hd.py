@@ -9,7 +9,7 @@ from time import monotonic
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import mercantile
 from PIL import Image
@@ -34,7 +34,8 @@ def request_block(xmin, ymin, xmax, ymax, width, height):
         "FORMAT": "image/jpeg",
     })
     url = f"{ENDPOINT}?{params}"
-    with urlopen(url, timeout=50) as response:
+    request = Request(url, headers={"Accept": "image/jpeg", "User-Agent": "TFG-Geolocalizacion/1.0 (visor cartografico personal)"})
+    with urlopen(request, timeout=50) as response:
         image = response.read(MAX_BLOCK_BYTES + 1)
         if response.headers.get_content_type() != "image/jpeg" or len(image) > MAX_BLOCK_BYTES:
             raise ValueError("El WMS no entregó un JPEG dentro del presupuesto")
@@ -113,9 +114,17 @@ def build_archive(bounds, path, *, block_width):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--staging-manifest", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--staging-manifest", type=Path)
+    modes.add_argument("--retiro-este", action="store_true", help="Prepara la ortofoto del parque y su entorno oriental.")
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
+    if args.retiro_este:
+        target = args.output_dir or ROOT / "data/processed/map-assets"
+        target.mkdir(parents=True, exist_ok=True)
+        build_archive((-3.6906, 40.405, -3.658, 40.424), target / "madrid-retiro-este-pnoa-2023-hd.pmtiles",
+                      block_width=3000)
+        return
     if not args.staging_manifest and not args.output_dir:
         build_archive(BOUND, ROOT / "data/processed/map-assets" / FILENAME, block_width=BLOCK_WIDTH)
         return

@@ -88,6 +88,15 @@
   color: var(--ink); font: inherit;
 }
 .dialogue-panel textarea { display: block; resize: vertical; line-height: 1.5; }
+.dialogue-modules { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1.15rem 0; padding: 0; border: 0; }
+.dialogue-modules legend { margin-bottom: .5rem; color: var(--muted); font-size: .79rem; }
+.dialogue-modules label {
+  display: inline-flex; gap: .35rem; align-items: center; margin: 0;
+  min-height: 2.85rem; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .45rem; cursor: pointer;
+}
+.dialogue-modules label:has(:checked) { background: var(--soft); border-color: #9fb9ad; }
+.dialogue-modules input { margin: 0; accent-color: var(--accent); }
+.dialogue-review-note { margin: -.45rem 0 1rem; color: var(--muted); line-height: 1.45; font-size: .85rem; }
 .dialogue-panel textarea::placeholder { color: #5c7168; }
 .dialogue-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-top: .9rem; }
 #dialogue-start-form .dialogue-actions { flex-direction: column; align-items: stretch; gap: 1.1rem; }
@@ -109,6 +118,7 @@
 .dialogue-stage strong { font-weight: 720; }
 .dialogue-stage > span:last-child { margin-left: auto; color: var(--muted); font-size: .76rem; }
 .dialogue-progress p { margin: .65rem 0 0; line-height: 1.45; }
+.dialogue-progress-bar { display: block; width: 100%; height: .55rem; margin-block: .65rem .35rem; accent-color: var(--accent); }
 .dialogue-spinner { width: .9rem; height: .9rem; border-radius: 50%; border: 2px solid #bed2c7; border-top-color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .dialogue-spinner { animation: dialogue-spin .8s linear infinite; }
@@ -136,6 +146,7 @@
 .dialogue-details p { margin: .3rem 0; }
 .dialogue-history-answer { padding: .45rem .65rem; border-radius: .45rem; background: var(--soft); }
 .dialogue-page details p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dialogue-review-literal { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dialogue-page summary { font-weight: 650; }
 
 .dialogue-results-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }

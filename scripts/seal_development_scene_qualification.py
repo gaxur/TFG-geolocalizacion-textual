@@ -90,7 +90,7 @@ def coverage(root):
     from src.tfg_phase0.interactive_mapillary import photo_options
 
     pool = prep.read(root / "pipeline/photo-pool.json")
-    gallery = prep.PROFILE.with_name("cells-centro-retiro-50m.geojson")
+    gallery = prep.gallery_geometry(prep.read(root / "preparation.json")["catalog"])
     from shapely.geometry import shape
 
     inventory = {row["image_id"]: row["metadata"] for row in pool["photos"]}

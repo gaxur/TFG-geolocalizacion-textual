@@ -151,10 +151,12 @@ def verify_f4_source(source_dir: Path, config_path: Path) -> dict[str, Any]:
     }
 
 
-def build_study_context(bbox: dict[str, float], margin_m: float = DEFAULT_MARGIN_METERS):
+def build_study_context(bbox: dict[str, float], margin_m: float = DEFAULT_MARGIN_METERS, *, east_extension_m: float = 0):
     """Construye D004 y su margen en EPSG:25830; no aproxima celdas F1."""
     if not math.isfinite(margin_m) or margin_m < 0 or margin_m > 2_000:
         raise ValueError("El margen cartográfico debe estar entre 0 y 2.000 m")
+    if not math.isfinite(east_extension_m) or east_extension_m < 0:
+        raise ValueError("La ampliación oriental debe ser una distancia finita y positiva o cero")
     try:
         from shapely.geometry import Polygon, box
         from shapely.ops import transform
@@ -171,6 +173,9 @@ def build_study_context(bbox: dict[str, float], margin_m: float = DEFAULT_MARGIN
     northings = [point[1] for point in corners]
     d004 = box(min(eastings), min(northings), max(eastings), max(northings))
     padded = d004.buffer(margin_m, join_style="mitre") if margin_m else d004
+    if east_extension_m:
+        left, bottom, right, top = padded.bounds
+        padded = box(left, bottom, right + east_extension_m, top)
 
     def inverse_transform(x: Any, y: Any, z: Any = None):
         if hasattr(x, "__iter__"):
@@ -753,14 +758,30 @@ def audit_local_pbf(
     config_path: Path,
     *,
     margin_m: float = DEFAULT_MARGIN_METERS,
+    east_extension_m: float = 0,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Verifica identidad PBF, procesa todos sus bloques y audita el área local."""
     source = verify_f4_source(source_dir, config_path)
     header = read_f4_pbf_header(source["path"], source["provenance"])
-    context = build_study_context(source["catalog_bbox_wgs84"], margin_m)
+    context = build_study_context(source["catalog_bbox_wgs84"], margin_m, east_extension_m=east_extension_m)
+    if east_extension_m:
+        from shapely.geometry import box
+        b = source["bbox_wgs84"]
+        if not box(b["west"], b["south"], b["east"], b["north"]).covers(context["coverage_wgs84"]):
+            raise CartographyInputError("La extensión cartográfica sale del PBF verificado")
     features, stats = collect_local_features(
         source["path"], context, source_id=source["provenance"]["source_id"]
     )
+    if east_extension_m:
+        # La caja de la cabecera engloba el rectángulo UTM girado. La cámara
+        # solo puede usar la caja interior con datos en sus cuatro esquinas.
+        left, bottom, right, top = context["coverage_utm"].bounds
+        sw, nw, se, ne = [epsg25830_to_wgs84(x, y) for x, y in (
+            (left, bottom), (left, top), (right, bottom), (right, top))]
+        stats["interpretation"]["navigation_bounds_wgs84"] = [
+            [max(sw[1], nw[1]) + .00001, max(sw[0], se[0]) + .00001],
+            [min(se[1], ne[1]) - .00001, min(nw[0], ne[0]) - .00001],
+        ]
     from importlib.metadata import version
     stats["source"] = {
         "source_id": source["provenance"]["source_id"],

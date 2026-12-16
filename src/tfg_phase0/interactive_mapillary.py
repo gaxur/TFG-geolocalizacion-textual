@@ -1,6 +1,8 @@
-"""Adquisición acotada de una vista representativa por candidato Top-10."""
+"""Adquisición acotada de vistas para el panel y el refinamiento."""
 
 from collections import defaultdict
+from copy import deepcopy
+from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
 from time import monotonic, sleep
@@ -20,20 +22,37 @@ VARIANT = "thumb_1024_url"
 MAX_VIEWS = 12
 MAX_BYTES = 600_000
 MAX_METADATA = 10
+PANEL_CANDIDATES = 10
+REFINEMENT_CANDIDATES = 50
+
+
+@lru_cache(maxsize=4096)
+def _camera_cell_geometry(latitude, longitude, heading, camera_type, accuracy, x, y):
+    camera = {"latitude": latitude, "longitude": longitude, "orientation_degrees": heading,
+              "camera_type": camera_type, "horizontal_accuracy_m": accuracy}
+    return classify_camera_candidate(camera, {"center_easting_m": x, "center_northing_m": y},
+                                     round_radius_m=RADIUS_M)
 
 
 def photo_options(candidates, inventory, *, rejected=None):
     pairs = []
+    cache_geometry = len(candidates) <= PANEL_CANDIDATES
     for row in candidates:
         lat, lon = row["lat"], row["lon"]
         x, y = wgs84_to_epsg25830(lat, lon)
         for camera in inventory.values():
             if abs(camera["latitude"] - lat) > .002 or abs(camera["longitude"] - lon) > .003:
                 continue
-            spatial = classify_camera_candidate(camera, {"center_easting_m": x, "center_northing_m": y},
-                                                round_radius_m=RADIUS_M)
+            if cache_geometry:
+                spatial = _camera_cell_geometry(camera["latitude"], camera["longitude"],
+                                                camera.get("orientation_degrees"), camera.get("camera_type"),
+                                                camera.get("horizontal_accuracy_m"), x, y)
+            else:
+                spatial = classify_camera_candidate(camera, {"center_easting_m": x, "center_northing_m": y},
+                                                    round_radius_m=RADIUS_M)
             if spatial["within_round"]:
-                pairs.append({**spatial, "camera": camera, "global_record_id": str(camera["image_id"]),
+                pairs.append({**(deepcopy(spatial) if cache_geometry else spatial),
+                              "camera": camera, "global_record_id": str(camera["image_id"]),
                               "candidate_id": row["candidate_id"], "rank": row["rank"]})
             elif rejected is not None:
                 rejected[row["candidate_id"]] += 1
@@ -69,9 +88,15 @@ class InteractiveMapillary:
         self.client, self.cache, self.inventory, self.cells = client, cache, inventory, cells
         self.exclusions = exclusions
 
-    def acquire(self, candidates, *, reference, allow_network=True, cancelled=None):
-        if len(candidates) > 10 or len({row["candidate_id"] for row in candidates}) != len(candidates):
-            raise ValueError("La adquisición exige candidatos distintos del Top-10")
+    def acquire(self, candidates, *, reference, allow_network=True, cancelled=None, refinement=False,
+                views_per_candidate=1):
+        if views_per_candidate not in (1, 2) or (views_per_candidate == 2 and not refinement):
+            raise ValueError("La segunda vista está reservada al refinamiento visual")
+        limit = REFINEMENT_CANDIDATES if refinement else PANEL_CANDIDATES
+        if len(candidates) > limit or len({row["candidate_id"] for row in candidates}) != len(candidates):
+            raise ValueError(f"La adquisición exige candidatos distintos del Top-{limit}")
+        network_candidates = candidates[:PANEL_CANDIDATES]
+        network_ids = {row["candidate_id"] for row in network_candidates}
         start = monotonic()
         def allowed(camera):
             return self.exclusions is None or not excludes_photo(
@@ -81,7 +106,9 @@ class InteractiveMapillary:
         inventory = {**self.inventory, **self.cache.inventory(VARIANT)}
         excluded = {key for key, camera in inventory.items() if not allowed(camera)}
         inventory = {key: camera for key, camera in inventory.items() if key not in excluded}
-        before = photo_options(candidates, inventory)
+        inventory_size = len(inventory)
+        geometry_rejections = defaultdict(int)
+        before = photo_options(candidates, inventory, rejected=geometry_rejections)
         pages, views, downloads, hits, downloaded_bytes = {}, 0, 0, 0, 0
         selected, seen, pixel_hashes, attempted = {}, set(), set(), {}
         can_query = allow_network and self.client is not None
@@ -98,7 +125,7 @@ class InteractiveMapillary:
             next_request = monotonic() + self.client.config.request_interval_seconds
 
         if can_query:
-            for candidate in candidates:
+            for candidate in network_candidates:
                 key = candidate["candidate_id"]
                 if before.get(key) or len(pages) >= MAX_METADATA:
                     continue
@@ -119,8 +146,10 @@ class InteractiveMapillary:
                     if any(mark in str(error) for mark in ("HTTP 429", "HTTP 401", "HTTP 403")):
                         can_query = False
                         break
-        geometry_rejections = defaultdict(int)
-        options = photo_options(candidates, inventory, rejected=geometry_rejections)
+        options = before
+        if len(inventory) != inventory_size:
+            geometry_rejections = defaultdict(int)
+            options = photo_options(candidates, inventory, rejected=geometry_rejections)
         details = []
         for candidate in candidates:
             ensure_live()
@@ -129,6 +158,7 @@ class InteractiveMapillary:
                       "compatible": len(options[key]), "geometry_rejections": geometry_rejections[key],
                       "available": False, "attempts": []}
             details.append(detail)
+            attached = 0
             for pair in options[key]:
                 image_id, camera = pair["global_record_id"], pair["camera"]
                 if image_id in seen:
@@ -145,7 +175,7 @@ class InteractiveMapillary:
                                     sequence_id=metadata.get("sequence_id"), content=path.read_bytes()):
                                 attempted[image_id] = ("private_exclusion", None)
                                 excluded.add(image_id)
-                        elif can_query and views < MAX_VIEWS:
+                        elif can_query and key in network_ids and views < MAX_VIEWS:
                             views += 1
                             pace()
                             info = self.client.image_metadata(image_id, ("id", "creator", VARIANT))
@@ -196,12 +226,18 @@ class InteractiveMapillary:
                 if pixels in pixel_hashes:
                     detail["attempts"][-1]["status"] = "duplicate_content"
                     continue
-                selected[key] = {**pair, "path": path, "provenance": metadata}
+                view_key = key if views_per_candidate == 1 else image_id
+                selected[view_key] = {**pair, "path": path, "provenance": metadata}
                 detail["available"] = True
-                detail["image_id"] = image_id
+                if attached == 0:
+                    detail["image_id"] = image_id
+                if views_per_candidate > 1:
+                    detail.setdefault("image_ids", []).append(image_id)
                 seen.add(image_id)
                 pixel_hashes.add(pixels)
-                break
+                attached += 1
+                if attached == views_per_candidate:
+                    break
             if not options[key]:
                 state = pages.get(key, {}).get("status")
                 detail["coverage_status"] = ("no_compatible_in_local_query" if state == "complete"

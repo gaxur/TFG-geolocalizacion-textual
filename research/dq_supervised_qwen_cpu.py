@@ -1,4 +1,5 @@
 """Perfil opcional Qwen CPU en el ciclo de vida DQ53 y el StageLease del host."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -16,11 +17,16 @@ from research.dq_pilot_supervised_v1 import (
 )
 from research.dq_pilot_supervised_visual_v1 import TRANSLATION_MANIFEST_SHA, TRANSLATION_PROMPT, project_translation
 from scripts import run_dq_pilot32_qwen_e0 as base
-from scripts.dq_pilot32_e0_contract import IMAGE, LIMITS, read, require, verify_snapshot
+from scripts.dq_pilot32_e0_contract import IMAGE, LIMITS, read, require
 from scripts.dq_pilot37_memory_policy import PolicyB, PolicyStop, numeric
 from scripts.prepare_dq_pilot52_visual import native_bytes, publish
 from scripts.run_dq_pilot35_qwen_e0 import preflight
 from scripts.run_dq_qwen_cpu_worker import CPU_ENV
+from scripts.qwen_cpu_parallelism import CONFIG_SHA256, PARALLELISM, h26_parallelism_applies, sample_worker_cpu
+from scripts.qwen_snapshot_verification import phase_resources, verify_qwen_snapshot
+from src.tfg_phase0 import dialogue_text_blocks as blocks, qwen_cartographic_blocks as block_runtime
+
+BLOCK_MODEL = dict(QWEN_IDENTITY, prompt_version=blocks.CARTOGRAPHIC_PROMPT_VERSION)
 
 WORKER = 'scripts/run_dq_qwen_cpu_worker.py'
 GATE = """import os, pathlib, sys, time
@@ -43,12 +49,21 @@ def check_expected(expected):
     inp, component = expected['input'], expected['component']
     operation_id = TypeAdapter(OperationId).validate_python(expected['operation_id'])
     require(expected['mode'] == 'real' and expected['contract_version'] == OPERATION
-            and expected['ground_truth_used'] is False and expected['configuration_sha256'] == QWEN_CPU_CONFIG_SHA256
+            and expected['ground_truth_used'] is False
+            and expected['configuration_sha256'] in (QWEN_CPU_CONFIG_SHA256, CONFIG_SHA256)
             and expected['policy_sha256'] == POLICY_B_SHA256 and expected['model_revision'] == QWEN_IDENTITY['revision']
             and re.fullmatch(r'dq-iterative-[0-9a-f-]{36}', expected['session_id'])
             and expected['input_sha256'] == digest(inp) and inp['prompt_sha256'] == digest_text(inp['prompt']),
             'operación no registrada para el perfil Qwen CPU')
-    if component == 'qwen':
+    if expected['configuration_sha256'] == CONFIG_SHA256:
+        require(expected['model'] == BLOCK_MODEL
+                and h26_parallelism_applies(expected['session_id'], expected['stage'], component)
+                and (expected['stage'] == 'E0'
+                     or inp['request']['prompt_version'] == blocks.CARTOGRAPHIC_UNITS_PROMPT_VERSION),
+                'paralelismo reservado al Qwen textual de H26 con Flexible v4')
+    if component == 'qwen' and expected['model'] == BLOCK_MODEL:
+        block_runtime.validate_input(inp, stage=expected['stage'])
+    elif component == 'qwen':
         require(expected['stage'] in ('E0', 'E1', 'E2', 'E3') and expected['model'] == QWEN_IDENTITY
                 and inp['transcript_sha256'] == digest_text(inp['transcript'])
                 and inp['prompt'] == build_freetext_prompt(inp['transcript']), 'interpretación Qwen CPU divergente')
@@ -75,8 +90,13 @@ def asset_hashes(target):
              'research/dq_pilot53_supervisor.py', 'research/dq_pilot_stage_lease_v1.py',
              'scripts/run_dq_pilot47_qwen_e0.py', 'scripts/run_dq_pilot32_qwen_e0_worker.py',
              'scripts/dq_pilot32_e0_contract.py', 'scripts/dq_pilot34_memory_telemetry.py',
+             'scripts/qwen_snapshot_verification.py', 'scripts/run_dq_cpu_worker.py',
+             'scripts/qwen_cpu_parallelism.py',
              'scripts/run_dq_pilot32_qwen_e0.py', 'scripts/run_dq_pilot35_qwen_e0.py',
-             'scripts/dq_pilot37_memory_policy.py', 'src/tfg_phase0/dialogue_freetext_v1.py')
+              'scripts/dq_pilot37_memory_policy.py', 'src/tfg_phase0/dialogue_freetext_v1.py',
+             'src/tfg_phase0/dialogue_text_blocks.py', 'src/tfg_phase0/qwen_cartographic_blocks.py',
+             'src/tfg_phase0/dialogue_append_admission.py', 'src/tfg_phase0/f5_text_transform.py', 'src/tfg_phase0/f5_textual_variants.py',
+             'src/tfg_phase0/append_jsonl_checkpoint.py', 'src/tfg_phase0/crosstext2loc_runtime.py')
     code = {p: base.digest((host.ROOT/p).read_bytes()) for p in paths}
     require(code['scripts/dq_pilot37_memory_policy.py'] == POLICY_B_SHA256, 'código de política B divergente')
     return dict(code=digest(code), target=digest(target), snapshot=QWEN_IDENTITY['artifact_manifest_sha256'])
@@ -90,7 +110,8 @@ def launch_plan(expected, *, files, image_id):
     return dict(contract_version='atlas-dq-qwen-cpu-one-shot-plan-v1', profile=QWEN_CPU_PROFILE,
                 **{k: expected[k] for k in ('session_id', 'stage', 'operation_id', 'mode', 'policy_sha256')},
                 operation_sha256=digest(expected), files=files, image_id=image_id, container_name=f'atlas-dq-qwen-cpu-{op}',
-                timeout_seconds=LIMITS['timeout_seconds'], maximum_launches=1, retries=0)
+                timeout_seconds=LIMITS['timeout_seconds'], maximum_launches=1, retries=0,
+                **({'cpu_parallelism': PARALLELISM} if expected['configuration_sha256'] == CONFIG_SHA256 else {}))
 
 
 class QwenCPUSupervisor(VisualSupervisor):
@@ -139,6 +160,19 @@ class QwenCPUSupervisor(VisualSupervisor):
                                 and candidate['model'] == expected['model'] and all(candidate[k] == inp[k] for k in
                                     ('description_sha256', 'session_sha256', 'transcript_sha256', 'prompt_sha256'))
                                 and candidate['text_sha256'] == digest_text(candidate['text']), 'salida de otra ronda Qwen')
+                    if expected['model'] == BLOCK_MODEL:
+                        from scripts.dq_pilot32_e0_contract import GEN
+                        cap = block_runtime.generation_config(GEN, inp)['max_new_tokens']
+                        require(candidate['variant'] == blocks.CARTOGRAPHIC
+                                and candidate['prompt_version'] == inp['request']['prompt_version']
+                                and candidate['raw_output'].strip() == candidate['text']
+                                and candidate['raw_output_sha256'] == digest_text(candidate['raw_output'])
+                                and 0 < numeric(proof['output_tokens'], integer=True) <= cap
+                                and proof['stop_reason'] in ('eos', 'token_limit', 'other')
+                                and proof['token_limit_reached'] == (proof['output_tokens'] == cap)
+                                and proof['possible_truncation'] == (proof['stop_reason'] == 'token_limit')
+                                and (proof['ttft_ms'] is None or 0 <= numeric(proof['ttft_ms']) <= proof['inference_ms']),
+                                'telemetría de bloques divergente')
                     result, worker_hash, status = candidate, digest(proof), 'SUCCEEDED'
                 except (OSError, ValueError, KeyError, TypeError):
                     pass
@@ -172,22 +206,36 @@ class QwenCPUPort:
         require(asset_hashes(self.target) == plan['files'], 'paquete Qwen CPU divergente')
         require(host.command('docker', 'image', 'inspect', IMAGE, '--format', '{{.Id}} {{.Architecture}}').strip()
                 == f'{IMAGE} arm64' and (host.CGROUPS/'cgroup.controllers').is_file(), 'imagen/cgroup no verificables')
-        verify_snapshot(self.model, full=True)
-        require(host._other_pipeline_absent(), 'otro proceso del pipeline activo')
-        snapshot = host._stable(self.output.parent)
-        samples = []
-        preflight(samples)  # Gate A original antes de ejecutar B.
-        self.baseline = samples[0]
-        return dict(snapshot, exclusive_pipeline_checked=True, expected_operation_sha256=digest(self.fetch_expected()),
-                    verified_plan_sha256=digest(plan), policy_a_samples=samples)
+        parent = self.output.parent
+        initial = parent / 'preflight-observations.preparation.json'
+        evidence = parent / 'preflight-observations.live.json' if initial.exists() else initial
+        trace = dict(expected_operation_sha256=digest(self.expected), verified_plan_sha256=digest(plan),
+                     phase='CHECKPOINT_VERIFICATION', resources_before=phase_resources(), policy_a_samples=[])
+        try:
+            trace['checkpoint_verification'] = verify_qwen_snapshot(self.model)
+            trace['resources_after_verification'] = phase_resources()
+            require(host._other_pipeline_absent(), 'otro proceso del pipeline activo')
+            snapshot = host._stable(parent)
+            trace['host_samples'] = snapshot
+            preflight(trace['policy_a_samples'])  # Gate A original antes de ejecutar B.
+            self.baseline = trace['policy_a_samples'][0]
+            return dict(snapshot, exclusive_pipeline_checked=True,
+                        expected_operation_sha256=digest(self.fetch_expected()), verified_plan_sha256=digest(plan),
+                        policy_a_samples=trace['policy_a_samples'], checkpoint_verification=trace['checkpoint_verification'])
+        except (OSError, ValueError, KeyError, RuntimeError) as error:
+            trace['error'] = str(error)
+            raise
+        finally:
+            publish(evidence, native_bytes(trace))
 
     def _create_command(self):
         p = self.plan
+        env = {**CPU_ENV, **p.get('cpu_parallelism', {}).get('env', {})}
         return ['docker', 'create', '--name', p['container_name'], '--label', f"atlas.dq.operation-sha256={p['operation_sha256']}",
                 '--pull', 'never', '--runtime', 'runc', '--restart', 'no', '--network', 'none', '--read-only',
                 '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--user', f'{os.getuid()}:{os.getgid()}',
                 '--tmpfs', '/tmp:rw,noexec,nosuid,size=1g', '-e', 'HOME=/tmp', '-e', 'HF_HOME=/tmp/huggingface',
-                *[arg for k, v in CPU_ENV.items() for arg in ('-e', f'{k}={v}')],
+                *[arg for k, v in env.items() for arg in ('-e', f'{k}={v}')],
                 '-v', f'{host.ROOT}:/workspace/project:ro', '-v', f'{self.model}:/model:ro',
                 '-v', f'{self.output}:/run-output:rw', '--entrypoint', '/usr/bin/timeout', IMAGE,
                 '--kill-after=2s', str(p['timeout_seconds']), 'python', '-IB', '-c', GATE,
@@ -215,6 +263,7 @@ class QwenCPUPort:
         cid = host.command(*self._create_command(), timeout=15).strip()
         require(self._inspect(cid)['State']['Status'] == 'created', 'contenedor no preparado')
         self.previous = base.sample(phase='container_pre_start', container_id=cid, baseline=self.baseline, previous=self.baseline)
+        publish(self.output.parent/'container-pre-start.json', native_bytes(self.previous))
         base.gate(self.previous, self.baseline)
         self.started = time.monotonic_ns()
         host.command('docker', 'start', cid, timeout=15)
@@ -228,14 +277,59 @@ class QwenCPUPort:
 
     def _sample(self, identity, *, finished=False):
         pid = None if finished else worker_pid(identity['pid'])
+        self.cpu_sample = None
+        candidate = self.cpu_executor is not None and not finished and (
+            self.output / 'phases/06-prefill_started.json').is_file() and not (
+            self.output / 'phases/07-first_token_generated.json').exists()
+        if candidate and (self.cpu_future is None or self.cpu_future.done()):
+            self.cpu_future = self.cpu_executor.submit(sample_worker_cpu, pid, self.previous_cpu_sample)
+            self.cpu_sample = self.cpu_future
         point = base.sample(pid, phase='postflight' if finished else 'container_running',
                             container_id=identity['container_id'], baseline=self.baseline, previous=self.previous)
         path = str(host.CGROUPS.resolve()/identity['cgroup_path'].lstrip('/'))
         if not finished and (point.get('cuda_pids') != [] or point.get('cgroup', {}).get('path') != path):
             self.policy.abort('CUDA no vacía o cgroup CPU divergente', point)
-        self.policy.evaluate(point, postflight=finished)
+        try:
+            self.policy.evaluate(point, postflight=finished)
+        except PolicyStop:
+            self.stop_cpu_sample = self._cpu_evidence(point, requested=candidate)
+            raise
+        if candidate:
+            evidence = self._cpu_evidence(point, requested=True)
+            try:
+                with (self.output.parent / 'prefill-cpu-samples.jsonl').open('ab') as stream:
+                    stream.write(native_bytes(evidence))
+            except OSError:
+                pass  # La telemetría auxiliar no interviene en la guarda.
         self.previous = point
         return point
+
+    def _cpu_evidence(self, point, *, requested):
+        if not requested:
+            return None
+        group = (point.get('cgroup') or {}).get('metrics', {})
+        stat = group.get('memory.stat', {})
+        evidence = {'guard_sample_monotonic_ns': point['timestamp']['monotonic_ns'],
+                    'guard_sample_utc': point['timestamp']['utc'], 'worker_cpu': None,
+                    'host_memory': {'available_kib': point.get('available_kib'),
+                                    'psi': (point.get('host') or {}).get('psi'),
+                                    'counters': point.get('counters')},
+                    'cgroup_memory': {'current': group.get('memory.current'),
+                                      'stat': {key: stat.get(key) for key in
+                                               ('anon', 'file', 'pgfault', 'pgmajfault', 'pgscan_direct',
+                                                'pgsteal_direct', 'pswpin', 'pswpout')},
+                                      'psi': group.get('memory.pressure'), 'events': group.get('memory.events'),
+                                      'swap_current': group.get('memory.swap.current')}}
+        if self.cpu_sample is None or not self.cpu_sample.done():
+            evidence['status'] = 'auxiliary_sample_pending'
+            return evidence
+        try:
+            self.previous_cpu_sample = self.cpu_sample.result()
+        except (ValueError, OSError) as error:
+            evidence['status'] = type(error).__name__
+        else:
+            evidence.update(status='available', worker_cpu=self.previous_cpu_sample)
+        return evidence
 
     def arm(self, identity):
         _owned(self.plan, identity)
@@ -250,6 +344,8 @@ class QwenCPUPort:
     def wait(self, identity, *, timeout):
         cid = identity['container_id']
         deadline = self.started / 1e9 + timeout
+        self.cpu_executor = ThreadPoolExecutor(max_workers=1) if self.plan.get('cpu_parallelism') else None
+        self.cpu_future = self.previous_cpu_sample = self.stop_cpu_sample = None
         try:
             while time.monotonic() < deadline:
                 state = self._inspect(cid)['State']
@@ -270,7 +366,13 @@ class QwenCPUPort:
             raise TimeoutError
         except PolicyStop as error:
             self.policy.abort(error, self.previous)
-            return dict(status='STOPPED_MEMORY', stop_reason=str(error), memory_policy=self.policy.report())
+            report = self.policy.report()
+            if self.stop_cpu_sample is not None:
+                report['stopped']['sample']['worker_cpu_capture'] = self.stop_cpu_sample
+            return dict(status='STOPPED_MEMORY', stop_reason=str(error), memory_policy=report)
+        finally:
+            if self.cpu_executor is not None:
+                self.cpu_executor.shutdown(wait=False, cancel_futures=True)
 
     def stop(self, identity):
         _owned(self.plan, identity)

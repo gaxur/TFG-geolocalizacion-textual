@@ -11,6 +11,8 @@ from threading import Event
 from typing import Callable
 
 from src.tfg_phase0 import dialogue_text_blocks as blocks
+from src.tfg_phase0.dq_question_admission import CLARIFICATION_REJECTION_CODES, literal_main_candidate, native_rejection
+from src.tfg_phase0.dq_recovery_policy import DIRECTED_OBSERVATION_VERSIONS
 
 from .dialogue_workers import SequentialWorkers, StageStopped, Terminal
 
@@ -33,24 +35,48 @@ def qwen_phases(output: Path, operation_sha256: str) -> list[dict]:
     return phases
 
 
-def rejected_question_status(output: Path, request_sha256: str | None) -> str | None:
+def rejected_question_issue(output: Path, request_sha256: str | None) -> str | None:
     if not request_sha256:
         return None
     try:
-        terminal = json.loads((output / "terminal-commit.json").read_bytes())
-        decision_bytes = (output / "host-decision.json").read_bytes()
-        decision = json.loads(decision_bytes)
-        verified = (
-            terminal["contract_version"] == "dq-pilot-generation-terminal-commit-v1"
-            and terminal["status"] == "HOST_REJECTED"
-            and terminal["request_sha256"] == decision["request_sha256"] == request_sha256
-            and terminal["refs"]["host_decision_sha256"] == sha256(decision_bytes).hexdigest()
-            and terminal["refs"]["raw_commit_sha256"] == decision["raw_commit_sha256"]
-            and decision["decision"] == "REJECT" and decision["publishable"] is False
-        )
+        return native_rejection((output / "terminal-commit.json").read_bytes(),
+                                (output / "host-decision.json").read_bytes(), request_sha256)
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return "INVALID_QUESTION" if verified else None
+
+
+def rejected_question_status(output: Path, request_sha256: str | None) -> str | None:
+    return "INVALID_QUESTION" if rejected_question_issue(output, request_sha256) else None
+
+
+def recover_question_main(output, native, request, request_sha256, postflight):
+    """Revalida literalmente la principal tras un rechazo exclusivo de aclaración."""
+    try:
+        if (native["evidence"]["postflight_sha256"] != blocks.digest(postflight)
+                or postflight["stop_reason"] is not None or postflight["timed_out"]
+                or postflight["process"]["oom_killed"] or postflight["cuda_pids"] != []
+                or postflight["worker_close_verified"] is not True
+                or postflight["resource_release_verified"] is not True):
+            return None
+        decision = json.loads((output / "host-decision.json").read_bytes())
+        reasons = decision["reason_codes"]
+        if len(reasons) != 1 or reasons[0] not in CLARIFICATION_REJECTION_CODES:
+            return None
+        commit_bytes = (output / "private/raw-commit.json").read_bytes()
+        raw_bytes = (output / "private/native-output.json").read_bytes()
+        commit, raw = json.loads(commit_bytes), json.loads(raw_bytes)
+        if (decision["raw_commit_sha256"] != sha256(commit_bytes).hexdigest()
+                or commit["request_sha256"] != raw["request_sha256"] or raw["request_sha256"] != request_sha256
+                or commit["native_output_file_sha256"] != sha256(raw_bytes).hexdigest()
+                or commit["raw_output_sha256"] != blocks.text_digest(raw["raw_output"])):
+            return None
+        candidate = literal_main_candidate(raw["raw_output"], request=request, request_sha256=request_sha256,
+                                           terminal="SUCCEEDED")
+        if candidate is not None and candidate["validator"] == reasons[0]:
+            return candidate
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -65,6 +91,7 @@ class SupervisedStage:
     input_sha256: str
     project: Callable[[dict], dict]
     telemetry: Callable[[], dict]
+    monitored_gpu: bool = False
 
 
 class SupervisedWorkers(SequentialWorkers):
@@ -83,6 +110,15 @@ class SupervisedWorkers(SequentialWorkers):
         except (OSError, ValueError, KeyError, TypeError) as error:
             return Terminal(**operation, status="INCOMPLETE_PANEL", released=True, reason=str(error))
         return Terminal(**operation, status="SUCCEEDED", released=True, result=panel)
+
+    def run_native(self, stage, cancelled):
+        from .dialogue_passive_window import handoff_preflight
+
+        monitor = getattr(self, "stability_monitor", None) if stage.monitored_gpu else None
+        with handoff_preflight(monitor, stage.supervisor, stage.plan,
+                               stage.authorization, cancelled, stage.output.parent):
+            return stage.supervisor.run(stage.expected, stage.plan, authorization=stage.authorization,
+                                       approved_sha256=stage.approved_sha256, output=stage.output)
 
     def run(self, operation: dict, payload: dict, cancelled: Event) -> Terminal:
         if cancelled.is_set():
@@ -105,8 +141,13 @@ class SupervisedWorkers(SequentialWorkers):
                 return Terminal(**operation, status="INVALID_TERMINAL", released=True)
         # run comprueba el plan y la autorización de un solo uso, reclama StageLease,
         # aplica las guardas del puerto y publica el terminal después del postflight.
-        native = stage.supervisor.run(expected, stage.plan, authorization=stage.authorization,
-                                      approved_sha256=stage.approved_sha256, output=stage.output)
+        from .dialogue_passive_window import StabilityVeto
+
+        try:
+            native = self.run_native(stage, cancelled)
+        except StabilityVeto as error:
+            return Terminal(**operation, status="CANCELLED" if cancelled.is_set() else "PREFLIGHT_FAILED",
+                            released=True, reason=str(error))
         release = native.get("release", {})
         released = all(release.get(key) is True for key in ("verified", "worker_released", "cuda_released"))
         telemetry = {"supervisor_terminal": native}
@@ -121,9 +162,20 @@ class SupervisedWorkers(SequentialWorkers):
                 native.get("operation_sha256") != stage.plan.get("operation_sha256")):
             status = "INVALID_TERMINAL"
         if status == "FAILED" and released and operation["stage"] == "question":
-            rejected = rejected_question_status(stage.output, expected["input"].get("request_sha256"))
-            if rejected:
-                status = rejected
+            issue = rejected_question_issue(stage.output, expected["input"].get("request_sha256"))
+            if issue:
+                status = "INVALID_QUESTION"
+                policy = payload.get("question_recovery", {}).get("version")
+                if policy in DIRECTED_OBSERVATION_VERSIONS:
+                    telemetry["question_issue"] = issue
+                elif payload.get("question_recovery") and (recovery := recover_question_main(
+                    stage.output, native, expected["input"]["request"], expected["input"]["request_sha256"],
+                    telemetry.get("postflight", {}),
+                )):
+                    result = {"main_question": recovery["projection"]["main_question"], "clarifications": [],
+                              "validated": True, "panel_sha256": blocks.digest(payload["panel"])}
+                    return Terminal(**operation, status="SUCCEEDED", released=True, result=result,
+                                    telemetry={**telemetry, "literal_main_recovery": recovery})
         if status != "SUCCEEDED" or not released:
             return Terminal(**operation, status=status, released=released, telemetry=telemetry)
         if release.get("policy_compliant") is not True:

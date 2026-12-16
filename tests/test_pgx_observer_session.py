@@ -8,13 +8,62 @@ from src.tfg_phase0 import pgx_observer_session as session
 from src.tfg_phase0.factorial_observer import ObserverFailure, digest
 
 
+def test_observer_probe_can_start_again_and_keeps_exclusive_creation(tmp_path):
+    from scripts.pgx_accept_custody import CUSTODY_MARKER, write_checks
+
+    cache = tmp_path / "cache"
+    cache.mkdir(mode=0o700)
+    marker = cache / "custody-probe.txt"
+    write_checks(marker, {}, observer=True)
+    assert marker.stat().st_mode & 0o777 == 0o600
+    previous = marker.stat().st_ino
+    with pytest.raises(FileExistsError):
+        write_checks(marker, {})
+    assert write_checks(marker, {}, observer=True) == {}
+    saved, = cache.glob("custody-probe.*.prev")
+    assert marker.read_bytes() == saved.read_bytes() == CUSTODY_MARKER.encode()
+    assert saved.stat().st_ino == previous != marker.stat().st_ino
+    with pytest.raises(ValueError, match="puede escribir"):
+        write_checks(marker, {"private": saved}, observer=True)
+
+
+@pytest.mark.parametrize("event", ["text", "hardlink", "symlink", "mode", "directory", "name", "collision"])
+def test_observer_never_replaces_untrusted_or_colliding_receipts(tmp_path, monkeypatch, event):
+    from scripts import pgx_accept_custody as acceptance
+
+    cache = tmp_path / "cache"
+    cache.mkdir(mode=0o700)
+    marker = cache / ("other.txt" if event == "name" else "custody-probe.txt")
+    marker.write_text(acceptance.CUSTODY_MARKER)
+    marker.chmod(0o600)
+    if event == "text":
+        marker.write_bytes(b"X" * len(acceptance.CUSTODY_MARKER))
+    elif event == "hardlink":
+        (cache / "other").hardlink_to(marker)
+    elif event == "symlink":
+        marker.rename(cache / "other")
+        marker.symlink_to(cache / "other")
+    elif event == "mode":
+        marker.chmod(0o644)
+    elif event == "directory":
+        cache.chmod(0o770)
+    elif event == "collision":
+        monkeypatch.setattr(acceptance.time, "time_ns", lambda: 5)
+        (cache / "custody-probe.5.prev").write_bytes(b"otro")
+    before = {p.name: (p.lstat().st_ino, p.read_bytes()) for p in cache.iterdir()}
+    with pytest.raises((ValueError, FileExistsError)):
+        acceptance.write_checks(marker, {}, observer=True)
+    assert before == {p.name: (p.lstat().st_ino, p.read_bytes()) for p in cache.iterdir()}
+
+
 class Archive:
     def __init__(self):
         self.config = {"runner_uid": os.geteuid() + 1}
         self.manifest = {"sha256": "1" * 64}
         self.calls = 0
 
-    def answer(self, request):
+    def answer(self, request, *, recheck_grant):
+        recheck_grant()
         self.calls += 1
         return {"answer": "Veo bancos.", "request_sha256": digest(request)}
 
@@ -67,6 +116,12 @@ def test_grant_binds_exact_session_and_question(request_envelope, tmp_path, monk
         service.answer({**request_envelope, "session_id": "00000000-0000-4000-8000-000000000002"})
     assert archive.calls == 2
 
+    revoked = folder / (request_envelope["authorization_sha256"] + ".revoked")
+    revoked.touch()
+    with pytest.raises(ObserverFailure, match="OBSERVER_SESSION_NOT_AUTHORIZED"):
+        service.answer(request_envelope)
+    assert archive.calls == 2
+    revoked.unlink()
     receipt.chmod(0o660)
     with pytest.raises(ObserverFailure, match="OBSERVER_SESSION_NOT_AUTHORIZED"):
         service.answer(request_envelope)

@@ -1,0 +1,168 @@
+--- backend/atlas_api/dialogue_refinement.py
++++ backend/atlas_api/dialogue_refinement.py
+@@ -30,7 +30,7 @@
+ from src.tfg_phase0.private_photo_exclusion import excludes_photo
+ from src.tfg_phase0.refinement_pipeline import OptionalStage
+ from src.tfg_phase0.visual_claims_material_candidate import explicit_visual_objects, grounded_visual_details
+-from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2, plan_multiview_associations, qualify_visual_verdict
++from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2, plan_multiview_associations
+ 
+ from .dialogue_sessions import atomic
+ from .dialogue_interactive import digest
+@@ -305,9 +305,12 @@
+ 
+ class ExpansionRefinement:
+     def __init__(self, profile, operations, inference, acquisition, *, max_visual_views=1,
+-                 max_visual_claims=4, allow_network=True, joint_visual_worker=False):
++                 max_visual_claims=4, allow_network=True, joint_visual_worker=False,
++                 visual_views_per_candidate=1, visual_grounding_reference=None):
+         if not 1 <= max_visual_views <= PANEL_SIZE or not 1 <= max_visual_claims <= 4:
+             raise ValueError("El presupuesto provisional de VLM está fuera del perfil")
++        if visual_views_per_candidate not in (1, 2) or visual_views_per_candidate > max_visual_views:
++            raise ValueError("El máximo de vistas por candidato supera el presupuesto visual")
+         self.profile = profile
+         self.operations = operations
+         self.inference = inference
+@@ -318,6 +321,8 @@
+         self.allow_network = allow_network
+         self.joint_visual_worker = joint_visual_worker
+         self.cuda_visual_batch = getattr(inference, "cuda_visual_batch", None)
++        self.visual_views_per_candidate = visual_views_per_candidate
++        self.visual_grounding_reference = visual_grounding_reference
+ 
+     def run(self, operation, payload, cancelled):
+         directory = self.operations / operation["operation_id"]
+@@ -490,6 +495,8 @@
+                           dialogue_provenance=handoff["provenance"])
+         reviewed = visual_claims(source)
+         details = grounded_visual_details(source, reviewed)
++        if self.visual_grounding_reference is not None:
++            reviewed = [*(row for row in details if row["status"] == "requires_image_grounding"), *reviewed]
+         plan = prepare_visual_refinement(visual, reviewed,
+                                          ground_compound_claims=bool(self.cuda_visual_batch))
+         deferred_ids = {item["claim_id"] for item in plan["claims"][self.max_visual_claims:]}
+@@ -571,12 +578,11 @@
+                 telemetry.update({key: joint_workers[0][key]
+                                   for key in ("supervisor_terminal", "pgx_authority_sha256")})
+         started = monotonic()
+-        qualified_results = {
+-            task["task_id"]: qualify_visual_verdict(task["claim"], results[task["task_id"]])
+-            for task in plan["physical"]["tasks"]
+-        }
++        grounding_reviews = (self.visual_grounding_reference(handoff, plan, results)
++                             if self.visual_grounding_reference is not None else {})
+         outcome = combine_visual_refinement(
+-            visual, plan, qualified_results, beta_visual=0.1, require_distinctive_evidence=True,
++            visual, plan, results, beta_visual=0.1, require_distinctive_evidence=True,
++            grounding_reviews=grounding_reviews,
+         )
+         reranking_seconds = monotonic() - started
+         fallback = outcome["fallback"]
+@@ -586,7 +592,8 @@
+             fallback = "no_quality_admitted_view"
+         return OptionalStage(outcome["vlm_order"], outcome["scores"], {
+             "photography": report, "quality": receipts, "results": outcome["visual_results"],
+-            "physical_results": qualified_results, "plan": plan, "deferred_claim_ids": sorted(deferred_ids),
++            "physical_results": outcome["physical_results"], "plan": plan, "deferred_claim_ids": sorted(deferred_ids),
++            **({"grounding_reviews": grounding_reviews} if grounding_reviews else {}),
+             "grounded_text_details": details,
+             "generic_support_suppressed": outcome["generic_support_suppressed"],
+         }, fallback), {**telemetry, "visual_timing": {**view_timing,
+@@ -634,22 +641,25 @@
+                      "lat": rows_by_id[cid]["latitude"], "lon": rows_by_id[cid]["longitude"]}
+                     for position, cid in enumerate(order, 1)]
+             try:
++                mode = ({"views_per_candidate": self.visual_views_per_candidate}
++                        if self.visual_views_per_candidate > 1 else {})
+                 selected, report = self.acquisition.acquire(rows, reference=reference, cancelled=cancelled,
+                                                             allow_network=self.allow_network,
+-                                                            refinement=candidate_order is not None)
+-                options = sorted(selected.values(), key=lambda row: (
+-                    row["classification"] != "camera_inside_candidate", row["surface_distance_m"],
+-                    row["rank"], row["global_record_id"],
++                                                            refinement=candidate_order is not None, **mode)
++                options = sorted(selected.items(), key=lambda item: (
++                    item[1]["classification"] != "camera_inside_candidate", item[1]["surface_distance_m"],
++                    item[1]["rank"], item[1]["global_record_id"],
+                 ))
+                 photos = {}
+-                for row in options[:self.max_visual_views]:
++                for view_key, row in options[:self.max_visual_views]:
+                     image_id = row["global_record_id"]
+                     raw = Path(row["path"]).read_bytes()
+                     image_sha = sha256(raw).hexdigest()
+                     path = directory / f"selected-{image_sha}.jpg"
+                     path.write_bytes(raw)
+-                    photos[row["candidate_id"]] = {
++                    photos[view_key if mode else row["candidate_id"]] = {
+                         **row["provenance"], "status": "reused", "image_id": image_id, "logical_path": path.name,
++                        **({"candidate_id": row["candidate_id"]} if mode else {}),
+                         "sha256": image_sha, "size_bytes": len(raw),
+                         "classification": row["classification"], "orientation_comparable": False,
+                         "overlap_decision": "retain", "overlap_policy": "unique-content-and-unambiguous-pose",
+@@ -661,13 +671,15 @@
+             finally:
+                 self.acquisition.cache.release(reference)
+         selection_seconds = monotonic() - started
+-        candidates = {cid: rows_by_id[cid] for cid in saved["photos"]}
+-        if candidate_order is not None and candidates.keys() - set(candidate_order):
++        candidates = {key: photo.get("candidate_id", key) for key, photo in saved["photos"].items()}
++        if (set(candidates.values()) - rows_by_id.keys()
++                or candidate_order is not None and set(candidates.values()) - set(candidate_order)):
+             raise StageStopped("INVALID_TERMINAL", "La selección visual contiene un candidato fuera de la reserva")
+         qualified, receipts = {}, {}
+         admissible_views = {}
+         geometry_seconds = worker_seconds = 0.0
+-        for cid, photo in saved["photos"].items():
++        for key, photo in saved["photos"].items():
++            cid = candidates[key]
+             if cancelled.is_set():
+                 raise StageStopped("CANCELLED")
+             if self.photo_exclusions:
+@@ -676,36 +688,36 @@
+                     raise StageStopped("INVALID_TERMINAL", "Fotografía persistida divergente")
+                 if excludes_photo(self.photo_exclusions, photo, image_id=photo["image_id"],
+                                   sequence_id=photo.get("sequence_id"), content=raw):
+-                    receipts[cid] = {"status": "SKIPPED_PRIVATE_EXCLUSION", "assessment": None}
++                    receipts[key] = {"status": "SKIPPED_PRIVATE_EXCLUSION", "assessment": None}
+                     continue
+             # Apply the same attachment rules as the downstream plan to the
+             # already selected views, including persisted recovery selections.
+             started = monotonic()
+             admissible = (visual_geometry_admissible(photo)
+-                          and bool(plan_multiview_associations([candidates[cid]], [photo])["associations"]))
++                          and bool(plan_multiview_associations([rows_by_id[cid]], [photo])["associations"]))
+             geometry_seconds += monotonic() - started
+             if not admissible:
+-                receipts[cid] = {"status": "SKIPPED_GEOMETRY", "assessment": None}
++                receipts[key] = {"status": "SKIPPED_GEOMETRY", "assessment": None}
+                 continue
+-            admissible_views[cid] = photo
++            admissible_views[key] = photo
+             if assess_batch is not None:
+                 continue
+             started = monotonic()
+             record, receipt = assess(operation, cid, photo, directory, cancelled)
+             worker_seconds += monotonic() - started
+-            receipts[cid] = {**receipt, "assessment": record}
++            receipts[key] = {**receipt, "assessment": record}
+             if record is not None and record["quality_decision"] == "ACCEPT":
+-                qualified[cid] = ({**photo, "quality_decision": "ACCEPT"},)
++                qualified.setdefault(cid, []).append({**photo, "quality_decision": "ACCEPT"})
+         if assess_batch is not None and admissible_views:
+             started = monotonic()
+             evaluated = assess_batch(admissible_views)
+             worker_seconds = monotonic() - started
+-            for cid, receipt in evaluated.items():
+-                receipts[cid] = receipt
++            for key, receipt in evaluated.items():
++                receipts[key] = receipt
+                 record = receipt["assessment"]
+                 if record is not None and record["quality_decision"] == "ACCEPT":
+-                    qualified[cid] = ({**admissible_views[cid], "quality_decision": "ACCEPT"},)
+-        return qualified, saved["report"], receipts, {
++                    qualified.setdefault(candidates[key], []).append({**admissible_views[key], "quality_decision": "ACCEPT"})
++        return {cid: tuple(photos) for cid, photos in qualified.items()}, saved["report"], receipts, {
+             "photo_selection_seconds": selection_seconds, "selection_reused": selection_reused,
+             "geometry_filter_seconds": geometry_seconds, "quality_or_joint_worker_seconds": worker_seconds,
+         }

@@ -1,0 +1,143 @@
+--- backend/atlas_api/dialogue_refinement.py
++++ backend/atlas_api/dialogue_refinement.py
+@@ -30,7 +30,9 @@
+ from src.tfg_phase0.private_photo_exclusion import excludes_photo
+ from src.tfg_phase0.refinement_pipeline import OptionalStage
+ from src.tfg_phase0.visual_claims_material_candidate import explicit_visual_objects, grounded_visual_details
+-from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2, plan_multiview_associations
++from src.tfg_phase0.visual_reranking import (
++    compile_atomic_claims_v2, plan_multiview_associations, visual_binding_facets, visual_binding_probe,
++)
+ 
+ from .dialogue_sessions import atomic
+ from .dialogue_interactive import digest
+@@ -303,10 +305,25 @@
+     return list(reviewed.values())
+ 
+ 
++def budget_visual_checks(claims, limit):
++    """Reserva una tarea por vínculo y aplaza las clasificaciones por subtipo."""
++    selected, probes = [], {}
++    ordered = sorted(claims, key=lambda claim: claim["value"].get("attribute") == "type")
++    for claim in ordered:
++        needs_binding = bool(visual_binding_facets(claim))
++        if claim["requires_orientation"] or len(selected) + len(probes) + 1 + needs_binding > limit:
++            continue
++        selected.append(claim)
++        if needs_binding:
++            probes[claim["claim_id"]] = visual_binding_probe(claim)
++    return selected, probes
++
++
+ class ExpansionRefinement:
+     def __init__(self, profile, operations, inference, acquisition, *, max_visual_views=1,
+                  max_visual_claims=4, allow_network=True, joint_visual_worker=False,
+-                 visual_views_per_candidate=1, visual_grounding_reference=None):
++                 visual_views_per_candidate=1, visual_grounding_reference=None,
++                 automatic_visual_grounding=False):
+         if not 1 <= max_visual_views <= PANEL_SIZE or not 1 <= max_visual_claims <= 4:
+             raise ValueError("El presupuesto provisional de VLM está fuera del perfil")
+         if visual_views_per_candidate not in (1, 2) or visual_views_per_candidate > max_visual_views:
+@@ -323,6 +340,12 @@
+         self.cuda_visual_batch = getattr(inference, "cuda_visual_batch", None)
+         self.visual_views_per_candidate = visual_views_per_candidate
+         self.visual_grounding_reference = visual_grounding_reference
++        if automatic_visual_grounding and (
++            self.cuda_visual_batch is None or visual_views_per_candidate != 2 or max_visual_claims < 2
++            or visual_grounding_reference is not None
++        ):
++            raise ValueError("El cotejo automático requiere el lote CUDA multivista")
++        self.automatic_visual_grounding = automatic_visual_grounding
+ 
+     def run(self, operation, payload, cancelled):
+         directory = self.operations / operation["operation_id"]
+@@ -495,18 +518,21 @@
+                           dialogue_provenance=handoff["provenance"])
+         reviewed = visual_claims(source)
+         details = grounded_visual_details(source, reviewed)
+-        if self.visual_grounding_reference is not None:
++        if self.automatic_visual_grounding or self.visual_grounding_reference is not None:
+             reviewed = [*(row for row in details if row["status"] == "requires_image_grounding"), *reviewed]
+         plan = prepare_visual_refinement(visual, reviewed,
+                                          ground_compound_claims=bool(self.cuda_visual_batch))
+-        deferred_ids = {item["claim_id"] for item in plan["claims"][self.max_visual_claims:]}
++        if self.automatic_visual_grounding:
++            checks, probes = budget_visual_checks(plan["claims"], self.max_visual_claims)
++        else:
++            checks, probes = plan["claims"][:self.max_visual_claims], {}
++        deferred_ids = {item["claim_id"] for item in plan["claims"]} - {item["claim_id"] for item in checks}
+         reviewed = [item for item in reviewed if item["claim"]["claim_id"] not in deferred_ids]
+         report, qualified, receipts = {}, {}, {}
+         view_timing = {"photo_selection_seconds": 0.0, "geometry_filter_seconds": 0.0,
+                        "quality_or_joint_worker_seconds": 0.0, "selection_reused": False}
+         joint_records, joint_workers = {}, []
+-        joint_claims = [claim for claim in plan["claims"][:self.max_visual_claims]
+-                        if not claim["requires_orientation"]]
++        joint_claims = [*(claim for claim in checks if not claim["requires_orientation"]), *probes.values()]
+ 
+         def assess(stage, cid, photo, path, cancellation):
+             response, receipt = self.inference.gate_and_claims(
+@@ -538,7 +564,7 @@
+             qualified, report, receipts, view_timing = self.qualified_views(
+                 operation, source, directory, cancelled, assess=joint_assessment,
+                 assess_batch=assess_batch if self.cuda_visual_batch else None,
+-                candidate_order=order,
++                candidate_order=order, prefer_companion=bool(probes),
+             )
+             visual = replace(visual, mapillary_evidence_by_candidate=qualified)
+         if deferred_ids or qualified:
+@@ -580,9 +606,18 @@
+         started = monotonic()
+         grounding_reviews = (self.visual_grounding_reference(handoff, plan, results)
+                              if self.visual_grounding_reference is not None else {})
++        binding_results = None
++        if self.automatic_visual_grounding:
++            binding_results = {}
++            for task in plan["physical"]["tasks"]:
++                task_id, claim_id = task["task_id"], task["claim"]["claim_id"]
++                if task_id in reused and claim_id in probes:
++                    check = joint_records.get((task["image_sha256"], probes[claim_id]["claim_id"]))
++                    if check is not None:
++                        binding_results[task_id] = check
+         outcome = combine_visual_refinement(
+             visual, plan, results, beta_visual=0.1, require_distinctive_evidence=True,
+-            grounding_reviews=grounding_reviews,
++            grounding_reviews=grounding_reviews, binding_results=binding_results,
+         )
+         reranking_seconds = monotonic() - started
+         fallback = outcome["fallback"]
+@@ -594,6 +629,9 @@
+             "photography": report, "quality": receipts, "results": outcome["visual_results"],
+             "physical_results": outcome["physical_results"], "plan": plan, "deferred_claim_ids": sorted(deferred_ids),
+             **({"grounding_reviews": grounding_reviews} if grounding_reviews else {}),
++            **({"binding_corroboration": [row for row in outcome["aggregate"]["candidates"]
++                                         if row["coverage_status"] == "available"],
++                "binding_probe_count": len(binding_results)} if binding_results is not None else {}),
+             "grounded_text_details": details,
+             "generic_support_suppressed": outcome["generic_support_suppressed"],
+         }, fallback), {**telemetry, "visual_timing": {**view_timing,
+@@ -612,7 +650,7 @@
+         return combined
+ 
+     def qualified_views(self, operation, source, directory, cancelled, *, assess=None, assess_batch=None,
+-                        candidate_order=None):
++                        candidate_order=None, prefer_companion=False):
+         if assess is None and assess_batch is None:
+             assess = self.inference.quality
+         if hasattr(self.inference, "visual_profile"):
+@@ -650,6 +688,15 @@
+                     item[1]["classification"] != "camera_inside_candidate", item[1]["surface_distance_m"],
+                     item[1]["rank"], item[1]["global_record_id"],
+                 ))
++                if prefer_companion and options:
++                    first = options[0][1]
++                    sequence = first["provenance"].get("sequence_id")
++                    if sequence:
++                        partner = next((index for index, (_, row) in enumerate(options[1:], 1)
++                                        if row["candidate_id"] == first["candidate_id"]
++                                        and row["provenance"].get("sequence_id") not in (None, sequence)), None)
++                        if partner is not None:
++                            options.insert(1, options.pop(partner))
+                 photos = {}
+                 for view_key, row in options[:self.max_visual_views]:
+                     image_id = row["global_record_id"]

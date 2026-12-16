@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 import anyio
-from ..dialogue_sessions import DialogueConflict, DialogueUnavailable
+from ..dialogue_application_sessions import DialogueConflict, DialogueUnavailable
 from ..models import DialogueAnswerRequest, DialogueStartRequest
 
 router=APIRouter(prefix="/api/v1/dialogue")

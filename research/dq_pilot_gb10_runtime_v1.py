@@ -15,11 +15,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-from research.dq_pilot_flexible_v1 import build_concise_messages, is_concise_request, project_flexible_round
+from research.dq_pilot_flexible_v1 import (
+    build_concise_messages, is_concise_request, is_spanish_request, project_flexible_round, uses_question_stop,
+)
+from research.dq_pilot_development_batch import BATCH_PROMPT, BATCH_REASON, is_batch, project_batch
+from research.dq_pilot_e1_multivisual import ADAPTIVE, ADAPTIVE_PROCESSOR, PROFILES, multi_profile, request_image_layout
 from research.dq_pilot_iterative_controller_v1 import canonical
 from research.dq_pilot_generation_transaction_v1 import GenerationTransaction, GenerationTransactionError
 from research.dq_pilot_runtime_manifest_v2 import RuntimeManifestSpec
 from research.dq_pilot_zero_shot_v1 import DQPilotHostError, INSTRUCTIONS, SYSTEM_PROMPT, validate_native_question
+
+
+from src.tfg_phase0 import dq_flexible_abstention as abstention
 
 
 REQUEST_CONTRACT = "dq-pilot13-native-round-request-v1"
@@ -112,6 +119,127 @@ def _reject_forbidden(value: Any, path: str = "request") -> None:
             _reject_forbidden(child, f"{path}[{index}]")
 
 
+def concise_request_messages(request):
+    from research.dq_pilot_e1_multivisual import adaptive_messages, grouped_messages
+    from src.tfg_phase0 import dq_iterative_context as observer
+
+    if request.get("observer_context_version") == observer.UNNUMBERED_OBSERVER_VERSION:
+        anchored = {**request, "observer_context_version": observer.ANCHORED_OBSERVER_VERSION}
+        native = concise_request_messages(anchored)
+        task = observer.unnumbered_observer_prompt(native, request)
+        native.update(observer_context_version=observer.UNNUMBERED_OBSERVER_VERSION,
+                      system_prompt_sha256=sha256_bytes(native["messages"][0]["content"].encode()),
+                      instruction_sha256=sha256_bytes(task.encode()))
+        return native
+
+    images = request["images"]
+    profile = multi_profile(request.get("session_id"))
+    refs = ["I1", "I2", "I3", "I4"] if profile else [row["image_ref"] for row in images]
+    native = build_concise_messages(image_refs=refs, dialogue_history=request["history"]["native_text"],
+                                    spanish=is_spanish_request(request))
+    if request.get("observer_context_version") in {
+        "dq-flexible-physical-observer-v3", "dq-flexible-physical-observer-v4",
+        "dq-flexible-physical-observer-v5",
+    }:
+        from src.tfg_phase0 import dq_iterative_context
+
+        accumulated = request.get("accumulated_description")
+        if (profile != "DEV" or request.get("visual_profile") != ADAPTIVE
+                or is_batch(request) or request.get("automatic_abstention")
+                or ("iterative_context" in request) != (request["round_index"] > 0)
+                or not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated):
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt Flexible conciso incompatible")
+        try:
+            compact = request["observer_context_version"] == dq_iterative_context.COMPACT_OBSERVER_VERSION
+            if compact and request["round_index"]:
+                history = dq_iterative_context.render_observations(request)
+            else:
+                history = (dq_iterative_context.render(request, compact=True) if request["round_index"]
+                           else request["history"]["native_text"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
+        version = request["observer_context_version"]
+        prompt = dq_iterative_context.CONCISE_OBSERVER_PROMPT
+        if version in (dq_iterative_context.ANCHORED_OBSERVER_VERSION, dq_iterative_context.COMPACT_OBSERVER_VERSION):
+            prompt += dq_iterative_context.ANCHOR_INSTRUCTION
+        native["messages"][0]["content"] = prompt
+        native["messages"][1]["content"][-1]["text"] = (
+            "\nDialogue History:\n" + history + "\nDescripción acumulada:\n" + accumulated
+        )
+        if compact and request["round_index"]:
+            native["messages"][1]["content"][-1]["text"] = "\n" + history
+        native["observer_context_version"] = version
+        native["system_prompt_sha256"] = sha256_bytes(prompt.encode())
+        if request["round_index"]:
+            native["iterative_context_version"] = dq_iterative_context.VERSION
+        return adaptive_messages(native, request)
+    if "observer_context_version" in request:
+        from src.tfg_phase0 import dq_iterative_context
+
+        version = request["observer_context_version"]
+        if (version != dq_iterative_context.OBSERVER_CONTEXT_VERSION or profile != "DEV"
+                or request.get("visual_profile") != ADAPTIVE
+                or is_batch(request) or request.get("automatic_abstention")):
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt del observador físico incompatible")
+        native["observer_context_version"] = version
+        native["messages"][0]["content"] += dq_iterative_context.OBSERVER_SYSTEM_INSTRUCTION
+        native["messages"][1]["content"][0]["text"] = dq_iterative_context.OBSERVER_TASK
+        native["instruction_sha256"] = sha256_bytes(dq_iterative_context.OBSERVER_TASK.encode())
+    if request.get("automatic_abstention") is True:
+        if profile != "DEV" or is_batch(request):
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "abstención exclusiva de Flexible B")
+        accumulated = request.get("accumulated_description")
+        if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
+        instruction = "Decide si hay una pregunta adicional útil siguiendo el formato indicado."
+        if request.get("abstention_format") == abstention.COMPACT_CONTRACT:
+            historical_question_prompt = native["messages"][0]["content"]
+            prompt_version = request.get("question_prompt_version")
+            if prompt_version == abstention.OBSERVER_PROMPT_VERSION:
+                historical_question_prompt += "\n" + abstention.OBSERVER_QUESTION_INSTRUCTION
+                native["question_prompt_version"] = prompt_version
+            native["messages"][0]["content"] = (
+                "Elige una sola salida. Si hay una pregunta útil, sigue estas instrucciones: "
+                + historical_question_prompt + "\n" + abstention.COMPACT_INSTRUCTION
+            )
+        else:
+            native["messages"][0]["content"] = abstention.SYSTEM_PROMPT
+        native["messages"][1]["content"][0]["text"] = instruction
+        native["messages"][1]["content"][-1]["text"] += "\nDescripción acumulada:\n" + accumulated
+        native["system_prompt_sha256"] = sha256_bytes(native["messages"][0]["content"].encode())
+        native["instruction_sha256"] = sha256_bytes(instruction.encode())
+    if is_batch(request):
+        native["messages"][0]["content"] = BATCH_PROMPT
+        native["system_prompt_sha256"] = hashlib.sha256(BATCH_PROMPT.encode()).hexdigest()
+    if request.get('visual_profile') == ADAPTIVE:
+        request_image_layout(request)
+        accumulated = request.get('accumulated_description')
+        if not isinstance(accumulated, str) or not accumulated.strip() or "\x00" in accumulated:
+            raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "descripción acumulada inválida")
+        history_text = native["messages"][1]["content"][-1]
+        message = native["messages"][0]
+        if "iterative_context" in request:
+            from src.tfg_phase0 import dq_iterative_context
+
+            try:
+                history_text["text"] = dq_iterative_context.render(request)
+            except (KeyError, TypeError, ValueError) as error:
+                raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
+            message["content"] += dq_iterative_context.INSTRUCTION
+            native["iterative_context_version"] = dq_iterative_context.VERSION
+        if not request.get("automatic_abstention"):
+            history_text["text"] += "\nDescripción acumulada:\n" + accumulated
+        message["content"] += (
+            " Una celda sin evidencia visual sigue siendo candidata. No infieras ni inventes rasgos "
+            "de esa celda, ni interpretes la falta de foto como ausencia física. No descartes ningún "
+            "lugar por cobertura. Considera solo diferencias visibles y la descripción acumulada; "
+            "en la pregunta al testigo omite posiciones, identificadores y referencias al panel."
+        )
+        native["system_prompt_sha256"] = sha256_bytes(message["content"].encode())
+        return adaptive_messages(native, request)
+    return grouped_messages(native, images) if profile else native
+
+
 def load_and_validate_request(path: Path) -> tuple[dict[str, Any], str]:
     raw = path.read_bytes()
     file_hash = sha256_bytes(raw)
@@ -132,11 +260,20 @@ def load_and_validate_request(path: Path) -> tuple[dict[str, Any], str]:
     if constraints != {"ground_truth_used": False, "coordinates_sent": False, "ranks_sent": False, "scores_sent": False, "answerer_used": False, "cmpl_used": False, "question_templates_used": False, "translation_performed": False}:
         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "restricciones request divergentes")
     images = request.get("images", [])
-    if len(images) != 4 or [row.get("image_ref") for row in images] != ["I1", "I2", "I3", "I4"]:
-        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "se requieren I1-I4")
-    if [row.get("candidate_ref") for row in images] != ["C1", "C2", "C3", "C4"]:
-        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "se requieren C1-C4")
-    if len({row.get("sha256") for row in images}) != 4:
+    profile = multi_profile(request.get("session_id"))
+    if profile and (request["round_index"] not in (range(3) if profile=="DEV" and not is_batch(request) else
+                      (0,) if profile=="DEV" else (1,))
+                    or request.get("processor_expectation", {}).get("profile") !=
+                       (ADAPTIVE_PROCESSOR if request.get("visual_profile") == ADAPTIVE else
+                        "dq-development-profile-b" if profile=="DEV" else f"dq-e1-multivisual-{profile}")):
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil multivisual ajeno a E1")
+    try:
+        layout = request_image_layout(request)
+    except ValueError as error:
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", str(error)) from error
+    if [(row.get("image_ref"), row.get("candidate_ref")) for row in images] != layout:
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "grupo u orden visual divergente")
+    if len({row.get("sha256") for row in images}) != len(layout):
         raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "imágenes físicas duplicadas")
     history = request.get("history")
     if not isinstance(history, Mapping) or type(history.get("native_text")) is not str or type(history.get("turn_count")) is not int or not isinstance(history.get("prior_questions"), list) or any(type(value) is not str for value in history["prior_questions"]):
@@ -145,10 +282,21 @@ def load_and_validate_request(path: Path) -> tuple[dict[str, Any], str]:
         raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "historial divergente")
     prompt_identity = request.get("native_prompt_identity", {})
     instruction_index = prompt_identity.get("instruction_index")
+    if (type(request.get("automatic_abstention", False)) is not bool
+            or request.get("automatic_abstention") and (profile != "DEV" or is_batch(request))
+            or "abstention_format" in request and (
+                request.get("automatic_abstention") is not True
+                or request["abstention_format"] != abstention.COMPACT_CONTRACT)
+            or "question_prompt_version" in request and (
+                request.get("abstention_format") != abstention.COMPACT_CONTRACT
+                or request["question_prompt_version"] != abstention.OBSERVER_PROMPT_VERSION)):
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "perfil de abstención inválido")
+    if "iterative_context" in request and (profile != "DEV" or request.get("visual_profile") != ADAPTIVE):
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "contexto iterativo exclusivo de Flexible adaptativo")
+    if "observer_context_version" in request and not is_concise_request(request):
+        raise DQPilotRuntimeError("REQUEST_INVALID", "validation", "prompt del observador físico ajeno a Flexible")
     if is_concise_request(request):
-        regenerated = build_concise_messages(
-            image_refs=[row["image_ref"] for row in images], dialogue_history=history["native_text"]
-        )
+        regenerated = concise_request_messages(request)
         if (request.get("native_messages") != regenerated.pop("messages")
                 or prompt_identity != regenerated or history["turn_count"] != request["round_index"]):
             raise DQPilotRuntimeError("REQUEST_HASH_MISMATCH", "validation", "prompt Flexible divergente")
@@ -193,7 +341,16 @@ def validate_authorization(
     mode: str,
     require_approved: bool = True,
     cpu_only: bool = False,
+    image_count: int = 4,
+    adaptive_visual: bool = False,
+    ats_sequential: bool = False,
 ) -> None:
+    allowed_images = range(11) if adaptive_visual else (10, 39)
+    adaptive_draft = adaptive_visual and not require_approved
+    if (ats_sequential and not adaptive_visual
+            or (adaptive_visual or image_count != 4) and (image_count not in allowed_images
+                or not (cpu_only or ats_sequential or adaptive_draft) or mode != "one_shot")):
+        raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "authorization", "images")
     expected = {
         "schema_version": "1.0",
         "contract_version": document.get("contract_version"),
@@ -214,7 +371,7 @@ def validate_authorization(
         "maximum_model_loads": 1,
         "maximum_generate_calls": 1,
         "queries": 1,
-        "images": 4,
+        "images": image_count,
         "generation": GENERATION,
         "network_permitted": False,
         "downloads_permitted": False,
@@ -393,7 +550,8 @@ class DQPilotRuntime:
                 raise DQPilotRuntimeError("RUNTIME_FAILED", "admission", f"runtime {self.state}")
             request, request_sha = load_and_validate_request(request_path)
             concise = is_concise_request(request)
-            if concise and (not self.cpu_only or self.policy.mode != "one_shot"):
+            ats_sequential = getattr(self.backend, "ats_adaptive_cuda", False)
+            if concise and (not (self.cpu_only or ats_sequential) or self.policy.mode != "one_shot"):
                 raise DQPilotRuntimeError("REQUEST_INVALID", "admission", "Flexible requiere CPU one-shot")
             if self.session_id is None:
                 self.session_id = request.get("session_id")
@@ -405,7 +563,8 @@ class DQPilotRuntime:
                 raise DQPilotRuntimeError("AUTHORIZATION_SCOPE_MISMATCH", "admission", "máximo de requests de la sesión")
             if self.request_sequence == 0:
                 self._stage("PRELOAD", request_id=request["request_id"], request_sequence=1)
-            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode, cpu_only=self.cpu_only)
+            validate_authorization(authorization, request_sha256=request_sha, runtime_sha256=identities["runtime_sha256"], runtime_implementation_sha256=identities["runtime_implementation_sha256"], checkpoint_manifest_sha256=identities["checkpoint_manifest_sha256"], worker_sha256=identities["worker_sha256"], execution_supervisor_sha256=identities["execution_supervisor_sha256"], panel_artifact_sha256=identities["panel_artifact_sha256"], ranking_artifact_sha256=identities["ranking_artifact_sha256"], configuration_sha256=identities["configuration_sha256"], preflight_sha256=identities["preflight_sha256"], source_panel_sha256=request["source_panel_sha256"], source_ranking_sha256=request["source_ranking_sha256"], output_root=str(operation_root), normalized_runtime_sha256=identities.get("normalized_runtime_sha256"), checkpoint_root=identities.get("checkpoint_root"), checkpoint_auxiliary_sha256=identities.get("checkpoint_auxiliary_sha256"), panel_ranking_lineage_sha256=identities.get("panel_ranking_lineage_sha256"), source_package_manifest_sha256=identities.get("source_package_manifest_sha256"), failed_run_manifest_sha256=identities.get("failed_run_manifest_sha256"), mode=self.policy.mode, cpu_only=self.cpu_only, image_count=len(request["images"]),
+                                   adaptive_visual=request.get("visual_profile") == ADAPTIVE, ats_sequential=ats_sequential)
             snapshot = dict(self.probe.snapshot())
             resource_snapshot = getattr(self.backend, "resource_snapshot", None)
             if callable(resource_snapshot):
@@ -451,9 +610,31 @@ class DQPilotRuntime:
             private = transaction.commit_private(generation["raw_output"], {key: value for key, value in generation.items() if key != "raw_output"})
             transaction.validation_started()
             prior_questions = request.get("history", {}).get("prior_questions", [])
+            abstention_reason = None
             try:
-                if concise:
-                    if generation.get("termination_reason") != "eos_or_stop_token":
+                if request.get("automatic_abstention"):
+                    try:
+                        kind, body = abstention.parse_output(
+                            generation["raw_output"], generation.get("termination_reason"),
+                            contract=request.get("abstention_format", abstention.CONTRACT),
+                        )
+                    except ValueError as error:
+                        raise DQPilotHostError(["native_output:invalid_flexible_decision"]) from error
+                    if kind == "no_useful_question":
+                        abstention_reason = body
+                        checked = {"public_question": None}
+                    else:
+                        checked = project_flexible_round(
+                            generation["raw_output"], request=request, request_sha256=request_sha,
+                        )
+                elif is_batch(request):
+                    if generation.get("termination_reason") not in (BATCH_REASON,"eos_or_stop_token"):
+                        raise DQPilotHostError(["batch:termination_incomplete"])
+                    checked = project_batch(generation["raw_output"], request=request, request_sha256=request_sha)
+                elif concise:
+                    reason = generation.get("termination_reason")
+                    if reason != "eos_or_stop_token" and not (
+                            uses_question_stop(request) and reason == "question_block_closed"):
                         raise DQPilotHostError(["native_output:termination_incomplete"])
                     checked = project_flexible_round(
                         generation["raw_output"], request=request, request_sha256=request_sha,
@@ -464,7 +645,7 @@ class DQPilotRuntime:
                 transaction.host_decision(decision="REJECT", reasons=list(error.reasons), question=None, raw_commit_sha256=private["raw_commit_sha256"])
                 transaction.terminal(status="HOST_REJECTED")
                 raise DQPilotRuntimeError("PUBLIC_OUTPUT_INVALID", "validation", ",".join(error.reasons)) from error
-            host_decision = transaction.host_decision(decision="ACCEPT", reasons=[], question=checked["public_question"], raw_commit_sha256=private["raw_commit_sha256"])
+            host_decision = transaction.host_decision(decision="ACCEPT", reasons=[abstention_reason] if abstention_reason else [], question=checked["public_question"], raw_commit_sha256=private["raw_commit_sha256"])
             result = {
                 "schema_version": "1.0", "contract_version": RESULT_CONTRACT,
                 "status": "generated", "request_id": request["request_id"],
@@ -476,6 +657,13 @@ class DQPilotRuntime:
                 "reasoning_public": False, "ground_truth_used": False,
                 "host_validation": {"format": True, "text_safety": True, "exact_redundancy": True},
             }
+            if abstention_reason:
+                result.update(
+                    contract_version=request.get("abstention_format", abstention.CONTRACT),
+                    kind="no_useful_question",
+                    reason=abstention_reason,
+                    host_validation={"structure": "accepted", "semantic": "not_evaluated"},
+                )
             self.request_sequence += 1
             self.completed_request_ids.add(request["request_id"])
             self.completed_rounds.add(request["round_index"])
@@ -708,11 +896,19 @@ class TransformersGB10Backend:
             for image in images.values(): image.close()
         preparation_ms = (time.perf_counter() - preparation_started) * 1000
         expectation = request.get("processor_expectation")
-        observed_grid = inputs.image_grid_thw.tolist()
-        observed_shape = list(inputs.pixel_values.shape)
+        observed_grid = inputs["image_grid_thw"].tolist() if "image_grid_thw" in inputs else []
+        observed_shape = list(inputs["pixel_values"].shape) if "pixel_values" in inputs else []
         observed_tokens = int(inputs.input_ids.shape[1])
-        if not isinstance(expectation, Mapping) or set(expectation) != {"profile", "preprocessing", "image_order", "input_tokens", "pixel_values_shape", "image_grid_thw"} or type(expectation.get("profile")) is not str or expectation.get("preprocessing") != "rgb-convert-no-exif-transpose" or expectation.get("image_order") != ["I1", "I2", "I3", "I4"] or type(expectation.get("input_tokens")) is not int or not isinstance(expectation.get("pixel_values_shape"), list) or not isinstance(expectation.get("image_grid_thw"), list):
+        if not isinstance(expectation, Mapping) or set(expectation) != {"profile", "preprocessing", "image_order", "input_tokens", "pixel_values_shape", "image_grid_thw"} or type(expectation.get("profile")) is not str or expectation.get("preprocessing") != "rgb-convert-no-exif-transpose" or expectation.get("image_order") != [r["image_ref"] for r in request["images"]] or type(expectation.get("input_tokens")) is not int or not isinstance(expectation.get("pixel_values_shape"), list) or not isinstance(expectation.get("image_grid_thw"), list):
             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "perfil processor no congelado")
+        profile = multi_profile(request.get("session_id"))
+        ats_cuda = (getattr(self, "ats_adaptive_cuda", False) and profile == "DEV"
+                    and request.get("visual_profile") == ADAPTIVE and not request.get("automatic_abstention"))
+        if profile:
+            visual_tokens = sum(t*h*w//4 for t,h,w in observed_grid)
+            max_positions = self.model.config.text_config.max_position_embeddings
+            if (self.execution_device != "cpu" and not ats_cuda) or (profile != "DEV" and visual_tokens != PROFILES[profile]["visual_tokens"]) or observed_tokens + GENERATION["max_new_tokens"] > max_positions:
+                raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "presupuesto multivisual divergente")
         if image_order != expectation["image_order"] or observed_grid != expectation["image_grid_thw"] or observed_shape != expectation["pixel_values_shape"] or observed_tokens != expectation["input_tokens"]:
             raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "processor H27 divergente")
         if self.execution_device == "cpu":
@@ -720,10 +916,45 @@ class TransformersGB10Backend:
                 raise DQPilotRuntimeError("REQUEST_INVALID", "processor", "entrada fuera de CPU")
         else:
             inputs = inputs.to(self.execution_device)
-        timer = _FirstTokenTimer(time.perf_counter)
+        timer = _FirstTokenTimer(time.perf_counter, getattr(self, "on_first_token", None))
+        stop = None
+        stop_options = {}
+        if uses_question_stop(request):
+            if self.execution_device != "cpu" and not ats_cuda:
+                raise DQPilotRuntimeError("REQUEST_INVALID", "generation", "parada experimental exclusiva CPU")
+            from transformers import StoppingCriteriaList
+            from research.dq_pilot_question_stop import GeneratedQuestionStop
+            if request.get("automatic_abstention"):
+                stop = abstention.generation_stopper(
+                    self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"],
+                    contract=request.get("abstention_format", abstention.CONTRACT),
+                )
+            else:
+                stop = GeneratedQuestionStop(self.processor.tokenizer, observed_tokens, GENERATION["eos_token_ids"], batch=is_batch(request))
+            stop_options["stopping_criteria"] = StoppingCriteriaList([stop])
+            recovery = request.get("question_recovery", {})
+            if ats_cuda or recovery.get("version") == "dq-flexible-admission-v11-variable-panel":
+                from transformers import LogitsProcessorList
+                from scripts.dq_exact_question_repetition import ExactQuestionRepetition
+
+                opening = request["native_messages"][1]["content"][0]["text"]
+                focus = opening.partition("Propiedad pendiente para comprobar en el panel: ")[2].split(". ", 1)[0]
+                exact_repeat = ExactQuestionRepetition(
+                    self.processor.tokenizer, observed_tokens, request["history"]["prior_questions"],
+                    physical_question=True,
+                    presence_probe=focus.startswith(("presencia de ", "arbolado ")),
+                    require_concrete_question=(request["round_index"] == 2
+                                       and request.get("question_recovery", {}).get("retry") == "semantic"),
+                )
+                exact_repeat.bind_semantic_retry(request.get("question_recovery"))
+                timer.on_generated_token = exact_repeat.observe
+                stop_options["logits_processor"] = LogitsProcessorList([exact_repeat])
+        on_model_generate = getattr(self, 'on_model_generate', None)
+        if on_model_generate is not None:
+            on_model_generate()
         started = time.perf_counter()
         with self.torch.inference_mode():
-            output = self.model.generate(**inputs, do_sample=False, num_beams=1, max_new_tokens=1024, repetition_penalty=1.05, eos_token_id=GENERATION["eos_token_ids"], pad_token_id=GENERATION["pad_token_id"], use_cache=True, streamer=timer, return_dict_in_generate=True)
+            output = self.model.generate(**inputs, do_sample=False, num_beams=1, max_new_tokens=1024, repetition_penalty=1.05, eos_token_id=GENERATION["eos_token_ids"], pad_token_id=GENERATION["pad_token_id"], use_cache=True, streamer=timer, return_dict_in_generate=True, **stop_options)
         if self.execution_device != "cpu":
             self.torch.cuda.synchronize(0)
         generation_ms = (time.perf_counter() - started) * 1000
@@ -733,10 +964,30 @@ class TransformersGB10Backend:
         token_ids = output.sequences[0, input_tokens:].detach().cpu().tolist()
         raw = self.processor.decode(token_ids, skip_special_tokens=True, clean_up_tokenization_spaces=False)
         generated = len(token_ids)
-        metrics = {"raw_output": raw, "image_preparation_ms": preparation_ms, "input_tokens": input_tokens, "generated_tokens": generated, "generation_ms": generation_ms, "time_to_first_token_ms": (timer.first_token_at - started) * 1000 if timer.first_token_at else None, "tokens_per_second": generated / (generation_ms / 1000) if generation_ms > 0 else None, "image_grid_thw": inputs.image_grid_thw.detach().cpu().tolist(), "pixel_values_shape": list(inputs.pixel_values.shape), "termination_reason": "eos_or_stop_token" if token_ids and token_ids[-1] in GENERATION["eos_token_ids"] else "maximum_new_tokens" if generated >= 1024 else "other"}
+        metrics = {"raw_output": raw, "image_preparation_ms": preparation_ms, "input_tokens": input_tokens, "generated_tokens": generated, "generation_ms": generation_ms, "time_to_first_token_ms": (timer.first_token_at - started) * 1000 if timer.first_token_at else None, "tokens_per_second": generated / (generation_ms / 1000) if generation_ms > 0 else None, "image_grid_thw": observed_grid, "pixel_values_shape": observed_shape, "termination_reason": "eos_or_stop_token" if token_ids and token_ids[-1] in GENERATION["eos_token_ids"] else "maximum_new_tokens" if generated >= 1024 else "other"}
+        if stop is not None and stop.matched_at == generated and token_ids[-1] not in GENERATION["eos_token_ids"]:
+            from research.dq_pilot_question_stop import QUESTION_CLOSED
+            metrics["termination_reason"] = (
+                stop.termination_reason if request.get("automatic_abstention")
+                else BATCH_REASON if is_batch(request) else QUESTION_CLOSED
+            )
+            if stop.token_overhang:
+                if not raw.endswith(stop.token_overhang):
+                    raise DQPilotRuntimeError("BACKEND_GENERATE_FAILED", "generation", "frontera de cierre divergente")
+                metrics["raw_output"] = raw.removesuffix(stop.token_overhang)
+                metrics["question_stop_token_overhang"] = stop.token_overhang
+        if timer.on_generated_token is not None:
+            metrics["exact_repeat_masked_steps"] = exact_repeat.masked_steps
         if self.execution_device != "cpu":
             metrics.update(cuda_peak_allocated_bytes=self.torch.cuda.max_memory_allocated(0),
                            cuda_peak_reserved_bytes=self.torch.cuda.max_memory_reserved(0))
+        if (request.get("abstention_format") == abstention.COMPACT_CONTRACT
+                or multi_profile(request["session_id"]) == "DEV" and not request.get("automatic_abstention")):
+            metrics["termination_evidence"] = abstention.termination_evidence(
+                self.processor.tokenizer, token_ids, eos_ids=GENERATION["eos_token_ids"],
+                pad_id=GENERATION["pad_token_id"], maximum=GENERATION["max_new_tokens"],
+                stopper=stop, reason=metrics["termination_reason"],
+            )
         del output, inputs, messages, images
         return metrics
 
@@ -762,11 +1013,18 @@ class TransformersGB10Backend:
 
 
 class _FirstTokenTimer:
-    def __init__(self, clock: Callable[[], float]):
+    def __init__(self, clock: Callable[[], float], on_first_token=None):
         self.clock = clock; self.calls = 0; self.first_token_at = None
+        self.on_first_token = on_first_token
+        self.on_generated_token = None
     def put(self, value) -> None:
         self.calls += 1
-        if self.calls == 2 and self.first_token_at is None: self.first_token_at = self.clock()
+        if self.calls == 2:
+            self.first_token_at = self.clock()
+            if self.on_first_token is not None:
+                self.on_first_token()
+        if self.calls > 1 and self.on_generated_token is not None:
+            self.on_generated_token(value.item())
     def end(self) -> None: pass
 
 

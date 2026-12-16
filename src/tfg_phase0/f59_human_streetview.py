@@ -29,8 +29,12 @@ class F59Error(ValueError):
 
 
 def dataset_id(document: Mapping[str, Any]) -> str:
+    return _dataset_id(document, DATASET_PREFIX)
+
+
+def _dataset_id(document: Mapping[str, Any], prefix: str) -> str:
     identity = {key: document[key] for key in ("contract_version", "protocol", "catalogs", "observations", "limitations")}
-    return DATASET_PREFIX + hashlib.sha256(canonical_bytes(identity)).hexdigest()
+    return prefix + hashlib.sha256(canonical_bytes(identity)).hexdigest()
 
 
 def build_dataset(spec: Mapping[str, Any], catalogs: Mapping[str, Any]) -> dict[str, Any]:
@@ -119,21 +123,31 @@ def build_control_plan(dataset: Mapping[str, Any], sidecar: Mapping[str, Any], r
     return {"schema_version": "1.0", "contract_version": "f59-six-control-plan-v1", "dataset_id": dataset["dataset_id"], "controls": controls, "coordinates_present": False, "limitations": ["human_english_control_not_qwen", "automatic_checks_do_not_replace_human_review"]}
 
 
-def run_rankings(plan: Mapping[str, Any], retriever: Any) -> dict[str, Any]:
+def _collect_rankings(plan, retriever, change_error):
+    """Ambas series F5.9 comparten el recorrido exhaustivo y la identidad del checkpoint."""
     rows, checkpoint = [], None
     for control in plan["controls"]:
         started = time.perf_counter(); response = retriever.retrieve_many(gallery_ids=GALLERIES, query_id=control["control_id"], text=control["text"], language=control["language"], k=10); elapsed = (time.perf_counter() - started) * 1000
         current = response["model"]["checkpoint_sha256"]; checkpoint = current if checkpoint is None else checkpoint
-        if checkpoint != current: raise F59Error("checkpoint cambió durante F5.9")
+        if checkpoint != current: raise change_error
         for retrieval in response["retrievals"]:
             _validate_results(retrieval["results"])
             rows.append({"source_query_id": control["source_query_id"], "control_id": control["control_id"], "kind": control["kind"], "source": control["source"], "language": control["language"], "text_sha256": control["text_sha256"], "gallery_id": retrieval["gallery_id"], "top_k": 10, "results": retrieval["results"], "retrieval_ms": response["timings_ms"]["total"], "pipeline_elapsed_ms": elapsed})
+    return rows, checkpoint
+
+
+def run_rankings(plan: Mapping[str, Any], retriever: Any) -> dict[str, Any]:
+    rows, checkpoint = _collect_rankings(plan, retriever, F59Error("checkpoint cambió durante F5.9"))
     document = {"schema_version": "1.0", "contract_version": "f59-exploratory-rankings-v1", "ranking_id": "", "checkpoint_sha256": checkpoint, "gallery_ids": list(GALLERIES), "ranking_method": "exhaustive_cosine", "top_k": 10, "rows": rows, "limitations": ["coordinates_not_used_for_retrieval", "no_prefiltering", "no_reranking", "frozen_embeddings"]}
     document["ranking_id"] = ranking_id(document); return document
 
 
 def ranking_id(document: Mapping[str, Any]) -> str:
-    return RANKING_PREFIX + hashlib.sha256(canonical_bytes({key: document[key] for key in document if key != "ranking_id"})).hexdigest()
+    return _ranking_id(document, RANKING_PREFIX)
+
+
+def _ranking_id(document: Mapping[str, Any], prefix: str) -> str:
+    return prefix + hashlib.sha256(canonical_bytes({key: document[key] for key in document if key != "ranking_id"})).hexdigest()
 
 
 def evaluate(dataset: Mapping[str, Any], rankings: Mapping[str, Any], *, dataset_sha256: str, plan_sha256: str, rankings_sha256: str) -> dict[str, Any]:

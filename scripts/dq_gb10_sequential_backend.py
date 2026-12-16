@@ -1,6 +1,6 @@
 """Backend ATS BF16/SDPA para preguntas B_adaptive bajo DQ56."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import platform
 from time import perf_counter
@@ -14,6 +14,7 @@ from src.tfg_phase0.dialogue_vpr_phase_trace import DialoguePhaseTrace
 
 PROFILE = "gb10_ats_sequential"
 TIMEOUT_SECONDS = 300
+PREFILL_MLP_TOKENS = 512
 
 
 def source_files(root):
@@ -34,6 +35,8 @@ def source_files(root):
     }
     if (repetition := root / "scripts/dq_exact_question_repetition.py").is_file():
         files["exact_question_repetition"] = repetition
+    if (recovery := root / "src/tfg_phase0/dq_recovery_policy.py").is_file():
+        files["question_recovery_policy"] = recovery
     return files
 
 
@@ -44,6 +47,49 @@ def validate_request(request):
             and ("iterative_context" in request) == (request["round_index"] > 0)
             and not request.get("automatic_abstention") and len(request["images"]) in (9, 10),
             "El perfil GB10 secuencial exige Flexible B_adaptive, historial por ronda, Top-10 y al menos nueve vistas")
+
+
+def inplace_prefill_mlp(mlp, hidden_states, silu):
+    gate = mlp.gate_proj(hidden_states)
+    silu(gate, inplace=True)
+    gate.mul_(mlp.up_proj(hidden_states))
+    return mlp.down_proj(gate)
+
+
+@contextmanager
+def reuse_prefill_mlp_buffers(language_model, torch):
+    from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import Qwen2MLP
+
+    layers = [layer.mlp for layer in language_model.layers]
+    require(all(type(mlp) is Qwen2MLP and not mlp.training and mlp.config.hidden_act == "silu"
+                and "forward" not in vars(mlp)
+                for mlp in layers), "MLP textual fuera del perfil Qwen2.5-VL SiLU")
+    forwards = [mlp.forward for mlp in layers]
+
+    def prefill_only(mlp, original):
+        def forward(hidden_states):
+            if hidden_states.shape[-2] == 1:
+                return original(hidden_states)
+            require(torch.is_inference_mode_enabled() and hidden_states.dtype == torch.bfloat16,
+                    "El prefill con búfer reutilizado exige inferencia BF16")
+            tokens = hidden_states.shape[-2]
+            if tokens <= PREFILL_MLP_TOKENS:
+                return inplace_prefill_mlp(mlp, hidden_states, torch.nn.functional.silu)
+            result = torch.empty_like(hidden_states)
+            for start in range(0, tokens, PREFILL_MLP_TOKENS):
+                stop = start + PREFILL_MLP_TOKENS
+                piece = hidden_states[..., start:stop, :]
+                result[..., start:stop, :].copy_(inplace_prefill_mlp(mlp, piece, torch.nn.functional.silu))
+            return result
+        return forward
+
+    for mlp, original in zip(layers, forwards, strict=True):
+        mlp.forward = prefill_only(mlp, original)
+    try:
+        yield
+    finally:
+        for mlp in layers:
+            del mlp.forward
 
 
 class SequentialATSBackend(TransformersGB10Backend):
@@ -100,13 +146,37 @@ class SequentialATSBackend(TransformersGB10Backend):
         validate_request(request)
         core = self.model.model
         original = core.get_image_features
+        apply_template = self.processor.apply_chat_template
         handles = {}
+
+        def prepare(*args, **kwargs):
+            inputs = apply_template(*args, **kwargs)
+            transfer = inputs.to
+
+            def transfer_text(*to_args, **to_kwargs):
+                # El encoder solo consume una vista cada vez. Evitar la copia
+                # FP32 del panel entero a CUDA y convertir cada vista al dtype
+                # que get_image_features aplica justo antes del encoder.
+                pixels = inputs.pop("pixel_values")
+                try:
+                    transfer(*to_args, **to_kwargs)
+                finally:
+                    inputs["pixel_values"] = pixels
+                return inputs
+
+            inputs.to = transfer_text
+            return inputs
+
+        def encode_one(pixels, grid, **kwargs):
+            return original(pixels.to(device=grid.device, dtype=core.visual.dtype), grid, **kwargs)
 
         def features(pixel_values, image_grid_thw, **kwargs):
             cuda = self.torch.cuda
             cuda.synchronize(0)
-            self.phase.mark("visual_encoder_started", images=len(image_grid_thw), **self.resource_snapshot())
-            result = encode_images_sequentially(original, pixel_values, image_grid_thw, **kwargs)
+            require(pixel_values.device.type == "cpu", "El panel completo se transfirió antes del encoder")
+            self.phase.mark("visual_encoder_started", images=len(image_grid_thw),
+                            pixel_staging="host_to_bf16_per_image", **self.resource_snapshot())
+            result = encode_images_sequentially(encode_one, pixel_values, image_grid_thw, **kwargs)
             cuda.synchronize(0)
             self.phase.mark("visual_encoder_finished", **self.resource_snapshot())
             before = cuda.memory_reserved(0)
@@ -116,13 +186,15 @@ class SequentialATSBackend(TransformersGB10Backend):
 
         def begin():
             handles.update(self.phase.instrument(self.model, include_vision=False, cuda=self.torch.cuda))
-            self.phase.mark("generation_started", **self.resource_snapshot())
+            self.phase.mark("generation_started", prefill_mlp="reuse_gate_buffer_blocks_512", **self.resource_snapshot())
 
         core.get_image_features = features
+        self.processor.apply_chat_template = prepare
         self.on_model_generate = begin
         self.on_first_token = lambda: self.phase.mark("first_token", **self.resource_snapshot())
         try:
-            result = super().generate(request=request, request_root=request_root)
+            with reuse_prefill_mlp_buffers(core.language_model, self.torch):
+                result = super().generate(request=request, request_root=request_root)
             self.phase.mark("generation_finished", reason=result["termination_reason"],
                             generated_tokens=result["generated_tokens"], generation_ms=result["generation_ms"],
                             **self.resource_snapshot())
@@ -131,6 +203,7 @@ class SequentialATSBackend(TransformersGB10Backend):
             for handle in handles.values():
                 handle.remove()
             del core.get_image_features
+            del self.processor.apply_chat_template
             self.on_model_generate = self.on_first_token = None
 
     def release(self, *, reason):

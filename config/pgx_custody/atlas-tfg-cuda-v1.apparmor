@@ -1,0 +1,31 @@
+# Solo para aa-exec del bootstrap de GPU. Sin asociación por ejecutable.
+abi <abi/4.0>,
+
+profile atlas-tfg-cuda-v1 {
+  userns,
+  capability sys_admin,
+  capability sys_chroot,
+  capability setpcap,
+  capability setgid,
+  capability setuid,
+  mount,
+  umount,
+  pivot_root,
+  signal,
+  ptrace (read, readby, tracedby),
+  network unix,
+
+  # El inventario de lectura lo cierra pivot_root antes del worker.
+  /** rmkix,
+  # unshare escribe los mapas antes de montar el proceso en solo lectura.
+  /proc/[0-9]*/{uid_map,gid_map,setgroups} w,
+  # El único submontaje de proc con escritura es el de tareas propias.
+  /proc/[0-9]*/task/[0-9]*/comm w,
+
+  /dev/{null,zero,random,urandom,nvidia0,nvidiactl,nvidia-uvm} w,
+  /dev/shm/** w,
+  /tmp/** w,
+  /var/lib/atlas-tfg-launcher-probes/operation-*/** w,
+  /srv/atlas-tfg/operator/packets/** w,
+  /.previous/ w,
+}

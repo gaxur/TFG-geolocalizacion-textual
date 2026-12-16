@@ -22,6 +22,8 @@ El contexto de partida no presenta una solución general capaz de localizar con 
 
 El objetivo es definir y, en una fase posterior, construir y evaluar un sistema híbrido que reciba una descripción en lenguaje natural y una zona aproximada, recupere candidatos geográficos, contraste sus evidencias y utilice preguntas de aclaración cuando persista la ambigüedad.
 
+El TFG estudia exclusivamente observadores situados en espacios exteriores. Las descripciones, las referencias geográficas del observador y las fotos testigo deben corresponder a posiciones exteriores. El ámbito incluye calles, plazas, avenidas, cruces, caminos, parques y jardines, así como monumentos, fachadas y escaparates que se puedan observar desde allí. Los interiores de edificios, viviendas, oficinas, comercios, museos y estaciones subterráneas quedan fuera del ámbito. DialogueVPR formula preguntas que el testigo pueda responder desde su posición exterior y utiliza vistas candidatas tomadas desde el exterior. Esta condición se aplica al desarrollo, a la acreditación, a las 50 descripciones definitivas y a las 400 ejecuciones experimentales.
+
 La salida prevista es un **Top-K de candidatos**: una lista ordenada de K ubicaciones, con coordenadas asociadas y una explicación de las coincidencias y discrepancias con la descripción. Recuperar un lugar o una zona compatible no equivale a estimar con precisión la posición de la persona dentro de esa zona.
 
 Madrid es el escenario objetivo. La bbox del piloto está fijada en D004; la extensión definitiva de Madrid y el conjunto de evaluación siguen pendientes. El ámbito puede ser una parte de la ciudad declarada previamente, pero no se recortará alrededor de la respuesta correcta de cada consulta. La zona aproximada aportada por el usuario y las pistas de su descripción sí podrán restringir la búsqueda. Se reutilizarán modelos preentrenados con pesos fijos, sin entrenamiento desde cero ni fine-tuning, y sin pedir a un LLM que adivine coordenadas. La preparación de imágenes, grafos o índices locales no modifica los pesos y forma parte del procesamiento de datos.
@@ -30,11 +32,11 @@ El objetivo incluye comparar CrossText2Loc y GOTPR como dos variantes de recuper
 
 El objetivo final es implementar y evaluar el recorrido principal del grafo de la sección 5: interpretación, generación geográfica, preselección sobre el catálogo offline, recuperación, verificación visual, diálogo y salida Top-K. El primer hito será un núcleo evaluable con LLM y un recuperador; la verificación y el diálogo son prioridades para alcanzar el sistema final, no requisitos para ejecutar ese primer hito. Wikidata/Wikipedia, las imágenes satelitales y el refinamiento con TOLoc quedan como extensiones condicionadas a su utilidad y al tiempo disponible. La sección 9 establece el orden de implementación y sus criterios de evaluación.
 
-La definición del sistema se acompaña de un [frontend interactivo](../frontend/README.md) conectado a la API interna y a CrossText2Loc. El MVP funcional se despliega localmente mediante [`compose.mvp.yaml`](../compose.mvp.yaml), con Nginx como servidor estático y proxy del mismo origen hacia FastAPI; su operación se documenta en [MVP.md](MVP.md). Presenta candidatos reales del catálogo piloto, pero no aporta por sí solo una evaluación experimental ni confirma la ubicación del usuario. La organización prevista del catálogo y la evaluación se resume en [MADRID_DATASET.md](MADRID_DATASET.md). La localización global y la precisión comparable a un GPS no constituyen compromisos del TFG.
+La definición del sistema se acompaña de un [frontend interactivo](../fases/04_integracion_ia/Frontend/README.md) conectado a la API interna y a CrossText2Loc. El MVP funcional se despliega localmente mediante [`compose.mvp.yaml`](../compose.mvp.yaml), con Nginx como servidor estático y proxy del mismo origen hacia FastAPI; su operación se documenta en [MVP.md](MVP.md). Presenta candidatos reales del catálogo piloto, pero no aporta por sí solo una evaluación experimental ni confirma la ubicación del usuario. La organización prevista del catálogo y la evaluación se resume en [MADRID_DATASET.md](MADRID_DATASET.md). La localización global y la precisión comparable a un GPS no constituyen compromisos del TFG.
 
 ## 4. Estado del arte de referencia
 
-La revisión desarrollada, con una comparación global y una síntesis de las cuestiones abiertas, se encuentra en [STATE_OF_THE_ART.md](STATE_OF_THE_ART.md). Este apartado conserva el resumen de referencia para la definición del proyecto.
+La revisión desarrollada, con una comparación global y una síntesis de las cuestiones abiertas, se encuentra en [STATE_OF_THE_ART.md](../fases/01_estado_del_arte/Tecnicas/README.md). Este apartado conserva el resumen de referencia para la definición del proyecto.
 
 ### 4.1. SPOT: del lenguaje a consultas sobre OSM
 
@@ -306,7 +308,7 @@ trabajan fuera del almacén de GT. La evaluación geográfica abre su
 referencia después del cierre sellado. La revisión semántica con
 Codex es una actividad de desarrollo. Las ejecuciones automatizadas
 admiten las preguntas localmente y avanzan sin revisión humana.
-[Arquitectura de los modos](DIALOGUEVPR_TECHNICAL_REPORT.md#22-modos-de-ejecución-y-validación) ·
+[Arquitectura de los modos](../fases/04_integracion_ia/DialogueVPR/README.md#04-integracion-ia-dialoguevpr_technical_report-22-modos-de-ejecución-y-validación) ·
 [Protocolo del observador](FACTORIAL_SIMULATED_OBSERVER.md).
 
 ### Mapas OSM y fotografías de calle
@@ -319,14 +321,15 @@ Las condiciones de Google y del proveedor del VLM deben revisarse para el flujo 
 
 La planificación posterior a F5.11, incluidas fuentes visuales, VLM candidatos,
 contratos, prevención de fuga y fases de reranking, se documenta en
-[PHASE_VLM_VISUAL_RERANKING_PLAN.md](PHASE_VLM_VISUAL_RERANKING_PLAN.md). Es una
+[PHASE_VLM_VISUAL_RERANKING_PLAN.md](../fases/04_integracion_ia/Refinamiento/VLM/README.md#04-integracion-ia-phase_vlm_visual_reranking_plan). Es una
 propuesta pendiente, no una funcionalidad implementada ni una autorización para
 adquirir imágenes.
 
-La evolución futura que diferencia verificación, reranking, descarte reversible,
-sustitución desde una reserva Top-N, nueva recuperación y DialogueBot se resume
-en [FUTURE_HYBRID_ROADMAP.md](FUTURE_HYBRID_ROADMAP.md). Ninguna de esas etapas
-está habilitada por la evaluación VLM actual.
+El [diseño histórico del diálogo y la reserva](../fases/04_integracion_ia/PHASE4_CLOSURE.md#diseño-histórico-del-diálogo-y-la-reserva)
+distingue la verificación, el descarte reversible y la sustitución desde una reserva.
+El [orden vigente](TFG_COMPLETION_ROADMAP.md#configuración-definitiva-de-la-reserva-y-orden-de-cierre)
+sitúa DialogueVPR antes de los dos verificadores. El alcance de cada contrato
+de datos se recoge en [módulos comunes](../fases/04_integracion_ia/Modulos_comunes/README.md#contratos-de-la-fase-0).
 
 ## 7. Resultado esperado
 
@@ -402,7 +405,7 @@ Las opciones de implementación se separan por tipo de datos: STRtree es el
 queda como alternativa experimental para acelerar la recuperación de embeddings
 de CrossText2Loc solo si el ranking exhaustivo resulta insuficiente. Su
 implementación posible, restricciones y criterios de evaluación se describen en
-[INDEXING_OPTIONS.md](INDEXING_OPTIONS.md). HNSW no está aprobado ni forma parte
+[Índices espaciales y vectoriales](MADRID_DATASET.md#índices-espaciales-y-vectoriales). HNSW no está aprobado ni forma parte
 del MVP actual.
 
 Se mantendrá un identificador común y una correspondencia entre candidato, coordenadas, imagen y grafo cuando proceda. Se registrarán diferencias de cobertura o de soporte espacial: compartir identificador no basta para garantizar una comparación justa. Las coordenadas se resuelven desde los metadatos del candidato recuperado; estos recuperadores no deben presentarse como regresores de una coordenada continua nueva.
@@ -448,4 +451,4 @@ El archivo fuente contiene títulos, nombres de proyectos, atribuciones y rótul
 | MLLM Retriever | *Turning Generators into Retrievers*; CVPR Findings 2026 en el texto y CVPR 2026 en la tabla inicial; arXiv; evaluación mencionada en GeoText-1652 y CVG-Text | No se incluye un rótulo de repositorio específico |
 | GeoBridge | CVPR 2026; Open Access CVF; recursos de código, modelo y dataset mencionados | No se incluye un rótulo de repositorio específico |
 
-OSM, Wikidata/Wikipedia y Street View se conservan como fuentes geográficas, de conocimiento y de imágenes propuestas en el contexto. Los enlaces de implementación y bibliografía se mantienen en [STATE_OF_THE_ART.md](STATE_OF_THE_ART.md), [DATASET_MODEL_REQUIREMENTS.md](DATASET_MODEL_REQUIREMENTS.md) y [LICENSES_AND_PERMISSIONS.md](LICENSES_AND_PERMISSIONS.md). La verificación de las publicaciones y la normalización bibliográfica siguen pendientes.
+OSM, Wikidata/Wikipedia y Street View se conservan como fuentes geográficas, de conocimiento y de imágenes propuestas en el contexto. Los enlaces de implementación y bibliografía se mantienen en [STATE_OF_THE_ART.md](../fases/01_estado_del_arte/Tecnicas/README.md), [DATASET_MODEL_REQUIREMENTS.md](DATASET_MODEL_REQUIREMENTS.md) y [LICENSES_AND_PERMISSIONS.md](LICENSES_AND_PERMISSIONS.md). La verificación de las publicaciones y la normalización bibliográfica siguen pendientes.

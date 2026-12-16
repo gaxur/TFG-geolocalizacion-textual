@@ -383,7 +383,11 @@ try {
       await click('[data-panel-view="conversation"]');
 
       await enter('#dialogue-answer', 'Las fachadas son rojizas y tienen soportales.');
-      await call('Page.reload');
+      const sessionLink = new URL(url);
+      sessionLink.searchParams.set('session', await evaluate('JSON.parse(localStorage.getItem("atlas-dialogue-session")).id'));
+      sessionLink.hash = 'dialogue';
+      await call('Page.navigate', { url: sessionLink.href });
+      await wait(`location.href === ${JSON.stringify(sessionLink.href)} && document.readyState === 'complete'`);
       await wait(`${query('#dialogue-answer')}?.value === 'Las fachadas son rojizas y tienen soportales.'`);
       await answer('Las fachadas son rojizas y tienen soportales.');
       await wait(`${query('.dialogue-stage')}?.textContent.includes('Ronda 2 de 3')`);

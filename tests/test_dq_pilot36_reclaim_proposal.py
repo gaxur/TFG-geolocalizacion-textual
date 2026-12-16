@@ -8,13 +8,16 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from scripts import simulate_dq_pilot36_reclaim_policy as sim
 from scripts import run_dq_pilot32_qwen_e0 as live
+
+sim = importlib.import_module("fases.05_experimentos.DialogueVPR.Archivo.simulate_dq_pilot36_reclaim_policy")
 
 
 class ReclaimProposalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not os.environ.get('DQ_PILOT36_TELEMETRY'):
+            raise unittest.SkipTest("Falta la telemetría histórica DQ36")
         cls.path = Path(os.environ['DQ_PILOT36_TELEMETRY'])
         cls.t = json.loads(cls.path.read_text())
         cls.cases = sim.scenarios(cls.t)
@@ -100,6 +103,8 @@ class ReclaimProposalTests(unittest.TestCase):
         self.assertNotIn('torch',sys.modules)
         self.assertNotIn('transformers',sys.modules)
 
+
+class ArchivedProposalTests(unittest.TestCase):
     def test_simulator_not_consumed_by_launcher(self):
         # Importar/reproducir no parchea ningún símbolo del runtime.
         gate=live.gate

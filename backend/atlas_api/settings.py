@@ -7,8 +7,6 @@ import json
 import os
 from pathlib import Path
 
-from .application_settings import Settings as ApplicationSettings
-
 
 ROOT = Path(__file__).resolve().parents[2]
 DIALOGUE_RESERVE_SIZE = 50
@@ -40,24 +38,6 @@ class Settings:
     dialogue_visual_minimum: int = 10
     dialogue_admission_policy: str = "bounded"
 
-    dialogue_cohort_path: Path | None = None
-    dialogue_session_root: Path | None = None
-    dialogue_image_root: Path | None = None
-    dialogue_enabled: bool = False
-    dialogue_completed_query_ids: tuple[str, ...] = ("H26",)
-    dialogue_authorization_path: Path | None = None
-    freetext_operational_enabled: bool = False
-    freetext_operational_session_root: Path | None = None
-    freetext_operational_authorization_root: Path | None = None
-    freetext_operational_execution_id: str | None = None
-    dialogue_variants_path: Path | None = None
-    freetext_application_enabled: bool = False
-    freetext_application_profile: Path | None = None
-    freetext_application_state_root: Path | None = None
-    freetext_application_session_root: Path | None = None
-    dq_iterative_enabled: bool = False
-    dq_iterative_session_root: Path | None = None
-
     def region_bbox(self) -> dict[str, float]:
         try:
             document = json.loads(self.region_config.read_text(encoding="utf-8"))
@@ -70,14 +50,7 @@ class Settings:
         return result
 
     @classmethod
-    def from_env(cls) -> Settings | ApplicationSettings:
-        application_flags = (
-            "ATLAS_DIALOGUE_ENABLED", "ATLAS_FREETEXT_OPERATIONAL_ENABLED",
-            "ATLAS_FREETEXT_APPLICATION_ENABLED", "ATLAS_DQ_ITERATIVE_ENABLED",
-        )
-        if (os.environ.get("ATLAS_API_ENTRYPOINT") == "application"
-                or any(os.environ.get(key, "false").casefold() in {"1", "true", "yes"} for key in application_flags)):
-            return ApplicationSettings.from_env()
+    def from_env(cls) -> "Settings":
         runtime_config = Path(os.environ.get("ATLAS_RUNTIME_CONFIG", ROOT / "config/madrid_f46_retriever.json"))
         region_config = Path(os.environ.get("ATLAS_REGION_CONFIG", ROOT / "config/madrid.yaml"))
         mode = os.environ.get("ATLAS_MVP_MODE", "retrieval")
