@@ -122,10 +122,8 @@ def build(base, parent, reference):
     require(sha256(sources[name]).hexdigest() == ref["files"][name], "El controlador diverge del contraste")
     name = "backend/atlas_api/main.py"
     require(file_sha(parent/name) == APP, "Aplicación de desarrollo divergente")
-    source = pc.substitute_once((parent/name).read_text(),
-        'or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 9)',
-        'or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 0 if pgx_worker is not None else 9)')
-    sources[name] = source.encode()
+    # El arranque del servidor y el de la campaña usan la misma fábrica.
+    sources[name] = (ROOT/name).read_bytes()
     edits = {}
     for name, raw in sorted(sources.items()):
         compile(raw, name, "exec")

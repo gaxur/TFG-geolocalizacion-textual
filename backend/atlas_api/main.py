@@ -34,11 +34,14 @@ from .settings import ROOT, Settings
 def create_app(*, settings: Settings | None = None, retriever_factory: Callable | None = None, transformer_factory: Callable | None = None, visual_factory: Callable | None = None, dialogue_workers=None, interactive_store_factory=None,
                poll_dialogue_approvals: bool = True, expanded_store_factory=None,
                visual_views_per_candidate=1, visual_grounding_reference=None,
-               automatic_visual_grounding=False) -> FastAPI:
+               automatic_visual_grounding=False, pgx_worker=None) -> FastAPI:
     settings = settings or Settings.from_env()
     expansion_path = os.getenv("ATLAS_EXPANSION_PROFILE") if settings.dialogue_real else None
     pgx_runtime_path = os.getenv("ATLAS_INTERACTIVE_PGX_RUNTIME_CONFIG") or None
-    if pgx_runtime_path and not expansion_path:
+    protected = pgx_runtime_path is not None or pgx_worker is not None
+    if pgx_runtime_path and pgx_worker is not None:
+        raise ValueError("El arranque protegido requiere una sola configuración de Atlas")
+    if protected and not expansion_path:
         raise ValueError("El despacho interactivo de Atlas requiere el catálogo ampliado real")
     factory = retriever_factory or default_retriever_factory
     qwen_factory = transformer_factory or default_transformer_factory
@@ -58,11 +61,11 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
             native_modules = str(native_root / "src/tfg_phase0")
             if native_modules not in phase0.__path__:
                 phase0.__path__.append(native_modules)
-            if workers is None and not pgx_runtime_path:
+            if workers is None and not protected:
                 from .dialogue_native import NativeWorkers
 
                 workers = NativeWorkers(root)
-        if workers is None and not pgx_runtime_path:
+        if workers is None and not protected:
             workers = FixtureWorkers(
                 area["bbox"], ROOT / "data/processed/map-assets/cells-50m.geojson",
                 audit=audit_clip if os.getenv("ATLAS_DIALOGUE_CLIP") == "true" else None,
@@ -75,7 +78,7 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
         history = store_factory(
             root,
             workers, area, settings.dialogue_reserve_size,
-            **options, **({"read_only": True} if pgx_runtime_path else {}),
+            **options, **({"read_only": True} if protected else {}),
         )
         app.state.dialogue = history
         if expansion_path:
@@ -90,29 +93,37 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
             try:
                 profile = ExpansionProfile(ROOT, Path(expansion_path), os.environ["ATLAS_EXPANSION_PROFILE_SHA256"])
                 expanded_root = Path(os.environ["ATLAS_EXPANSION_RUNTIME"]).resolve()
+                minimum = 9
+                if pgx_worker is not None:
+                    from src.tfg_phase0.development_dialogue_profile import VERSION
+
+                    if os.getenv("ATLAS_DQ_RECOVERY_POLICY") == VERSION:
+                        minimum = 0
                 if (expanded_root == root.parent.resolve()
-                        or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", 9)
+                        or (options["visual_profile"], options["visual_minimum"]) != ("B_adaptive", minimum)
                         or settings.dialogue_reserve_size != 50
                         or geometry.shape(next(iter(profile.cells.values()))).is_empty):
                     raise ValueError("Configuración interactiva ampliada incompatible")
-                expanded_workers = ExpansionWorkers(
-                    expanded_root / "sessions", profile, automatic_approval=pgx_runtime_path is None,
-                )
+                port = pgx_worker
                 if pgx_runtime_path:
                     from .dialogue_pgx import build_pgx_worker, load_pgx_worker_config
-                    from .dialogue_pgx_projection import CT2L_CPU_LABEL
 
                     pgx_config, _ = load_pgx_worker_config(Path(pgx_runtime_path), allow_human_answers=True)
-                    if ("retrieval_profile" not in pgx_config or
-                            expanded_workers.text_profile not in ("gb10_ats", "gb10_ats_contextual") or
-                            expanded_workers.question_profile != "gb10_ats_sequential"):
+                    if "retrieval_profile" not in pgx_config:
                         raise ValueError("El despacho interactivo de Atlas requiere el perfil híbrido acreditable")
-                    pgx_worker = build_pgx_worker(pgx_config, profile, expanded_root / "pgx-submissions")
-                    expanded_workers.ports.update(text=pgx_worker, retrieval=pgx_worker, question=pgx_worker)
-                    expanded_workers.protected_dispatch = True
-                    if getattr(pgx_worker, "refinement_profiles", None):
-                        expanded_workers.protected_refinement_dispatch = pgx_worker.refinement
-                    expanded_workers.retrieval_profile = CT2L_CPU_LABEL
+                    port = build_pgx_worker(pgx_config, profile, expanded_root / "pgx-submissions")
+                if protected:
+                    from .dialogue_pgx import PGXWorkerPort
+
+                    if (not isinstance(port, PGXWorkerPort) or not port.project.require_cpu
+                            or port.project.profile_sha256 != profile.seal):
+                        raise ValueError("El puerto protegido de Atlas debe corresponder al catálogo y a CT2L CPU")
+                expanded_workers = ExpansionWorkers(
+                    expanded_root / "sessions", profile, automatic_approval=not protected, pgx_worker=port,
+                )
+                if protected and (expanded_workers.text_profile not in ("gb10_ats", "gb10_ats_contextual") or
+                                  expanded_workers.question_profile != "gb10_ats_sequential"):
+                    raise ValueError("El despacho interactivo de Atlas requiere el perfil híbrido acreditable")
                 refinement_handoff = None
                 bound_refiner = None
                 companion = ROOT.with_name(f"{ROOT.name}-maplibre-pgx")
@@ -207,7 +218,7 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
                     **options,
                 )
                 app.state.dialogue = DialogueCatalogs(history, expanded, expanded_root / "active-gallery",
-                                                     protected=pgx_runtime_path is not None)
+                                                     protected=protected)
             except BaseException:
                 history.close()
                 raise
@@ -225,7 +236,7 @@ def create_app(*, settings: Settings | None = None, retriever_factory: Callable 
             reuse = os.getenv("ATLAS_REUSE_NATIVE_PREFLIGHT") == "true"
             if reuse and not passive:
                 raise ValueError("El preflight compartido requiere monitorización continua")
-            if settings.dialogue_real and passive and not pgx_runtime_path:
+            if settings.dialogue_real and passive and not protected:
                 from .dialogue_native import host
                 from .dialogue_passive_window import watch_host_stability
 

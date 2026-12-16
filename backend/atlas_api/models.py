@@ -200,6 +200,25 @@ class OperationalFreeTextAnswerRequest(StrictModel):
             raise ValueError("question_id or question_sha256 is required")
         return self
 
+
+# Procedencia de los registros internos del piloto. La API sigue exigiendo respuesta humana.
+class DQAnswerProvenance(StrictModel):
+    kind: Literal["ai_assisted"]
+    author: NonEmpty
+    source: Literal["original_query_image", "original_query_image_unavailable", "original_query_image_inconclusive"]
+    functional_validation_only: Literal[True]
+    owner_authorized: Literal[True]
+    ground_truth_used: Literal[False]
+    candidate_images_used: Literal[False]
+    image_sha256: Sha256 | None = None
+
+    @model_validator(mode="after")
+    def image_binding(self):
+        if (self.source != "original_query_image_unavailable") != (self.image_sha256 is not None):
+            raise ValueError("image source requires its SHA-256")
+        return self
+
+
 class DQIterativeAnswerRequest(OperationalFreeTextAnswerRequest):
     user_requests_stop: bool = False
 

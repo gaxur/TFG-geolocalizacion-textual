@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Arranque común y procedencia de las respuestas
+
+**PENDIENTE DE VALIDACIÓN.** [Inyectar el puerto de Atlas al crear la aplicación](EXPERIMENTS.md#arranque-común-de-la-aplicación-y-el-ejecutor) permite mantener el historial protegido y evitar un segundo propietario de recursos durante el arranque. El supervisor conserva la admisión y StageLease. Las respuestas del usuario de 8080, los [registros asistidos del piloto](EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) y los recibos del observador automático tienen procedencias distintas. El validador recuperado solo sirve a los consumidores internos del piloto.
+
 ## 2026-12-16 · Comprobación del refinamiento literal de desarrollo
 
 **Estado PENDIENTE DE VALIDACIÓN.** [Conservar el cálculo literal y su procedencia](PGX_ACTIVACION_OPERATIVA.md#traspaso-al-primer-refinador). El ejecutor correspondiente no llama al modelo F5.3 durante la evaluación regional. Custodia puede repetir la puntuación con los activos verificados y sin red, conservando el terminal y el coste de CPU. Cualquier extracción nativa sigue requiriendo el perfil y la reserva propios. Sellar la entrada visual con el resultado completo de OSM cuando corresponda y cotejar los archivos en el montaje definitivo antes de emitir un permiso. La revisión de desarrollo deja pendientes la homologación física, el estudio de equivalencia de campañas y la decisión experimental.

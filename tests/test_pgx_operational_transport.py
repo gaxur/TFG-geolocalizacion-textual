@@ -624,8 +624,16 @@ def test_factorial_scopes_pgx_ports_to_model_stages(tmp_path, monkeypatch):
 
     app = SimpleNamespace(state=SimpleNamespace(dialogue=SimpleNamespace(expanded=store)),
                           router=SimpleNamespace(lifespan_context=lifespan))
-    monkeypatch.setattr(main, "create_app", lambda **kwargs: app)
-    worker = lambda *args: None
+    worker = SimpleNamespace(refinement_profiles=())
+    workers.approval = workers.lease = None
+    workers.protected_dispatch = True
+    workers.ports.update(dict.fromkeys(names[:3], worker))
+
+    def factory(*, poll_dialogue_approvals, pgx_worker):
+        assert not poll_dialogue_approvals and pgx_worker is worker
+        return app
+
+    monkeypatch.setattr(main, "create_app", factory)
     binding = lambda *args: None
     observer = SessionObserverClient(tmp_path / "observer.sock", {"custody_only": False})
 
@@ -656,6 +664,12 @@ def test_factorial_scopes_pgx_ports_to_model_stages(tmp_path, monkeypatch):
         args, manifest, [], profile, {}, observer, window, pgx_worker=worker, pgx_observer_binding=binding))
     assert result == {"new": 0, "finished": 0}
     assert checks == ["scope", "peer", "scope"]
+    workers.ports["retrieval"] = base
+    with pytest.raises(ValueError, match="puerto protegido"):
+        asyncio.run(run_factorial_runtime.execute(
+            args, manifest, [], profile, {}, observer, window, pgx_worker=worker, pgx_observer_binding=binding))
+    assert checks == ["scope", "peer", "scope"] and workers.ports["retrieval"] is base
+    workers.ports["retrieval"] = worker
     approval.write_text('{"revoked": true}')
     with pytest.raises(ValueError, match="sustituido"):
         asyncio.run(run_factorial_runtime.execute(

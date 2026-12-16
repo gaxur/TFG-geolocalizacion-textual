@@ -516,6 +516,14 @@ def resume_observer_window(directory, manifest, window, *, preflight, authorize,
     return {**result, "new": total, "window_closed": True}
 
 
+def check_protected_workers(workers, port):
+    """El supervisor es el único propietario de StageLease durante el despacho PGX."""
+    if (workers.approval is not None or workers.lease is not None or not workers.protected_dispatch
+            or any(workers.ports.get(stage) is not port for stage in ("text", "retrieval", "question"))
+            or (port.refinement_profiles and getattr(workers, "protected_refinement_dispatch", None) != port.refinement)):
+        raise ValueError("El montaje factorial no corresponde al puerto protegido de Atlas")
+
+
 async def execute(args, manifest, cohort, profile, environment, observer, window, *,
                   pgx_worker=None, pgx_observer_binding=None):
     from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
@@ -551,7 +559,7 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
         raise ValueError("El perfil de diálogo cambió después de la autorización")
     if exterior:
         pgx_worker.capture_requests = True
-    app = create_app(poll_dialogue_approvals=False, **({"pgx_worker": pgx_worker} if exterior else {}))
+    app = create_app(poll_dialogue_approvals=False, pgx_worker=pgx_worker)
     async with app.router.lifespan_context(app):
         store = app.state.dialogue.expanded
         acquisition = store.workers.acquisition
@@ -560,15 +568,12 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
                 or (acquisition.client is None and not acquisition.cache.inventory(VARIANT))):
             raise ValueError("Falta el montaje real del panel o del refinamiento")
         if pgx_worker is not None:
-            store.workers.ports.update({stage: pgx_worker for stage in ("text", "retrieval", "question")})
-            store.workers.protected_dispatch = True
+            check_protected_workers(store.workers, pgx_worker)
             if exterior:
                 store.development_review_client = pgx_worker.client
                 store.development_review = dict(review_client=pgx_worker.client,
                                                 profile_sha256=exterior["dialogue_development_sha256"],
                                                 authority_sha256=pgx_worker.authority_sha256)
-            if getattr(pgx_worker, "refinement_profiles", None):
-                store.workers.protected_refinement_dispatch = pgx_worker.refinement
         adapter = FactorialSessionAdapter(
             store, profile, campaign_sha=manifest["sha256"], observer=observer,
             session_namespace=session_namespace(manifest),

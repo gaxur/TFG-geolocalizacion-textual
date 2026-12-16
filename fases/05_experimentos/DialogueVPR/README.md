@@ -818,7 +818,7 @@ en las [pruebas del controlador](../../../tests/test_dq_pilot12_iterative_contro
 El [piloto 19](tests/test_dq_pilot19_phase_b_readiness.py) crea
 sus entradas opacas en un directorio temporal, comprueba los dos turnos, provoca
 un fallo en el segundo y comprueba que la reserva incierta no se reutiliza.
-El [piloto 22](../../../tests/test_dq_pilot22_generation_transaction.py) reúne las
+El [piloto 22](tests/test_dq_pilot22_generation_transaction.py) reúne las
 pruebas de transacción y ejecución. Incluye la secuencia de aceptación y rechazo
 que tenía su simulador independiente. Los resultados son pruebas de software.
 

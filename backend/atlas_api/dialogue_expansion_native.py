@@ -154,12 +154,14 @@ class ExpansionPort(ct2l.DockerCT2LPort):
 
 
 class ExpansionWorkers(NativeWorkers):
-    def __init__(self, root, profile, *, automatic_approval=True):
+    def __init__(self, root, profile, *, automatic_approval=True, pgx_worker=None):
         from .dialogue_interactive import ApprovedStage, InteractiveAdmission
         from .dialogue_native import qwen
 
+        if pgx_worker is not None and automatic_approval:
+            raise ValueError("El despacho protegido requiere autorización del supervisor Atlas")
         inventory_directory = os.getenv("ATLAS_EXPANSION_PHOTO_INVENTORY")
-        super().__init__(root, external_acquisition=bool(inventory_directory))
+        super().__init__(root, external_acquisition=bool(inventory_directory), protected_dispatch=pgx_worker is not None)
         self.profile = profile
         self.interactive_panel = None
         self.acquisition = None
@@ -214,6 +216,14 @@ class ExpansionWorkers(NativeWorkers):
               for configuration in qwen_cuda_configurations),
             ApprovedStage("crosstext2loc", ct2l.CT2L_IDENTITY["cvg_commit"], profile.seal, ct2l.POLICY_SHA256),
         })) if automatic_approval else None
+        if pgx_worker is not None:
+            from .dialogue_pgx_projection import CT2L_CPU_LABEL
+
+            self.ports.update(text=pgx_worker, retrieval=pgx_worker, question=pgx_worker)
+            self.protected_dispatch = True
+            if pgx_worker.refinement_profiles:
+                self.protected_refinement_dispatch = pgx_worker.refinement
+            self.retrieval_profile = CT2L_CPU_LABEL
 
     def panel(self, operation, payload, cancelled):
         if self.interactive_panel is None:

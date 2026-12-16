@@ -97,16 +97,22 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 216 | Se trasladan 266 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 685 | 89 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 117 | Quince plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.356** | **412 entradas menos, un 23,3 %**. |
-| `fases` | 238 | 628 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.305** | 406 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.244** | **524 entradas menos, un 29,6 %**. |
+| `fases` | 238 | 740 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.305** | 518 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+
+#### Pruebas trasladadas por componente
+
+El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinco a la 3, 23 a la 4 y 82 a la 5. El [inventario de rutas](rutas.csv) traduce las invocaciones anteriores a `python -m pytest`. Se actualizaron el [conjunto de CPU](regresion_cpu.txt), las referencias al directorio del proyecto y las importaciones de casos auxiliares. La [comparación de recogida](../../../docs/EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) conserva las limitaciones de los expedientes históricos.
+
+Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas de experimentos de la fase 5
 
@@ -233,7 +239,7 @@ El recuento de las 20:18 CET (evidencia local) pasó de 380.930 entradas visible
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 32 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 144 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu
@@ -392,7 +398,7 @@ La consulta de resultados históricos conserva referencias a montajes o entornos
 | Cambio | Salvaguarda y comprobación |
 |---|---|
 | Cuatro utilidades de DQ4, DQ6 y DQ36 y cuatro configuraciones pasaron de `scripts/` y `config/` al [archivo de DialogueVPR](../../05_experimentos/DialogueVPR/Archivo/). | Se conservaron los ocho contenidos. Los permisos históricos de borrado son antecedentes. No ejecutar Docker ni BuildKit para reproducir una auditoría. |
-| Se retiraron los cuatro tests históricos de DQ4–7. | [Pruebas agrupadas](../../05_experimentos/DialogueVPR/tests/test_dq_pilot_archived_storage.py) de rechazo de autorizaciones y actas verificables. Las comprobaciones DQ5 y DQ7 dependían de resultados de otra instalación y de permisos temporales ausentes. Las pruebas condicionales de DQ6 y [DQ36](../../../tests/test_dq_pilot36_reclaim_proposal.py) requieren sus fuentes originales. Se indican como omitidas si faltan. |
+| Se retiraron los cuatro tests históricos de DQ4–7. | [Pruebas agrupadas](../../05_experimentos/DialogueVPR/tests/test_dq_pilot_archived_storage.py) de rechazo de autorizaciones y actas verificables. Las comprobaciones DQ5 y DQ7 dependían de resultados de otra instalación y de permisos temporales ausentes. Las pruebas condicionales de DQ6 y [DQ36](../../05_experimentos/DialogueVPR/tests/test_dq_pilot36_reclaim_proposal.py) requieren sus fuentes originales. Se indican como omitidas si faltan. |
 | Los dos `smoke_mvp*_http.py` de MVP1 y MVP3 se consolidaron en [verificar_http.py](../../04_integracion_ia/Backend/verificar_http.py). | Se actualizaron ambas entradas de pila. [Contratos del cliente de pruebas](../../04_integracion_ia/Backend/tests/test_api_mvp1.py) para la API y el frontal, incluido el caso de una sola fila. |
 | Se retiraron los dos enlaces de compatibilidad de research (evidencia local) a `dialogue_question_formulation_v1.py` y `dialoguevpr_visual_iterative_v6.py`. | Se conservaron las fuentes de fase 5. Las pruebas importan los módulos de destino y usan casos propios sin depender de un temporal histórico. |
 | Archivo de preparación (evidencia local) de 12 archivos de cuatro perfiles cartográficos intermedios y siete artefactos de comprobación del frontend. Retiradas 1.221 fuentes extraídas y cuatro paquetes duplicados, incluidas las 307 copias idénticas a la revisión instalada (evidencia local). | Recuperación ensayada (evidencia local). 26.399.900 bytes de partida, 459.948 de archivo y 180.589 de índices. Ahorro lógico de 25.759.363 bytes en ese conjunto. Quedan intactos los montajes, los activos de la ampliación, los manifiestos y los paquetes sellados para la recuperación. |

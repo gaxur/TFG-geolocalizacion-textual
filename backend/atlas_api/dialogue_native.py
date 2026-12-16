@@ -305,10 +305,10 @@ def visual_assets(root):
 class NativeWorkers(SupervisedWorkers):
     flexible_units_only = True
 
-    def __init__(self, root, *, external_acquisition=False):
+    def __init__(self, root, *, external_acquisition=False, protected_dispatch=False):
         self.root = root.parent / "operations"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.lease = StageLease.for_host()
+        self.lease = None if protected_dispatch else StageLease.for_host()
         self.text_profile = os.getenv("ATLAS_QWEN_TEXT_PROFILE", "cpu")
         if self.text_profile not in {"cpu", "gb10_ats", "gb10_ats_contextual"}:
             raise ValueError("Perfil de Qwen textual desconocido")
@@ -693,6 +693,8 @@ class NativeWorkers(SupervisedWorkers):
                 "Reconciliación de liberación incompleta o divergente")
 
     def prepare_stage(self, operation, payload, cancelled):
+        if self.lease is None:
+            raise StageStopped("PGX_PROTECTED_DISPATCH_REQUIRED")
         root = self.root / operation["operation_id"]
         root.mkdir(mode=0o700, exist_ok=True)
         factory = {"text": self.text, "retrieval": self.retrieval, "question": self.question}[operation["stage"]]

@@ -349,9 +349,8 @@ def run(directory, work, *, check_only):
     port.capture_requests = True
     sessions = work / "sessions"
     workers = ExpansionWorkers(sessions, profile, automatic_approval=False, pgx_worker=port)
-    must(workers.approval is None and workers.lease is None and workers.acquisition.client is None
-         and workers.protected_dispatch and all(workers.ports[k] is port for k in ("text","retrieval","question")),
-         "PGX_PROFILE_DISABLED")
+    runtime.check_protected_workers(workers, port)
+    must(workers.acquisition.client is None, "PGX_PROFILE_DISABLED")
     if job["modules"]["osm"]:
         attach_literal_osm(workers, profile)
     if job["modules"]["vlm"]:
