@@ -58,7 +58,7 @@ La imagen es una ortofoto aérea oficial de **PNOA 2023** para Madrid. Se solici
 | Producto local | `madrid-pnoa-2023-hd.pmtiles`, 538 teselas WebP de 512 píxeles, niveles 14–18, 34,65 MB |
 | Licencia y crédito | CC BY 4.0. Obra derivada de PNOA 2023 CC BY 4.0 scne.es |
 
-[El script de alta resolución](../../../scripts/prepare_madrid_pnoa_hd.py) calcula el BBOX de cada cuadrante en Web Mercator, valida la respuesta JPEG y limita cada descarga a 6 MiB. Forma un mosaico local, lo recorta a la cuadrícula de teselas, conserva transparencia fuera de los límites y guarda las teselas y sus niveles de vista general en PMTiles. [El manifiesto](../../../data/processed/map-assets/madrid-pnoa-2023-hd.json) conserva las cuatro URL de petición, tamaños, resoluciones y hashes SHA-256. La descarga ocurre durante la preparación; una vez instalados los archivos, el navegador recibe únicamente recursos del MVP.
+[El script de alta resolución](../../../fases/02_cartografia_osm/Preparacion/scripts/prepare_madrid_pnoa_hd.py) calcula el BBOX de cada cuadrante en Web Mercator, valida la respuesta JPEG y limita cada descarga a 6 MiB. Forma un mosaico local, lo recorta a la cuadrícula de teselas, conserva transparencia fuera de los límites y guarda las teselas y sus niveles de vista general en PMTiles. [El manifiesto](../../../data/processed/map-assets/madrid-pnoa-2023-hd.json) conserva las cuatro URL de petición, tamaños, resoluciones y hashes SHA-256. La descarga ocurre durante la preparación; una vez instalados los archivos, el navegador recibe únicamente recursos del MVP.
 
 MapLibre usa una fuente ráster para el PMTiles HD. El visor toma el JPEG anterior como respaldo cuando el HD no está disponible, mediante una fuente de imagen georreferenciada. Fuera del recorte queda visible la cartografía vectorial. La capa aérea queda bajo las extrusiones y sobre el mapa base, con las etiquetas y candidatos visibles. El recorte no amplía la cobertura al Retiro. Para una ampliación futura se puede recortar otro WMS o un COG a la región elegida y empaquetarlo con la misma técnica. [Ortofoto municipal de 2023](https://datos.madrid.es/dataset/300740-0-ortofoto-cubierta-mosaico)
 
@@ -98,9 +98,9 @@ Los scripts escriben archivos derivados bajo `data/processed/map-assets/` y requ
 
 | Script o archivo | Función |
 | --- | --- |
-| [`scripts/build_madrid_patrimonio.py`](../../../scripts/build_madrid_patrimonio.py) | Reutiliza el generador PMTiles del checkout hermano `TFG-geolocalizacion-textual-maplibre-pgx`, recupera etiquetas del PBF local y crea el PMTiles de presentación y su auditoría. Usa el entorno cartográfico con Osmium, Shapely, Mercantile, los codificadores MVT y PMTiles. |
-| [`scripts/prepare_madrid_pnoa_hd.py`](../../../scripts/prepare_madrid_pnoa_hd.py) | Prepara la ortofoto actual con Python, Mercantile, Pillow y PMTiles. Ejecutar `python scripts/prepare_madrid_pnoa_hd.py` con esos paquetes disponibles. |
-| [`scripts/prepare_madrid_pnoa.py`](../../../scripts/prepare_madrid_pnoa.py) | Genera el JPEG de respaldo y su manifiesto con la biblioteca estándar de Python. |
+| [`fases/02_cartografia_osm/Preparacion/scripts/build_madrid_patrimonio.py`](../../../fases/02_cartografia_osm/Preparacion/scripts/build_madrid_patrimonio.py) | Reutiliza el generador PMTiles del checkout hermano `TFG-geolocalizacion-textual-maplibre-pgx`, recupera etiquetas del PBF local y crea el PMTiles de presentación y su auditoría. Usa el entorno cartográfico con Osmium, Shapely, Mercantile, los codificadores MVT y PMTiles. |
+| [`fases/02_cartografia_osm/Preparacion/scripts/prepare_madrid_pnoa_hd.py`](../../../fases/02_cartografia_osm/Preparacion/scripts/prepare_madrid_pnoa_hd.py) | Prepara la ortofoto actual con Python, Mercantile, Pillow y PMTiles. Ejecutar `python scripts/prepare_madrid_pnoa_hd.py` con esos paquetes disponibles. |
+| [`fases/02_cartografia_osm/Preparacion/scripts/prepare_madrid_pnoa.py`](../../../fases/02_cartografia_osm/Preparacion/scripts/prepare_madrid_pnoa.py) | Genera el JPEG de respaldo y su manifiesto con la biblioteca estándar de Python. |
 | [`dialogue-map.js`](../../../frontend/src/dialogue-map.js) y [`dialogue-session.js`](../../../frontend/src/dialogue-session.js) | Cargan fuentes y estilos, calculan el volumen representado y sincronizan mapa, controles y sesión. |
 | [`nginx.conf`](../../../frontend/nginx.conf), [`vite.config.js`](../../../frontend/vite.config.js) y [`compose.mvp.yaml`](../../../compose.mvp.yaml) | Sirven los recursos locales, incluidas peticiones HTTP Range, en producción y en vista previa. Compose usa un montaje de solo lectura para la cartografía. |
 | [`browser-dialogue-check.mjs`](../../../frontend/scripts/browser-dialogue-check.mjs) | Comprueba el visor en Chromium. La prueba con `MVP_MAP_ONLY=true` consulta el despliegue sin crear sesiones. |
@@ -124,7 +124,7 @@ Capturas anteriores al cambio patrimonial (captura local en `frontend/test-resul
 ## Vegetación 2D y 3D
 
 El archivo `madrid-vegetation.pmtiles` es independiente del mapa vectorial
-y del catálogo de candidatos. [build_madrid_vegetacion.py](../../../scripts/build_madrid_vegetacion.py)
+y del catálogo de candidatos. [build_madrid_vegetacion.py](../../../fases/02_cartografia_osm/Preparacion/scripts/build_madrid_vegetacion.py)
 lo genera del mismo PBF local mediante el entorno cartográfico existente.
 Las posiciones de los árboles proceden de nodos OSM. Las alineaciones se
 dibujan sobre las líneas que registra OSM. El visor usa los polígonos
@@ -194,7 +194,7 @@ octogonales, uno para el tronco y dos para la copa. Cada pieza guarda
 `base` y `top` en metros respecto al suelo. Después
 `build_mvt_tiles()` codifica las geometrías en teselas MVT y
 `Writer.write_tile()` las empaqueta en `madrid-vegetation.pmtiles`.
-[Geometría de los árboles](../../../scripts/build_madrid_vegetacion.py#L48-L84) · [Empaquetado de las teselas](../../../scripts/build_madrid_vegetacion.py#L152-L175)
+[Geometría de los árboles](../../../fases/02_cartografia_osm/Preparacion/scripts/build_madrid_vegetacion.py#L48-L84) · [Empaquetado de las teselas](../../../fases/02_cartografia_osm/Preparacion/scripts/build_madrid_vegetacion.py#L152-L175)
 
 ```python
 for part, radius, floor, top in (

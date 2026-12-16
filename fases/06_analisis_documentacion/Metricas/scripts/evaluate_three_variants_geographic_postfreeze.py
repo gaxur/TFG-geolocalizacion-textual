@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Evaluación post-freeze; validate-only no acepta ni abre rutas GT."""
 from __future__ import annotations
-import argparse,hashlib,json,sys
+import argparse,hashlib,json
 from collections import Counter,defaultdict
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_50m
 from src.tfg_phase0.three_variants_geographic_evaluation import ALLOWED_QUERY_IDS,evaluate_ranking,jaccard_at_k,load_authorized_development_references,numeric_summary,paired_binary,paired_numeric,stage_pairs

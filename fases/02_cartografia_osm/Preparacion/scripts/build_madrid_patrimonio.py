@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 FILENAME = "madrid-heritage.pmtiles"
 BUILDING_TAGS = (
     "historic", "heritage", "heritage:operator", "building", "building:part", "height",

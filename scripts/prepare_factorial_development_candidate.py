@@ -99,7 +99,19 @@ def build(parent, expected, target):
         for directory in ("src","backend","research","scripts","tests"):
             for path in sorted((parent/directory).rglob("*.py")):
                 _require(path.resolve(strict=True)==path and path.is_file(),path.name)
-                current=staging/path.relative_to(parent)
+                relative = path.relative_to(parent)
+                # El espejo de simulación no incluye los datos ni los módulos de estas evaluaciones.
+                if relative.as_posix() in {
+                    "scripts/evaluate_three_variants_geographic_sidecar_successor.py",
+                    "tests/test_topn_reserve.py", "tests/test_three_variants_geographic_evaluation.py",
+                    "tests/test_calibrate_osm_archive.py", "tests/test_three_variants_sidecar_evaluator.py",
+                }:
+                    continue
+                if relative == Path("scripts/run_factorial_fixture.py"):
+                    # La copia base aún usa la ruta de diciembre. Las pruebas nuevas importan la fase 5.
+                    relative = Path("fases/05_experimentos/Evaluacion_factorial/run_factorial_fixture.py")
+                    _require(file_sha(path) == file_sha(ROOT / relative), "ejemplo factorial divergente")
+                current = staging / relative
                 current.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(path,current)
         for path in sorted((parent/"config").glob("*")):

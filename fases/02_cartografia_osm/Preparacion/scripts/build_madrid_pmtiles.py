@@ -12,15 +12,13 @@ import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 from typing import Any
 import os
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[4]
 
-from scripts.build_madrid_map_assets import build_map_assets
+from .build_madrid_map_assets import build_map_assets
 from src.tfg_phase0.madrid_osm_cartography import (
     DEFAULT_MARGIN_METERS,
     DEFAULT_MAX_ZOOM,

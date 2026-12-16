@@ -82,3 +82,68 @@ def review_in_custody(archive, manifest, entries, *, variant, expected_sha256):
     return dict(matched=3, complete_abstentions=abstentions, grants_checked=3,
                 model_calls=0, issued_authorizations=0, dispatch_allowed=False,
                 authenticates_grant_time=False, certifies_custody=False, certifies_b11=False)
+
+
+def review_included_usage(archive, manifest, entries, *, variant, expected_sha256):
+    """Coste agregado de tres respuestas nuevas bajo custodia, sin consultar la cuenta.
+
+    El recibo público vincula los tokens del resultado privado. Las lecturas de
+    saldo son observaciones de la cuenta entera y no se atribuyen a una llamada.
+    """
+    import os
+    from .factorial_observer import _validate_codex_usage
+    from .pgx_observer_dispatch import _role_receipt
+    from .pgx_operational_registry import PendingEvidence
+
+    def read(name):
+        row = _role_receipt(archive.cache, name, os.geteuid())
+        _check(row["sha256"] == digest({k: v for k, v in row.items() if k != "sha256"}))
+        return row
+
+    def reading(row, minimum):
+        fields(row, {"at", "remaining"})
+        balance = row["remaining"]
+        _check(isinstance(balance, dict) and balance and set(balance) <= {"codex/primary", "codex/secondary"}
+               and all(type(v) is int and minimum <= v <= 100 for v in balance.values()))
+        return datetime.fromisoformat(row["at"])
+
+    audit = review_in_custody(archive, manifest, entries, variant=variant, expected_sha256=expected_sha256)
+    tokens_in = tokens_out = measured = 0
+    generation = exchange = 0.0
+    first = last = None
+    try:
+        for item in entries:
+            receipt = item["receipt"]
+            result = receipt["result"]
+            _check(result["cached"] is False and result["model"] is not None)
+            operation = result["operation_sha256"]
+            row = read(result["request_sha256"] + ".result.json")
+            _check(row["sha256"] == result["receipt_sha256"])
+            counts = _validate_codex_usage(row["usage"])
+            tokens_in += counts["input_tokens"]
+            tokens_out += counts["output_tokens"]
+            generation += result["elapsed_seconds"]
+            exchange += receipt["exchange_seconds"]
+            released = read(operation + ".released.json")
+            fields(released, {"operation_sha256", "observer_sha256", "response_sha256", "sha256"})
+            _check(released["operation_sha256"] == operation and released["observer_sha256"] == manifest["sha256"]
+                   and released["response_sha256"] == digest({k:v for k,v in result.items() if k != "cached"}))
+            quota = read(operation + ".quota.json")
+            fields(quota, {"operation_sha256", "before", "after", "status", "sha256"})
+            started = datetime.fromisoformat(row["date"])
+            _check(quota["operation_sha256"] == operation
+                   and reading(quota["before"], 1) <= started < datetime.fromisoformat(item["grant"]["expires_at"]))
+            if first is None:
+                first = quota["before"]["remaining"]
+            last = None
+            if quota["status"] == "measured":
+                _check(started <= reading(quota["after"], 0))
+                last = quota["after"]["remaining"]
+                measured += 1
+            else:
+                _check(quota["after"] is None and quota["status"] in {"insufficient_time", "unverified"})
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, PendingEvidence):
+        raise ValueError("No se pudo conciliar el consumo del observador") from None
+    return dict(**audit, new_responses=3, input_tokens=tokens_in, output_tokens=tokens_out,
+                generation_seconds=generation, exchange_seconds=exchange, measured_after=measured,
+                remaining_before=first, remaining_after=last)

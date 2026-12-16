@@ -13,6 +13,8 @@ from scripts import inspect_codex_observer_quota as quota
 from src.tfg_phase0 import pgx_shared_gpu as gpu, pgx_supervisor_broker as broker
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied
 
+examples = import_module("fases.05_experimentos.Evaluacion_factorial.run_factorial_fixture")
+
 network = import_module("fases.04_integracion_ia.Observador.aprovisionar")
 BASE = dict(version=gpu.readings.VERSION, driver=gpu.readings.DRIVER, mode="Default", contexts=1,
             memory_mib=[170], gpu_pct=0, memory_pct=0)
@@ -512,11 +514,10 @@ def test_development_service_keeps_manager_sockets_hidden_and_roles_separate(tmp
 
 def test_pgx_projection_matches_only_one_development_case(monkeypatch):
     from scripts import run_factorial_runtime as runner
-    from scripts.run_factorial_fixture import fixture
     from src.tfg_phase0 import factorial_execution as execution, refinement_pipeline as pipeline
     from src.tfg_phase0.factorial_observer import ACCOUNT_QUOTA_CHECK_SECONDS, PROTOCOL
 
-    original, catalog = fixture()
+    original, catalog = examples.fixture()
     text = "Veo una fachada con un arco."
     pin = sha256(text.encode()).hexdigest()
     monkeypatch.setattr(pipeline, "PGX_DEVELOPMENT_TEXT_SHA256", pin)
@@ -571,13 +572,12 @@ def test_exterior_requires_the_bound_profile_and_rejects_simulation(monkeypatch)
 
 def test_pgx_v05_session_precedes_permission_and_preserves_signed_plan(monkeypatch, tmp_path):
     from scripts import run_factorial_runtime as runtime
-    from scripts.run_factorial_fixture import fixture
     from src.tfg_phase0 import factorial_execution as execution
 
     text = "Veo una fachada con un arco."
     monkeypatch.setattr(execution, "PGX_DEVELOPMENT_TEXT_SHA256", sha256(text.encode()).hexdigest())
     case = dict(location_id="dev-7c9f", region="centro", description_length="short", description=text)
-    _, catalog = fixture()
+    _, catalog = examples.fixture()
     channels = dict(supervisor_uid=1000, question_publisher_uid=0)
 
     def plan(config, gallery=catalog):
@@ -602,7 +602,7 @@ def test_pgx_v05_session_precedes_permission_and_preserves_signed_plan(monkeypat
     with pytest.raises(ValueError):
         runtime.session_namespace(dict(final, runtime=other["runtime"]))
     with pytest.raises(ValueError):
-        execution.plan_campaign(fixture()[0][:1], catalog, final["runtime"], development=True)
+        execution.plan_campaign(examples.fixture()[0][:1], catalog, final["runtime"], development=True)
     calls = []
 
     def pause(job, description):

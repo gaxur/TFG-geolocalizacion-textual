@@ -826,11 +826,28 @@ def finish_stages(i, base, tree, data, home, commands, primary, *, projection=No
             service_window(i, base, tree, data, home, enable=False, projection=projection)
 
 
+def check_primary_close(i, result):
+    """Comunicar todos los fallos de cierre sin exportar entradas ni respuestas privadas."""
+    failures = []
+    if result["reservations"]:
+        failures.append("reservas pendientes")
+    if result["closed"][-1:] != ["handoff"]:
+        failures.append("falta el traspaso final")
+    actors = result["actors"]
+    if set(actors) != {"issuer", "operator", "runner"}:
+        failures.append("inventario de actores distinto")
+    for role, name in (("issuer","emisor"), ("operator","operador"), ("runner","ejecutor")):
+        code = actors.get(role)
+        if type(code) is not int:
+            failures.append(name+" sin código de salida")
+        elif code:
+            failures.append(name+" terminó con código "+str(code))
+    i.require(not failures, "Cierre de sesión · " + " · ".join(failures))
+
+
 def verify_delivery(i, home, variant, primary, visual):
     """Verificar el cierre de E0 o E3. El emisor ya ha reconstruido la puntuación."""
-    i.require(not primary["reservations"] and primary["closed"][-1:] == ["handoff"]
-              and primary["actors"] == {"issuer":0, "runner":0, "operator":0},
-              "Sesión sin cierre íntegro. Consultar el expediente de PGX")
+    check_primary_close(i, primary)
     state = home/"state"
     scope = i.read_root_json(home/"scope.json")
     dialogue = variant in DIALOGUE_VARIANTS
@@ -1413,13 +1430,20 @@ def completed_route(i, statuses):
 def check_dialogue_close(i, home, result, after):
     """Los 33 lugares del presupuesto incluyen intentos condicionales que no siempre se consumen."""
     slots = result["closed"]
+    check_primary_close(i, result)
     m = result["runner_metrics"]
-    i.require(not result["reservations"] and result["actors"] == {"issuer":0,"runner":0,"operator":0}
-              and m["rankings"] == 4 and m["turns"] == m["panels"] == 3 and m["stop_code"] == "MAX_ROUNDS"
-              and len(m["receipts"]) == len({r["sha256"] for r in m["receipts"]}) == 3
-              and [r["round"] for r in m["receipts"] if r["generated"] is True and r["cached"] is False] == [1,2,3]
-              and after["attempt"] == after["quota"] == after["released"] == 3,
-              "Sesión sin cierre íntegro. Comprobar el expediente")
+    for field, expected in (("rankings",4),("turns",3),("panels",3)):
+        i.require(type(m.get(field)) is int and m[field] == expected, "Recuento del ejecutor distinto en "+field)
+    i.require(m.get("stop_code") == "MAX_ROUNDS", "El ejecutor no alcanzó el cierre de tres rondas")
+    receipts = m.get("receipts")
+    i.require(isinstance(receipts,list) and len(receipts) == 3, "Se necesitan tres recibos de respuesta")
+    i.require(len({r["sha256"] for r in receipts}) == 3, "Recibos de respuesta duplicados")
+    for n, row in enumerate(receipts,1):
+        i.require(row["round"] == n, "Recibo fuera de orden en Q"+str(n))
+        i.require(row["generated"] is True, "Falta la generación de Q"+str(n))
+        i.require(row["cached"] is False, "Respuesta de caché en Q"+str(n))
+    for field in ("attempt","quota","released"):
+        i.require(type(after.get(field)) is int and after[field] == 3, "Contador del observador distinto en "+field)
     doc = i.read_root_json(home/"scope.json")
     approval = i.read_root_json(home/"permission.json")
     issuer = i.read_root_json(home/"issuer.log")
@@ -1433,7 +1457,7 @@ def check_dialogue_close(i, home, result, after):
               and all(re.fullmatch(r"[a-z0-9-]{1,32}", slot) for slot in slots), "Informe del emisor divergente")
     for suffix in ("issued","reserved","terminal"):
         i.require({f.name for f in state.glob("*."+suffix+".json")} == {s+"."+suffix+".json" for s in slots},
-                  "Existen asientos incompletos o imprevistos")
+                  "Asientos incompletos o imprevistos de tipo "+suffix)
     statuses = {}
     for slot in slots:
         issued,reserved,closed = (i.read_root_json(state/(slot+"."+suffix+".json"))
@@ -1445,7 +1469,7 @@ def check_dialogue_close(i, home, result, after):
                   and terminal["child_sha256"] == i.digest(op)
                   and op["trajectory_sha256"] == approval["manifest_sha256"]
                   and op["authorization_sha256"] == i.digest(approval) and op["session_id"] == doc["session_id"]
-                  and op["slot_id"] == slot, "Asiento sin conciliar")
+                  and op["slot_id"] == slot, "Asiento sin conciliar en "+slot)
         statuses[slot] = terminal["status"]
     i.require(completed_route(i,statuses) == slots, "Rama del emisor divergente")
 
@@ -1500,6 +1524,25 @@ def verify_e0(i, record, decision, release, *, release_sha, native, key, slot, a
             i.require(terminal["status"] == "FAILED" and terminal["result"] is None
                       and terminal["output_sha256"] is None and after["stop_reason"] == "foreign_cuda_or_ollama",
                       "Veto textual imprevisto")
+    elif slot == "dq-a1-q1" and admitted is False:
+        i.require(terminal["component"]=="dq_pilot" and terminal["stage"]=="E0"
+                  and terminal["mode"]=="real" and terminal["ground_truth_used"] is False
+                  and terminal["status"]=="STOPPED_MEMORY" and terminal["process"]==proc
+                  and terminal["evidence"]["postflight_sha256"]==i.digest(after)
+                  and all(terminal["release"][k] is True for k in ("verified","worker_released","cuda_released"))
+                  and terminal["release"]["policy_compliant"] is False
+                  and terminal["result"] is None and terminal["output_sha256"] is None and "output_sha256" not in record
+                  and proc["exit_code"]==125 and proc["oom_killed"] is False and after["stop_reason"]=="host_resource_guard",
+                  "DQ1 · veto de memoria o liberación divergente")
+    elif slot == "dq-a1-q1":
+        i.require(admitted is True and terminal["component"]=="dq_pilot" and terminal["stage"]=="E0"
+                  and terminal["mode"]=="real" and terminal["ground_truth_used"] is False
+                  and terminal["status"]=="SUCCEEDED" and terminal["process"]==proc
+                  and terminal["evidence"]["postflight_sha256"]==i.digest(after)
+                  and all(terminal["release"][k] is True for k in ("verified","worker_released","cuda_released","policy_compliant"))
+                  and terminal["output_sha256"]==i.digest(terminal["result"]) and i.HEX.fullmatch(record["output_sha256"])
+                  and proc["exit_code"]==0 and proc["oom_killed"] is False and after["stop_reason"] is None,
+                  "DQ1 · generación sin cierre y liberación")
     elif admitted:
         i.require(slot == "ct2l-e0" and terminal["status"] == "SUCCEEDED"
                   and terminal["postflight_sha256"] == i.digest(after) and terminal["release_verified"] is True
@@ -1635,7 +1678,7 @@ def archive_e0(i, home, config, outputs, session):
     i.protected(home,directory=True)
     box = Path(config["outbox"])
     verify_outbox(i,box,outputs,session)
-    i.require(1 <= len(outputs) <= 2, "Número de salidas de E0 imprevisto")
+    i.require(1 <= len(outputs) <= 3, "Número de salidas de E0 imprevisto")
     before = {name:check_e0_output(i,box/name,record,session) for name,record in outputs.items()}
     target = folder(home/"salida-e0")
     i.protected(target,directory=True)
@@ -1723,8 +1766,99 @@ def verify_budget(i,pgx,last,approval,marks,rotation):
         i.require(i.read_root_json(ops/name) == i.read_root_json(pgx/"grants"/name), "Revocación distinta "+name[:12])
 
 
+def verify_veto(i, home, scope, permission, *, private=False):
+    """El estado global de la ventana no prueba por sí solo el veto del emisor."""
+    stop = dict(status="TERMINAL_VETO",slot="dq-a1-q1",session_id=scope["session_id"],
+                permission_sha256=i.digest(permission))
+    i.require(i.read_root_json(home/"inbox/terminal-veto.json") == {**stop,"sha256":i.digest(stop)},
+              "DQ1 · falta el veto vinculado al permiso")
+    if private:
+        i.require(i.read_root_json(home/"issuer.log") == dict(status="TERMINAL_VETO",slot="dq-a1-q1"),
+                  "DQ1 · cierre del emisor divergente")
+        i.require(i.read_root_json(home/"operator.log") == dict(status="TERMINAL_VETO",slot="dq-a1-q1",reviews=0),
+                  "DQ1 · operador con otra salida o con revisión")
+        i.require(not os.path.lexists(home/"inbox/handoff.ready.json"),"DQ1 · traspaso imprevisto")
+
+
+def verify_memory_stop(i, config, stage):
+    """Expediente cerrado, sin salida nativa. No conceder una repetición de la operación."""
+    native = stage["native"]
+    terminal = verify_receipts(i,config,stage,admitted=False)
+    decision = json.loads((Path(config["native_state"])/native/"decision.json").read_bytes())
+    proof = decision["postflight"]["host_snapshot"]["memory_monitor"]
+    source = Path(config["packets"])/native/"dq56-control/monitor.jsonl"
+    i.require(i.protected(source,uid=1000).st_size == proof["bytes"] <= 2**20,"DQ1 · tamaño del monitor")
+    raw = source.read_bytes()
+    i.require(sha256(raw).hexdigest()==proof["sha256"],"DQ1 · monitor divergente")
+    rows = [json.loads(line) for line in raw.splitlines()]
+    i.require(len(rows)>1 and all(r["operation_sha256"]==native for r in rows)
+              and all(r["memory_guard"]=="OK" for r in rows[:-1]),"DQ1 · muestras de otra operación o veto previo")
+    end = rows[-1]
+    i.require(end["memory_guard"]=="STOP" and end["memory_guard_reason"]=="host_swap_or_oom"
+              and end["blocking_vmstat_deltas"]=={"pswpin":1} and end["process_swap_bytes"]==0
+              and end["vmstat"]["pswpin"]-rows[-2]["vmstat"]["pswpin"]==1,
+              "DQ1 · el motivo del veto no corresponde al expediente")
+    return terminal
+
+
+def verify_finished_veto(i,home,reference,status):
+    """El retorno de systemd-run no acredita éxito científico. Cotejar el cierre completo."""
+    memory = reference.get("stop_code")=="STOPPED_MEMORY"
+    i.require(status["actors"] == dict(issuer=0,operator=1,runner=int(memory))
+              and all(type(code) is int for code in status["actors"].values()),
+              "DQ1 · los actores no coinciden con el cierre del veto")
+    for item in ("progress.json","quota-after.json"):
+        i.require(i.file_hash(home/item)==reference[item],"DQ1 · ha cambiado el cierre "+item)
+    expected = dict(rankings=1,panels=1,turns=0,receipts=[])
+    if memory:
+        expected["stop_code"]="STOPPED_MEMORY"
+    else:
+        unit,pid = reference["unit"],reference["pid"]
+        i.require(re.fullmatch(r"run-u[0-9]+\.service",unit) and type(pid) is int and pid>1,
+                  "Identidad de ejecutor no válida")
+        i.require(not os.path.lexists(Path("/proc")/str(pid)),"DQ1 · el PID del ejecutor sigue presente")
+        i.require(not os.path.lexists(Path("/sys/fs/cgroup/system.slice")/unit),"DQ1 · el grupo del ejecutor sigue presente")
+        i.require(i.systemctl("show",unit,"-p","MainPID","--value")=="0"
+                  and i.systemctl("show",unit,"-p","ActiveState","--value")=="inactive",
+                  "DQ1 · la unidad del ejecutor no está inactiva")
+    i.require(status["runner_metrics"]==expected,"DQ1 · el ejecutor produjo otras entregas")
+    after = i.read_root_json(home/"quota-after.json")
+    for name in ("attempt","quota","released"):
+        i.require(type(after[name]) is int and after[name]==0,"DQ1 · contador de cierre "+name)
+
+
+def verify_waiting_state(i, home, scope, permission, outputs, last):
+    """Verificar el último estado persistido del ejecutor que ya salió tras el veto."""
+    sid = scope["session_id"]
+    path = home/"case/sessions"/(sid+".json")
+    i.require(re.fullmatch("[a-f0-9-]{36}",sid) and i.protected(path,uid=994).st_size <= 32*2**20,
+              "Estado de sesión no verificable")
+    state = json.loads(path.read_bytes())
+    i.require(state["id"]==sid and state["status"]=="awaiting_authorization" and state["round"]==0
+              and state["pending"]["stage"]=="question" and not state["turns"],
+              "El ejecutor no está a la espera de la segunda autorización de Q1")
+    retries = state.get("question_recoveries",{})
+    i.require(set(retries)=={"0"} and len(retries["0"])==1,"DQ1 · recuperación imprevista")
+    attempt = retries["0"][0]
+    worker = attempt["attempt"]
+    review = worker["question_review"]
+    closure = outputs[last["stages"][-1]["dispatch"]+".json"]
+    old = worker["terminal"]
+    i.require(attempt["code"]=="INVALID_QUESTION" and attempt["category"]=="semantic"
+              and worker["question_admission"]==dict(level="C",reasons=["single_question"])
+              and review["status"]=="REJECTED" and review["source"]=="question_structure"
+              and review["review_issue"]=="single_question" and old["released"] is True
+              and old["telemetry"]["supervisor_terminal"]==closure
+              and old["telemetry"]["pgx_authority_sha256"]==i.digest(permission),
+              "DQ1 · rechazo local o liberación sin acreditar")
+    i.require(metrics(i,home,sid)==dict(rankings=1,panels=1,turns=0,receipts=[]),
+              "DQ1 · existen otros resultados o recibos del observador")
+
+
 def verify_dq_preflight(i, base, last, *, revoked=False, finished=False, archived=False):
-    """Solo V05 detenida antes de reservar DQ1 en el supervisor. Verificación sin despacho."""
+    """V05 con DQ1 sin iniciar o con veto del emisor ya publicado."""
+    veto = "runner" in last
+    memory = last.get("runner",{}).get("stop_code")=="STOPPED_MEMORY"
     home, pgx = ROOT/last["name"], base/"pgx"
     i.require(re.fullmatch("v05-[a-f0-9]{32}",last["name"]), "Identidad de V05 inválida")
     i.protected(home,directory=True)
@@ -1744,15 +1878,25 @@ def verify_dq_preflight(i, base, last, *, revoked=False, finished=False, archive
     i.require(config["derivation_authority_sha256"] == authority and config["derived_operations"] == str(ops),
               "Autoridad del supervisor de V05 divergente")
     i.require(config["outbox"] == str(ROOT/"operational-outbox"), "Buzón de salida ajeno a V05")
-    i.require(status["closed"] == ["qwen-e0","ct2l-e0","panel-q1"], "Prefijo de V05 divergente")
-    i.require(status["reservations"] == ["dq-a1-q1"], "Reservas distintas de DQ1")
-    i.require(set(status["actors"]) == {"issuer","operator","runner"} and status["actors"]["runner"] == 1,
-              "El ejecutor no ha terminado con el fallo previsto")
-    for actor in ("issuer","operator"):
-        code = status["actors"][actor]
-        i.require(type(code) is int or (not finished and code is None), "Actor pendiente o desconocido "+actor)
-    i.require(status["runner_metrics"] == dict(panels=1,rankings=1,turns=0,receipts=[],stop_code="WORKER_INTERRUPTED"),
-              "El ejecutor tiene otros resultados o entregas")
+    if veto:
+        i.require(not revoked, "Veto de DQ1 incompatible con la retirada de una reserva sin inicio")
+        i.require(status["closed"] == ["qwen-e0","ct2l-e0","panel-q1","dq-a1-q1"], "DQ1 · prefijo tras el veto")
+        i.require(status["reservations"] == [], "DQ1 · quedan reservas activas")
+        actors = status["actors"]
+        i.require(set(actors)=={"issuer","operator","runner"} and actors["issuer"]==0 and actors["operator"]==1,
+                  "DQ1 · falta el cierre de emisor u operador")
+        verify_veto(i,home,scope,permission)
+        verify_finished_veto(i,home,last["runner"],status)
+    else:
+        i.require(status["closed"] == ["qwen-e0","ct2l-e0","panel-q1"], "Prefijo de V05 divergente")
+        i.require(status["reservations"] == ["dq-a1-q1"], "Reservas distintas de DQ1")
+        i.require(set(status["actors"]) == {"issuer","operator","runner"} and status["actors"]["runner"] == 1,
+                  "El ejecutor no ha terminado con el fallo previsto")
+        for actor in ("issuer","operator"):
+            code = status["actors"][actor]
+            i.require(type(code) is int or (not finished and code is None), "Actor pendiente o desconocido "+actor)
+        i.require(status["runner_metrics"] == dict(panels=1,rankings=1,turns=0,receipts=[],stop_code="WORKER_INTERRUPTED"),
+                  "El ejecutor tiene otros resultados o entregas")
     for name in ("attempt","quota","released"):
         i.require(type(reading[name]) is int and reading[name] == 0, "Contador inicial de observación "+name)
     lease = Path(config["lease_root"])
@@ -1785,15 +1929,17 @@ def verify_dq_preflight(i, base, last, *, revoked=False, finished=False, archive
         i.require(issued["dispatch"] == order and issued["operation"]["slot_id"] == slot
                   and bundle["reservation"]["issued_sha256"] == issued["sha256"]
                   and bundle["mount"]["operation_sha256"] == native,slot+" · reserva del registro")
-        if profile != "dq-question":
-            record = verify_receipts(i,config,stage,admitted=True)
+        if profile != "dq-question" or veto:
+            stopped = profile=="dq-question" and memory
+            record = verify_memory_stop(i,config,stage) if stopped else verify_receipts(i,config,stage,admitted=True)
             reserve = Path(config["state"])/(key+".reserved.json")
             i.protected(reserve,uid=1000)
             res = json.loads(reserve.read_bytes())
             i.require(res["sha256"] == i.digest({k:v for k,v in res.items() if k!="sha256"})
                       and res["sha256"] == record["reservation_sha256"] and res["operation_sha256"] == key
                       and res["approval_sha256"] == i.digest(order["approval"]),slot+" · reserva del supervisor")
-            outputs[key+".json"] = record
+            if not stopped:
+                outputs[key+".json"] = record
             continue
         folder = Path(config["packets"])/native
         i.protected(folder,uid=1000,directory=True)
@@ -1825,6 +1971,13 @@ def verify_dq_preflight(i, base, last, *, revoked=False, finished=False, archive
     terminal = json.loads((Path(config["native_state"])/stages[1]["native"]/"decision.json").read_bytes())["terminal"]
     i.require(i.digest(ranking["ranking"]) == terminal["ranking_sha256"]
               and ranking["runtime_profile"] == terminal["runtime_profile"],"CT2L · ranking o perfil distinto")
+    if veto and not memory:
+        dq = stages[-1]
+        answer = json.loads(((dest if archived else box)/(dq["dispatch"]+".json")).read_bytes())
+        terminal = json.loads((Path(config["native_state"])/dq["native"]/"decision.json").read_bytes())["terminal"]
+        i.require(answer["question"]==terminal["result"]["question"] and answer["clarifications"]==[]
+                  and answer["request_sha256"]==terminal["result"]["request_sha256"],
+                  "DQ1 · salida ajena a la generación")
     return config,scope,permission,outputs
 
 
@@ -1845,8 +1998,16 @@ def verify_dq_ledger(i,base,last,*,revoked=False,finished=False,archived=False,r
         marks.add(permission+".revoked")
     verify_budget(i,pgx,last,approval,marks,rotation)
     slots = ["qwen-e0","ct2l-e0","panel-q1","dq-a1-q1"]
+    veto = "runner" in last
+    if veto:
+        verify_veto(i,home,scope,approval,private=True)
+        if last["runner"].get("stop_code")=="STOPPED_MEMORY":
+            i.require(metrics(i,home,scope["session_id"])==i.read_root_json(home/"progress.json")["runner_metrics"],
+                      "DQ1 · el cierre privado no acredita la parada")
+        else:
+            verify_waiting_state(i,home,scope,approval,outputs,last)
     for suffix in ("issued","reserved","terminal"):
-        want = slots[:-1] if suffix=="terminal" else slots
+        want = slots[:-1] if suffix=="terminal" and not veto else slots
         i.require({p.name for p in state.glob("*."+suffix+".json")} == {slot+"."+suffix+".json" for slot in want},
                   "DQ1 · asientos imprevistos de tipo "+suffix)
     def signed(slot,kind):
@@ -1863,7 +2024,7 @@ def verify_dq_ledger(i,base,last,*,revoked=False,finished=False,archived=False,r
             key = next(x["dispatch"] for x in last["stages"] if x["slot"] == slot)
             bundle = i.read_root_json(pgx/"operations"/(key+".launch.json"))
             i.require(bundle["issued"] == issued and bundle["reservation"] == reserved,slot+" · desacuerdo con el registro")
-        if slot == "dq-a1-q1":
+        if slot == "dq-a1-q1" and not veto:
             i.require(signed(slot,"published")["reservation_sha256"] == reserved["sha256"],slot+" · publicación")
             continue
         closed = signed(slot,"terminal")
@@ -1871,7 +2032,8 @@ def verify_dq_ledger(i,base,last,*,revoked=False,finished=False,archived=False,r
         i.require(closed["reservation_sha256"] == reserved["sha256"],slot+" · reserva del cierre")
         i.require(terminal["sha256"] == i.digest({k:v for k,v in terminal.items() if k!="sha256"})
                   and terminal["child_sha256"] == i.digest(operation),slot+" · integridad del cierre")
-        i.require(terminal["status"] == "ADMITTED_AND_RELEASED",slot+" · falta la admisión")
+        expected = "TERMINAL_VETO" if veto and slot=="dq-a1-q1" else "ADMITTED_AND_RELEASED"
+        i.require(terminal["status"] == expected,slot+" · cierre distinto de "+expected)
         if slot == "panel-q1":
             cpu = i.read_root_json(state/"panel-q1.cpu.json")
             i.require(issued["dispatch"] is None and cpu["contract"] == "atlas-cpu-publication/v1"
@@ -1879,7 +2041,10 @@ def verify_dq_ledger(i,base,last,*,revoked=False,finished=False,archived=False,r
                       and cpu["source_sha256"] == terminal["native_terminal_sha256"]
                       and i.digest(cpu) == terminal["release_sha256"],"Panel de Q1 sin cierre CPU")
         else:
-            record = outputs[key+".json"]
+            if slot=="dq-a1-q1" and last["runner"].get("stop_code")=="STOPPED_MEMORY":
+                record = verify_memory_stop(i,config,last["stages"][-1])
+            else:
+                record = outputs[key+".json"]
             i.require(terminal["native_terminal_sha256"] == record["terminal_sha256"]
                       and terminal["release_sha256"] == record["release_sha256"],slot+" · recibo del emisor")
     return config,scope,approval,outputs
@@ -1895,23 +2060,38 @@ def preview_dq(i, update, delta, data, *, new_until):
     difference = {name for name,raw in update.contents(base,delta).items()
                   if raw != (previous/name).read_bytes()}
     worker = "scripts/run_dq_pilot17_generic_worker.py"
-    i.require(difference == {worker,PROFILE}, "Cambios adicionales al ejecutor DQ17")
+    if last.get("runner",{}).get("stop_code")=="STOPPED_MEMORY":
+        i.require(not difference and tree==previous and delta==data["original_delta"],
+                  "DQ1 · se exige el perfil instalado sin cambios")
+    elif "runner" in last:
+        i.require(difference=={PROFILE,"scripts/pgx_development_session.py","scripts/pgx_publish_reserved_operation.py",
+                  "src/tfg_phase0/pgx_trajectory_scope.py","src/tfg_phase0/pgx_observer_dispatch.py"},
+                  "Cambios ajenos al rechazo de Q1 y al cierre del observador")
+    else:
+        i.require(difference == {worker,PROFILE}, "Cambios adicionales al ejecutor DQ17")
     i.require(sha256(delta["files"][worker].encode()).hexdigest() ==
               "c7a3f548eeda3a23499396229a4e3c4d1b439d64fa0e1e578112338a56f15aa5",
               "El ejecutor no es el secuencial validado")
-    for unit, name in ((i.LAUNCHER,"launcher"),(i.UNIT.name,"supervisor")):
-        i.require(i.systemctl("is-active",unit) == "active","Servicio de sesión inactivo "+unit)
-        dest = str(base/"pgx"/(name+".json"))
-        matches = [r.split(":")[0] for r in i.systemctl("show",unit,"-p","BindReadOnlyPaths","--value").split()
-                   if r.partition(":")[2].split(":")[0] == dest]
-        i.require(matches == [str(home/(name+".json"))],"Montaje ajeno a la sesión pendiente "+unit)
+    if "runner" in last:
+        verify_idle_services(i)
+    else:
+        for unit, name in ((i.LAUNCHER,"launcher"),(i.UNIT.name,"supervisor")):
+            i.require(i.systemctl("is-active",unit) == "active","Servicio de sesión inactivo "+unit)
+            dest = str(base/"pgx"/(name+".json"))
+            matches = [r.split(":")[0] for r in i.systemctl("show",unit,"-p","BindReadOnlyPaths","--value").split()
+                       if r.partition(":")[2].split(":")[0] == dest]
+            i.require(matches == [str(home/(name+".json"))],"Montaje ajeno a la sesión pendiente "+unit)
     i.require(not any((ROOT/"observer-grants").iterdir()),"Quedan concesiones de observación")
     conf = i.read_root_json(home/"supervisor.json")
     with i.idle_lease(Path(conf["lease_root"])):
         config,scope,approval,outputs = verify_dq_preflight(i,base,last)
         i.require(approval["expires_at"] == data["deadline"],"Vencimiento de V05 divergente")
     cutoff, expired = successor_deadline(i,datetime.fromisoformat(data["deadline"]),new_until=new_until)
-    print("Atlas · Dos liberaciones y dos salidas verificadas. DQ1 sin reserva de supervisor, sin arranque ni StageLease.",flush=True)
+    if "runner" in last:
+        print("Atlas · Tres liberaciones y veto del emisor en Q1 verificados. Salidas",len(outputs),
+              "· Sin reserva activa.",flush=True)
+    else:
+        print("Atlas · Dos liberaciones y dos salidas verificadas. DQ1 sin reserva de supervisor, sin arranque ni StageLease.",flush=True)
     print("Atlas · Límite UTC",cutoff.isoformat(),"· nueva cuota temporal" if expired else "· sin ampliar cuota ni plazo",flush=True)
     return base,tree,lib,cutoff,expired
 
@@ -1989,8 +2169,11 @@ def verify_successor_inputs(i, update, base, tree, delta, data, *, retiring=Fals
     before = base.parent/("exterior-"+last["profile"])
     sources = update.contents(base,delta)
     prior = update.contents(base,data["original_delta"])
-    for parent in (PARENT,last["profile"]):
-        update.previous_settings(i,base,parent,sources)
+    update.previous_settings(i,base,PARENT,sources)
+    if retiring and last.get("runner",{}).get("stop_code")=="STOPPED_MEMORY":
+        i.require(before==tree and sources==prior and delta==data["original_delta"],"DQ1 · perfil activo distinto")
+    else:
+        update.previous_settings(i,base,last["profile"],sources)
     i.require({str(p.relative_to(before)):p.read_bytes() for p in before.rglob("*") if p.is_file()} == prior,
               "Revisión instalada distinta de la anterior")
     for entry in data["inputs"].values():
@@ -2070,7 +2253,7 @@ def successor_window(i, update, delta, data, *, new_until=None, retiring_dq=Fals
     rotation = None
     def checks(*, before_archive=False):
         if retiring_dq:
-            return verify_dq_ledger(i,base,last,revoked=True,finished=True,archived=not before_archive,rotation=rotation)[0]
+            return verify_dq_ledger(i,base,last,revoked="runner" not in last,finished=True,archived=not before_archive,rotation=rotation)[0]
         return verify_settled(i,base,last,rotation=rotation,before_archive=before_archive)
     manifest = i.read_root_json(pgx/"inputs/observer.manifest.json")
     verify_observer_identity(i,manifest)
@@ -2087,7 +2270,10 @@ def successor_window(i, update, delta, data, *, new_until=None, retiring_dq=Fals
               and datetime.fromisoformat(old["confirmed_at"]) < current and i.HEX.fullmatch(old["proof_sha256"]),
               "Se necesita el presupuesto original de este expediente")
     if retiring_dq:
-        retire_dq(i,update,base,data,lib,owner,manifest)
+        if "runner" in last:
+            verify_idle_services(i)
+        else:
+            retire_dq(i,update,base,data,lib,owner,manifest)
     config = checks(before_archive=True)
     with i.idle_lease(Path(config["lease_root"])):
         verify_idle_services(i)
@@ -2106,7 +2292,7 @@ def successor_window(i, update, delta, data, *, new_until=None, retiring_dq=Fals
         verify_idle_services(i)
         checks(before_archive=True)
         if retiring_dq:
-            _,scope,approval,outputs = verify_dq_ledger(i,base,last,revoked=True,finished=True)
+            _,scope,approval,outputs = verify_dq_ledger(i,base,last,revoked="runner" not in last,finished=True)
         else:
             _,scope,approval,outputs = verify_predecessor(i,base,last)
         check_quota(i,reading,before=True)
@@ -2117,7 +2303,11 @@ def successor_window(i, update, delta, data, *, new_until=None, retiring_dq=Fals
             activate_budget(i,pgx,staged,old,live)
             rotation = staged,old,live
             checks()
-    update.activate(i,delta,parent=last["profile"],observer_parent=PARENT,retired=checks,budget_pin=live["sha256"])
+    if last.get("runner",{}).get("stop_code")=="STOPPED_MEMORY":
+        i.require(tree==before and delta==data["original_delta"],"No se permite cambiar el perfil tras el veto")
+        checks()
+    else:
+        update.activate(i,delta,parent=last["profile"],observer_parent=PARENT,retired=checks,budget_pin=live["sha256"])
     active_release(i,update,base,tree,delta)
     commands = prepare(i,update,base,tree,data,home,cutoff,staging=staged)
     def verify():

@@ -4,11 +4,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[4]
+
 
 from src.tfg_phase0.f4_evaluation import haversine_m
 from src.tfg_phase0.topn_reserve import canonical_bytes

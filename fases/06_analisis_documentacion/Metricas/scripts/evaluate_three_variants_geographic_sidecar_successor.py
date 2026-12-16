@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-from scripts.evaluate_three_variants_geographic_postfreeze import aggregate,comparisons,frozen_inputs
+from .evaluate_three_variants_geographic_postfreeze import aggregate, comparisons, frozen_inputs
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.dialogue_freetext_semantic_runtime import atomic_immutable_json,utc
 from src.tfg_phase0.f4_validation import load_verified_f1_50m

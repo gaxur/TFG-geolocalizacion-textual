@@ -1,14 +1,16 @@
+from importlib import import_module
 from collections import Counter
 
 import pytest
 
-from scripts.run_factorial_fixture import fixture, fixture_adapter, fixture_references
 from src.tfg_phase0.factorial_execution import evaluate_campaign, export_operations, read, run_campaign
+
+examples = import_module("fases.05_experimentos.Evaluacion_factorial.run_factorial_fixture")
 
 
 def test_factorial_fixture_resumes_and_scores_all_rows(tmp_path):
-    cohort, catalog = fixture()
-    execute = fixture_adapter(catalog)
+    cohort, catalog = examples.fixture()
+    execute = examples.fixture_adapter(catalog)
     attempts = Counter()
 
     def exercise(job, text):
@@ -40,7 +42,7 @@ def test_factorial_fixture_resumes_and_scores_all_rows(tmp_path):
     assert read(tmp_path / "operations.json") == exported
 
     def references_with_boundary():
-        references, centers = fixture_references(cohort, catalog)
+        references, centers = examples.fixture_references(cohort, catalog)
         boundary = references[cohort[-1]["location_id"]]
         boundary.update(assignment_status="boundary", candidate_id=None)
         return references, centers
@@ -89,9 +91,9 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
     from src.tfg_phase0.factorial_execution import CampaignUnsuccessful, outcome_class
     from src.tfg_phase0.dq_recovery_policy import TECHNICAL_END
 
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     sample = cohort[0]["location_id"]
-    fixture_execute = fixture_adapter(catalog)
+    fixture_execute = examples.fixture_adapter(catalog)
 
     def execute(job, description):
         result = fixture_execute(job, description)
@@ -114,7 +116,7 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
 
     runtime = {"fixture": "continuity", "dialogue_continuation_policy": PARTIAL_POLICY}
     assert run_campaign(tmp_path, cohort=cohort, catalog=catalog, runtime=runtime, execute=execute)["finished"] == 400
-    report = evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: fixture_references(cohort, catalog))
+    report = evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: examples.fixture_references(cohort, catalog))
     dialogue = report["continuity"]["dialogue_enabled"]
     assert dialogue["final_top10"] == {"hits": 199, "n": 200, "rate": .995}
     assert dialogue["three_dialogue_rounds"]["hits"] == 198
@@ -134,10 +136,10 @@ def test_development_block_keeps_official_reference_loader_closed(tmp_path, caps
     from scripts.run_factorial_runtime import recover_completed, report_run
     from src.tfg_phase0.factorial_execution import DEVELOPMENT_BLOCK, plan_campaign
 
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     case = [{**cohort[0], "location_id": "H31"}]
     runtime = {"fixture": "eight-arms"}
-    options = dict(catalog=catalog, runtime=runtime, execute=fixture_adapter(catalog), development=True)
+    options = dict(catalog=catalog, runtime=runtime, execute=examples.fixture_adapter(catalog), development=True)
     assert run_campaign(tmp_path, cohort=case, **options) == {"finished": 8, "new": 8, "planned": 8}
     manifest = read(tmp_path / "manifest.json")
     assert manifest["contract"] == DEVELOPMENT_BLOCK
@@ -168,7 +170,7 @@ def test_development_block_keeps_official_reference_loader_closed(tmp_path, caps
 
 
 def test_interruption_is_terminal_and_never_reexecuted(tmp_path):
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
 
     def abort(*args):
         raise KeyboardInterrupt
@@ -184,8 +186,8 @@ def test_interruption_is_terminal_and_never_reexecuted(tmp_path):
 
 
 def test_factorial_fallback_is_only_valid_for_refinement(tmp_path):
-    cohort, catalog = fixture()
-    execute = fixture_adapter(catalog)
+    cohort, catalog = examples.fixture()
+    execute = examples.fixture_adapter(catalog)
 
     def dialogue_fallback(job, text):
         result = execute(job, text)
@@ -209,8 +211,8 @@ def test_factorial_fallback_is_only_valid_for_refinement(tmp_path):
 
 
 def test_manifest_binds_description_and_rejects_reference_in_adapter(tmp_path):
-    cohort, catalog = fixture()
-    execute = fixture_adapter(catalog)
+    cohort, catalog = examples.fixture()
+    execute = examples.fixture_adapter(catalog)
 
     def with_reference(job, text):
         return {**execute(job, text), "ground_truth_latitude": 40.0}
@@ -226,7 +228,7 @@ def test_manifest_binds_description_and_rejects_reference_in_adapter(tmp_path):
 def test_runtime_pause_preserves_start_and_records_coverage_on_resume(tmp_path):
     from src.tfg_phase0.factorial_execution import CampaignPaused, CampaignUnsuccessful
 
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     options = dict(cohort=cohort, catalog=catalog, runtime={"fixture": "pending-runtime/v1"})
 
     def pending(job, text):

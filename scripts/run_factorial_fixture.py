@@ -1,1 +1,0 @@
-../fases/05_experimentos/Evaluacion_factorial/run_factorial_fixture.py

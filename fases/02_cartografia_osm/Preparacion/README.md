@@ -307,6 +307,23 @@ D007 permanece pendiente y no se modifica.
 
 ## 20. Ejecución y reproducción
 
+### Recursos del mapa interactivo
+
+Estos programas preparan capas para el frontal. El recorte de OSM que consumen los modelos mantiene el procedimiento de la sección siguiente. Desde la raíz se puede consultar la ayuda de cada programa sin generar activos.
+
+```bash
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.build_madrid_map_assets --help
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.build_madrid_pmtiles --help
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.build_madrid_patrimonio --help
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.build_madrid_vegetacion --help
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.prepare_madrid_pnoa --help
+python3 -m fases.02_cartografia_osm.Preparacion.scripts.prepare_madrid_pnoa_hd --help
+```
+
+Patrimonio y vegetación admiten `--generator-root .` para elegir el código del árbol actual. Para reproducir las capas anteriores hay que conservar la revisión del generador original, ubicado por defecto en el árbol hermano con sufijo `-maplibre-pgx`. La generación de teselas requiere `mercantile` y `pmtiles`.
+
+Los programas de ortofoto pueden descargar imágenes del IGN al ejecutarse sin `--help`. Antes de usarlos hay que revisar tamaño, destino y [condiciones de uso](../../../docs/LICENSES_AND_PERMISSIONS.md). El [frontal](../../04_integracion_ia/Frontend/MVP_CARTOGRAFIA_PATRIMONIO.md) documenta las capas, su procedencia y el resultado en el navegador.
+
 ### Materialización
 
 - `config/madrid.yaml` contiene los parámetros operativos fijados por D048.

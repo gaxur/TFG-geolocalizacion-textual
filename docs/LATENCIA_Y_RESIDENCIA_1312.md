@@ -56,6 +56,20 @@ La [cuarta sesión](EXPERIMENTS.md#generación-protegida-y-veto-previo-a-la-revi
 
 E0 ocupó 120,584 s. DQ registró una carga y una generación, sin reintentos internos ni sustituciones. El intervalo previo a DQ incluye la preparación del panel. Los 95 archivos del perímetro ocuparon 4.124.672 bytes asignados. Faltan la revisión independiente, el observador y las tres recuperaciones posteriores para estimar la duración real de V05.
 
+## Primer intercambio protegido
+
+En la [V05 de las 00:11 del 17 de diciembre](EXPERIMENTS.md#primer-intercambio-completo-y-control-de-redundancia-de-q2), el primer registro de lanzamiento y los terminales dan estos intervalos consecutivos. Se incluyen las esperas entre procesos. Las duraciones internas ya están incluidas en cada fila.
+
+| Tramo | Intervalo (s) | Detalle interno (s) |
+|---|---:|---|
+| Inicio de Qwen a CT2L E0 liberado | 119,628 | Generación 10,264 y recuperación 5,744 |
+| Fin de E0 a liberación del tercer DQ de Q1 | 394,573 | Generaciones 21,264, 20,237 y 20,099. Primera revisión 23,981 |
+| Desde ese DQ hasta el registro de Qwen E1 | 61,093 | Segunda revisión 28,238. Incluye observación y coordinación |
+| Qwen y CT2L E1 | 106,226 | Generación 3,818 y recuperación 5,790 |
+| Fin de E1 a liberación del primer DQ de Q2 | 125,720 | Generación 20,963 |
+
+El acumulado a E1 fue **681,520 s** y al último terminal **807,239 s**, con ocho inferencias de Qwen textual, CT2L o DQ en conjunto, dos revisiones separadas y una respuesta nueva. El registro acotado (evidencia local) mide 12.255.232 bytes asignados solo en los paquetes y directorios de estado nativos. Los 61,093 s incluyen varias tareas y no estiman por sí solos la latencia de Terra. La sesión terminó en Q2. El presupuesto siguiente continúa siendo provisional.
+
 ## Presupuesto reproducible por variante
 
 Desde la raíz se puede reconstruir el presupuesto con los agregados de desarrollo disponibles el 15 de diciembre. La opción `--planning` del [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) funciona sin expedientes, imágenes, credenciales ni modelos.

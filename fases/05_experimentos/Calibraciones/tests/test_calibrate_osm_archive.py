@@ -1,13 +1,16 @@
+from importlib import import_module
 from dataclasses import replace
 
 import pytest
 
-from scripts.calibrate_osm_archive import compare, evaluate
 from src.tfg_phase0.factorial_execution import sealed
 from src.tfg_phase0.osm_candidate_scoring import EvidenceWeight
 from src.tfg_phase0.osm_geometry_verifier import (
     CandidateVerification, Claim, Evidence, OSMSelector, RefinementResult, VerificationResult,
 )
+
+archive = import_module("fases.05_experimentos.Verificador_OSM.calibrate_osm_archive")
+compare, evaluate = archive.compare, archive.evaluate
 
 
 def test_signed_osm_deduplicates_and_keeps_indeterminate_neutral():

@@ -34,7 +34,7 @@ genera PMTiles ni recalcula embeddings durante el arranque. El wrapper
 `scripts/run_mvp3_stack.sh` falla antes de crear el stack si falta alguno de esos
 artefactos. Véase [MVP.md](../docs/MVP.md).
 
-El GeoJSON del mapa se genera offline mediante `scripts/build_madrid_map_assets.py`
+El GeoJSON del mapa se genera offline mediante `fases/02_cartografia_osm/Preparacion/scripts/build_madrid_map_assets.py`
 y queda en `processed/map-assets/`, carpeta fuera de Git. Si se usa un manifest
 F4 local, el builder valida su hash contra la selección comprometida y contrasta
 cada geometría con la cuadrícula F1 actual. El modo `--regenerate-grid` solo

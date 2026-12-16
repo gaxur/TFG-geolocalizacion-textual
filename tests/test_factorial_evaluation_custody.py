@@ -1,17 +1,19 @@
 """Contrato previo a referencias. Solo el material sintético existente de la prueba."""
+from importlib import import_module
 from copy import deepcopy
 import json
 
 import pytest
 
-from scripts.run_factorial_fixture import fixture, fixture_adapter, fixture_references
 from src.tfg_phase0 import factorial_execution as fx
 from src.tfg_phase0.append_jsonl_checkpoint import CheckpointError, checkpoint_writer_lock
+
+examples = import_module("fases.05_experimentos.Evaluacion_factorial.run_factorial_fixture")
 
 
 @pytest.fixture(scope="module")
 def manifest():
-    rows, catalog = fixture()
+    rows, catalog = examples.fixture()
     plan, _ = fx.plan_campaign(rows, catalog, {"fixture":"unit"})
     return plan, catalog
 
@@ -65,9 +67,9 @@ def test_changed_pairing_cannot_reach_terminals_or_reference_loader(tmp_path, ma
 
 
 def test_writer_excluded_during_private_load_and_replacement_detected(tmp_path):
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     fx.run_campaign(tmp_path, cohort=cohort, catalog=catalog, runtime={"fixture":"test"},
-                    execute=fixture_adapter(catalog))
+                    execute=examples.fixture_adapter(catalog))
     opened = []
 
     def loader():
@@ -75,7 +77,7 @@ def test_writer_excluded_during_private_load_and_replacement_detected(tmp_path):
             with checkpoint_writer_lock(tmp_path / "campaign"):
                 pytest.fail("Segundo escritor admitido durante apertura")
         opened.append("private")
-        return fixture_references(cohort, catalog)
+        return examples.fixture_references(cohort, catalog)
 
     report = fx.evaluate_campaign(tmp_path, catalog=catalog, load_references=loader)
     assert len(report["rows"])==400 and opened==["private"]

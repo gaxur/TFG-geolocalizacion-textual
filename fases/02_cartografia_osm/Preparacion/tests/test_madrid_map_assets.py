@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+from importlib import import_module
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.build_madrid_map_assets import build_map_assets
 from src.tfg_phase0.catalog import build_catalog
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.madrid_map_assets import MapAssetError, validate_catalog_geometry
 
 
+build_map_assets = import_module("fases.02_cartografia_osm.Preparacion.scripts.build_madrid_map_assets").build_map_assets
 ROOT = Path(__file__).resolve().parents[4]
 
 

@@ -322,7 +322,7 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, variant):
                  evidence=evidence,dispatch_receipt=proof,**extra)
         statuses[slot] = evidence["status"]
         history.append(dict(operation=issued["operation"],terminal=scope.terminal(issued["operation"],**evidence)))
-        if evidence["status"] == flow.VETO or slot == "handoff":
+        if evidence["status"] == flow.VETO or slot == "handoff" or (reject and slot == "review-a3-q1"):
             return
         stage(list(flow.follows(doc,statuses.get))[-1])
         if row["kind"] in {"review", "observer"}:
@@ -373,6 +373,17 @@ def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, variant):
     assert len(list((tmp_path/"questions").iterdir())) == int(not reject)
     assert (state/"dq-a2-q1.reserved.json").exists() == reject
     if reject:
+        # Al agotar Q1 quedan tres rechazos liberados, sin permiso de observación.
+        run(release)
+        for _ in range(2):
+            assert app.supply(spec, custodian_uid=os.geteuid(), expected_sha256=digest(spec)) == {
+                "status": "PGX_QUESTION_ATTEMPTS_EXHAUSTED", "slot": "review-a3-q1"}
+            stop = json.loads((inbox / "terminal-veto.json").read_bytes())
+            assert stop.pop("sha256") == digest(stop)
+            assert stop == dict(status=flow.VETO, slot="review-a3-q1", session_id=sid,
+                                permission_sha256=digest(auth))
+            assert not list((tmp_path/"questions").iterdir()) and not commitment.exists()
+            assert len(dispatched) == len(set(dispatched)) == 5
         return
     for index in range(1, 4):
         if index > 1:

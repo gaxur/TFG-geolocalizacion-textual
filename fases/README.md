@@ -38,16 +38,7 @@ Las pruebas específicas se ejecutan también desde `fases/`. Los manifiestos y
 montajes aún vigentes conservan los puntos de entrada que utilizan en `scripts/`. La [hoja de ruta](../docs/TFG_COMPLETION_ROADMAP.md)
 fija el estado vigente y remite a los recibos de cada validación.
 
-La fase 5 conserva el [contraste offline de pesos OSM](05_experimentos/Verificador_OSM/calibrate_osm_archive.py)
-con su [entrada histórica](../scripts/calibrate_osm_archive.py).
-La fase 6 contiene la [evaluación exploratoria del techo geográfico](06_analisis_documentacion/evaluate_topn_geographic_ceiling.py)
-y conserva la [entrada histórica](../scripts/evaluate_topn_geographic_ceiling.py).
-El [evaluador de trayectorias DialogueVPR](05_experimentos/DialogueVPR/evaluate_dialogue_development.py)
-entra por la fase 5. El [análisis geográfico posterior al sellado](06_analisis_documentacion/evaluate_three_variants_geographic_postfreeze.py)
-entra por la fase 6. Sus rutas históricas resuelven al mismo archivo
-que las canónicas y conservan la ayuda y los argumentos de ejecución.
-[Comando DialogueVPR](../scripts/evaluate_dialogue_development.py) ·
-[Comando de análisis geográfico](../scripts/evaluate_three_variants_geographic_postfreeze.py).
+En la fase 5 se mantienen el [contraste de pesos OSM](05_experimentos/Verificador_OSM/calibrate_osm_archive.py), el [evaluador de trayectorias DialogueVPR](05_experimentos/DialogueVPR/evaluate_dialogue_development.py) y el [ejemplo factorial](05_experimentos/Evaluacion_factorial/run_factorial_fixture.py). Para la fase 6, ejecutar desde la raíz `python3 -m fases.06_analisis_documentacion.Metricas.scripts.evaluate_topn_geographic_ceiling --help` o `python3 -m fases.06_analisis_documentacion.Metricas.scripts.evaluate_three_variants_geographic_postfreeze --help`. [Techo geográfico](06_analisis_documentacion/Metricas/scripts/evaluate_topn_geographic_ceiling.py) y [análisis tras el sellado](06_analisis_documentacion/Metricas/scripts/evaluate_three_variants_geographic_postfreeze.py).
 
 Las auditorías de [edificios OSM](02_cartografia_osm/Preparacion/scripts/audit_madrid_osm_buildings.py), [ampliación de Madrid](03_catalogo/Candidatos/scripts/audit_madrid_expansion_offline.py) y [metadatos de Mapillary](03_catalogo/Mapillary/scripts/audit_madrid_mapillary_metadata.py) se ejecutan desde las fases 2 y 3. La fase 3 usa las entradas por módulo desde la raíz del proyecto. Se retiraron los enlaces históricos de seis programas después de verificar los consumidores y el traslado. En la fase 2, la preparación y la auditoría de edificios usan los módulos de `Preparacion/scripts`.
 

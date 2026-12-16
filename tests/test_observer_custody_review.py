@@ -124,3 +124,46 @@ def test_missing_or_unbound_chain(tmp_path, defect):
     with pytest.raises(ValueError):
         verify(archive, manifest, rows, digest("distinto") if defect=="anchor" else None)
     assert len(calls)==3
+
+
+def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
+    from datetime import datetime, timedelta
+    from src.tfg_phase0.factorial_observer import private_read, private_write
+    from src.tfg_phase0.observer_custody_review import review_included_usage
+    archive, manifest, rows, calls = example(tmp_path)
+    for row in rows:
+        result = row["receipt"]["result"]
+        path = archive.cache / (result["request_sha256"] + ".result.json")
+        reseal(path, usage=dict(input_tokens=173, output_tokens=23))
+        doc = private_read(path)
+        result["receipt_sha256"] = doc["sha256"]
+        seal(row["receipt"])
+        start = datetime.fromisoformat(doc["date"])
+        row["grant"]["expires_at"] = (start + timedelta(minutes=5)).isoformat()
+        seal(row["grant"])
+        key = result["operation_sha256"]
+        quota = archive.cache / (key + ".quota.json")
+        reading = dict(at=doc["date"], remaining={"codex/primary": 55})
+        private_write(quota, dict(operation_sha256=key, before=reading, after=reading, status="measured"))
+        private_write(archive.cache / (key + ".released.json"), dict(operation_sha256=key,
+                      observer_sha256=manifest["sha256"], response_sha256=digest(
+                          {k:v for k,v in result.items() if k != "cached"})))
+    for p in archive.cache.glob("*.json"):
+        p.chmod(0o600)
+    def audit():
+        expected = digest(dict(observer_sha256=manifest["sha256"], variant=VARIANT, exchanges=rows))
+        return review_included_usage(archive, manifest, rows, variant=VARIANT, expected_sha256=expected)
+
+    before = {p.name:p.read_bytes() for p in archive.cache.glob("*.json")}
+    report = audit()
+    assert report["new_responses"] == report["measured_after"] == 3 and not report["model_calls"]
+    assert report["input_tokens"] == 519 and report["output_tokens"] == 69
+    assert report["remaining_before"] == report["remaining_after"] == {"codex/primary": 55}
+    assert before == {p.name:p.read_bytes() for p in archive.cache.glob("*.json")}
+    reseal(quota, after=None, status="unverified")
+    report = audit()
+    assert report["measured_after"] == 2 and report["remaining_after"] is None
+    reseal(quota, operation_sha256=digest("ajena"))
+    with pytest.raises(ValueError, match="consumo"):
+        audit()
+    assert len(calls) == 3

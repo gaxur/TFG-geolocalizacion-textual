@@ -66,7 +66,7 @@ Este corte es reproducible en desarrollo. Quedan pendientes la acreditación fí
 
 #### Cómo localizar un archivo
 
-El [índice de movimientos y responsables](rutas.csv) admite búsquedas por ruta anterior, destino, fase, componente y acción. Abarca las 1.768 entradas anteriores de los seis directorios generales, 26 movimientos o retiradas dentro de las fases y tres incorporaciones asociadas. Cada enlace conservado indica su destino. Los [inventarios previos](AUDITORIA_PR1_272.csv) y la [auditoría de investigación](AUDITORIA_INVESTIGACION_PR1.csv) conservan la procedencia histórica.
+El [índice de movimientos y responsables](rutas.csv) admite búsquedas por ruta anterior, destino, fase, componente y acción. Abarca las 1.768 entradas anteriores de los seis directorios generales, 26 movimientos o retiradas dentro de las fases y siete incorporaciones asociadas. Los [inventarios previos](AUDITORIA_PR1_272.csv) y la [auditoría de investigación](AUDITORIA_INVESTIGACION_PR1.csv) conservan la procedencia histórica.
 
 ```text
 fases/
@@ -98,15 +98,15 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 477 | 281 programas pasan a los componentes y se retiran 41 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 464 | Salen 287 programas y 48 enlaces. Quedan 89 entradas de despliegue, 285 con consumidores identificados y 90 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 71 | Once módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 46 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.006** | **762 entradas menos, un 43,1 %**. |
-| `fases` | 238 | 963 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.293** | 752 traslados, una integración, 48 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **993** | **775 entradas menos, un 43,8 %**. |
+| `fases` | 238 | 972 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 760 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
-Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
 Los [nueve módulos de investigación y cuatro plantillas históricas](../../../docs/EXPERIMENTS.md#módulos-de-investigación-y-plantillas-recuperadas) se contrastaron con sus huellas anteriores (evidencia local) y el registro de las cuatro recuperaciones (evidencia local). Se conservaron los hashes de las funciones experimentales. El plan antiguo de traducción identifica el corpus de `config` por su ruta y la solicitud identifica el programa de `scripts` por su contenido.
 
@@ -117,6 +117,10 @@ El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinc
 Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas por fase y componente
+
+La [preparación de capas del frontal](../../02_cartografia_osm/Preparacion/README.md#recursos-del-mapa-interactivo) reúne las seis entradas de cuadrícula, teselas, patrimonio, vegetación y ortofotos. Las ayudas funcionan sin descargar imágenes. Las huellas de origen y destino se conservan en el registro local del traslado (evidencia local).
+
+El [último traslado a Métricas](../../../docs/EXPERIMENTS.md#entradas-de-evaluación-y-métricas-sin-enlaces) deja dos evaluadores bajo `Metricas/scripts`. El programa de expedientes con referencias importa el evaluador geográfico de su propio componente. Las [invocaciones desde la raíz](../../README.md) no requieren alias en `scripts`. El constructor de la simulación mantiene el ejemplo de fase 5 byte a byte y omite cuatro pruebas históricas y un evaluador sin dependencias en esa copia. Todos se conservan en el repositorio de trabajo.
 
 La [traslación de la fase 2](../../../docs/EXPERIMENTS.md#preparación-cartográfica-en-su-componente) conserva la relación de seis fuentes (evidencia local) y el registro de diez enlaces retirados (evidencia local). Los otros cuatro programas ya estaban en su componente. Los siete alias de programas que permanecen corresponden a scripts de evaluación con referencias de pruebas, análisis o preparación de una revisión anterior.
 
@@ -146,7 +150,7 @@ La ejecución por módulo conserva argumentos y evita añadir la raíz manualmen
 #### Consolidaciones y archivo
 
 - Las guías de técnicas, preparación OSM, candidatos, asociaciones, renderizado, Mapillary y reproducción pasan al `README.md` de su componente. Los seis registros de modelos de fase 5 usan la misma convención. La [evaluación humana](../../05_experimentos/Evaluacion_humana/README.md) enlaza recogida y anotación. [Métricas](../Metricas/README.md) reúne el análisis posterior. Los protocolos con contenido propio mantienen su texto y sus referencias.
-- Se retiraron siete alias intermedios de fase 5 y 25 de `scripts`. Los seis enlaces que atravesaban dos rutas apuntan ahora directamente a la fuente. Para reproducir las entradas trasladadas se usa `python3 -m` desde la raíz con el nombre de módulo derivado del destino. Por ejemplo, `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los consumidores del perfil instalado mantienen su interfaz.
+- Se retiraron siete enlaces intermedios de fase 5 y los 48 de `scripts`. En el CSV, 14 de estos últimos se registran como traslados al cambiar también la ruta canónica. Los 34 restantes figuran como enlaces retirados. Cada destino conserva una única fuente. Para reproducir las entradas trasladadas se usa `python3 -m` desde la raíz con el nombre de módulo derivado del destino. Por ejemplo, `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los consumidores del perfil instalado mantienen su interfaz.
 - [Activación de texto libre](../../04_integracion_ia/Backend/tests/test_freetext_application.py) agrupa las validaciones del directorio de autorización y del identificador de ejecución en la configuración efectiva. [Lectura de historiales](../../../tests/respuestas_historicas.py) difiere el acceso a H27 y H28 hasta el caso que los necesita. La ausencia se comunica como omisión. Un JSON inválido sigue produciendo un error.
 - Tres comprobaciones de una interfaz retirada de `DialogueSessionService` se conservan en Git en `fe1946508cdaff3ef56a3461b5255226d98dc46d`, `tests/test_dialogue_adaptive_executor.py`, SHA-256 `11347a3be2529666187bc8de85de06be5de6eb144488e20839d62b043f3d15ba`. Se reprodujeron las tres en su revisión. El [ejecutor actual](../../04_integracion_ia/Backend/tests/test_dialogue_adaptive_executor.py) conserva los casos compatibles.
 - [NDEV](../../05_experimentos/DialogueVPR/DQ_DEV644_NDEV_V9B_COHORT_AND_PILOT_READINESS.md) recupera dos plantillas históricas bloqueadas, cotejadas con tres copias de desarrollo. Presupuesto efectivo y casos elegibles iguales a cero. El perfil de revisión se trasladó junto a ellas. Los archivos originales de las copias de ejecución se conservaron.
@@ -279,7 +283,7 @@ El archivo local (evidencia local) de 900 programas se verificó en dos destinos
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 385 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 409 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu
@@ -388,6 +392,7 @@ Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/
 | 12 | [`beafccdd7`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/beafccdd79d22fbbcbc5be5743b0a2ec76d6cac2) | Vincular cada sesión factorial a su permiso y documentar la limpieza de DialogueVPR |
 | 13 | [`063fd236f`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/063fd236ffddc7566db25a1b9638b41d4e20deed) | Reorganizar herramientas de Madrid y experimentos históricos, retirar enlaces redundantes |
 | 14 | [`294257403`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/29425740335e2c2c3993d3c32bb7d30ca95c594f) | Conciliar recibos de las cuatro variantes de diálogo, reabrir recuentos y recuperar plantillas |
+| 15 | [`d9054a9b2`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d9054a9b2a6bd7332d88bdd9165ba8488a26012d) | Acreditar E0 y DQ17, conciliar los rechazos estructurales y recuperar el bloque factorial |
 
 Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
 

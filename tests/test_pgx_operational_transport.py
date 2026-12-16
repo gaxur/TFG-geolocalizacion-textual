@@ -1,3 +1,4 @@
+from importlib import import_module
 import asyncio
 from contextlib import asynccontextmanager
 import errno
@@ -24,6 +25,8 @@ from src.tfg_phase0 import dq_recovery_policy
 from src.tfg_phase0 import pgx_container_inventory as inventory
 from src.tfg_phase0.pgx_observer_session import SessionObserverClient
 from src.tfg_phase0.pgx_supervisor_dispatch import digest
+
+examples = import_module("fases.05_experimentos.Evaluacion_factorial.run_factorial_fixture")
 
 
 @pytest.mark.parametrize("labels,clear", [
@@ -749,11 +752,10 @@ def test_factorial_configuration_binds_protected_ports_and_operational_observer(
 
 
 def test_factorial_proposal_binds_one_permission_per_row_without_dispatch(tmp_path, monkeypatch):
-    from scripts.run_factorial_fixture import fixture
     from src.tfg_phase0.factorial_execution import plan_campaign
 
     runner = run_factorial_runtime
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     draft = dict(contract="atlas-factorial-pgx-runtime/v1", supervisor_uid=os.geteuid()+1,
                  dispatch_publisher_uid=0, question_publisher_uid=0, timeout_seconds=480,
                  retrieval_profile=dict(device="CPU", dtype="float32", threads=4),

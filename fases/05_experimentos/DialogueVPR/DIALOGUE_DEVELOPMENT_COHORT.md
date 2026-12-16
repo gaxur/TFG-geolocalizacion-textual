@@ -89,7 +89,7 @@ v2 conservó un hash de runner obsoleto y rutas absolutas en las solicitudes.
 
 ## Evaluación posterior
 
-[`scripts/evaluate_dialogue_development.py`](../../../scripts/evaluate_dialogue_development.py)
+[`evaluate_dialogue_development.py`](evaluate_dialogue_development.py)
 solo acepta trayectorias que declaren rankings congelados antes de acceder a la
 referencia. Informa todas las rondas; no selecciona retrospectivamente la mejor
 mediante GT.

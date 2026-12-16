@@ -16,7 +16,7 @@ from PIL import Image
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 
-from prepare_madrid_pnoa import BOUND, ENDPOINT, RADIUS, ROOT, mercator
+from .prepare_madrid_pnoa import BOUND, ENDPOINT, RADIUS, ROOT, mercator
 
 FILENAME = "madrid-pnoa-2023-hd.pmtiles"
 BLOCK_WIDTH = 3328

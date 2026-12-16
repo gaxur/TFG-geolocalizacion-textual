@@ -4,8 +4,9 @@ import json
 
 import pytest
 
-from scripts.run_factorial_fixture import fixture_adapter
 from src.tfg_phase0 import factorial_execution as fx
+
+examples = import_module("fases.05_experimentos.Evaluacion_factorial.run_factorial_fixture")
 
 latency = import_module("fases.06_analisis_documentacion.latencia_factorial")
 
@@ -21,7 +22,7 @@ def block(path, *, shared=False, failed=False):
         active = job["modules"]
         if failed and job["variant"] == "D1-O1-V1":
             raise fx.CampaignUnsuccessful("failed", "SIMULATION", {})
-        result = fixture_adapter(catalog)(job, text)
+        result = examples.fixture_adapter(catalog)(job, text)
         dt = 10 + 3*active["dialogue"] + 2*active["osm"] + 7*active["vlm"]
         result["runtime"] = {"outcome": "succeeded" if active["osm"] else "valid_without_refinement",
                              "elapsed_seconds": dt, "execution_window_wait_seconds": 1}
@@ -95,12 +96,11 @@ def test_bad_clock(invalid):
 
 
 def test_summary_private_strata_and_recovery(tmp_path):
-    from scripts.run_factorial_fixture import fixture, fixture_references
     summary = import_module("fases.06_analisis_documentacion.resumen_factorial")
-    cohort, catalog = fixture()
+    cohort, catalog = examples.fixture()
     run = tmp_path / "synthetic"
     run.mkdir()
-    args = dict(cohort=cohort, catalog=catalog, runtime={"fixture": "summary"}, execute=fixture_adapter(catalog))
+    args = dict(cohort=cohort, catalog=catalog, runtime={"fixture": "summary"}, execute=examples.fixture_adapter(catalog))
     fx.run_campaign(run, maximum_new=17, **args)
     partial = latency.progress(run)
     assert partial["timed_blocks"] == 2 and partial["finished"] == 17 and not partial["closed"]
@@ -108,7 +108,7 @@ def test_summary_private_strata_and_recovery(tmp_path):
     assert fx.run_campaign(run, **args)["new"] == 383
     complete = latency.progress(run)
     assert complete["closed"] and complete["remaining_service_seconds"] == 0
-    evaluation = fx.evaluate_campaign(run, catalog=catalog, load_references=lambda: fixture_references(cohort, catalog))
+    evaluation = fx.evaluate_campaign(run, catalog=catalog, load_references=lambda: examples.fixture_references(cohort, catalog))
     data = tmp_path / "evaluation.json"
     data.write_text(json.dumps(evaluation))
     ops = fx.read(run / "operations.json")

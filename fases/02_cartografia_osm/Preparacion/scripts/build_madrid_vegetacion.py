@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 FILENAME = "madrid-vegetation.pmtiles"
 TREE_TAGS = ("height", "diameter_crown", "species", "leaf_type", "leaf_cycle", "genus", "circumference")
 AREA_TAGS = (

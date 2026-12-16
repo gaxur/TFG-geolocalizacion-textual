@@ -14,11 +14,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parents[4]
 
 from src.tfg_phase0.catalog import build_catalog
 from src.tfg_phase0.config import load_region_config

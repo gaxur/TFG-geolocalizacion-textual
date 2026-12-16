@@ -531,3 +531,203 @@ def test_no_retirar_con_discrepancia(dq_book,change):
     with pytest.raises((ValueError,KeyError)):
         session.verify_dq_ledger(*dq_book)
     assert not (home/"retirement.json").exists()
+
+
+def veto_publicado(dq_book):
+    api,root,last=dq_book
+    home=root/last["name"]
+    state=home/"state"
+    def sign(**obj):
+        return dict(obj,sha256=api.digest(obj))
+    def write(path,obj):
+        path.write_bytes(session.encoded(obj))
+        path.chmod(0o600)
+        return api.file_hash(path)
+    cfg,scope,grant,outputs=session.verify_dq_ledger(*dq_book)
+    last["runner"]=dict(unit="run-u1.service",pid=1000000,start="1")
+    key=last["stages"][-1]["dispatch"]
+    slot="dq-a1-q1"
+    (home/"inbox").mkdir(mode=0o700)
+    stop=dict(status="TERMINAL_VETO",slot=slot)
+    write(home/"issuer.log",stop)
+    write(home/"operator.log",dict(stop,reviews=0))
+    write(home/"inbox/terminal-veto.json",sign(**stop,session_id=scope["session_id"],permission_sha256=api.digest(grant)))
+    issued=api.read_root_json(state/(slot+".issued.json"))
+    reserved=api.read_root_json(state/(slot+".reserved.json"))
+    terminal=sign(child_sha256=api.digest(issued["operation"]),status="TERMINAL_VETO",
+                  native_terminal_sha256="4"*64,release_sha256="5"*64)
+    write(state/(slot+".terminal.json"),sign(reservation_sha256=reserved["sha256"],terminal=terminal))
+    row=dict(session_id=scope["session_id"],operation_sha256=key,release_sha256="5"*64,native_terminal_sha256="4"*64)
+    outputs[key+".json"]=dict(operation_sha256=key,status="SUCCEEDED",terminal_sha256="4"*64,release_sha256="5"*64,
+                              output_sha256=write(Path(cfg["outbox"])/(key+".json"),row))
+    return home
+
+
+def test_veto_conserva_tres_salidas_y_cuatro_cierres(dq_book,monkeypatch):
+    api,root,last=dq_book
+    home=veto_publicado(dq_book)
+    monkeypatch.setattr(session,"verify_waiting_state",Mock())
+    cfg,scope,grant,outputs=session.verify_dq_ledger(*dq_book)
+    before={p.name:(p.stat().st_ino,p.read_bytes()) for p in Path(cfg["outbox"]).iterdir()}
+    veto=home/"state/dq-a1-q1.terminal.json"
+    initial=api.file_hash(veto)
+    session.archive_e0(api,home,cfg,outputs,scope["session_id"])
+    assert len(before)==3 and before=={p.name:(p.stat().st_ino,p.read_bytes()) for p in (home/"salida-e0").iterdir()}
+    assert api.file_hash(veto)==initial and len(list((home/"state").glob("*.terminal.json")))==4
+    assert not list(Path(cfg["outbox"]).iterdir())
+
+
+@pytest.mark.parametrize("filename",["inbox/terminal-veto.json","inbox/handoff.ready.json","issuer.log","operator.log",
+                                     "state/dq-a1-q1.terminal.json","state/dq-a1-q1.reserved.json","questions/extra"])
+def test_veto_exige_cierre_coherente(dq_book,filename,monkeypatch):
+    home=veto_publicado(dq_book)
+    monkeypatch.setattr(session,"verify_waiting_state",Mock())
+    (home/filename).write_text("{}")
+    with pytest.raises((KeyError,ValueError)):
+        session.verify_dq_ledger(*dq_book)
+    assert not (home/"salida-e0").exists()
+
+
+@pytest.mark.parametrize("change",["sesion","espera","etapa","ronda","respuesta","motivo","codigo","autoridad","liberacion",
+                                   "terminal","contadores",None])
+def test_veto_solo_admite_espera_de_q1(dq_book,monkeypatch,change):
+    api,root,last=dq_book
+    home=veto_publicado(dq_book)
+    _,_,grant,outputs=session.verify_dq_preflight(*dq_book)
+    from uuid import uuid4
+    sid = str(uuid4())
+    previous=outputs[last["stages"][-1]["dispatch"]+".json"]
+    worker=dict(question_admission=dict(level="C",reasons=["single_question"]),
+                question_review=dict(status="REJECTED",source="question_structure",review_issue="single_question"),
+                terminal=dict(released=True,telemetry=dict(supervisor_terminal=previous,pgx_authority_sha256=api.digest(grant))))
+    attempt=dict(category="semantic",code="INVALID_QUESTION",attempt=worker)
+    state=dict(id=sid,status="awaiting_authorization",pending={"stage":"question"},round=0,turns=[],rankings=[{}],
+               panels=[{}],question_recoveries={"0":[attempt]})
+    if change=="sesion":
+        state["id"]="otra"
+    if change=="espera":
+        state["status"]="question"
+    if change=="etapa":
+        state["pending"]["stage"]="text"
+    if change=="ronda":
+        state["round"]=1
+    if change=="respuesta":
+        state["turns"].append({})
+    if change=="motivo":
+        worker["question_review"]["review_issue"]="otro"
+    if change=="codigo":
+        attempt["code"]="FAILED"
+    if change=="autoridad":
+        worker["terminal"]["telemetry"]["pgx_authority_sha256"]="0"*64
+    if change=="liberacion":
+        worker["terminal"]["released"]=False
+    if change=="terminal":
+        worker["terminal"]["telemetry"]["supervisor_terminal"]={}
+    if change=="contadores":
+        state["panels"].append({})
+    path=home/"case/sessions"/(sid+".json")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(session.encoded(state))
+    path.chmod(0o600)
+    monkeypatch.setattr(session,"metrics",lambda *a: dict(rankings=len(state["rankings"]),panels=len(state["panels"]),
+                                                           turns=len(state["turns"]),receipts=[]))
+    args=api,home,dict(session_id=sid),grant,outputs,last
+    if change:
+        with pytest.raises(ValueError):
+            session.verify_waiting_state(*args)
+    else:
+        session.verify_waiting_state(*args)
+
+
+@pytest.mark.parametrize("change",[None,"actor","informe","saldo","actividad","consumo","resultado"])
+def test_cierre_veto_segun_actas(dq_book,change):
+    api,root,last=dq_book
+    home=root/last["name"]
+    state=dict(actors=dict(issuer=0,operator=1,runner=0),runner_metrics=dict(rankings=1,panels=1,turns=0,receipts=[]))
+    reading=dict(attempt=int(change=="consumo"),quota=0,released=0)
+    if change=="resultado":
+        state["runner_metrics"]["turns"]=1
+    if change=="actor":
+        state["actors"]["runner"]=None
+    api.systemctl=lambda *a: "0" if "MainPID" in a else ("active" if change=="actividad" else "inactive")
+    ref=dict(unit="run-u999999999.service",pid=999999999)
+    for name,value in (("progress.json",state),("quota-after.json",reading)):
+        (home/name).write_bytes(session.encoded(value))
+        ref[name]=api.file_hash(home/name)
+    if change in {"informe","saldo"}:
+        ref["progress.json" if change=="informe" else "quota-after.json"]="0"*64
+    if change:
+        with pytest.raises(ValueError):
+            session.verify_finished_veto(api,home,ref,state)
+    else:
+        session.verify_finished_veto(api,home,ref,state)
+
+
+def test_cierre_v05_enumera_sin_literales():
+    result=dict(reservations=["privado"],closed=["dq-a1-q1"],actors=dict(issuer=0,operator=1,runner=None))
+    with pytest.raises(ValueError) as error:
+        session.check_primary_close(installer,result)
+    for reason in ("reservas pendientes","traspaso final","operador terminó con código 1","ejecutor sin código"):
+        assert reason in str(error.value)
+    assert "privado" not in str(error.value)
+
+
+@pytest.mark.parametrize("field,reason",[
+    ("rankings","rankings"),("turns","turns"),("panels","panels"),("stop_code","tres rondas"),
+    ("receipts","tres recibos"),("sha256","duplicados"),("generated","generación de Q2"),
+    ("cached","caché en Q2"),("round","orden en Q2"),("attempt","attempt"),("quota","quota"),("released","released"),
+])
+def test_cierre_v05_precisa_recuento_y_ronda(tmp_path,field,reason):
+    receipts = [dict(round=n,sha256=installer.digest(n),cached=False,generated=True) for n in (1,2,3)]
+    counts = dict(rankings=4,turns=3,panels=3,receipts=receipts,stop_code="MAX_ROUNDS")
+    result = dict(reservations=[],closed=["handoff"],actors=dict(issuer=0,operator=0,runner=0),runner_metrics=counts)
+    after = dict(attempt=3,quota=3,released=3)
+    if field in counts:
+        counts[field]=None
+    elif field in after:
+        after[field]=2
+    else:
+        receipts[1][field]={"round":1,"sha256":receipts[0]["sha256"],"generated":False,"cached":True}[field]
+    with pytest.raises(ValueError,match=reason):
+        session.check_dialogue_close(installer,tmp_path,result,after)
+
+
+@pytest.mark.parametrize("change",[None,"monitor","bytes","operacion","motivo","contador","anterior","proceso"])
+def test_monitor_veto_memoria(tmp_path,monkeypatch,change):
+    native="a"*64
+    directory=tmp_path/native
+    (directory/"dq56-control").mkdir(parents=True)
+    monitor=directory/"dq56-control/monitor.jsonl"
+    row=dict(operation_sha256=native,memory_guard="OK",vmstat=dict(pswpin=7))
+    last=dict(row,memory_guard="STOP",memory_guard_reason="host_swap_or_oom",process_swap_bytes=0,
+              blocking_vmstat_deltas=dict(pswpin=1),vmstat=dict(pswpin=8))
+    if change=="operacion":
+        last["operation_sha256"]="b"*64
+    if change=="motivo":
+        last["memory_guard_reason"]="pressure"
+    if change=="contador":
+        last["vmstat"]["pswpin"]=9
+    if change=="anterior":
+        row["memory_guard"]="STOP"
+    if change=="proceso":
+        last["process_swap_bytes"]=4096
+    monitor.write_bytes(session.encoded(row)+session.encoded(last))
+    proof=dict(bytes=monitor.stat().st_size,sha256=installer.file_hash(monitor))
+    if change=="monitor":
+        proof["sha256"]="0"*64
+    if change=="bytes":
+        proof["bytes"]+=1
+    decision=dict(postflight=dict(host_snapshot=dict(memory_monitor=proof)))
+    (directory/"decision.json").write_bytes(session.encoded(decision))
+    record=dict(status="STOPPED_MEMORY")
+    check=Mock(return_value=record)
+    monkeypatch.setattr(session,"verify_receipts",check)
+    api=SimpleNamespace(require=installer.require,protected=lambda p,uid:p.stat())
+    cfg=dict(native_state=str(tmp_path),packets=str(tmp_path))
+    stage=dict(native=native)
+    if change:
+        with pytest.raises(ValueError):
+            session.verify_memory_stop(api,cfg,stage)
+    else:
+        assert session.verify_memory_stop(api,cfg,stage)==record
+    check.assert_called_once_with(api,cfg,stage,admitted=False)

@@ -13,6 +13,16 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Interpretación del primer intercambio protegido
+
+**PENDIENTE DE VALIDACIÓN.** [E1 y veto de Q2](EXPERIMENTS.md#primer-intercambio-completo-y-control-de-redundancia-de-q2). El permiso de observación de Q1 se consumió. Conservar su recibo y la procedencia de la pregunta como selección de repertorio. Una nueva inferencia de DQ requiere una posición autorizada, el rechazo reproducido desde la entrada y el resultado liberado, y los intentos previos contabilizados. El agotamiento de los intentos debe cerrar la espera de los otros dos procesos sin sustituir el motivo de parada ni autorizar observaciones.
+
+Solo en custodia, `review_included_usage` en el [conciliador](../src/tfg_phase0/observer_custody_review.py) agrega los tokens y las duraciones de tres respuestas nuevas tras contrastar el compromiso completo. Si falta la última lectura, se conserva como desconocida. El saldo es común a la cuenta. Esta sesión parcial no permite emitir ese resumen ni cerrar B-11.
+
+## 2026-12-17 · Conciliar la espera con el veto publicado por el emisor
+
+**PENDIENTE DE VALIDACIÓN.** [Conservar el veto y verificar el estado de cierre](EXPERIMENTS.md#cierre-de-la-espera-tras-el-veto-de-q1). El retorno del lanzador por sí solo no acredita una sesión completa. En el nuevo perfil, el emisor publica el mismo veto en el canal de permisos del ejecutor. Este verifica sesión, permiso y sello antes de salir de una espera. El trabajo en curso conserva la obligación de persistir su terminal. Una pregunta rechazada solo puede conducir a un nuevo intento dentro del límite y nunca a una observación.
+
 ## 2026-12-16 · Conservar el rechazo de estructura dentro del límite de intentos
 
 **PENDIENTE DE VALIDACIÓN.** [Reproducir el filtro de la revisión dirigida](EXPERIMENTS.md#generación-protegida-y-veto-previo-a-la-revisión) al conciliar una pregunta nativa liberada y archivada por el controlador. Si coinciden literal, huellas, motivo, procedencia y nivel C, continuar por el siguiente intento disponible de esa ronda. Conservar el límite de tres, el rechazo y la autoría. Ningún rechazo da acceso al observador. Si la trayectoria se cierra con veto, comunicarlo también al ejecutor por el canal de permisos existente.

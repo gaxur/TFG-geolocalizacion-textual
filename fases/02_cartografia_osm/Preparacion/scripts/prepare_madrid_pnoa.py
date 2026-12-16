@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Recorta una ortofoto PNOA 2023 de Madrid mediante una petición WMS acotada."""
+import argparse
 import hashlib
 import json
 import math
@@ -7,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 ENDPOINT = "https://www.ign.es/wms/pnoa-historico"
 BOUND = (-3.717, 40.407, -3.691, 40.425)
 RADIUS = 6378137
@@ -53,4 +54,5 @@ def main():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
     main()

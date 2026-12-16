@@ -145,6 +145,40 @@ def grant_order(checked, permission, pin, plan):
     return {**body,"sha256":digest(body)}
 
 
+def confirmed_observation_rejection(record, payload, question):
+    """Reproducir la admisión anterior a la revisión, aún sin huella de ronda."""
+    from dataclasses import asdict
+    from src.tfg_phase0 import dq_iterative_context as context, dq_recovery_policy
+
+    if (not hasattr(context, "ObservationLedger") or not record.get("observation_check")
+            or not dq_recovery_policy.valid_rejected_question(question)):
+        return False
+    recovery = payload["question_recovery"]
+    ledger = context.ObservationLedger(payload["original"], payload["history"],
+        [*recovery.get("previous_rejections", ()), recovery.get("rejected_question", "")])
+    observed, issue = ledger.generative_check(question, bounded_open=True, premise_control=True)
+    target_record = None
+    if not recovery.get("contingency"):
+        target = context.selected_target({
+            "iterative_context": {"original": payload["original"], "turns": payload["history"]},
+            "images": [{"image_ref": f"I{item['rank']}", "sha256": item["sha256"]}
+                       for item in payload["panel"]["images"]], "question_recovery": recovery})
+        if target:
+            reason = context.target_issue(ledger, target, question)
+            target_record = {**asdict(target), "issue": reason}
+            if reason and not issue:
+                issue = "grounded_options_or_neutral"
+    # Las tuplas del objetivo se serializan como listas en el registro persistido.
+    if not issue or digest(record.get("semantic_target")) != digest(target_record):
+        return False
+    check = {**ledger.evidence(observed), "relations": ledger.spatial_evidence(question),
+             "issue": issue, "literal": question}
+    return (digest(record["observation_check"]) == digest(check)
+            and record.get("question_admission") == {"level": "C", "reasons": [issue]}
+            and record["question_review"] == dict(status="REJECTED", review_issue=issue,
+                 rejected_literal=question, source="question_structure"))
+
+
 def confirmed_structural_rejection(entry, payload, result, receipt):
     """Reproducir el filtro de la revisión dirigida a partir de la entrada y la proyección liberada."""
     from src.tfg_phase0 import dq_iterative_context
@@ -157,6 +191,8 @@ def confirmed_structural_rejection(entry, payload, result, receipt):
             or review.get("source") != "question_structure"):
         return False
     question = result["main_question"]
+    if "round_sha256" not in review:
+        return confirmed_observation_rejection(record, payload, question)
     turns = dq_iterative_context.from_session(payload["original"], payload["history"])["turns"]
     issue, _ = dq_iterative_context.grounded_question_findings(question, payload["original"], turns, directed=True)
     if not issue:
@@ -496,6 +532,12 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
              and spec["review_client"]["supervisor_uid"] == 1000, "PGX_INVALID_PEER")
         fields.add("review_client")
     continuous = runner is not None and ("operator_work" in spec or control)
+    if "prior_request_sha256" in spec:
+        from src.tfg_phase0.pgx_supervisor_dispatch import valid_sha
+        must(reviewed and continuous and valid_sha(spec["prior_request_sha256"])
+             and {"release_cache", "answer_receipts"} <= spec["observer"].keys(),
+             "PGX_OBSERVER_RECEIPT_DIVERGENT")
+        fields.add("prior_request_sha256")
     if continuous:
         from scripts import pgx_session_supply as flow
         if not control:
@@ -672,6 +714,8 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
              and digest(request["question"]) == history[-2]["terminal"]["output_sha256"],
              "PGX_QUESTION_SCOPE_DIVERGENT")
         validate_request(request)
+        if slot == "observer-q1" and "prior_request_sha256" in spec:
+            must(digest(request) == spec["prior_request_sha256"], "PGX_QUESTION_SCOPE_DIVERGENT")
         return request
 
     def verify(issued, reserved):
@@ -864,7 +908,12 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             flow.put(target, proposal)
         else:
             must(not os.path.lexists(target), "PGX_HANDOFF_DIVERGENT")
-    if result["status"] == "TERMINAL_VETO" and (reviewed or control):
+    # Agotar los intentos también termina la rama. El resultado del emisor
+    # conserva el motivo exacto. Los otros dos roles solo necesitan el aviso de cierre.
+    exhausted = reviewed and result["status"] in {
+        "PGX_MEMORY_RECOVERY_EXHAUSTED", "PGX_QUESTION_ATTEMPTS_EXHAUSTED",
+    }
+    if exhausted or (result["status"] == "TERMINAL_VETO" and (reviewed or control)):
         # Ambos lectores esperan trabajo del mismo emisor. El ejecutor solo
         # tiene acceso a los permisos, nunca al buzón privado del productor.
         publish_veto(inbox, ledger.document, ledger.approval, result["slot"])
