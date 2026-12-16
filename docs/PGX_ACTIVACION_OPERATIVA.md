@@ -1,5 +1,17 @@
 # Preparación de la activación operativa Atlas
 
+## Cierre de la recuperación de E0
+
+La [segunda sesión](EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen) acredita la admisión de Qwen y el veto posterior de CT2L. El [adaptador de recuperación](../scripts/pgx_native_ct2l.py) consultaba el uso de intercambio después de la lectura de cierre de DQ56. La desaparición del archivo de cgroup interrumpió la serie. El candidato `5cad3df0…` lee antes el contador y contrasta dispositivo e inodo con la muestra local. Si el grupo ya se ha retirado exige la confirmación de salida limpia y la ausencia del grupo. Una lectura positiva, la pérdida de telemetría en vivo, un aviso sin resolver o un cambio de identidad mantienen el veto. Se conservan los umbrales, el aislamiento, la política de coexistencia y la comprobación de liberación.
+
+La intervención administrativa verifica los registros de los dos despachos, los permisos, el archivo de cuota y las liberaciones antes de cambiar la versión. El relevo solo contempla un veto terminal de E0 sin consumos y sin reservas. El presupuesto original vigente de tres respuestas sigue ligado al mismo vencimiento. Si caduca hace falta acreditar una ventana distinta. No se prolonga la autorización del observador al ampliar la intervención humana.
+
+## Primera generación protegida de Qwen
+
+El [orquestador de desarrollo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) usa la proyección de bibliotecas ya validada. Antes del despacho verifica los procesos del lanzador y el supervisor, sus archivos de configuración efectivos, los montajes de solo lectura y ambas fuentes de PSI. Una autorización nueva requiere intervención administrativa expresa, control de cuota con UID 995, archivo sin intentos y conservación de los recibos anteriores. El instalador ordinario sigue rechazando presupuestos caducados. El observador comprueba el perfil y las ventanas disponibles antes de cada generación.
+
+El [intento de las 18:14 CET](EXPERIMENTS.md#qwen-e0-con-generación-y-veto-de-cierre) produjo un resultado vetado. Su conciliación requiere que el terminal del emisor concuerde con el del supervisor y que la liberación corresponda a la misma operación. Está prohibido tratarlo como un E0 sin ejecución. El perfil sucesor `241b36f0…` separa el último cálculo de la liberación y comunica el veto al productor. La entrega conserva la configuración de cuenta y verifica el mismo presupuesto de tres respuestas que vence a las 20:14:22 CET. Su paquete de intervención está vinculado a ese cierre y no admite otro presupuesto.
+
 ## Retirada y aislamiento del 16 de diciembre
 
 La reserva anterior quedó retirada a las 17:53:47 CET. Se comprobó el acta de cierre, la coincidencia del permiso y la marca del registro de operaciones. La sonda de sistema solo se ejecuta tras verificar las dos marcas con administración. El directorio de concesiones permanece restringido al operador ordinario. Las dos actas de la sonda son de UID 0. No volver a emitir la reserva ni repetir el cierre.

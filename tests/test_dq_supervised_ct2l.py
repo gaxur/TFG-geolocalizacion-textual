@@ -314,3 +314,63 @@ def test_ct2l_guard_stops_on_risk(kind, expected):
     stops, warning = guard.inspect(row, cgroup_removed=removed)
     assert expected in {x['metric'] for x in stops}
     assert warning is None
+
+
+@pytest.mark.parametrize("event", ["late_removal", "removed", "swap_missing", "swap", "swap_on_exit",
+                                   "replaced", "oom", "warning", "unconfirmed", "live", "cancelled"])
+def test_swap_de_ct2l_vinculada_al_grupo_de_la_muestra(monkeypatch, tmp_path, event):
+    """El grupo de CT2L puede retirarse al acabar la lectura compartida con DQ56."""
+    from scripts import pgx_native_ct2l as pgx
+    from threading import Event
+
+    monkeypatch.setattr(pgx.host, "CGROUPS", tmp_path)
+    port = object.__new__(pgx.Port)
+    port.cancelled = Event()
+    port.control = tmp_path
+    port.ct2l_guard = ct.CT2LMemoryGuard()
+    assert port.ct2l_guard.inspect(memory_sample(1)) == ([], None)
+    if event == "warning":
+        port.ct2l_guard.pending = True
+    if event == "cancelled":
+        port.cancelled.set()
+    clean = dict(MainPID="0", SubState="exited", Result="success", ExecMainStatus="0")
+    unit = {**clean, "Result":"oom-kill"} if event == "oom" else clean
+    port._ours = lambda _:unit
+    group = tmp_path/"owned"
+    group.mkdir()
+    inode = group.stat()
+    swap = group/"memory.swap.current"
+    if event != "swap_missing":
+        swap.write_text("4" if event in ("swap","swap_on_exit") else "0")
+    if event == "removed":
+        swap.unlink()
+        group.rmdir()
+
+    def sample(self, identity, *, exited):
+        entry = memory_sample(2)
+        local = dict(pressure=entry["local_pressure"], stat=entry["local_reclaim"], events=entry["memory_events"],
+                     device=inode.st_dev, inode=inode.st_ino + int(event=="replaced"))
+        if event in ("late_removal","swap_on_exit","oom","warning","unconfirmed"):
+            swap.unlink()
+            group.rmdir()
+        removed = event in ("removed","swap_on_exit","oom","warning","unconfirmed")
+        row = dict(entry["host"], host_memory_pressure=entry["global_pressure"],
+                   cgroup_memory=None if removed else local, cgroup_memory_current=None if removed else entry["memory_current"])
+        return row, unit if removed and event!="unconfirmed" else None
+
+    monkeypatch.setattr(pgx.ClosingHostPort, "closing_sample", sample)
+    def close():
+        return port.closing_sample({"cgroup_path":"/owned"},exited=False)
+
+    if event in ("late_removal","removed","live"):
+        measured, _ = close()
+        assert measured["ct2l_swap_bytes"] == (None if event=="removed" else 0)
+        assert not measured["historical_ct2l_guard"]["triggers"]
+    elif event in ("swap","swap_on_exit","warning"):
+        with pytest.raises(pgx.MemoryGuardVeto):
+            close()
+        reasons = json.loads((tmp_path/"ct2l-memory-stop.json").read_bytes())["historical_ct2l_guard"]["triggers"]
+        assert reasons[0]["metric"] == ("missing_live_confirmation" if event=="warning" else "memory.swap.current")
+    else:
+        with pytest.raises({"cancelled":InterruptedError,"swap_missing":FileNotFoundError}.get(event,ValueError)):
+            close()

@@ -119,7 +119,7 @@ curl -fsSI -H 'Range: bytes=0-127' http://localhost:8080/map-assets/madrid-pnoa-
 
 La entrega de la ortofoto HD pasó 10 pruebas JavaScript, el build de Vite y la prueba de lectura de Chromium con SwiftShader. Se verificaron las cuatro combinaciones del mapa, la lectura por rangos de la ortofoto HD, la rotación y los volúmenes estimados. El recorrido de conversación E0–E3 y la conservación de la selección al cambiar de estilo se validaron con sesiones simuladas en la fase de integración de Satélite. En el último redespliegue se comprobaron los hashes de las sesiones y expedientes, con cero inferencias reales y cero cargas de modelos.
 
-[Capturas anteriores al cambio patrimonial](../../../frontend/test-results/dialogue-patrimonio/before/) · [Satélite HD en 2D](../../../frontend/test-results/dialogue-ortofoto-hd/15-ortofoto-2d.png) · [Satélite HD en 3D](../../../frontend/test-results/dialogue-ortofoto-hd/14-ortofoto-3d.png) · [Detalle de la nueva ortofoto](../../../frontend/test-results/dialogue-ortofoto-hd/16-satelite-detalle.png)
+Capturas anteriores al cambio patrimonial (captura local en `frontend/test-results/dialogue-patrimonio/before/`) · Satélite HD en 2D (captura local en `frontend/test-results/dialogue-ortofoto-hd/15-ortofoto-2d.png`) · Satélite HD en 3D (captura local en `frontend/test-results/dialogue-ortofoto-hd/14-ortofoto-3d.png`) · Detalle de la nueva ortofoto (captura local en `frontend/test-results/dialogue-ortofoto-hd/16-satelite-detalle.png`)
 
 ## Vegetación 2D y 3D
 
@@ -275,7 +275,7 @@ y el fondo vectorial. El enlace directo para repetir el encuadre es
 [`http://localhost:8080/?vista=retiro`](http://localhost:8080/?vista=retiro).
 El encuadre es un acceso del visor y deja la sesión, el ranking y el
 catálogo científico en su estado previo.
-[Captura de Chromium del acceso Retiro](../../../frontend/test-results/dialogue-vegetacion/retiro/24-acceso-retiro-3d.png)
+Captura de Chromium del acceso Retiro (captura local en `frontend/test-results/dialogue-vegetacion/retiro/24-acceso-retiro-3d.png`)
 
 En el Retiro, Chromium dibujó 161 árboles OSM en el encuadre 3D de
 prueba. Durante un giro breve de esa vista, Chromium con SwiftShader
@@ -286,8 +286,8 @@ la selección de candidatos en una sesión simulada. El despliegue del
 frontend respondió con HTTP 200 y sirvió la vegetación por rangos con
 HTTP 206.
 
-[Antes, Retiro en 3D](../../../frontend/test-results/dialogue-vegetacion/before/21-retiro-3d.png)
-· [Después, Retiro en 2D](../../../frontend/test-results/dialogue-vegetacion/after/20-retiro-2d.png)
-· [Después, Retiro en 3D](../../../frontend/test-results/dialogue-vegetacion/after/21-retiro-3d.png)
-· [Vegetación sobre ortofoto](../../../frontend/test-results/dialogue-vegetacion/after/22-vegetacion-ortofoto-3d.png)
-· [Candidatos y vegetación, sesión simulada](../../../frontend/test-results/dialogue-vegetacion/simulation/23-candidatos-y-vegetacion.png)
+Antes, Retiro en 3D (captura local en `frontend/test-results/dialogue-vegetacion/before/21-retiro-3d.png`)
+· Después, Retiro en 2D (captura local en `frontend/test-results/dialogue-vegetacion/after/20-retiro-2d.png`)
+· Después, Retiro en 3D (captura local en `frontend/test-results/dialogue-vegetacion/after/21-retiro-3d.png`)
+· Vegetación sobre ortofoto (captura local en `frontend/test-results/dialogue-vegetacion/after/22-vegetacion-ortofoto-3d.png`)
+· Candidatos y vegetación, sesión simulada (captura local en `frontend/test-results/dialogue-vegetacion/simulation/23-candidatos-y-vegetacion.png`)

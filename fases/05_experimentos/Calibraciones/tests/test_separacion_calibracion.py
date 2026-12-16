@@ -150,3 +150,25 @@ def test_cobertura_distingue_bordes_y_esquinas_con_radio():
     for xy in ([], [(1, 2), (1, 2)], [(25, 25), (75, 75)], [(25, 25), (25, 125)]):
         with pytest.raises(ValueError):
             geo.limites(dict(center_easting_m=x, center_northing_m=y) for x, y in xy)
+
+
+def test_criba_nominal_no_publica_ni_cuenta_dos_veces(monkeypatch):
+    from src.tfg_phase0 import crs
+    # Primer y segundo puntos separados exactamente 150 m, el cuarto roza el borde.
+    points = iter([(25,25), (175,25), (25,175), (24,120), (25,25)])
+    monkeypatch.setattr(crs,"wgs84_to_epsg25830",lambda lat, lon: next(points))
+    row = "<Placemark><description>privado</description><Point><coordinates>-3.7,40.4,0</coordinates></Point></Placemark>"
+    data = ("<kml xmlns='urn:test'>" + row * 5 + "</kml>").encode()
+    report = geo.contrastar_inventario(data, {"prueba": (0,200,0,200)})
+    assert report["registros"] == 5 and report["posiciones"] == 4
+    assert report["regiones"]["prueba"] == dict(nominales=4, con_margen_25_m=3, trios_separados=1)
+    assert report["acredita_camaras"] is report["verifica_otras_particiones"] is False
+    assert "privado" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("data", [b"", b"x"*1_000_001, b"<kml/>", b"<kml>", b"<!DOCTYPE kml><kml/>",
+                                  b"<kml><Placemark/></kml>", b"<kml><Placemark><Point><coordinates>"
+                                  b"40.4,-3.7</coordinates></Point></Placemark></kml>"])
+def test_sin_enlaces_ni_posiciones_ambiguas(data):
+    with pytest.raises(ValueError):
+        geo.contrastar_inventario(data, {})

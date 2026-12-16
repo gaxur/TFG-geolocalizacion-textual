@@ -288,9 +288,17 @@ class Adapter:
 
 
 def reset_own_cuda_context():
+    """Separar la última carga de la retirada del contexto bajo el mismo monitor."""
+    import torch
     from scripts.pgx_cuda_context_close import reset_own_cuda_context as close
 
-    return close()
+    # La generación ya terminó. El grupo, el límite de tiempo, los descriptores
+    # y StageLease siguen bajo vigilancia durante todo este intervalo.
+    torch.cuda.synchronize()
+    start = monotonic_ns()
+    sleep(1.2)
+    receipt = close()
+    return {**receipt, "synchronized_ns": start}
 
 
 def worker(directory, native_runtime):

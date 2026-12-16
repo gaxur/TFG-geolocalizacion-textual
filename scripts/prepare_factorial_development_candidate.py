@@ -187,13 +187,20 @@ def main():"""))
                      "test_observer_private_recovery.py", "test_observer_transport_privacy.py",
                      "test_factorial_observer_receipts.py",
                      "test_factorial_evaluation_custody.py", "test_factorial_execution.py",
-                     "test_pgx_observer_session.py", "factorial_custody_integration.py", "factorial_exterior_simulation.py", "fixtures/factorial_c3_development.json"):
+                     "test_pgx_observer_session.py", "fixtures/factorial_c3_development.json"):
             destination = staging / "tests" / test
             destination.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / "tests" / test, destination)
         # El test de la copia padre dependía de un directorio de sesión
         # externo. Mismo recorrido largo, autocontenido en la copia nueva.
-        shutil.copyfile(ROOT/"tests/factorial_long_recovery.py", staging/"tests/test_perfil_integrado.py")
+        tests = ROOT / "fases/05_experimentos/Evaluacion_factorial/tests"
+        for name in ("factorial_custody_integration.py", "factorial_exterior_simulation.py"):
+            shutil.copyfile(tests/name, staging/"tests"/name)
+        shutil.copyfile(tests/"factorial_long_recovery.py", staging/"tests/test_perfil_integrado.py")
+        # Análisis local de los dos recorridos. No se monta en los trabajadores.
+        analysis = Path("fases/06_analisis_documentacion/latencia_factorial.py")
+        (staging/analysis).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT/analysis, staging/analysis)
         names = set(profile["files"]) | set(SUPPORT) | set(software) | {
             "backend/atlas_api/dialogue_handoff.py", "backend/atlas_api/dialogue_workers.py",
             "backend/atlas_api/dialogue_pgx.py",

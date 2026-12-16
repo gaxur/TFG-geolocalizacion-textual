@@ -86,7 +86,10 @@ def test_v3_blocks_overruns_bypasses_and_legacy_permission():
 @pytest.mark.parametrize(("reject", "paired"), [(False, False), (False, True), (True, False), ("veto", False)])
 def test_reviewed_supply_and_reopening(tmp_path, monkeypatch, reject, paired):
     from hashlib import sha256
-    from factorial_exterior_simulation import SyntheticSupervisor
+    from importlib import import_module
+    SyntheticSupervisor = import_module(
+        "fases.05_experimentos.Evaluacion_factorial.tests.factorial_exterior_simulation"
+    ).SyntheticSupervisor
     from scripts import pgx_publish_reserved_operation as app
     from src.tfg_phase0.development_review_authority import review_request
     from src.tfg_phase0.pgx_derived_ledger import PROFILES
@@ -915,3 +918,36 @@ def test_text_chain_binds_every_round_to_released_answers(monkeypatch):
                                  native_terminal_sha256=digest([name,1]), release_sha256=digest([name,2]))
         history.append(dict(operation=op, terminal=outcome))
     assert rounds == [0, 1, 2, 3]
+
+
+def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
+    from types import SimpleNamespace
+    from scripts import pgx_review_producer as producer, pgx_publish_reserved_operation as app
+
+    doc, permission = candidate()
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    inbox.chmod(0o2750)
+    registry = SimpleNamespace(publisher_uid=os.geteuid(), authority_sha256=digest(permission), root=tmp_path)
+    dispatcher = SimpleNamespace(registry=registry, custody_sha256=doc["fixed_inputs"]["custody_receipt"])
+
+    def consume():
+        return producer.consume_session(dispatcher, document=doc, permission=permission, work_root=tmp_path,
+                    worker=tmp_path/"worker", outbox=tmp_path, inbox=inbox, wait=lambda _:pytest.fail("bloqueo"))
+
+    for _ in range(2):
+        app.publish_veto(inbox, doc, permission, "qwen-e0")
+        assert consume() == dict(status="TERMINAL_VETO", slot="qwen-e0", reviews=0)
+    path = inbox / "terminal-veto.json"
+    original = json.loads(path.read_bytes())
+    for k, v in (("slot", "inexistente"), ("permission_sha256", "0"*64), ("session_id", str(uuid4())),
+                 ("status", "SUCCEEDED")):
+        fields = {**original, k:v}
+        del fields["sha256"]
+        path.write_text(json.dumps({**fields,"sha256":digest(fields)}))
+        with pytest.raises(Denied, match="TERMINAL_VETO"):
+            consume()
+    path.write_text(json.dumps(original))
+    (inbox/"handoff.ready.json").touch()
+    with pytest.raises(Denied, match="TERMINAL_VETO"):
+        consume()

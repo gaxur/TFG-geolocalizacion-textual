@@ -648,7 +648,7 @@ def override_path(role):
     return MANAGER / (role + '.d') / 'zz-atlas-desarrollo.conf'
 
 
-def publish_budget(new, manifest, proof):
+def publish_budget(new, manifest, proof, *, staging=None, deadline=None):
     import pwd
     require(HEX.fullmatch(proof or ''), 'Falta el recibo de la prueba bajo UID 995')
     check = '''import sys
@@ -667,14 +667,26 @@ print('OK')
     require(isolated('atlas-observer', PYTHON, '-IB', '-c', check, new, proof) == 'OK',
             'La recepción técnica de la cuenta no coincide')
     pgx = new / 'pgx'
+    if staging is not None:
+        # Una nueva intervención explícita prepara dos copias independientes.
+        # El instalador ordinario sigue rechazando cualquier permiso vencido.
+        protected(staging, directory=True)
+        protected(staging / 'grants', directory=True)
+        require(deadline is not None and not any((staging / 'grants').iterdir())
+                and not os.path.lexists(staging / 'inputs'), 'La ventana ya tiene presupuesto')
+        pgx = staging
+    else:
+        require(deadline is None, 'El plazo requiere una ventana independiente')
     parent = manifest['parent_sha256']
     require(HEX.fullmatch(parent), 'Falta el sello del archivo privado')
     grant = pgx / 'grants' / (parent + '.budget.json')
     if not os.path.lexists(grant):
         now = datetime.now(timezone.utc)
+        expires = deadline if deadline is not None else now + timedelta(hours=6)
+        require(now < expires <= now + timedelta(hours=6), 'Ventana de cuota fuera de límites')
         record = dict(contract='atlas-observer-included-only/v1', observer_sha256=parent,
                       maximum_calls=3, additional_spend_allowed=False, proof_sha256=proof,
-                      confirmed_at=now.isoformat(), expires_at=(now + timedelta(hours=6)).isoformat())
+                      confirmed_at=now.isoformat(), expires_at=expires.isoformat())
         payload = json.dumps({**record, 'sha256': digest(record)}, sort_keys=True, separators=(',', ':')) + '\n'
         save(grant, payload.encode(), 0o640, gid=pwd.getpwnam('atlas-observer').pw_gid)
     item = read_root_json(grant)

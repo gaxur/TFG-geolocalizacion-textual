@@ -67,6 +67,8 @@ CPU para el ensayo aislado. Cada modelo conserva su dispositivo propio cuando ex
 
 Compartir únicamente prefijos con equivalencia comprobada de caso, activos, texto, política y resultado. Conservar el vínculo al origen.
 
+La [comparación de las ocho variantes](tests/factorial_exterior_simulation.py) contrasta dos recorridos con la misma entrada simulada. [El generador de la copia](../../../scripts/prepare_factorial_development_candidate.py) incorpora esta prueba, el [ensayo de recuperación](tests/factorial_long_recovery.py) y el [cotejo de custodia sintético](tests/factorial_custody_integration.py). En esa copia, ejecutar `python -m pytest tests/test_perfil_integrado.py tests/factorial_custody_integration.py`. Los [recuentos](../../../docs/EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) separan intentos, respuestas y proyecciones. V01 y V05 todavía calculan E0 por separado.
+
 ## 15. Problemas encontrados
 
 Un terminal de respaldo o una proyección sin recibo aceptado impide cerrar una ruta protegida. Cambiar de perfil invalida la continuidad supuesta.

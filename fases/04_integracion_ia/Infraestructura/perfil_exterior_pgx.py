@@ -29,6 +29,7 @@ CURRENT = (
     "src/tfg_phase0/question_policy.py", "src/tfg_phase0/question_policy_outcome_v2.py",
 )
 SESSION = ("scripts/pgx_development_session.py", "scripts/pgx_materialize_operation_mount.py", "scripts/pgx_review_producer.py", "scripts/pgx_session_supply.py",
+           "scripts/pgx_native_qwen.py", "scripts/pgx_native_ct2l.py",
            "scripts/prepare_pgx_text_scope.py", "backend/atlas_api/dialogue_pgx.py",
            "src/tfg_phase0/pgx_trajectory_scope.py", "src/tfg_phase0/pgx_operational_registry.py",
            "src/tfg_phase0/pgx_derived_ledger.py")

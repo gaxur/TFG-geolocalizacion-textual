@@ -1,5 +1,61 @@
 # Registro de experimentos
 
+## Comparación de entradas iniciales y cobertura digital
+
+**16 de diciembre de 2026, 18:45–18:51 CET.** [Contraste retrospectivo](LATENCIA_Y_RESIDENCIA_1312.md#comparación-de-contenido-y-solicitudes-de-e0) en los mismos 27 pares de desarrollo. Las dos huellas de entrada cambiaron en todos los pares. Contenidos, rankings y tokens nativos coincidieron. Las ocho ramas simuladas volvieron a superar el contraste con controles de procedencia más estrictos. Sin inferencias adicionales.
+
+En [calibración](../fases/05_experimentos/Calibraciones/README.md#cobertura-de-cámaras-municipales) se cotejaron 357 posiciones del [Ayuntamiento de Madrid](https://datos.madrid.es/dataset/202088-0-trafico-camaras). Centro contiene 15 posiciones nominales y Retiro dos. Incluso omitiendo los márgenes de error, el segundo grupo no cubre los tres estratos. Solo se trataron metadatos. Cero cámaras acreditadas y 34 pruebas de recepción y geometría superadas.
+
+Se ha [archivado el entorno temporal de CPU](../fases/06_analisis_documentacion/Reproducibilidad/README.md#entorno-histórico-de-la-revisión-del-6-de-diciembre) de la revisión del día 6 tras dos verificaciones independientes de restauración. Se mantienen los fallos históricos y los ficheros de versiones.
+
+## Recuperación de E0 tras el cierre de Qwen
+
+**16 de diciembre de 2026, 18:26–18:29 CET.** Sesión de desarrollo V05, perfil `241b36f0e02a5d361a0d6ee203417beb19595cffd8ec62a6ae5c2fe358611376`. Se comprobó el manifiesto con su permiso, cada despacho derivado y su operación nativa. El sello de cada terminal concuerda con la decisión y el recibo de liberación. La medición de memoria es el máximo de `memory.current` muestreado en el grupo, sin atribuirle el pico total del dispositivo.
+
+| Observación | Qwen textual E0 | CrossText2Loc E0 |
+|---|---|---|
+| Ejecución | 52 tokens, 9,954 s de generación, 1,205 s entre sincronización e inicio del cierre | Un pase CPU en 5,737 s de proceso. Preparación 5,483 s, carga 0,038 s, codificación y liberación 0,204 s, ordenación y persistencia 0,012 s |
+| Control | 27 muestras válidas, máximo 1.776.545.792 B | Siete válidas, máximo 354.119.680 B. Octava muestra con `memory_telemetry_unavailable` al leer `memory.swap.current` |
+| Terminal | `SUCCEEDED` con política conforme | `STOPPED_MEMORY` con veto conservado, salida del proceso 0, sin OOM ni agotamiento del plazo |
+
+La huella de la salida de CT2L concuerda con su recibo y con la operación. Hay 1.671 candidatos únicos y los prefijos de 50 y 10 coinciden. El terminal carece de ranking admisible. Ambos grupos se retiraron. El productor terminó automáticamente, sin reserva en curso. El máximo PSI de memoria avg10 observado fue cero en las muestras disponibles. La ventana principal de Codex marcaba el 81 % restante en los dos controles. Hubo cero intentos, consumos y respuestas. No se consultaron posiciones reales. Este segundo expediente acredita una generación textual admitida, sin acreditar la trayectoria V05 ni una ronda de B-11.
+
+## Contraste factorial con y sin reutilización
+
+**16 de diciembre de 2026, 18:41 CET.** [Prueba de integración](../fases/05_experimentos/Evaluacion_factorial/tests/factorial_long_recovery.py) en la copia de desarrollo `3e02b7ad94e9578bd6ecab31369af093b599a6cb6707bcb7bef121b80577334d`, con 99 fuentes de ejecución, 36 compartidas y despacho deshabilitado. Dos recorridos de ocho variantes sobre 256 candidatos sintéticos. Se reabrieron las ocho salidas de cada recorrido. En las 20 posiciones lógicas coincidieron consultas, resultados ordenados con puntuaciones y reservas. También coincidieron historial de turnos, orden final, Top-10 y resultados de los refinadores.
+
+| Recuento simulado por bloque | Separado | Con prefijos |
+|---|---:|---:|
+| Pares nuevos de texto y recuperación | 20 | 5 |
+| Paneles y preguntas admitidas por tipo | 12 | 3 |
+| Intentos de pregunta, incluidos rechazos | 16 | 4 |
+| Revisiones y respuestas nuevas por tipo | 12 | 3 |
+| Respuestas heredadas | 0 | 9 |
+| OSM y VLM nuevos | 4 y 4 | 2 y 4 |
+| Reaperturas | 32 | 14 |
+| Tiempo local de una pasada | 11,321 s | 5,298 s |
+| Bytes lógicos persistidos | 4.255.507 | 4.206.779 |
+
+El [lector de trazas](../fases/06_analisis_documentacion/latencia_factorial.py) distingue las operaciones originales y proyectadas. Se rechazaron nueve alteraciones, entre ellas un sello distinto, coste ficticio, atribución de una respuesta heredada como generación, registro de intento inválido y duplicación de un identificador de VLM. Resultado local `18bebc8d…`. El perfil evita los canales de inferencia. Cero llamadas de modelos y cero autorizaciones. No se ensayó la reutilización entre V01 y V05, que arrancan por separado. Faltan latencias, picos de memoria, almacenamiento y recibos del observador bajo los perfiles protegidos. Los tiempos de software no permiten extrapolar la duración de la campaña.
+
+## Qwen E0 con generación y veto de cierre
+
+**16 de diciembre de 2026, 18:14–18:18 CET.** Desarrollo de Centro. Entrega `89d81a5f…`, observador `de661c83…`, lanzador con 762 archivos de la proyección comprobada. Se validaron configuración, vistas, memoria y PSI en la unidad de servicio. El emisor asignó una operación real. Se comprobaron el permiso de sesión, la identidad de despacho y los sellos de reserva, terminal y liberación. La sonda de cuota con la cuenta separada devolvió el 81 % restante en la ventana principal al inicio y al final. No hubo intento, concesión de pregunta ni respuesta de Codex.
+
+| Dato del intento | Observación |
+|---|---|
+| Qwen textual E0 | Una generación, 52 tokens de salida, 10,185 s de generación y 0,250 s de carga declarada por el worker. Sin indicio de truncamiento |
+| Control de memoria | 25 muestras, sin veto de MemoryGuard. PSI de memoria avg10 en cero al cierre |
+| Transición | En la penúltima lectura había dos contextos, 170 y 415 MiB, descriptores propios y GPU al 93 %. La última registró un contexto de 170 MiB, GPU al 1 %, bus al 0 % y ningún modelo Ollama |
+| Liberación | Retorno cero de `cudaDeviceReset` en 103,09 ms. Última muestra 51,19 ms después. Terminal `FAILED`, motivo `foreign_cuda_or_ollama`. Cgroup retirado y liberación de CUDA, worker y StageLease acreditada |
+| Cadena | Emisor cerrado con veto. Cero salidas admitidas, rankings, paneles e intercambios. Se conservó la salida bruta en custodia, fuera del flujo de CT2L |
+
+El porcentaje agregado de GPU no permite atribuir actividad a un proceso concreto. La hipótesis de que la lectura conserve actividad anterior al cierre se somete a una nueva prueba. En esta sesión no hubo una segunda lectura admisible antes del veto. El [antecedente de DQ](MEMORYGUARD_GB10_AUDIT.md#salida-de-dq-durante-el-muestreo-de-la-gpu) tenía otro protocolo de salida.
+
+El productor de revisión siguió esperando tras terminar el ejecutor y el emisor. Se verificaron identidad, PID, unidad transitoria, permiso, estado de los dos roles, único proceso, vacío de salida y recibo de liberación antes de terminar ese productor. La ventana restituyó los dos canales. Se preservó el terminal de veto y se comprobó la segunda lectura de cuota a las 18:18:33 CET.
+
+**Controles locales.** 65 pruebas de concesión, retirada, suministro y sesión. Tras el diagnóstico, 118 pruebas dirigidas de trayectoria, ventana de GPU, montaje y suministro. Las selecciones comparten casos. El perfil sucesor solo cambia tres fuentes y su manifiesto. El arranque de sus cinco interfaces de línea de órdenes y la comprobación de v11 se hicieron sin ejecutar modelos.
+
 ## Sonda del lanzador en la unidad de sistema
 
 **16 de diciembre, 17:53 CET.** Se cotejó el expediente con la retirada de la tercera reserva de E0, sin terminal ni arranque del trabajador y con todos los roles terminados. Se leyó la marca de operaciones. El procedimiento administrativo comprueba las dos marcas antes de emitir las actas de sonda. La cuenta de trabajo carece de lectura directa de concesiones.

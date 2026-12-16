@@ -58,7 +58,10 @@ class SyntheticSupervisor:
 
 def load(p):return json.loads(p.read_bytes())
 
-def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=False, report=None, private_fixture=None):
+def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=False, report=None, private_fixture=None,
+                  share=True, capture=None):
+    if not share:
+        assert private_fixture is None and not long_recovery and not reject_color
     root=Path(__file__).resolve().parents[1]
     seal=file_sha(root/'config/dialogue-exterior-development.json')
     for key,value in dict(**ENVIRONMENT,ATLAS_DEVELOPMENT_DIALOGUE_SHA256=seal).items():monkeypatch.setenv(key,value)
@@ -166,11 +169,11 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
                     clarifications=[],validated=True,panel_sha256=digest(payload['panel'])),
                     telemetry=dict(supervisor_terminal=receipt,pgx_authority_sha256=digest(["synthetic"])))
     st.workers.ports.update(panel=panel,question=scripted,text=scripted)
-    campaign=digest(["software-fixture",seal])
+    campaign=digest(["software-fixture",seal] if share else ["separate-software-fixture",seal])
     client=SyntheticClient(None,observer)
     def adapter():
         return FactorialSessionAdapter(st,profile,campaign_sha=campaign,observer=client,observer_binding=SyntheticLink(),
-                                answer_receipts=tmp_path/'answers',reuse_prefixes=True,interval=.005)
+                                answer_receipts=tmp_path/'answers',reuse_prefixes=share,interval=.005)
     arms={}
     states=[]
     try:
@@ -265,8 +268,15 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
             count=dict(calls)
             replay=adapter().resume(row,desc)
             assert replay['final_order']==final['final_order'] and calls==count
+            if capture is not None:
+                capture(index,st.load(sid),replay)
             arms["V%02d"%(index+1)]=dict(modules=state["interactive_modules"],rounds=state["round"],
                             prefix=bool(state.get('prefix_reuse')),top10=10,reserve=50,reopened=True)
+        if not share:
+            assert calls==dict(answers=12,answer_requests=12,panel=12,text=20,question=16,reviews=12)
+            assert restarts=={"review_pending":12,"review_written":12,"completed":8}
+            assert not any(row["prefix"] for row in arms.values())
+            return dict(calls=calls,restarts=restarts)
         assert calls==dict(answers=3,answer_requests=3,panel=3,text=1+len(text),question=sum(map(len,choices.values())),reviews=review_count)
         from src.tfg_phase0.development_continuity import audit_dialogue_branches
         receipts=[load(tmp_path/"answers"/states[0]["id"]/f"Q{i}.json") for i in [1,2,3]]
@@ -321,3 +331,98 @@ def exercise_arms(tmp_path,monkeypatch, *, reject_color=False, long_recovery=Fal
                  ensure_ascii=False,indent=2)+'\n')
     finally:
         st.close()
+    return dict(calls=calls,restarts=restarts)
+
+
+def compare_arms(tmp_path, monkeypatch):
+    """Contraste de software sin acceso a los canales de inferencia ni a GT."""
+    from importlib import import_module
+    from time import monotonic
+    from src.tfg_phase0.factorial_execution import sealed
+    latency=import_module("fases.06_analisis_documentacion.latencia_factorial")
+    output={}
+    rows={}
+    for mode in ("separate", "projected"):
+        folder=tmp_path/mode
+        folder.mkdir(mode=0o700)
+        results={}
+        snapshots={}
+        initial={}
+        def capture(index, state, terminal):
+            code=f"V{index+1:02d}"
+            results[code]=terminal
+            if code in ("V01","V05"):
+                initial[code]=state
+            assert state["source"]=="simulation" and state["status"]=="completed"
+            assert terminal["runtime"]["session_sha256"]==digest(state)
+            steps=[]
+            for n,entry in enumerate(state["rankings"]):
+                query=state["queries"][n]
+                ranking=entry["ranking"]["results"]
+                assert entry["query"]==query and len(ranking)==256
+                assert entry["reserve"]==ranking[:50]
+                assert query["text_sha256"]==sha256(query["text"].encode()).hexdigest()
+                steps.append(digest([n,query["text"],query["accumulated"]["positions"],
+                                     entry["catalog_identity"],ranking,entry["reserve"]]))
+            assert [row["candidate_id"] for row in state["final_ranking"]["results"]]==terminal["final_order"][:10]
+            snapshots[code]=dict(steps=steps,turns=digest(state["turns"]),
+                                 final=digest(terminal["final_order"]),reserve=digest(terminal["reserve_order"]),
+                                 refiners=[(w["stage"],w["result_sha256"]) for w in terminal["runtime"]["workers"]
+                                           if w["stage"] in ("osm","vlm")])
+        start=monotonic()
+        observed=exercise_arms(folder,monkeypatch,share=mode=="projected",capture=capture)
+        elapsed=monotonic()-start
+        baseline=latency.contrast_e0(initial["V01"],initial["V05"])
+        assert all(baseline["equal"].values())
+        assert not any(baseline["equal_requests"].values()) and not baseline["authorizes_reuse"]
+        assert baseline["different_policies"]==["dialogue_continuation_policy"]
+        assert not baseline["equal_native_tokens"]  # La simulación no acredita tokenización nativa.
+        for change in (
+            lambda x:x["queries"][0].update(state_sha256="0"*64),
+            lambda x:x["text_state"]["events"][0]["review"].update(proposal_sha256="0"*64),
+            lambda x:x["workers"][1]["terminal"].update(released=False),
+            lambda x:x["rankings"][0]["ranking"]["native_ranking"].update(ground_truth_used=True),
+        ):
+            damaged=deepcopy(initial["V05"])
+            change(damaged)
+            with pytest.raises(ValueError):
+                latency.contrast_e0(initial["V01"],damaged)
+        counts=latency.trace_block(results)
+        assert counts["owned"]["text"]==counts["owned"]["retrieval"]==observed["calls"]["text"]
+        assert counts["answers"]["declared_new"]==observed["calls"]["answers"]
+        assert counts["owned"]["vlm"]==4 and not counts["projected"].get("vlm")
+        assert counts["owned"]["osm"]==(4 if mode=="separate" else 2)
+        assert counts["question_attempts"]["owned"]==observed["calls"]["question"]
+        assert counts["projected"].get("text",0)==(0 if mode=="separate" else 15)
+        assert counts["answers"].get("projected",0)==(0 if mode=="separate" else 9)
+        rows[mode]=snapshots
+        output[mode]=dict(observed,accounting=counts,initial=baseline,wall_s=elapsed,
+                          stored_bytes=sum(p.stat().st_size for p in folder.rglob("*") if p.is_file()))
+    for code, comparison in rows["separate"].items():
+        for key,value in comparison.items():
+            assert value==rows["projected"][code][key],(code,key)
+    # Alteraciones de recibos en memoria, sin ninguna nueva ejecución.
+    projected=results["V08"]["runtime"]
+    for row,key,value in (
+        (projected["workers"][0],"elapsed_seconds",0.5),
+        (projected["question_attempts"][0],"attempt",0),
+        (results["V05"]["ct2l_e0"][0],"cosine_similarity",2.0),
+        (results["V02"],"final_order",results["V02"]["final_order"][:49]),
+        (projected["workers"][0],"terminal_sha256","1"*64),
+        (projected["prefix_reuse"],"campaign_sha256","0"*64),
+        (projected["observer_answers"][1],"new_codex_inference",True),
+        (projected["observer_answers"][0],"source_receipt_sha256","4"*64),
+        (projected["workers"][-1],"operation_id",results["V07"]["runtime"]["workers"][-1]["operation_id"]),
+    ):
+        old=row[key]
+        row[key]=value
+        try:
+            with pytest.raises(ValueError):
+                latency.trace_block(results)
+        finally:
+            row[key]=old
+    assert latency.trace_block(results)==output["projected"]["accounting"]
+    return sealed(dict(contract="factorial-synthetic-comparison/v1",**output,
+                       arms_equal=len(rows["projected"]),rankings_equal=sum(len(r["steps"]) for r in rows["projected"].values()),
+                       synthetic_candidates=256,protected_runs=0,model_calls=0,ground_truth_used=False,
+                       authorizes_reuse=False,dispatch_allowed=False))

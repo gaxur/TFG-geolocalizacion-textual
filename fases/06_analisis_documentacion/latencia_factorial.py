@@ -132,6 +132,198 @@ def analyze(directory):
                           effects_complete_s=effects(False), effects_complete_no_shared_prefix_s=effects(True)))
 
 
+def contrast_e0(first, second):
+    """Contraste retrospectivo. No genera entradas, terminales ni permisos para otras sesiones."""
+    from backend.atlas_api.factorial_adapter import PREFIX_POLICY_FIELDS
+    from src.tfg_phase0 import dialogue_text_blocks as blocks
+
+    def inspect(state):
+        text = state["text_state"]
+        event = text["events"][0]
+        proposal = event["proposal"]
+        original = state["description"]
+        query = state["queries"][0]
+        entry = state["rankings"][0]
+        ranking = entry["ranking"]
+        native = ranking["native_ranking"]
+        start = dict(text, events=[])
+        if (text["query_id"] != state["id"] or query["query_id"] != state["id"]
+                or text["original"] != {"literal":original, "sha256":blocks.text_digest(original)}
+                or proposal["context_sha256"] != blocks.digest(start)
+                or event["review"]["proposal_sha256"] != blocks.digest(proposal)
+                or state["text_proposals"][0] != dict(proposal=proposal, review=event["review"])
+                or query["state_sha256"] != blocks.digest(dict(start, events=[event]))
+                or query["round"] != 0 or entry["round"] != 0 or entry["query"] != query
+                or query["text_sha256"] != blocks.text_digest(query["text"])):
+            raise ValueError("El texto de E0 no se corresponde con el historial")
+        rows = native["ranking"]
+        ids = [row["candidate_id"] for row in rows]
+        if (native["ground_truth_used"] is not False or len(ids) < 50 or len(set(ids)) != len(ids)
+                or entry["catalog_identity"] != native["catalog_identity"]
+                or native["query"] not in (query, {"text":query["text"]})
+                or native.get("text_sha256", query["text_sha256"]) != query["text_sha256"]
+                or entry["reserve"] != ranking["results"][:50] or native["reserve_top50"] != ids[:50]
+                or [row["candidate_id"] for row in ranking["results"]] != ids
+                or any(a["score"] != b["cosine_similarity"] or a["rank"] != b["rank"]
+                       for a,b in zip(ranking["results"], rows, strict=True))):
+            raise ValueError("La recuperación inicial difiere de su salida nativa")
+        inputs = {}
+        for stage, worker in zip(("text", "retrieval"), state["workers"][:2], strict=True):
+            op, result = worker["operation"], worker["terminal"]
+            if (op["session_id"] != state["id"] or op["stage"] != stage or op["round"] != 0
+                    or any(result[k] != v for k,v in op.items()) or result["released"] is not True
+                    or result["status"] != worker["status"] or result["status"] != "SUCCEEDED"
+                    or stage == "retrieval" and result["result"] != ranking):
+                raise ValueError("Terminal inicial sin procedencia")
+            inputs[stage] = op["input_sha256"]
+        # La normalización sirve para comparar contenido, una vez comprobados
+        # los campos que dependen del identificador. El expediente no se edita.
+        without = lambda doc, *keys: {k:v for k,v in doc.items() if k not in keys}
+        return dict(
+            request=inputs,
+            text=fx.digest(state["workers"][0]["terminal"]["result"]),
+            history=fx.digest([without(start, "query_id"), event["arm"], without(proposal, "context_sha256"),
+                               without(event["review"], "proposal_sha256")]),
+            query=fx.digest(without(query, "query_id", "state_sha256")),
+            catalog=fx.digest([native["catalog_identity"], native["profile_sha256"]]),
+            ranking=fx.digest(rows), reserve=fx.digest(entry["reserve"]),
+            tokens=query.get("effective_token_ids_sha256"),
+        )
+
+    if first["id"] == second["id"] or first["description"] != second["description"]:
+        raise ValueError("Se necesitan dos sesiones distintas con la misma descripción")
+    a, b = inspect(first), inspect(second)
+    return fx.sealed(dict(
+        contract="factorial-e0-comparison/v1",
+        equal={k:a[k] == b[k] for k in ("text","history","query","catalog","ranking","reserve")},
+        equal_requests={k:v == b["request"][k] for k,v in a["request"].items()},
+        equal_native_tokens=bool(a["tokens"] and a["tokens"] == b["tokens"]),
+        different_policies=[k for k in PREFIX_POLICY_FIELDS if first.get(k) != second.get(k)],
+        dispatch_allowed=False, authorizes_reuse=False,
+    ))
+
+
+
+def trace_block(arms):
+    """Cotejar ocho terminales completos en memoria. Nunca habilita una ejecución."""
+    if set(arms) != set(LABELS.values()):
+        raise ValueError("Se requieren los ocho brazos del mismo bloque")
+    sessions = {}
+    workers = {}
+    counts = {kind: Counter() for kind in ("owned", "projected")}
+    answers = Counter()
+    projections = []
+    attempts = Counter()
+    attempted = set()
+    campaign = None
+    catalog = {row["candidate_id"] for row in arms["V01"]["ct2l_e0"]}
+    for code in sorted(arms):
+        result = arms[code]
+        rt = result["runtime"]
+        sid = rt["session_id"]
+        if sid in sessions or not sid:
+            raise ValueError("Sesión repetida o vacía")
+        sessions[sid] = (code, rt["session_sha256"])
+        n = int(code[1:])-1
+        dialogue, osm, vlm = bool(n&4), bool(n&1), bool(n&2)
+        modules = dict(qwen=True, ct2l=True, dialogue=dialogue, osm=osm, vlm=vlm)
+        fx._check_result(dict(modules=modules), result, catalog)
+        if rt["outcome"] == fx.PARTIAL_OUTCOME:
+            raise ValueError("El contraste exige todas las rondas")
+        prefix = rt.get("prefix_reuse")
+        inherited = []
+        if prefix is not None:
+            base = arms["V05" if dialogue else "V01"]
+            origin = base["runtime"]
+            campaign = campaign or prefix["campaign_sha256"]
+            source = origin["session_id"]
+            expected = {source:origin["session_sha256"]}
+            inherited = list(origin["workers"])
+            if len(prefix["origins"]) == 2 and osm and vlm:
+                refined = arms["V06" if dialogue else "V02"]["runtime"]
+                expected[refined["session_id"]] = refined["session_sha256"]
+                last = refined["workers"][-1]
+                if last["stage"] != "osm" or last["status"] != "SUCCEEDED":
+                    raise ValueError("Etapa OSM sin terminal válido")
+                inherited.append(last)
+            elapsed = seconds(prefix["projection_seconds"])
+            if (not (osm or vlm) or elapsed is None or prefix["contract"] != fx.PREFIX_REUSE
+                    or not campaign or prefix["campaign_sha256"] != campaign or prefix["origins"] != expected
+                    or prefix["base_session_id"] != source or not inherited or len(inherited) > len(rt["workers"])
+                    or prefix["terminals"] != [{k:w[k] for k in ("operation_id","terminal_sha256")} for w in inherited]
+                    or any(result[k] != base[k] for k in ("ct2l_e0","ct2l_terminal","reserve_order"))
+                    or rt.get("observer_receipt_sha256") != origin.get("observer_receipt_sha256")):
+                raise ValueError("El prefijo o su ranking difiere del origen")
+            projections.append(elapsed)
+        operations = rt["workers"]
+        stage_count = Counter(w["stage"] for w in operations)
+        expected = Counter(text=1+3*dialogue, retrieval=1+3*dialogue, panel=3*dialogue,
+                           question=3*dialogue, osm=int(osm), vlm=int(vlm))
+        if stage_count != expected:
+            raise ValueError("Recorrido incompleto o con etapas adicionales")
+        for pos, work in enumerate(operations):
+            key, stage = work["operation_id"], work["stage"]
+            if (work["released"] is not True or not work["terminal_sha256"] or not key
+                    or work["status"] != "SUCCEEDED" or seconds(work["elapsed_seconds"]) is None):
+                raise ValueError("Operación sin liberación comprobable")
+            if pos < len(inherited):
+                if (workers.get(key) != inherited[pos] or stage == "vlm"
+                        or work != {**inherited[pos], "elapsed_seconds":0.0}
+                        or seconds(work["elapsed_seconds"]) != 0):
+                    raise ValueError("Terminal proyectado sin procedencia")
+                counts["projected"][stage] += 1
+            else:
+                if key in workers:
+                    raise ValueError("Una operación aparece como nueva dos veces")
+                workers[key] = work
+                counts["owned"][stage] += 1
+        refiners = [w["stage"] for w in operations if w["stage"] in ("osm","vlm") and w["status"] == "SUCCEEDED"]
+        if refiners != ["osm"]*osm+["vlm"]*vlm:
+            raise ValueError("Refinadores de otra variante")
+        questions = rt.get("question_attempts", [])
+        if (bool(questions) != dialogue or len({q["operation_id"] for q in questions}) != len(questions)
+                or [q["operation_id"] for q in questions if q["code"] == "SUCCEEDED"]
+                   != [w["operation_id"] for w in operations if w["stage"] == "question"]):
+            raise ValueError("No constan los intentos del generador en orden")
+        for turn in (1, 2, 3) if dialogue else ():
+            steps = [q for q in questions if q["round"] == turn]
+            if (not steps or [q["attempt"] for q in steps] != list(range(1, len(steps)+1))
+                    or steps[-1]["code"] != "SUCCEEDED"):
+                raise ValueError("Secuencia de intentos incompleta")
+        if prefix is not None:
+            if (questions != [dict(q,reused=True,elapsed_seconds=0.0) for q in origin.get("question_attempts", [])]
+                    or rt.get("question_recoveries") != origin.get("question_recoveries")):
+                raise ValueError("Difieren los intentos previos del generador")
+        for q in questions:
+            key = q["operation_id"]
+            if (q["round"] not in (1,2,3) or q["reused"] is not (prefix is not None)
+                    or (key in attempted) != q["reused"]):
+                raise ValueError("Intento de pregunta duplicado o sin origen")
+            attempted.add(key)
+            attempts["projected" if q["reused"] else "owned"] += 1
+        replies = rt.get("observer_answers", [])
+        if [r["round"] for r in replies] != ([1,2,3] if dialogue else []):
+            raise ValueError("Faltan rondas de observador o sobran respuestas")
+        for idx, reply in enumerate(replies):
+            if prefix is not None:
+                original = origin["observer_answers"][idx]
+                if (reply != dict(original,cached=True,new_codex_inference=False,exchange_seconds=0.0)
+                        or reply["cached"] is not True or reply["new_codex_inference"] is not False
+                        or seconds(reply["exchange_seconds"]) != 0):
+                    raise ValueError("Intercambio proyectado divergente")
+                answers["projected"] += 1
+            elif reply["cached"] is True and reply["new_codex_inference"] is False:
+                answers["cached"] += 1
+            elif reply["cached"] is False and type(reply["new_codex_inference"]) is bool:
+                answers["declared_new" if reply["new_codex_inference"] else "no_model"] += 1
+            else:
+                raise ValueError("Uso del observador contradictorio")
+    return fx.sealed(dict(contract="factorial-block-accounting/v1", sessions=len(sessions),
+                          input_sha256=fx.digest(arms),
+                          **{k:dict(v) for k,v in counts.items()}, answers=dict(answers), question_attempts=dict(attempts),
+                          projection_s=stats(projections), dispatch_allowed=False))
+
+
 def progress(directory):
     """Instantánea del prefijo persistido. La ETA utiliza solo bloques completos de esta ejecución."""
     manifest = read_sealed(directory / "manifest.json")

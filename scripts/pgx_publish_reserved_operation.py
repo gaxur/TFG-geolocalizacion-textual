@@ -742,7 +742,22 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             fixed_file(inbox / f"{slot}.ready.json", canonical_bytes({
                 "reservation_sha256": reserved["sha256"], "issued_sha256": issued["sha256"]}))
 
-    return issuer.supply(send)
+    result = issuer.supply(send)
+    if result["status"] == "TERMINAL_VETO" and (reviewed or control):
+        # supply ha cotejado operación, reserva, terminal y liberación. El
+        # productor solo necesita saber que no habrá un siguiente despacho.
+        publish_veto(inbox, ledger.document, ledger.approval, result["slot"])
+    return result
+
+
+def publish_veto(inbox, document, permission, slot):
+    must(slot in {row["id"] for row in document["stage_order"]}
+         and permission["manifest_sha256"] == digest(document)
+         and document["session_id"] == permission["session_id"]
+         and permission["approved"] is True, "PGX_DERIVATION_AUTHORITY_DIVERGENT")
+    stop = dict(status="TERMINAL_VETO", slot=slot, session_id=document["session_id"],
+                permission_sha256=digest(permission))
+    fixed_file(inbox / "terminal-veto.json", canonical_bytes({**stop, "sha256":digest(stop)}))
 
 
 def main():

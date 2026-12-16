@@ -37,16 +37,16 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 219 | Se trasladan 263 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 216 | Se trasladan 266 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 714 | 60 programas pasan a los componentes y se retiran 25 alias. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 80 | Dos módulos de evaluación pasan a DialogueVPR. Quedan 25 rutas del despliegue y 55 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 117 | Quince plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **1.388** | **380 entradas menos, un 21,5 %**. |
-| `fases` | 238 | 596 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.305** | 374 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
+| **Seis carpetas** | **1.768** | **1.385** | **383 entradas menos, un 21,7 %**. |
+| `fases` | 238 | 599 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.305** | 377 traslados, una integración, 32 enlaces retirados y doce incorporaciones. |
 
-Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. Se preservaron las 305 sin cambiar bytes ni modo. Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. De las 307 rutas de la entrega exterior instalada, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
 ### Consolidaciones y archivo
 
@@ -81,6 +81,21 @@ El archivo local `.runtime/mvp-general-development/ventana-0600-1312/fuentes-sim
 archivo=.runtime/mvp-general-development/ventana-0600-1312/fuentes-simulaciones-1612.tar.xz
 printf '%s  %s\n' af2b12e47e6eef2692a9b39f92a43882516d32fa1c47bc925290b186fb38fc42 "$archivo" | sha256sum --strict -c - &&
 tar -xJpf "$archivo" -C "$(mktemp -d)"
+```
+
+### Entorno histórico de la revisión del 6 de diciembre
+
+A las 18:51 CET del día 16 se archivó el entorno aislado de `cierre-1206-2100/regresion-cpu-limpia` tras comprobar los consumidores, montajes, procesos y unidades de Atlas. El programa histórico `probar-revision-limpia.py` requiere restaurarlo en su ubicación original para reproducir aquella revisión. Permanecen el fichero de versiones, los ensayos, los dos fallos y los informes posteriores. Ningún servicio activo dependía de él. El entorno de diciembre con archivos compartidos por enlaces físicos se conserva.
+
+Se cotejaron 30 distribuciones, 29 entradas de versiones sin contar pip, 2.843 huellas de instalación y la totalidad de archivos por contenido y modo. Dos extracciones aisladas conservaron 4.926 archivos, cuatro enlaces y el árbol de directorios. Ambas pasaron `pip check` y la importación de pytest, Shapely, NumPy y FastAPI. El archivo local y su índice consumen 45.137.920 B de bloques de archivo, frente a los 161.533.952 B anteriores. Ahorro de 116.396.032 B y reducción de 4.928 entradas de archivo o enlace. La verificación de una restauración aislada se puede repetir con los comandos siguientes. Para usar los ejecutables históricos con rutas incrustadas, restaurar en el directorio de origen únicamente si `venv` está ausente.
+
+```bash
+base=.runtime/mvp-general-development/cierre-1206-2100/regresion-cpu-limpia
+fichero="$base/venv-20261206.tar.gz"
+destino=$(mktemp -d)
+printf '%s  %s\n' 1eed32b8a30c5f341117ec776c4092388ab9a740c63f171390944bb5310682b4 "$fichero" | sha256sum --strict -c - &&
+tar --extract --gzip --same-permissions --no-same-owner --file "$fichero" --directory "$destino" &&
+"$destino/venv/bin/python" -IB -m pip check
 ```
 
 ### Repetir el conteo local

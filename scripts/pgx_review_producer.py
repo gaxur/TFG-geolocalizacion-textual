@@ -124,6 +124,15 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
         must(datetime.now(timezone.utc) < deadline, "PGX_TRAJECTORY_WINDOW_EXPIRED")
 
     while True:
+        veto = source / "terminal-veto.json"
+        if os.path.lexists(veto):
+            marker = decode(bounded_file(veto, registry.publisher_uid))
+            stop = dict(status="TERMINAL_VETO", slot=marker.get("slot"),
+                        session_id=document["session_id"], permission_sha256=authority)
+            must(marker == {**stop, "sha256":digest(stop)}
+                 and stop["slot"] in [row["id"] for row in document["stage_order"]]
+                 and not os.path.lexists(source / "handoff.ready.json"), "PGX_TERMINAL_VETO_OR_DIVERGENCE")
+            return {"status": "TERMINAL_VETO", "reviews": completed, "slot": stop["slot"]}
         for slot in tuple(native):
             if not os.path.lexists(source / f"{slot}.mount.json"):
                 if native[slot]["kind"] == "dq_pilot" and os.path.lexists(source / f"{slot}.prepare.json"):

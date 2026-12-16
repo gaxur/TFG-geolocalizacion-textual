@@ -13,6 +13,18 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-16 · Lectura de cierre de CrossText2Loc y contabilidad factorial
+
+**Estado PENDIENTE DE VALIDACIÓN.** [Un E0 textual conforme](EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen) aporta evidencia favorable al intervalo de sincronización de Qwen. No demuestra estabilidad general. En CT2L, reducir la ventana de carrera entre el contador de intercambio y el cierre de DQ56. La identidad debe coincidir y la retirada requiere evidencia de salida limpia. Conservar cada veto y exigir un nuevo expediente.
+
+**Estado PROPUESTA.** Contabilizar por separado intentos, aceptaciones, operaciones originales, caché y proyecciones. Los [dos recorridos de software](EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) son equivalentes en la prueba descrita. La transferencia a operaciones físicas depende de identidad de entradas, política, versiones, condiciones de muestreo y recibos de origen verificables. El estado de habilitación oficial continúa cerrado.
+
+## 2026-12-16 · Transición entre generación y liberación de Qwen
+
+**Estado PENDIENTE DE VALIDACIÓN.** [Veto real](EXPERIMENTS.md#qwen-e0-con-generación-y-veto-de-cierre) bajo la política de coexistencia. Mantener el requisito de vuelta a la línea base, las lecturas negativas y el veto original. En la entrega de desarrollo, probar un intervalo fijo de 1,2 s tras sincronizar la GPU y antes de liberar el contexto de Qwen. La reserva, los descriptores del proceso y el monitor continúan activos. El intervalo posterior a la liberación continúa vigente. Registrar el tiempo adicional dentro de la operación. Sin cambios de pesos, generación, umbrales de MemoryGuard, condición de GPU o permisos de terceros.
+
+El emisor publica una señal de fin al verificar un veto terminal. El productor coteja identidad de sesión, permiso, posición y huella. Una señal de fin nunca acredita un ranking o una recuperación. El relevo de perfil exige reconciliar el libro previo y verificar el límite de observación vigente.
+
 ## 2026-12-16 · Respaldo intermedio y continuidad protegida
 
 **PENDIENTE DE VALIDACIÓN.** El titular autoriza publicar una rama de respaldo independiente de la integración y la congelación. Preservar el árbol de trabajo y seleccionar los contenidos publicables en un índice independiente. La recuperación de activos y expedientes continúa en PGX.

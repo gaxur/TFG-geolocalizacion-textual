@@ -15,6 +15,12 @@ Se encontraron 43 pares por igualdad del literal inicial. Los 27 con E0 proceden
 
 Solo siete pares tenían dos entregas completas. Cuatro repetían el mismo brazo y tres cruzaban V01 con V05, con distinta política de continuación del diálogo. Ninguna pareja completa compara brazos diferentes dentro del mismo nivel de diálogo. Ninguna aporta los tres intercambios protegidos. **No se habilita reutilización.** Se mantiene la previsión de 128,25 h, 600 respuestas principales y 30 GiB provisionales. Las 39,70 h y 150 respuestas requieren cotejar los dos grupos de prefijos y los refinadores en el bloque protegido. La duración de las admisiones fallidas no mide una operación del modelo.
 
+### Comparación de contenido y solicitudes de E0
+
+El [contraste de E0](../fases/06_analisis_documentacion/latencia_factorial.py) comprueba ambos historiales y su procedencia antes de separar los campos derivados de la identidad. Requiere que la revisión, el contexto, el texto, el catálogo, el ranking y el resultado del trabajador concuerden dentro de cada expediente. En los 27 pares comparables coincidieron los resultados textuales, el contenido de los historiales hasta E0, la consulta, los tokens nativos, las puntuaciones completas y la reserva. En los 27 eran diferentes tanto la huella de entrada textual como la de recuperación. En 21 pares coincidían las políticas observadas y en seis cambiaba la continuidad del diálogo, incluidos los tres contrastes completos entre V01 y V05. Son los mismos expedientes ordinarios de la tabla anterior.
+
+El [contraste sintético](EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) reproduce la diferencia en V01 y V05 y deja explícito que no acredita tokens nativos. Se rechazó alterar el estado de consulta, el sello de revisión, la liberación y la marca de uso de GT. Un resultado repetido no permite presentar el recibo de una operación para otra identidad. Se conservan dos pares iniciales distintos y tres posteriores en el escenario de cinco pares por caso.
+
 ## Sensibilidad a la latencia de Terra
 
 El 16 de diciembre se cronometró [una generación visual sintética](EXPERIMENTS.md#activación-de-terra-en-pgx) bajo UID 995. Fueron 9,392 s de llamada y 12,030 s entre las lecturas de cuota que la rodearon. La pregunta incluía un antecedente fijo. Faltan latencias de diálogo con fotografía real, revisión, coordinación entre servicios y recuperación.

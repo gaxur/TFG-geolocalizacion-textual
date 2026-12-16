@@ -89,6 +89,8 @@ El [despliegue de desarrollo del 16 de diciembre](../../../docs/PGX_ACTIVACION_O
 
 Ambos intervalos ordinarios muestran estabilidad. El pico sigue sin acreditar y la composición carece de medición física.
 
+En el [primer despacho protegido de Qwen](../../../docs/EXPERIMENTS.md#qwen-e0-con-generación-y-veto-de-cierre) se acreditaron lanzamiento y liberación. El resultado quedó vetado. La [ventana administrativa](sesion_exterior_pgx.py) distingue una reserva sin ejecutar de un terminal negativo, comprueba los montajes efectivos y conserva los recibos de cuota por sesión.
+
 ## 19. Limitaciones
 
 El permiso ordinario no habilita composición ni residencia. Se necesitan supervisión calificada y autorización específica para el ensayo.

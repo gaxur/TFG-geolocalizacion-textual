@@ -658,3 +658,33 @@ def test_cpu_review_uses_session_window_and_only_atlas_container_filter(monkeypa
         with pytest.raises(Denied):
             with producer.review_window({**config,**patch},grant):
                 pytest.fail("No debe abrir una ventana divergente")
+
+
+def test_qwen_sincroniza_antes_de_retirar_el_contexto(monkeypatch):
+    import sys
+    from scripts import pgx_native_qwen as worker, pgx_cuda_context_close as device
+
+    order = []
+    torch = SimpleNamespace(cuda=SimpleNamespace(synchronize=lambda: order.append("sync")))
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setattr(worker, "monotonic_ns", lambda: 10)
+    monkeypatch.setattr(worker, "sleep", lambda dt: order.append(dt))
+
+    def close():
+        order.append("reset")
+        return {"device_reset_return_code": 0, "before_ns": 1_200_000_010, "after_ns": 1_300_000_010}
+
+    monkeypatch.setattr(device, "reset_own_cuda_context", close)
+    receipt = worker.reset_own_cuda_context()
+    assert order == ["sync", 1.2, "reset"]
+    assert receipt["before_ns"] - receipt["synchronized_ns"] == 1_200_000_000
+    assert receipt["device_reset_return_code"] == 0
+    assert not gpu.readings.admitted(dict(BASE, gpu_pct=1), BASE, 96*2**30)
+    assert gpu.readings.admitted(BASE, BASE, 96*2**30)
+
+    def interrupted():
+        raise ValueError("sin cierre")
+
+    monkeypatch.setattr(device, "reset_own_cuda_context", interrupted)
+    with pytest.raises(ValueError, match="sin cierre"):
+        worker.reset_own_cuda_context()

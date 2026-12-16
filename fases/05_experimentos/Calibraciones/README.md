@@ -22,6 +22,21 @@ La referencia de cámara requiere pose, sistema de coordenadas, fecha, incertidu
 
 **Mínimo para continuar.** Un solo lote de seis originales exteriores autorizados, tres por región. Vincular cada toma fechada a una medición contemporánea del centro de cámara o de su proyección, con sistema de referencia, desplazamiento medido y cota final justificada de hasta 25 m. Reservar un punto de control independiente del ajuste. Exigir al menos 100 m entre posiciones tras descontar ambos radios y comprobar las demás exclusiones bajo custodia. Puede recogerlo una persona local autorizada. Mantener una banda corta, media y larga por región y entregar al desarrollo únicamente los resultados de admisión por código.
 
+### Cobertura de cámaras municipales
+
+El [conjunto Tráfico. Cámaras del Ayuntamiento de Madrid](https://datos.madrid.es/dataset/202088-0-trafico-camaras/information), de la Dirección General de Gestión y Vigilancia de la Circulación, publica posiciones de cámaras fijas bajo CC BY 4.0. Su [ficha técnica](https://datos.madrid.es/dataset/202088-0-trafico-camaras/resource/202088-1-trafico-camaras/download/202088-1-trafico-camaras.pdf) explica la identificación de cada cámara y la fecha de captura. La posición nominal por sí sola no acredita el error de posición, la altura ni la orientación del centro óptico. No se descargaron imágenes.
+
+El 16 de diciembre se comprobó el [KML municipal](https://datos.madrid.es/dataset/202088-0-trafico-camaras/resource/202088-0-trafico-camaras), de 239.212 bytes, SHA-256 `26fda6927275b0ef5c9a964fdfc6e30c4e7725a16b00e8190be74101d978faf2`. La versión servida estaba fechada a las 17:40:05 UTC y puede variar. Elaboración propia sobre los 357 puntos distintos. Transformación al plano del proyecto y cruce con los límites de las celdas del catálogo, sin usar GT.
+
+| Región | Posiciones dentro | Disco completo si el radio fuese 25 m | Tríos con distancia nominal ≥150 m en cada par de esos discos |
+|---|---:|---:|---:|
+| Centro | 15 | 13 | 253 |
+| Retiro | 2 | 1 | 0 |
+
+El margen de 25 m es una hipótesis para analizar cobertura. Los tríos no cuentan asignaciones de longitud ni avalan tomas. En Centro se podría estudiar una sustitución parcial si se aporta una cota trazable del soporte y el desplazamiento del objetivo, captura fechada y autorizada, perspectiva compatible con el protocolo y contraste independiente. En Retiro ni siquiera las posiciones nominales dan tres ubicaciones. Sigue haciendo falta otra fuente o toma delegada. Evitar cualquier texto o rasgo derivado de rótulos del sistema, identificadores y coordenadas.
+
+Para repetir la criba en la raíz sobre un fichero local, ejecutar `python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py --inventario-kml < CCTV.kml`. El programa verifica la cartografía con el manifiesto, ignora los enlaces a imágenes y solo devuelve el resumen y la huella. Mantener el inventario público separado de las referencias reservadas.
+
 ### Qué se puede comprobar en gabinete
 
 El [Geoportal de Madrid](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=CARTOGRAFIA_PRECISION) ofrece cartografía de precisión 1:500 en EPSG:25830. Consultar la cobertura efectiva en `17_ZONA_CARTOGRAFIA_PRECISION_P.SHP` y la procedencia de la geometría. La [ortofoto verdadera de 2025](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=SPA_28079_SERVICIO_ORTOFOTO_2025_10_20_VC) permite contrastar elementos visibles desde arriba con 10 cm de tamaño de píxel. Los [vuelos anuales del IGN](https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-anuales) ayudan a comprobar la fecha pertinente. El IGN distingue [resolución y error cuadrático medio](https://pnoa.ign.es/pnoa-imagen/especificaciones-tecnicas-pnoa-anual-y-otros-productos). Ninguna de esas cifras acota por sí sola el error de una cámara peatonal. Comprobar si dos productos comparten el mismo vuelo o ajuste antes de considerarlos independientes. Confirmar fecha, permisos y cobertura por punto. Seis recortes del WMS se conservan para contraste local.

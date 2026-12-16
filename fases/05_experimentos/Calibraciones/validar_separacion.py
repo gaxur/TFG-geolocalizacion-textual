@@ -113,6 +113,52 @@ def situar(punto, region):
     return "borde_incierto"
 
 
+def contrastar_inventario(datos, regiones):
+    """Criba de posiciones nominales. No abre enlaces ni interpreta el radio como medida."""
+    from hashlib import sha256
+    from xml.etree import ElementTree as xml
+    from src.tfg_phase0.crs import wgs84_to_epsg25830
+
+    if not 0 < len(datos) <= 1_000_000:
+        raise ValueError("Tamaño fuera del perfil KML")
+    texto = datos.decode("utf-8-sig")
+    if "<!DOCTYPE" in texto.upper() or "<!ENTITY" in texto.upper() or "\0" in texto:
+        raise ValueError("Declaración no permitida")
+    try:
+        documento = xml.fromstring(texto)
+    except xml.ParseError as error:
+        raise ValueError("Inventario KML ilegible") from error
+    marcas = documento.findall(".//{*}Placemark")
+    if not 1 <= len(marcas) <= 2000:
+        raise ValueError("Inventario vacío o fuera del perfil")
+    puntos = set()
+    for marca in marcas:
+        fila, = marca.findall("./{*}Point/{*}coordinates")
+        campos = (fila.text or "").strip().split(",")
+        if len(campos) not in (2,3) or any(len(c.strip().split()) != 1 for c in campos):
+            raise ValueError("Posición KML ambigua")
+        lon, lat, *_ = (magnitud(c.strip()) for c in campos)
+        if not (-4 < lon < -3 and 40 < lat < 41):
+            raise ValueError("Grados o ejes incompatibles con Madrid")
+        puntos.add(wgs84_to_epsg25830(float(lat), float(lon)))
+    resumen = {}
+    for nombre, zona in regiones.items():
+        dentro = sum(situar((*p, 0), zona) == "interiores" for p in puntos)
+        robustos = [(*p, 25) for p in puntos if situar((*p, 25), zona) == "interiores"]
+        # Comparar cada par una vez. Un trío admisible es un triángulo
+        # de esta relación, sin importar la asignación de banda.
+        vecinos = [set() for _ in robustos]
+        for j, b in enumerate(robustos):
+            for i in range(j):
+                if comparar(robustos[i], b) == "separados":
+                    vecinos[i].add(j)
+        trios = sum(len(grupo & vecinos[j]) for grupo in vecinos for j in grupo)
+        resumen[nombre] = dict(nominales=dentro, con_margen_25_m=len(robustos), trios_separados=trios)
+    return dict(sha256=sha256(datos).hexdigest(), registros=len(marcas), posiciones=len(puntos),
+                regiones=resumen, acredita_camaras=False, verifica_otras_particiones=False)
+
+
+
 def calcular(entrada, referencias=None, *, regiones=None):
     tabla = csv.DictReader(entrada, strict=True)
     campos = tabla.fieldnames or []
@@ -238,7 +284,18 @@ if __name__ == "__main__":
     parser.add_argument("--referencias", help="CSV reservado de control con solo las cuatro columnas geométricas")
     parser.add_argument("--archivos", help="Lista privada de rutas locales, una por línea, para cotejar las huellas")
     parser.add_argument("--cobertura", action="store_true", help="Comparar también el radio con el catálogo de Madrid")
+    parser.add_argument("--inventario-kml", action="store_true", help="Criba aislada de posiciones públicas por stdin")
     args = parser.parse_args()
+    if args.inventario_kml:
+        from pathlib import Path
+        if args.recepcion or args.referencias or args.archivos or args.cobertura:
+            parser.error("El inventario público se procesa por separado")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+        try:
+            print(json.dumps(contrastar_inventario(sys.stdin.buffer.read(1_000_001), cobertura_madrid())))
+        except (ValueError, InvalidOperation, OSError):
+            sys.exit("Comprobar el inventario KML y los manifiestos regionales")
+        sys.exit(0)
     if args.archivos and not args.recepcion:
         parser.error("--archivos requiere --recepcion")
     from contextlib import ExitStack

@@ -133,7 +133,7 @@ def previous_settings(install, base, parent, files):
     return old, settings(base, old, (*FOLDERS, "schemas") if "pgx_dq_files" in prior else FOLDERS)
 
 
-def activate(install, data, rollback=False, *, parent=None, observer_parent=None, retired=None):
+def activate(install, data, rollback=False, *, parent=None, observer_parent=None, retired=None, budget_pin=None):
     """El instalador de base y el delta llegan por la misma entrada verificada."""
     require(os.getuid() == os.geteuid() == 0, "Se requiere el administrador de PGX")
     os.umask(0o077)
@@ -147,10 +147,18 @@ def activate(install, data, rollback=False, *, parent=None, observer_parent=None
     manifest = install.read_root_json(pgx/"inputs/observer.manifest.json")
     budget = install.read_root_json(pgx/"inputs/observer.budget.json")
     grant = pgx/"grants"/(manifest["parent_sha256"]+".budget.json")
+    expiry = EXPIRY
+    if budget_pin is not None:
+        require(parent and observer_parent and retired is not None and not rollback
+                and budget["sha256"] == budget_pin and budget["contract"] == "atlas-observer-included-only/v1"
+                and type(budget["maximum_calls"]) is int
+                and datetime.fromisoformat(budget["confirmed_at"]) <= datetime.now(timezone.utc),
+                "La actualización requiere el permiso vigente del expediente conciliado")
+        expiry = budget["expires_at"]
     require(budget == install.read_root_json(grant) and budget["maximum_calls"] == 3
             and budget["observer_sha256"] == manifest["parent_sha256"]
-            and budget["additional_spend_allowed"] is False and budget["expires_at"] == EXPIRY
-            and (rollback or datetime.now(timezone.utc) < datetime.fromisoformat(EXPIRY))
+            and budget["additional_spend_allowed"] is False and budget["expires_at"] == expiry
+            and (rollback or datetime.now(timezone.utc) < datetime.fromisoformat(expiry))
             and budget["sha256"] == install.digest({k:v for k,v in budget.items() if k != "sha256"})
             and manifest["sha256"] == install.digest({k:v for k,v in manifest.items() if k != "sha256"}),
             "No se puede renovar ni sustituir el presupuesto")
@@ -255,4 +263,4 @@ def activate(install, data, rollback=False, *, parent=None, observer_parent=None
             print("Atlas · Configuración previa recuperada.", flush=True)
             raise
     print(json.dumps(dict(profile=seal, active=not rollback, model_calls=0, issued_operations=0,
-                          budget_expires=EXPIRY, observer_uid=995, runner_uid=994)))
+                          budget_expires=expiry, observer_uid=995, runner_uid=994)))

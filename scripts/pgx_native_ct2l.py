@@ -231,16 +231,36 @@ class Port(ClosingHostPort):
     def closing_sample(self, identity, *, exited):
         if not exited and self.cancelled.is_set():
             raise InterruptedError("Recuperación cancelada")
-        sample, row = super().closing_sample(identity, exited=exited)
         group = host.CGROUPS / identity["cgroup_path"].lstrip("/")
+        # La lectura adicional de CT2L debe quedar dentro de la vida del
+        # grupo que verifica DQ56. Una lectura tardía podía perder el fichero
+        # después de que DQ56 hubiese confirmado el inodo por última vez.
+        swap = None
+        try:
+            initial = group.stat()
+            swap = int((group / "memory.swap.current").read_text())
+        except FileNotFoundError:
+            if group.exists():
+                raise
+        sample, row = super().closing_sample(identity, exited=exited)
         local = sample["cgroup_memory"]
+        unit = row or self._ours(identity)
+        if local is None:
+            require(not group.exists() and self.clean_exit(unit) and (exited or row is not None),
+                    "Retirada de cgroup sin confirmación de systemd")
+        else:
+            require(swap is not None and (local["device"], local["inode"]) == (initial.st_dev, initial.st_ino),
+                    "Cambio de cgroup durante la lectura de swap")
+        sample["ct2l_swap_bytes"] = swap
         diagnostic = {"host": sample, "global_pressure": sample["host_memory_pressure"],
-                      "container_oom_killed": (row or self._ours(identity))["Result"] == "oom-kill"}
+                      "container_oom_killed": unit["Result"] == "oom-kill"}
         if local is not None:
             diagnostic.update(local_pressure=local["pressure"], local_reclaim=local["stat"],
                               memory_events=local["events"], memory_current=sample["cgroup_memory_current"],
-                              memory_swap_current=int((group / "memory.swap.current").read_text()))
+                              memory_swap_current=swap)
         triggers, warning = self.ct2l_guard.inspect(diagnostic, cgroup_removed=local is None)
+        if local is None and swap not in (None, 0):
+            triggers.append(dict(metric="memory.swap.current", observed=swap, threshold=0, comparison="!="))
         sample["historical_ct2l_guard"] = {"triggers": triggers, "warning": warning}
         if triggers:
             publish(self.control / "ct2l-memory-stop.json", native_bytes(sample))
