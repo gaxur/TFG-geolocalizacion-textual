@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Comparar rondas sin alterar la unidad experimental
+
+**PENDIENTE DE VALIDACIÓN.** [Conservar el Top-10 por etapa](EXPERIMENTS.md#primeros-diez-candidatos-por-ronda-y-refinamiento) en la salida privada. Las puntuaciones intermedias sirven para describir la evolución de cada consulta. Para el factorial sigue habiendo un resultado final por variante y ubicación. Un prefijo proyectado no añade observaciones independientes. Las rondas inexistentes quedan ausentes y los cierres históricos permanecen sin reconstrucciones retrospectivas.
+
 ## 2026-12-17 · Conservar las dos entregas previas de Q1 y separar los vetos por sesión
 
 **PENDIENTE DE VALIDACIÓN.** La [conciliación del veto de Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2) conserva la generación original y el segundo recibo de caché. Se exigen las dos liberaciones, las autorizaciones distintas y el mismo resultado. La recuperación futura requiere otra autorización y la misma solicitud. El presupuesto acumulado conserva el intento inicial. Los permisos vencidos se comprueban exclusivamente como evidencia histórica.

@@ -16,6 +16,18 @@ DQ acumuló 438,429 s en los cinco intentos, incluido el veto. Los 0,008571 s de
 
 En un directorio temporal con recibos de prueba se cotejó la sustitución de un presupuesto vencido conservando las dos entregas de Q1. Se rechazaron los cinco cambios ensayados por solapamiento temporal, gasto adicional, incremento del máximo, sustitución de la prueba de cuenta o copia previa divergente. El presupuesto instalado quedó intacto. La [activación](PGX_ACTIVACION_OPERATIVA.md#relevo-administrativo-del-17-a-las-06-horas) exige una lectura nueva bajo la identidad del observador.
 
+## Primeros diez candidatos por ronda y refinamiento
+
+**17 de diciembre, 01:20 CET.** Se cotejaron los registros de los dos bloques simulados del [contraste de reutilización](#contraste-factorial-con-y-sin-reutilización). En cada uno, las ocho sesiones conservaron la correspondencia entre los rankings de cada ronda y las recuperaciones terminadas. El [adaptador común](../backend/atlas_api/factorial_adapter.py) recoge ahora los diez primeros identificadores de cada recuperación admitida y de cada refinador ejecutado. Exige coincidencia con el terminal liberado. En el [informe privado](../src/tfg_phase0/factorial_execution.py) se valida el conjunto de rondas, la pertenencia al catálogo, el orden inicial y final, la reserva y el retorno conservador.
+
+Pasaron 18 comprobaciones del ejecutor y el adaptador, incluidas las paradas entre variantes. El ensayo específico de evaluación usó exclusivamente la matriz artificial existente. En el ejemplo parcial se conservaron E0 y E1, la puntuación de E1 coincidió con la final y el caso fallido quedó sin puntuaciones de etapa. Las referencias sintéticas se abrieron tras el cierre. Los contrastes factoriales siguen utilizando únicamente la salida final de cada brazo. No se generaron casos oficiales.
+
+## Parada del bloque entre variantes
+
+**17 de diciembre, 01:15 CET.** Con la [revisión restaurada](#programas-de-catálogo-integración-y-experimentos), un veto inmediato del emisor en una prueba de CPU abrió ocho inicios y registró ocho fallos del mismo tipo. En la copia corregida el [ejecutor](../src/tfg_phase0/factorial_execution.py) persistió un solo terminal. Se comprobó que la reentrada lo conserva íntegro y despacha únicamente la siguiente fila cuando el límite de altas es uno. La pausa se aplica después de las recuperaciones internas del adaptador. La última fila puede cerrar el informe aunque su resultado sea negativo.
+
+Pasaron quince comprobaciones dirigidas del [bloque](../tests/test_factorial_execution.py) y del [adaptador](../tests/test_factorial_runtime_adapter.py), incluidas las esperas, la supervisión y la recuperación del cierre. Se probaron un veto, una parada de memoria, una liberación sin acreditar y una excepción inesperada sin revelar sus detalles por la salida pública. Sin apertura de PGX ni llamada al observador.
+
 ## Traslado de trece pruebas y cotejo de la entrega intermedia
 
 **17 de diciembre, 01:07–01:12 CET.** El [conciliador de custodia](../src/tfg_phase0/observer_custody_review.py) comprueba también la entrega de Q1 recuperada en el expediente que terminó durante Q2. La [prueba de contabilidad](../tests/test_observer_custody_review.py) confirmó en un caso artificial la igualdad de los totales con y sin una entrega intermedia. Rechazó una liberación ausente, una caché sin el original, identidades repetidas, otra ronda y consumo imputado a la recuperación. El dictamen de B-11 sigue reservado al responsable.
@@ -100,11 +112,25 @@ Al cierre no quedaban reservas. Los tres actores terminaron. La cuota primaria a
 
 **00:11 CET.** Se archivaron las dos salidas admitidas de E0 tras el cotejo de las tres liberaciones y del veto. El [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) conservó el perfil instalado sin volver a promoverlo. Se comprobaron otra identidad de sesión y otra autoridad, con 33 posiciones potenciales de desarrollo. La lectura de las 00:11:22 dio un 72 % de cuota primaria restante y cero intentos, anotaciones de consumo y entregas. Continúa el límite de tres respuestas incluidas hasta la 01:28:49 CET.
 
+## Restauración y respaldo tras la continuación de Q1
+
+**17 de diciembre, 01:03–01:05 CET.** Verificadas 2.286 rutas propias con 544 cambios y 433 retiradas respecto a la base del incremento. Se cotejaron 29 guías con 21 apartados y 784 traslados. La copia pública contiene [24 nuevos traslados](#parches-históricos-y-pruebas-de-navegador-por-componente), el [cambio de cierre](#cierre-voluntario-de-gpu-entre-sondeos) y la corrección del permiso visual. En la copia pública pasaron 207 pruebas dirigidas (evidencia local). Hay solapamiento con las sesiones de verificación local.
+
+El [respaldo en GitHub](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/a00c096f8a56896c55152f046d90c54788f8e367) tiene 2.312 entradas. Se cotejaron la referencia remota, el árbol descargado y el padre. El inventario del cambio (evidencia local) incluye las rutas retiradas. Se conserva `main` sin integrar.
+
 ## Permiso del lote visual tras la entrega textual
 
 **17 de diciembre de 2026, 00:48 CET.** El [intermediario](../src/tfg_phase0/pgx_supervisor_broker.py) rechazó con `PGX_GPU_PERMISSION_DIVERGENT` la construcción del puerto de un lote de desarrollo con el permiso de texto aún vinculado al supervisor. El emisor asigna al refinamiento un manifiesto propio y el cambio altera la huella del permiso. Esta comprobación local no lanzó un modelo.
 
 La [sesión de desarrollo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) prepara el cambio de perfil tras el traspaso de E0 o E3. En la copia restaurada, el puerto del lote se pudo construir con la huella correcta, sin cambiar la política, el vencimiento o la sesión. La [comprobación de montaje](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py) rechazó la vista de texto residual, recuperó el ajuste anterior y permitió retirar ambos canales después de un relevo válido. Se sustituyeron el gestor de servicios y la reserva real. 42 pruebas dirigidas (evidencia local) superadas. Falta observar la transición con lote nativo en una variante visual autorizada. El paquete de V05 en curso no cambia.
+
+## Programas de catálogo, integración y experimentos
+
+**17 de diciembre de 2026, 01:12 CET.** Se integraron los [trece traslados de pruebas](../fases/06_analisis_documentacion/Reproducibilidad/README.md#pruebas-trasladadas-por-componente) de la fase 4 con 18 programas adicionales. Una herramienta pasa al catálogo de la fase 3 y dos al backend y la infraestructura de la fase 4. En la fase 5 se reparten seis programas del extractor, tres de DialogueVPR, tres de CT2L, dos de Qwen y uno de VLM.
+
+Al comparar la invocación por ruta anterior y por módulo en una copia separada, las 18 ayudas coincidieron byte por byte. Una consulta las claves de un archivo antes de procesar los argumentos. Se utilizó exclusivamente una clave ficticia en ambos lados. Se conservaron seis programas sin cambiar sus bytes y se resolvieron las dependencias de ruta e importación en los demás. No se ejecutaron los experimentos históricos. El inventario de los programas (evidencia local) y el de las pruebas (evidencia local) permiten comprobar orígenes, destinos y huellas.
+
+El corte de las 01:13 CET restauró las 2.286 rutas propias. Se verificaron 577 entradas nuevas o modificadas y 464 retiradas respecto a la base incremental. El inventario restaurado dio `b35011f5415df92c135d552dc065f814c370d548d3065451309482c771df69ce`, 815 traslados, 29 componentes y 938 entradas en las seis carpetas generales.
 
 ## Parches históricos y pruebas de navegador por componente
 
@@ -9454,7 +9480,7 @@ El recibo final de integridad en destino exige completar
 las cinco transferencias y la comprobación de liberación.
 Plan sellado (evidencia local) ·
 Fuentes exactas del lanzamiento (evidencia local) ·
-[Lanzador](../scripts/run_qwen3_gb10_qualification.py).
+[Lanzador](../fases/05_experimentos/Qwen/scripts/run_qwen3_gb10_qualification.py).
 
 ### Fase 5 · Resultado censurado y liberación
 

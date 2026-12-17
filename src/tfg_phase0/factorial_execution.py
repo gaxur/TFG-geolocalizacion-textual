@@ -31,6 +31,10 @@ PREFIX_REUSE = "released-factorial-prefix/v1"
 DEVELOPMENT_BLOCK = "factorial-development-block/v1"
 VALID_STATES = {"succeeded", "valid_without_refinement", PARTIAL_OUTCOME}
 TERMINAL_STATES = VALID_STATES | {"coverage_missing", "failed"}
+DISPATCH_STOPS = frozenset({
+    "PGX_TERMINAL_VETO", "PGX_RELEASE_UNVERIFIED", "RELEASE_UNVERIFIED", "STOPPED_MEMORY",
+    "INVALID_TERMINAL", "PREFLIGHT_FAILED", "NIGHT_WINDOW_EXPIRED_IN_STAGE", "WORKER_INTERRUPTED",
+})
 FACTOR_NAMES = ("dialogue", "osm", "vlm")
 FACTOR_LEVELS = tuple(product((-1, 1), repeat=len(FACTOR_NAMES)))
 
@@ -205,9 +209,29 @@ def _check_result(job, result, catalog, *, continuity=False):
                 or [row["attempt"] for row in receipt["attempts"]] != list(range(1, MAX_GENERATIONS + 1))
                 or (rounds == 0 and terminal != e0)):
             raise ValueError("El resultado parcial diverge del cierre de DialogueVPR")
+    completed = rounds if partial else 3 * job["modules"]["dialogue"]
     if continuity and (metadata is None or metadata.get("outcome_class") != outcome_class(metadata["outcome"], stages, metadata)
-                       or metadata.get("completed_rounds") != (rounds if partial else 3 * job["modules"]["dialogue"])):
+                       or metadata.get("completed_rounds") != completed):
         raise ValueError("Falta la clase terminal o el número de rondas admitidas")
+    if metadata is not None and "stage_top10" in metadata:
+        tops = metadata["stage_top10"]
+        refiners = [row for row in stages if row["name"] in ("osm", "vlm")]
+        keys = {f"E{i}" for i in range(completed + 1)} | {row["name"] for row in refiners}
+        if (not isinstance(tops, dict) or set(tops) != keys
+                or any(not isinstance(ids, list) or len(ids) != 10
+                       or any(not isinstance(cid, str) or cid not in catalog for cid in ids)
+                       or len(set(ids)) != 10 for ids in tops.values())
+                or tops["E0"] != [row["candidate_id"] for row in e0[:10]]
+                or tops[f"E{completed}"] != base[:10]):
+            raise ValueError("Top-10 de las rondas incompatible con las recuperaciones")
+        previous = base[:10]
+        for row in refiners:
+            current = tops[row["name"]]
+            if not set(current) <= set(base) or (row["status"] == "fallback" and current != previous):
+                raise ValueError("Top-10 de refinamiento incompatible con la reserva o el fallback")
+            previous = current
+        if previous != final[:10]:
+            raise ValueError("Top-10 final distinto del último publicado")
     canonical_bytes(result)
 
 
@@ -301,6 +325,7 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
         raise ValueError("El límite de nuevas filas debe ser un entero no negativo")
     manifest, descriptions = plan_campaign(cohort, catalog, runtime, development=development)
     continuity = runtime.get("dialogue_continuation_policy") == PARTIAL_POLICY
+    protected = "pgx_runtime_config_sha256" in runtime
     universe = set(catalog)
     with checkpoint_writer_lock(directory / "campaign"):
         finalize_json_atomic(output_path=directory / "manifest.json", document=manifest)
@@ -337,6 +362,7 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                 callback = execute
             if record is None:
                 before = monotonic()
+                stop_dispatch = False
                 try:
                     result = callback(job, descriptions[job["location_id"]])
                     _check_result(job, result, universe, continuity=continuity)
@@ -347,11 +373,13 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                     return {"finished": len(terminal_hashes), "new": new, "planned": len(manifest["jobs"]),
                             "pending": {"location_id": job["location_id"], "variant": job["variant"], **pause.detail}}
                 except CampaignUnsuccessful as error:
+                    stop_dispatch = protected and error.code in DISPATCH_STOPS
                     record = _terminal(terminal_path, start, elapsed=error.diagnostic.get("elapsed_seconds"),
                                        status=error.status, diagnostic=error.diagnostic,
                                        error={"type": type(error).__name__, "message": str(error),
                                               **({"code": error.code} if continuity else {})})
                 except Exception as error:
+                    stop_dispatch = protected
                     record = _terminal(terminal_path, start, elapsed=monotonic() - before,
                                        error={"type": type(error).__name__, "message": str(error)})
                 else:
@@ -359,6 +387,11 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                     record = _terminal(terminal_path, start, result=result,
                                        status=metadata.get("outcome"),
                                        elapsed=metadata.get("elapsed_seconds", monotonic() - before))
+                # El veto cierra esta fila y corta el despacho. Al reabrir se
+                # verifica su terminal sin repetirlo ni descontarlo dos veces.
+                if stop_dispatch and index + 1 < len(manifest["jobs"]):
+                    return {"finished": index + 1, "new": new, "planned": len(manifest["jobs"]),
+                            "pending": {"status": "pgx_dispatch_stopped"}}
             terminal_hashes.append(record["sha256"])
             operational_rows.append(_operational_row(job, record))
         if len(terminal_hashes) == len(manifest["jobs"]):
@@ -391,6 +424,7 @@ def _operational_row(job, record):
         "recovery_used": runtime.get("recovery_used", []),
         "runtime": {key: runtime[key] for key in (
             "dialogue_continuation", "question_attempts", "observer_answers", "execution_window_wait_seconds",
+            "stage_top10",
         ) if key in runtime},
     }
 
@@ -479,6 +513,11 @@ def evaluate_campaign(directory, *, catalog, load_references, thresholds=DEFAULT
             "reference_in_reserve": reference.get("candidate_id") in order if reference.get("candidate_id") else None,
             **score_order(order, reference, centers, thresholds=thresholds),
         })
+        if result and "stage_top10" in runtime:
+            rows[-1]["stage_scores"] = {
+                name: score_order(top, reference, centers, thresholds=thresholds)
+                for name, top in runtime["stage_top10"].items()
+            }
         if continuity:
             rows[-1].update(
                 outcome_class=outcome_class(record["status"], rows[-1]["stages"], runtime),

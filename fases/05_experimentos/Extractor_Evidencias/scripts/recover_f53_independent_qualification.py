@@ -9,7 +9,7 @@ import sys
 from threading import Event
 from time import monotonic
 
-from prepare_f53_independent_qualification import BASE, ROOT, metrics as measure
+from scripts.prepare_f53_independent_qualification import BASE, ROOT, metrics as measure
 
 
 def main():

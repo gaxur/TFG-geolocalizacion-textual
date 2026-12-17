@@ -106,6 +106,7 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
         if job["location_id"] == sample and job["variant"] == "D1-O0-V0":
             completed_rounds, outcome = 1, PARTIAL_OUTCOME
             result["stages"][2]["status"] = "partial"
+            runtime["stage_top10"] = {"E0": catalog[:10], "E1": result["reserve_order"][:10]}
             runtime.update(stop_code=PARTIAL_STOP, last_ct2l_round=completed_rounds, dialogue_continuation={
                 "policy": PARTIAL_POLICY, "cause": TECHNICAL_END, "completed_rounds": completed_rounds,
                 "exhausted_round": 2, "attempts": [{"attempt": 1}, {"attempt": 2}],
@@ -125,6 +126,13 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
     assert report["continuity"]["dialogue_disabled"]["final_top10"]["hits"] == 200
     partial, = [row for row in report["rows"] if row["status"] == PARTIAL_OUTCOME]
     failed, = [row for row in report["rows"] if row["status"] == "failed"]
+    assert "stage_scores" not in failed
+    assert set(partial["stage_scores"]) == {"E0", "E1"}
+    assert partial["stage_scores"]["E1"]["georecall"] == partial["georecall"]
+    exported = read(tmp_path / "operations.json")
+    trace, = [row["runtime"] for row in exported["rows"] if row["status"] == PARTIAL_OUTCOME]
+    assert trace["stage_top10"] == {"E0": catalog[:10], "E1": catalog[1:11]}
+    assert "stage_scores" not in trace
     assert partial["final_top10_available"] and partial["georecall"]["10"]["500"]
     assert partial["failure_cause"] == TECHNICAL_END and partial["completed_rounds"] == 1
     assert failed["failure_cause"] == "RELEASE_UNVERIFIED" and failed["georecall"]["10"]["50"] is False
@@ -223,6 +231,42 @@ def test_manifest_binds_description_and_rejects_reference_in_adapter(tmp_path):
     changed = [{**cohort[0], "description": "Otra fixture"}, *cohort[1:]]
     with pytest.raises(ValueError, match="output existente diferente"):
         run_campaign(tmp_path, cohort=changed, **options)
+
+
+@pytest.mark.parametrize("reason", ["PGX_TERMINAL_VETO", "STOPPED_MEMORY", "RELEASE_UNVERIFIED", "unexpected"])
+def test_protected_dispatch_stops_before_next_variant(tmp_path, capsys, reason):
+    import json
+    from scripts.run_factorial_runtime import PAUSED_EXIT, report_run
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful
+
+    cohort, catalog = examples.fixture()
+    case = [{**cohort[0], "location_id": "H31"}]
+    options = dict(cohort=case, catalog=catalog, runtime={"pgx_runtime_config_sha256": "a" * 64}, development=True)
+    opened = []
+
+    def interrupted(job, text):
+        opened.append(job["variant"])
+        if reason == "unexpected":
+            raise ValueError("detalle reservado")
+        raise CampaignUnsuccessful("failed", reason, {"session_id": "privada", "completed_rounds": 0})
+
+    first = run_campaign(tmp_path, **options, execute=interrupted)
+    assert len(opened) == 1 and not (tmp_path / "runs/001/start.json").exists()
+    assert report_run(first, 8) == PAUSED_EXIT
+    assert json.loads(capsys.readouterr().out) == dict(status="paused", reason="pgx_dispatch_stopped",
+                                                       planned=8, finished=1, new=1, window_closed=False)
+    terminal = read(tmp_path / "runs/000/terminal.json")
+    assert terminal["status"] == "failed"
+    assert terminal["error"]["message"] == ("detalle reservado" if reason == "unexpected" else reason)
+    run = examples.fixture_adapter(catalog)
+
+    def advance(job, text):
+        assert job["variant"] not in opened
+        opened.append(job["variant"])
+        return run(job, text)
+
+    assert run_campaign(tmp_path, **options, execute=advance, maximum_new=1) == {"finished": 2, "planned": 8, "new": 1}
+    assert len(opened) == 2 and read(tmp_path / "runs/000/terminal.json") == terminal
 
 
 def test_runtime_pause_preserves_start_and_records_coverage_on_resume(tmp_path):

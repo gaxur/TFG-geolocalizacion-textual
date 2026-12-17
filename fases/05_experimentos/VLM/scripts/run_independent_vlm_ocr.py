@@ -68,7 +68,7 @@ def main():
             "HF_DEACTIVATE_ASYNC_LOAD": "1",
         }
     warmup = "cpu_no_accelerator" if args.cpu_bf16 else "skipped"
-    runner = Path(__file__).resolve().with_name("run_visual_fixture_v4.py")
+    runner = Path(__file__).resolve().parents[4] / "scripts" / "run_visual_fixture_v4.py"
     if args.quality_photo:
         photo_manifest = read(args.quality_photo)
         if (photo_manifest["contract_version"] != "independent-quality-photo/v1"

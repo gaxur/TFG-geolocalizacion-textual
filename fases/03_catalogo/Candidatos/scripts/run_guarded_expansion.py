@@ -11,7 +11,7 @@ import sys
 from uuid import uuid4
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 CARTO = ROOT / "external/openstreetmap-carto-v5.9.0"
 SOURCE = ROOT / "data/raw/osm/f4_sources/madrid-geofabrik-20261014"
 RENDERER = ROOT / "data/raw/osm/f4_renderer/osm-carto-v5.9.0"

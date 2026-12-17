@@ -178,7 +178,7 @@ integrada continua sigue por medir. CPU/CUDA coincidieron en la
 admisión, las 50 puntuaciones y los rankings en ese expediente.
 [Recibos CPU/CUDA y entorno independiente](../../docs/TFG_TRABAJO_INDEPENDIENTE.md#f53-en-gb10) ·
 [Worker y capacidad](../../scripts/qwen_gb10_ats_text.py) ·
-[Recuperación sin inferencia](../../scripts/recover_f53_independent_qualification.py).
+[Recuperación sin inferencia](../05_experimentos/Extractor_Evidencias/scripts/recover_f53_independent_qualification.py).
 
 ### Verificación y puntuación OSM
 

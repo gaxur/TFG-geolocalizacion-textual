@@ -14,7 +14,7 @@ from research import dq_pilot56_host as host
 from backend.atlas_api.dialogue_passive_window import RollingStability
 from scripts.personal_memory_policy import Budget, VERSION, guard_type
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 BASE = ROOT / ".runtime/mvp-general-development"
 LEASE = ROOT / ".runtime/stagelease"
 TZ = ZoneInfo("Europe/Madrid")

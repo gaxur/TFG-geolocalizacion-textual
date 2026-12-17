@@ -142,7 +142,7 @@ def ordinary_store(tmp_path, *, shortage=None):
 def test_ordinary_dialogue_reuses_session_through_three_answers_and_refinement(tmp_path, contracts):
     from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
     from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
-    from src.tfg_phase0.factorial_execution import CampaignPaused
+    from src.tfg_phase0.factorial_execution import CampaignPaused, _check_result
 
     store, profile = ordinary_store(tmp_path)
     adapter = FactorialSessionAdapter(store, profile, campaign_sha="fixed", responses=tmp_path / "answers", interval=.01)
@@ -170,6 +170,15 @@ def test_ordinary_dialogue_reuses_session_through_three_answers_and_refinement(t
         assert result["runtime"]["outcome"] == "succeeded"
         assert len(result["ct2l_e0"]) == len(result["ct2l_terminal"]) == len(profile.ids)
         assert result["final_order"][0] == result["reserve_order"][1]
+        tops = result["runtime"]["stage_top10"]
+        assert set(tops) == {"E0", "E1", "E2", "E3", "osm", "vlm"}
+        for checkpoint in store.load(sid)["rankings"]:
+            assert tops[f"E{checkpoint['round']}"] == [r["candidate_id"] for r in checkpoint["reserve"][:10]]
+        assert tops["osm"] == tops["vlm"] == result["final_order"][:10]
+        _check_result(row, result, set(profile.ids))
+        tops["osm"] = tops["E3"]
+        with pytest.raises(ValueError, match="fallback"):
+            _check_result(row, result, set(profile.ids))
         assert len(store.load(sid)["workers"]) == 16
         assert len(list(store.root.glob("*.json"))) == 1
     finally:
@@ -219,6 +228,7 @@ def test_exhausted_question_preserves_real_answer_and_finishes_all_selected_stag
         first = adapter.resume(base, DESCRIPTION)
         assert first["runtime"]["outcome"] == PARTIAL_OUTCOME
         assert first["runtime"]["completed_rounds"] == 1
+        assert set(first["runtime"]["stage_top10"]) == {"E0", "E1"}
         assert first["final_order"] == first["reserve_order"]
         source = store.load(sid)
         assert source["refinement"]["execution_states"]["dialogue"] == "partial"
@@ -771,6 +781,8 @@ def test_factorial_reuses_admitted_prefixes_and_keeps_eight_distinct_results(tmp
         base = results[True, False, False]
         final = results[True, True, True]
         assert final["ct2l_terminal"] == base["ct2l_terminal"]
+        for stage, ranking in base["runtime"]["stage_top10"].items():
+            assert final["runtime"]["stage_top10"][stage] == ranking
         assert final["runtime"]["observer_receipt_sha256"] == base["runtime"]["observer_receipt_sha256"]
         assert not any(row["new_codex_inference"] for row in final["runtime"]["observer_answers"])
         assert len(final["runtime"]["prefix_reuse"]["terminals"]) == 15

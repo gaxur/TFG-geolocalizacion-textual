@@ -102,7 +102,7 @@ def audit_cpu(paths):
 
 
 def probe(native, pgx, checkpoint, packet):
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[4]
     sys.path[:0] = [str(native), str(root), str(root / "scripts")]
     from src import tfg_phase0
     tfg_phase0.__path__.extend(str(path / "src/tfg_phase0") for path in (root, pgx))

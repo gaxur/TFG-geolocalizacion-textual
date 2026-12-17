@@ -8,7 +8,7 @@ import sys
 
 
 def probe(native, checkpoint, packet):
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[4]
     sys.path[:0] = [str(root), str(native)]
     from src import tfg_phase0
 

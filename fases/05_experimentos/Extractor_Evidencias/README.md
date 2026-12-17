@@ -504,7 +504,7 @@ origen, contenedor, postflight y StageLease. El literal tiene SHA-256
 El archivo `result.json` tiene SHA-256
 `260d468a00e665057ba9d39773eeae2d1f50133204a2fa3fd3491b74f7098bd1`.
 La huella del resultado canónico coincide con el recibo del worker.
-[Auditor de solo lectura](../../../scripts/audit_f53_cpu_archive.py) ·
+[Auditor de solo lectura](scripts/audit_f53_cpu_archive.py) ·
 Recibo de integridad, memoria y admisión (evidencia local).
 
 | Hora CET | Evidencia registrada |
@@ -1101,7 +1101,7 @@ Python pasó 97 pruebas dirigidas, incluidas las del supervisor y el
 agrupamiento. Pytest se tomó de un entorno de pruebas local. La sonda y
 el candidato de inferencia usaron el intérprete independiente sellado.
 No se cargaron pesos ni se invocó generación con un modelo.
-[Sonda reproducible](../../../scripts/probe_f53_budgeted.py) ·
+[Sonda reproducible](scripts/probe_f53_budgeted.py) ·
 Resultados offline (evidencia local).
 
 Con las mismas evidencias del testigo E3, el formato literal v5 usa

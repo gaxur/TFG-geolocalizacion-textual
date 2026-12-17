@@ -731,6 +731,14 @@ class FactorialSessionAdapter:
             raise CampaignUnsuccessful("failed", "DIVERGENT_REFINEMENT", diagnostic)
 
         optionals = {row["operation"]["stage"]: row for row in workers if row["operation"]["stage"] in {"osm", "vlm"}}
+        # Conservar los puestos para la evaluación posterior sin copiar las
+        # consultas ni repetir las galerías completas de E1 y E2.
+        retrievals = [row for row in workers if row["operation"]["stage"] == "retrieval"]
+        tops = {}
+        for index, (checkpoint, worker) in enumerate(zip(checkpoints, retrievals, strict=True)):
+            if checkpoint["round"] != index or checkpoint["ranking"] != worker["terminal"]["result"]:
+                raise ValueError("El ranking intermedio no coincide con la recuperación liberada")
+            tops[f"E{index}"] = [row["candidate_id"] for row in checkpoint["ranking"]["results"][:10]]
         stage_conditions = {name: refinement_condition(name, stored[name], row) for name, row in optionals.items()}
         diagnostic["stage_conditions"] = stage_conditions
         ranking_effects = {}
@@ -738,6 +746,9 @@ class FactorialSessionAdapter:
         for name, condition in stage_conditions.items():
             stage = stored[name]
             current = list(stage["candidate_order"])
+            if current != list(optionals[name]["terminal"]["result"]["candidate_order"]):
+                raise ValueError("El orden del refinador difiere del terminal liberado")
+            tops[name] = current[:10]
             if condition == "technical_failure":
                 policy = state.get("dialogue_continuation_policy", self.continuity_policy)
                 if policy != PARTIAL_POLICY or not stage["fallback"] or current != prior:
@@ -764,6 +775,7 @@ class FactorialSessionAdapter:
                              condition=stage_conditions[name], fallback=stored[name]["fallback"],
                              **ranking_effects[name])
             stages.append(stage)
+        diagnostic["stage_top10"] = tops
         diagnostic["outcome"] = "valid_without_refinement" if final == reserve else "succeeded"
         if partial:
             diagnostic["outcome"] = PARTIAL_OUTCOME

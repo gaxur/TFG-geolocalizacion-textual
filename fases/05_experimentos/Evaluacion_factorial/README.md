@@ -259,6 +259,9 @@ supervisor si es mayor. La ventana total sigue sujeta al vencimiento de
 la autorización. La recuperación de una respuesta ya publicada reutiliza
 su recibo y conserva el gasto anterior.
 Las fases y sus terminales quedan auditables en `runs/` y `completion.json`.
+
+En los [nuevos resultados](../../../docs/EXPERIMENTS.md#primeros-diez-candidatos-por-ronda-y-refinamiento) con ranking, `runtime.stage_top10` guarda en privado los identificadores ordenados de E0, de las rondas admitidas E1 a E3 y de los refinadores aplicados (`osm` y `vlm`). La exportación operativa conserva estos puestos sin consultar el GT. Solo después del cierre íntegro, `evaluate` añade a cada fila de `evaluation.json` las medidas por etapa en `stage_scores`. Las rondas sin recuperación y los informes históricos sin esos puestos se dejan sin puntuación intermedia. Las métricas principales se calculan sobre la salida final.
+
 Tras el cierre, el ejecutor exporta `operations.json` con la huella de cada
 terminal, el estado, los tiempos, los fallbacks, las rondas admitidas y los
 denominadores. Los desplazamientos de OSM y VLM se miden frente a la
@@ -281,6 +284,8 @@ El evaluador científico acepta el manifiesto definitivo de 400 filas.
 [Ejecutor](../../../scripts/run_factorial_runtime.py) · [Observador de sesión](../../../scripts/run_pgx_session_observer.py).
 
 ## Acreditación protegida y alternativas
+
+**17 de diciembre de 2026.** [E0 y E1, Q1 recuperada y parada en Q2](../../../docs/EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2). Las ocho variantes ordinarias y el bloque de prueba no acreditan el recorrido protegido. Continúan pendientes las ocho variantes protegidas y B-11. El permiso de desarrollo de Centro limita a tres las generaciones acumuladas. Cada operación conserva su permiso y su terminal. Una entrega recuperada de Codex solo es válida si coincide la solicitud completa. La [contabilidad](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#contabilidad-de-q1-después-del-veto-de-q2) separa las recuperaciones de los intentos físicos. Ante un veto del emisor el ejecutor verifica la identidad de la sesión y abandona la espera sin tomar un permiso de otra variante.
 
 **Actualización del 16 de diciembre.** El [observador instalado](../../../docs/PGX_ACTIVACION_OPERATIVA.md#activación-del-observador-en-pgx) está operativo en desarrollo. Su presupuesto es de tres respuestas sujetas a permiso. B-11 sigue en 0/3 y la acreditación de variantes en 0/8. Las fuentes posteriores admiten exactamente el identificador y texto de la proyección autorizada de Centro bajo el perfil correspondiente. El ejecutor comprueba por separado la identidad de la sesión de origen y los recibos de cada respuesta antes de reutilizarlos. [Efecto condicional en el tiempo del bloque](../../../docs/LATENCIA_Y_RESIDENCIA_1312.md#sensibilidad-a-la-latencia-de-terra).
 

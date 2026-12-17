@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from scripts.prepare_e3_refinement import install_environment, read, sha
 

@@ -496,7 +496,8 @@ def report_run(result, planned):
     summary = dict(planned=planned, finished=result.get("finished"), new=result["new"])
     if result.get("pending") or result.get("window_closed"):
         reason = (result.get("pending") or {}).get("status")
-        known = PUBLIC_ERRORS | {"awaiting_execution_window", "awaiting_observer_grant", "awaiting_authorization",
+        known = PUBLIC_ERRORS | {"pgx_dispatch_stopped", "awaiting_execution_window",
+                                 "awaiting_observer_grant", "awaiting_authorization",
                                  "OBSERVER_TRANSPORT_ERROR", "OBSERVER_PEER_MISMATCH", "OBSERVER_PROTOCOL_DIVERGENCE"}
         summary.update(status="paused", reason=reason if reason in known else "pending",
                        window_closed=result.get("window_closed", False))

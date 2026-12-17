@@ -12,7 +12,7 @@ from threading import Event
 from time import monotonic
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from scripts import resume_ordinary_after_ct2l_memory as resume

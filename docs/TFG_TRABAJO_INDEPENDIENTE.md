@@ -304,7 +304,7 @@ reconstruida de solicitud a terminal del worker fue 68,56 s,
 obtenida de marcas de archivo. El tiempo de pared integrado
 queda pendiente y las proyecciones de campaña conservan su base
 vigente.
-[Recuperación sin supervisor de lanzamiento](../scripts/recover_f53_independent_qualification.py).
+[Recuperación sin supervisor de lanzamiento](../fases/05_experimentos/Extractor_Evidencias/scripts/recover_f53_independent_qualification.py).
 
 El intérprete y el worker de inferencia quedan calificados para
 el expediente, la revisión y el presupuesto acreditados. El

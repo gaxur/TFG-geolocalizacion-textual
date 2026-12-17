@@ -11,7 +11,7 @@ import sys
 from time import perf_counter
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def main(path):

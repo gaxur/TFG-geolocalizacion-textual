@@ -9,8 +9,8 @@ from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
 
-WORKER = Path(__file__).with_name("run_qwen3_gb10_load_worker.py").resolve()
-FIXTURE_READER = Path(__file__).with_name("probe_qwen3_safetensors_dropbehind.py").resolve()
+WORKER = Path(__file__).resolve().parents[4] / "scripts" / "run_qwen3_gb10_load_worker.py"
+FIXTURE_READER = Path(__file__).resolve().parents[4] / "scripts" / "probe_qwen3_safetensors_dropbehind.py"
 TIMEOUT = 300
 CGROUP = "--property=MemoryMax=32G"
 

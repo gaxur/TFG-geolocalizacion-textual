@@ -161,7 +161,7 @@ El titular autorizó recalibrar los criterios internos. Se aplica a controladore
 
 ### Reconstrucción anterior al cambio
 
-El [replay](../scripts/replay_personal_memory.py) del día 14 hasta la publicación incluyó 125 operaciones físicas en modo normal. Con 3.257 muestras reprodujo los estados y motivos de v4 sin diferencias. Los 125 despachos tienen liberación. De 114 recibos de admisión, los 87 completos pasan las dos políticas. Hay 19 esperas agotadas y ocho invalidaciones durante el preflight sin muestras crudas suficientes. Se conservan por separado en el registro privado (evidencia local), con expedientes, rutas relativas, huellas de monitor, métricas y decisiones. Se excluyen expedientes ajenos al 8080.
+El [replay](../fases/04_integracion_ia/Infraestructura/scripts/replay_personal_memory.py) del día 14 hasta la publicación incluyó 125 operaciones físicas en modo normal. Con 3.257 muestras reprodujo los estados y motivos de v4 sin diferencias. Los 125 despachos tienen liberación. De 114 recibos de admisión, los 87 completos pasan las dos políticas. Hay 19 esperas agotadas y ocho invalidaciones durante el preflight sin muestras crudas suficientes. Se conservan por separado en el registro privado (evidencia local), con expedientes, rutas relativas, huellas de monitor, métricas y decisiones. Se excluyen expedientes ajenos al 8080.
 
 Los tiempos siguientes son intervalos entre lecturas monotónicas. La duración acumulada del atasco se expresa en µs. Los totales son del host, en orden `some / full`. La duración exacta de cada episodio individual y su origen no se deducen de estos contadores. El tiempo de `full` puede estar incluido en `some`. La [documentación PSI de Linux](https://docs.kernel.org/accounting/psi.html) distingue los acumulados de los promedios. Un `avg10` impreso como 0,00 % es compatible con los deltas de la tabla.
 
@@ -269,7 +269,7 @@ asignador proceden de workers y recibos que los instrumentan. CUDA
 separada, `MemAvailable` y RSS responden a preguntas distintas.
 [Qwen](../scripts/pgx_native_qwen.py) · [CT2L](../scripts/pgx_native_ct2l.py) ·
 [DQ-Pilot](../scripts/pgx_native_dq.py) · [F5.3](../scripts/qualify_f53_selector_supervised.py) ·
-[VLM](../scripts/qwen_vl_gb10_supervised.py) · [Expansión](../scripts/run_guarded_expansion.py) ·
+[VLM](../scripts/qwen_vl_gb10_supervised.py) · [Expansión](../fases/03_catalogo/Candidatos/scripts/run_guarded_expansion.py) ·
 [Puertos ordinarios](../backend/atlas_api/dialogue_native.py) ·
 Guarda B archivada (evidencia local).
 

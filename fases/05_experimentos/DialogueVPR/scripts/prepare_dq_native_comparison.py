@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 DEVELOPMENT = ROOT / ".runtime/mvp-general-development"
 ARCHIVE = DEVELOPMENT / "punto4-cierre-conservado-1211"
 TOOLS = DEVELOPMENT / "punto4-seleccion-1211/contraste-en"
