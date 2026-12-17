@@ -332,7 +332,7 @@ La adquisición requiere red y solo debe repetirse tras revisar las políticas y
 autorizarla explícitamente:
 
 ```bash
-bash scripts/acquire_f4_render_inputs.sh
+bash fases/03_catalogo/Renderizado/scripts/acquire_f4_render_inputs.sh
 ```
 
 Construcción del entorno ARM64:

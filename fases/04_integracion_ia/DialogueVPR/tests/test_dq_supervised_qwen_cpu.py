@@ -16,7 +16,7 @@ from research import dq_pilot_stage_lease_v1 as leases, dq_supervised_qwen_cpu a
 from research.dq_pilot_supervised_visual_v1 import file_digest, visual_operation
 from scripts import run_dq_qwen_cpu_worker as worker
 from scripts.dq_pilot37_memory_policy import COUNTERS
-from tests import test_dq_pilot46_supervised_sessions as api
+api = import_module("fases.04_integracion_ia.Backend.tests.test_dq_pilot46_supervised_sessions")
 _dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
 NOW = _dq_pilot53_supervisor_fixtures.NOW
 snapshot = _dq_pilot53_supervisor_fixtures.snapshot

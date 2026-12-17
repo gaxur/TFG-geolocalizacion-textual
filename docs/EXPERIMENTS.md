@@ -1,5 +1,13 @@
 # Registro de experimentos
 
+## Configuración y pruebas de los pilotos de desarrollo
+
+**17 de diciembre, 10:50 CET.** A partir de `3249763` se trasladaron 20 configuraciones, 24 herramientas y nueve archivos de prueba. De las 53 entradas, una corresponde a cartografía, dos a catálogo, 22 a integración y 28 a experimentos. El [inventario de las seis fases](../fases/06_analisis_documentacion/Reproducibilidad/README.md#configuraciones-y-herramientas-de-los-pilotos) contiene **989 traslados y 764 rutas generales**. La copia pública omite la configuración de una sesión personal. Ambas conservan 29 guías con 21 apartados cada una.
+
+Se contrastaron los consumidores del repositorio, las unidades de Atlas y los nombres en el código operativo accesible. Se mantuvo la configuración del MVP presente en veinte referencias de ejecución. Los ajustes del servicio 8080 y de AppArmor conservan sus rutas. Se verificaron los bytes de las configuraciones trasladadas, el cálculo de las raíces en Python, la sintaxis de seis scripts de shell y los imports de las pruebas históricas. Los permisos archivados conservan su alcance original.
+
+La selección de trece módulos de CPU dio el mismo conjunto de **155 pruebas correctas y seis omisiones** antes y después, en 29,57 y 31,12 s respectivamente. Una omisión corresponde al módulo de abstención cancelado, cuatro a los recursos históricos de H27 y una a una prueba que exige un StageLease externo autorizado. No se ejecutaron los lanzadores de modelos ni se aplicaron las autorizaciones de los pilotos.
+
 ## Traspaso de V03 y retirada sin lanzamiento visual
 
 **17 de diciembre, 10:27–10:41 CET.** El permiso de texto de V03 cerró Qwen, CT2L y el traspaso de E0. La primera espera de estabilidad de Qwen se interrumpió por una lectura de memoria virtual, con 63,043 s hasta el veto. La siguiente permitió el arranque. La última muestra anterior al reinicio de CUDA tenía 91,634 ms de antigüedad y el reinicio duró 100,853 ms. La muestra posterior y la final fueron válidas. Las dos salidas se cotejaron con las liberaciones y se archivaron.
@@ -4980,7 +4988,7 @@ el perfil como `experimental_unconfirmed`.
 - Resize bicúbico a PNG RGB 512 x 512.
 
 ```bash
-bash scripts/acquire_f4_render_inputs.sh
+bash fases/03_catalogo/Renderizado/scripts/acquire_f4_render_inputs.sh
 docker build --platform linux/arm64 \
   -f docker/f4-osm-carto-arm64/Dockerfile \
   -t tfg-f4-osm-carto-arm64:ubuntu24.04 .
@@ -5238,7 +5246,7 @@ en la red Compose; solo el frontend se publicó en loopback. La imagen API
 `crosstext2loc-gb10:ngc26.02` cargó un único runtime y Uvicorn ejecutó un worker.
 
 ```bash
-MVP_HTTP_PORT=18080 scripts/smoke_mvp3_stack.sh
+MVP_HTTP_PORT=18080 fases/04_integracion_ia/Backend/scripts/smoke_mvp3_stack.sh
 ```
 
 El smoke verificó healthchecks, mismo origen, errores 422/404, repetibilidad,
@@ -8721,7 +8729,7 @@ faltaron el pico completo y el primer token.
 H26 conserva el E0 admitido, CLIP 125/300, los 253 cosenos, Top-50,
 Top-10 y nueve fotografías. Se verificó E0 en el endpoint vivo y
 en el expediente. Cero nuevas Q1 y cero respuestas simuladas en
-esta sesión. [Sonda](../scripts/probe_dq_incremental_prefill.py) ·
+esta sesión. [Sonda](../fases/04_integracion_ia/DialogueVPR/scripts/probe_dq_incremental_prefill.py) ·
 Criterios (evidencia local) ·
 Comparación (evidencia local) ·
 [Rutas GPU archivadas](../fases/05_experimentos/Rendimiento/README.md#hist-dq-q1-gb10-technical-closure).

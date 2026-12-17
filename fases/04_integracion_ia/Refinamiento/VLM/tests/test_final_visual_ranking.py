@@ -1,5 +1,6 @@
 """Fixtures CPU. No cargan modelos ni usan imágenes o datos de evaluación reales."""
 
+from importlib import import_module
 import json
 from hashlib import sha256
 
@@ -9,7 +10,7 @@ from src.tfg_phase0.final_visual_ranking import CONTRACT, MODEL, digest, final_v
 from src.tfg_phase0.final_visual_v4 import associations_from_d112, evidence_from_v4, prepare_v4
 from src.tfg_phase0.visual_reranking import compile_atomic_claims_v2
 from src.tfg_phase0.visual_verifier import SUPPORTED_LOCAL_MODELS
-from tests import test_dq_pilot52_supervised_visual as dq
+dq = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot52_supervised_visual")
 
 
 def observation(context, index, verdict):

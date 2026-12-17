@@ -12,7 +12,7 @@ from research import dq_pilot_stage_lease_v1 as lease_module
 from research import dq_supervised_ct2l as ct
 from research.dq_pilot_supervised_v1 import ContractError
 from scripts import dq_supervised_ct2l_worker as worker
-from tests import test_dq_pilot46_supervised_sessions as api
+api = import_module("fases.04_integracion_ia.Backend.tests.test_dq_pilot46_supervised_sessions")
 _dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
 NOW = _dq_pilot53_supervisor_fixtures.NOW
 snapshot = _dq_pilot53_supervisor_fixtures.snapshot

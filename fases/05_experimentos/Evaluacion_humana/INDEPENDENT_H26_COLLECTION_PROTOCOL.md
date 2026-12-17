@@ -131,7 +131,7 @@ Estimación basada en las 24 miniaturas del piloto: 8.750.231 bytes. Máximo dur
 ## Archivos
 
 - Schema canónico: `schemas/remote_mapillary_observation.schema.json`.
-- Plantilla: `config/remote_h26_h61_campaign_template.json`.
+- Plantilla: `fases/05_experimentos/DialogueVPR/config/remote_h26_h61_campaign_template.json`.
 - Selector: `fases/03_catalogo/Mapillary/remote_mapillary_campaign.py`.
 - Preparación: [`prepare_remote_mapillary_campaign.py`](../../03_catalogo/Mapillary/scripts/prepare_remote_mapillary_campaign.py).
 - Plan offline: [`plan_remote_mapillary_acquisition.py`](../../03_catalogo/Mapillary/scripts/plan_remote_mapillary_acquisition.py).

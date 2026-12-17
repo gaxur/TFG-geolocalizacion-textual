@@ -353,7 +353,7 @@ VLM conserva sus aprobaciones propias. Para revertir una futura
 activación autorizada, volver a la configuración y raíz de runtime
 anteriores y retirar las variables del intérprete independiente.
 Conservar los paquetes y recibos de operaciones ya selladas.
-[Configuración DQ56 preparada](../scripts/prepare_dq_gb10_sequential_runtime.sh) ·
+[Configuración DQ56 preparada](../fases/04_integracion_ia/DialogueVPR/scripts/prepare_dq_gb10_sequential_runtime.sh) ·
 Recibo estático DQ56 (evidencia local) ·
 [Configuración de los workers](../.env.mvp.example).
 

@@ -1,4 +1,5 @@
 """DQ53: contenedor/telemetría simulados; ningún backend de inferencia."""
+from importlib import import_module
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -14,8 +15,8 @@ from research.dq_pilot53_supervisor import POLICY_SHA256, VisualSupervisor, cont
 from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_v1 import ContractError, validate_terminal
 from research.dq_pilot_supervised_visual_v1 import digest, file_digest, from_visual_postflight, native_bytes
-from tests import test_dq_pilot52_supervised_visual as flow
-from tests import test_dq_pilot46_supervised_sessions as base
+flow = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot52_supervised_visual")
+base = import_module("fases.04_integracion_ia.Backend.tests.test_dq_pilot46_supervised_sessions")
 from scripts.check_dq_pilot53_processor import ARCHIVED_REQUEST, processor_check
 from scripts.prepare_dq_pilot53_worker import ROOT, SCHEMA, WORKER, pending_native_documents
 

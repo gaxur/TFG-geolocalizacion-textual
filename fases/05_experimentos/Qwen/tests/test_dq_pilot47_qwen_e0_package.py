@@ -1,4 +1,5 @@
 """Pruebas CPU; los terminales sintéticos viven en tmp_path y se marcan cpu_fixture."""
+from importlib import import_module
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,8 +13,11 @@ from scripts import run_dq_pilot38_qwen_e0_worker as historical_worker
 from scripts import run_dq_pilot47_qwen_e0 as launcher, run_dq_pilot47_qwen_e0_worker as worker
 from scripts.dq_pilot32_e0_contract import GEN, canonical, digest, read, write
 from tests.test_dq_pilot23_iterative_integration import QwenPort
-from tests.test_dq_pilot45_session_flow import build_app
-from tests.test_dq_pilot46_supervised_sessions import PRIVATE, client_for
+_fixture_dq_pilot45_session_flow = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot45_session_flow")
+build_app = _fixture_dq_pilot45_session_flow.build_app
+_fixture_dq_pilot46_supervised_sessions = import_module("fases.04_integracion_ia.Backend.tests.test_dq_pilot46_supervised_sessions")
+PRIVATE = _fixture_dq_pilot46_supervised_sessions.PRIVATE
+client_for = _fixture_dq_pilot46_supervised_sessions.client_for
 
 
 @pytest.fixture

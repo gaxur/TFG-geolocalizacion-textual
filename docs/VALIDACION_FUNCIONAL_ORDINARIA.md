@@ -1619,7 +1619,7 @@ devolvieron `ENOENT`, y señal, `pidfd_open` y prioridad devolvieron `ESRCH`.
 Se retiró el cgroup de la prueba. Se usaron exclusivamente archivos y
 procesos sintéticos propios para los controles negativos.
 [Política local](../src/tfg_phase0/dq56_ordinary_boundary.py) ·
-[Comprobación reproducible](../scripts/check_ordinary_dq56_boundary.py).
+[Comprobación reproducible](../fases/04_integracion_ia/Infraestructura/scripts/check_ordinary_dq56_boundary.py).
 
 La competencia por un StageLease de prueba rechazó otro lanzador cooperante.
 Un lanzador canario que omitió el lease pudo continuar. En la configuración

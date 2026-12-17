@@ -105,9 +105,9 @@ probabilidades. Un lock cubre transformación y retrieval completos.
 
 Las respuestas incluyen `X-Request-ID` y omiten trazas, rutas privadas y detalles CUDA.
 La [comprobación HTTP](../fases/04_integracion_ia/Backend/verificar_http.py)
-atiende ambos modos del piloto. [MVP.1](../scripts/smoke_mvp1_stack.sh) usa
+atiende ambos modos del piloto. [MVP.1](../fases/04_integracion_ia/Backend/scripts/smoke_mvp1_stack.sh) usa
 `--api-only` con dos consultas independientes en español, una por galería,
-y comprueba la repetición de cada Top-10. [MVP.3](../scripts/smoke_mvp3_stack.sh)
+y comprueba la repetición de cada Top-10. [MVP.3](../fases/04_integracion_ia/Backend/scripts/smoke_mvp3_stack.sh)
 añade la aplicación web y la transformación de texto. Las referencias inglesas
 de F4.4 se conservan como evidencia histórica de otra entrada. El perfil de
 dos galerías es distinto del catálogo ampliado de 1.671 candidatos.
@@ -510,7 +510,7 @@ MVP_BIND_HOST=127.0.0.1 scripts/run_mvp3_stack.sh -d
 ### Smoke integrado real
 
 ```bash
-MVP_HTTP_PORT=18080 scripts/smoke_mvp3_stack.sh
+MVP_HTTP_PORT=18080 fases/04_integracion_ia/Backend/scripts/smoke_mvp3_stack.sh
 ```
 
 El script:

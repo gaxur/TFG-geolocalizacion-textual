@@ -401,7 +401,7 @@ E0 de Retiro siguen vigentes. [Gramática candidata](../fases/04_integracion_ia/
 
 ### Alcance compuesto de Centro hasta el handoff
 
-El [borrador de manifiesto](../config/development_centre_trajectory_proposal.json)
+El [borrador de manifiesto](../fases/05_experimentos/Evaluacion_factorial/config/development_centre_trajectory_proposal.json)
 tiene SHA-256 `9c33cc4ff6ed4adc556280e6a7941c2581f4259883950a46bc0413a37c849491`.
 Contempla hasta cuatro Qwen, cuatro CT2L, tres paneles sobre el ranking
 vigente, tres DQ-Pilot, tres llamadas del observador y un handoff.
