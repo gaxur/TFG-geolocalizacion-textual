@@ -477,5 +477,5 @@ explícita conserva el otro hecho bajo v2. V3 sigue limitado a E0
 offline y rechaza esa transición como fuera de su puerto actual.
 Las etiquetas están separadas de la entrada. Son controles técnicos de
 desarrollo. Retiro permanece excluido como evidencia independiente de
-generalización de v3. [Entradas](../tests/fixtures/pgx_bilingual_cases.json) ·
-[Etiquetas](../tests/fixtures/pgx_bilingual_labels.json).
+generalización de v3. [Entradas](../fases/04_integracion_ia/Infraestructura/tests/fixtures/pgx_bilingual_cases.json) ·
+[Etiquetas](../fases/04_integracion_ia/Infraestructura/tests/fixtures/pgx_bilingual_labels.json).

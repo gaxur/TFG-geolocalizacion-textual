@@ -1,6 +1,6 @@
 import hashlib,json,os,subprocess,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[4];SUPERVISOR=ROOT/"scripts/run_dq_pilot20_resident_supervisor.py";FAKE=ROOT/"tests/fixtures/dq_pilot20_resident_worker_fake.py";POLICY=ROOT/"config/dq_pilot19_resident_policy.json";PACKAGE=Path("/tmp/opencode/dq-pilot20-real-phase-b-v4")
+ROOT=Path(__file__).resolve().parents[4];SUPERVISOR=ROOT/"scripts/run_dq_pilot20_resident_supervisor.py";FAKE=ROOT/"fases/05_experimentos/DialogueVPR/tests/fixtures/dq_pilot20_resident_worker_fake.py";POLICY=ROOT/"config/dq_pilot19_resident_policy.json";PACKAGE=Path("/tmp/opencode/dq-pilot20-real-phase-b-v4")
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def approved_copy(tmp_path):
  root=tmp_path/"session";import shutil;shutil.copytree(PACKAGE,root);pending=json.loads((root/"lease.pending.json").read_text());lease={**pending,"status":"OPERATOR_AUTHORIZED","approved":True,"gpu_authorized":True};(root/"lease.approved.json").write_text(json.dumps(lease,sort_keys=True,separators=(",",":"))+"\n");lease_sha=sha(root/"lease.approved.json")

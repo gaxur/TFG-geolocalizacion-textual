@@ -1,5 +1,31 @@
 # Registro de experimentos
 
+## Regresión ampliada tras el cierre de V06
+
+**17 de diciembre, 11:10–11:13 CET.** Durante la pausa del controlador se ejecutó la [regresión ampliada](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt) en la copia pública con Git y los dieciséis traslados. Las 161 entradas dieron **3.751 casos y 317 subpruebas correctos, 43 omisiones y cero fallos** en 80,19 s. Se usó el [mismo entorno de CPU](EXPERIMENTS.md#regresión-del-respaldo-y-contraste-de-la-solicitud-cartográfica) sin red ni GPU. Se conservaron las versiones de las dependencias.
+
+En la copia de trabajo se comprobaron aparte las tres rutas de refinamiento con manifiestos F1, F4 y PMTiles, así como la reserva y la procedencia de dos archivos congelados de v4. Las cinco pasaron en 0,41 s. Las diez pruebas de geometría con XML locales habían [pasado antes](EXPERIMENTS.md#traspaso-de-v03-y-retirada-sin-lanzamiento-visual). Las otras 28 omisiones de la copia pública corresponden a archivos históricos de desarrollo.
+
+La [prueba del cargador H27](../fases/05_experimentos/DialogueVPR/tests/test_dq_q1_h27_direct.py) se ejecutó por separado. Transformers 4.44.2 del entorno CT2L carece de la clase que solicita DQ. Con el entorno DQ56 instalado, Transformers 5.9.0 y PyTorch 2.11.0, pasó en 2,02 s. Se usaron dobles del dispositivo y del cargador. No se cargaron pesos ni se modificaron los entornos instalados.
+
+## Entradas de prueba cartográficas y de los trabajadores
+
+**17 de diciembre, 11:08 CET.** Traslado de dieciséis entradas sin cambiar su contenido. Una corresponde a la fase 2, siete a la fase 3, cuatro a la fase 4 y cuatro a la fase 5. Se mantuvo la procedencia común de las seis piezas de F3 y se revisaron las 69 referencias encontradas en los scripts históricos de ejecución. Todas disponían de copias locales idénticas. Los [recuentos](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) alcanzan 1.040 traslados y 713 entradas en los seis directorios generales. La copia pública conserva 712 al excluir la configuración personal.
+
+Se ejecutaron catorce módulos de CPU antes y después del traslado. Ambas exportaciones sin Git dieron 391 casos correctos, tres omisiones y dos fallos coincidentes. La procedencia de F3 requiere Git para determinar si el árbol tiene cambios. La prueba de motivos geométricos omitía `context_node_direct_association_forbidden`, presente en el esquema y el validador. Se añadieron los positivos y los rechazos cruzados de los dos tipos de nodo y de las vías cerradas. Se conservó el validador de producción.
+
+En la copia con Git se obtuvieron **393 casos y 70 subpruebas correctos** en 4,30 s. Se omitieron tres expedientes locales de cartografía. El módulo del piloto residente 20 queda fuera de esta selección porque necesita el paquete local de la prueba original. Los ocho módulos compatibles que faltaban se incorporaron a la [regresión de CPU](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt).
+
+## V06 con OSM y tres entregas recuperadas
+
+**17 de diciembre, 10:41–11:09 CET.** El perfil `b8f06f96` completó V06 en **1.721,276282 s**. La sesión reprodujo físicamente los cuatro pares Qwen y CT2L, los nueve intentos de DQ y las cuatro revisiones. El emisor verificó la geometría literal sin llamadas al extractor. Acreditó diez candidatos distintos de la reserva de cincuenta. Los tres actores terminaron con código cero, con 28 cierres, 21 liberaciones y ninguna reserva pendiente.
+
+Las tres consultas recuperaron exactamente las tres abstenciones de Terra Low. Se midieron 0,010710 s, 0,005764 s y 0,015398 s de intercambio. Custodia contrastó tres concesiones y tres respuestas, con **ocho entregas acumuladas y tres generaciones** desde la primera Q1. La sesión no realizó inferencias nuevas del observador. El cotejo de V05 y V06 permite reproducir las entregas. No acredita la reutilización de las clasificaciones ni el dictamen independiente de B-11.
+
+Los trece cierres con CUDA tienen monitor sellado, muestra válida anterior y posterior al reinicio, última muestra válida y cero solapamientos y avisos. En Qwen, la muestra anterior tenía entre 6,140 y 19,923 ms y el reinicio duró entre 100,116 y 103,395 ms. En DQ los intervalos fueron 2,442–19,755 ms y 97,810–103,414 ms. CT2L y las revisiones ejecutaron en CPU. Se comprobó la retirada de los grupos de control, la liberación y la identidad de cada terminal.
+
+El cotejo de V01, V02, V05 y V06 identificó cuatro sesiones y permisos distintos y 46 operaciones de trabajador sin repetición. A las 11:09:55 los cinco servicios estaban activos, sin ajustes temporales y con StageLease libre. El índice de 8080 conservó su huella. La portada, el control de salud y las dos sondas de la API respondieron con HTTP 200. Se inició la espera sin reservas para el relevo de las 11:18:02.
+
 ## Dependencias históricas de los trabajadores y plantillas
 
 **17 de diciembre, 11:01 CET.** Se trasladaron 22 herramientas y trece configuraciones desde la revisión `5177ee6`. Tres rutas corresponden a integración y 32 a experimentos. Cada una de las 532 referencias halladas en los archivos operativos históricos tenía una copia propia de la dependencia con los mismos bytes. Las trece configuraciones conservan su contenido. Se actualizaron los consumidores de prueba, sin ejecutar lanzadores históricos ni aplicar sus permisos. El [inventario de fases](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) alcanza 1.024 traslados y 729 rutas generales, 728 en la copia pública.

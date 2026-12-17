@@ -7,7 +7,7 @@ ct2l_supervisor_v2 = import_module("fases.04_integracion_ia.CT2L.ct2l_supervisor
 candidate_ids_hash = ct2l_supervisor_v2.candidate_ids_hash
 run_once = ct2l_supervisor_v2.run_once
 from research.dialogue_transition_runner_dqdev2 import DialogueTransitionError
-ROOT=Path(__file__).resolve().parents[4];DOUBLE=ROOT/'tests/fixtures/ct2l_worker_double.py'
+ROOT=Path(__file__).resolve().parents[4];DOUBLE=ROOT/'fases/04_integracion_ia/CT2L/tests/fixtures/ct2l_worker_double.py'
 def setup(tmp_path,scenario):
  root=tmp_path/scenario;root.mkdir();ids=[f'c{i:03d}' for i in range(253)];ids_path=root/'ids.json';ids_path.write_text(json.dumps(ids));request=root/'request.json';request.write_text(json.dumps({'call_id':'call-1'}));attempt={'schema_version':'1.0','contract_version':'dq-dev4-ct2l-attempt-v1','attempt_id':'attempt-1','call_id':'call-1','authorization_sha256':'a'*64,'request_sha256':__import__('hashlib').sha256(request.read_bytes()).hexdigest(),'request_path':str(request),'automatic_retries':0};output=root/'ranking.json';command=[sys.executable,str(DOUBLE),'--scenario',scenario,'--request',str(request),'--output',str(output),'--candidate-ids',str(ids_path)];return root,attempt,command,output,candidate_ids_hash(ids)
 @pytest.mark.parametrize(('scenario','kind'),[('pre_model_failure','WORKER_PRE_MODEL_FAILED'),('model_init_failure','MODEL_INIT_FAILED'),('nonzero_no_stderr','WORKER_PRE_MODEL_FAILED'),('missing_output','OUTPUT_MISSING'),('partial_output','OUTPUT_CONTRACT_INVALID'),('short_ranking','OUTPUT_CONTRACT_INVALID'),('divergent_universe','OUTPUT_CONTRACT_INVALID')])

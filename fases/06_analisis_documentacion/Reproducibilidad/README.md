@@ -97,14 +97,14 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 39 | Se trasladan 443 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 23 | Se trasladan 459 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 338 | Salen 399 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 225 con consumidores identificados y 24 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 63 | 69 archivos de configuración y diseño se ubican en sus componentes. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **729** | **1.039 entradas menos, un 58,8 %**. |
-| `fases` | 238 | 1.236 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 1.024 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **713** | **1.055 entradas menos, un 59,7 %**. |
+| `fases` | 238 | 1.252 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 1.040 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -130,7 +130,9 @@ El 17 de diciembre se movieron trece pruebas a los componentes de la fase 4. Los
 
 El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinco a la 3, 23 a la 4 y 82 a la 5. El [inventario de rutas](rutas.csv) traduce las invocaciones anteriores a `python -m pytest`. Se actualizaron el [conjunto de CPU](regresion_cpu.txt), las referencias al directorio del proyecto y las importaciones de casos auxiliares. La [comparación de recogida](../../../docs/EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) conserva las limitaciones de los expedientes históricos.
 
-Las 48 entradas de `tests/` se reparten entre 21 pruebas con consumidores externos a su grupo, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador y la prueba de Fase 0 referenciada en la guía de agentes. En las 21 pruebas se conservan las que preparan una copia factorial, reproducen la historia de DQ, alimentan un selector o controlan una plantilla con huella. Los [43 traslados siguientes](../../../docs/EXPERIMENTS.md#regresión-de-las-pruebas-históricas-en-las-fases-3-a-5) se pueden revertir usando el árbol `09685e2`. Se retiraron cinco búsquedas en un repositorio hermano. Los contratos ya están en este árbol.
+Quedan 23 entradas en `tests/`. Se conservan quince módulos de prueba, tres utilidades compartidas y cinco archivos de entrada de la copia factorial, la revisión de fidelidad de Qwen y el protocolo de texto libre. Los módulos de prueba incluyen el punto de entrada de Fase 0, los controles de 8080 y los que usa la preparación de una copia de desarrollo. Los [dieciséis archivos para las pruebas de las fases 2 a 5](../../../docs/EXPERIMENTS.md#entradas-de-prueba-cartográficas-y-de-los-trabajadores) mantienen los bytes de la revisión `b85279d`. El grupo F3 completo se conserva en Asociaciones. La versión histórica del ejecutor de texto libre se recupera mediante su objeto Git.
+
+Los [43 traslados anteriores](../../../docs/EXPERIMENTS.md#regresión-de-las-pruebas-históricas-en-las-fases-3-a-5) se pueden revertir usando el árbol `09685e2`. Se retiraron cinco búsquedas en un repositorio hermano. Los contratos ya están en este árbol.
 
 Para reproducir el grupo de memoria DQ37–38 con los originales, configurar `DQ_PILOT36_TELEMETRY` y `DQ_PILOT37_OLD_PACKAGE` en la copia de desarrollo autorizada. Si falta la variable, se indica la omisión. Si apunta a un archivo ausente o incompatible, se conserva el error. El ensayo H27 de selección del dispositivo necesita PyTorch y Transformers instalados. Las pruebas sin pesos usan dobles de carga y del dispositivo.
 

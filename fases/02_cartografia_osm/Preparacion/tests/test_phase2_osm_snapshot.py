@@ -30,7 +30,7 @@ from src.tfg_phase0.validation import SchemaValidationError, validate_document
 
 
 ROOT = Path(__file__).resolve().parents[4]
-FIXTURE = ROOT / "tests/fixtures/osm/valid.osm"
+FIXTURE = ROOT / "fases/02_cartografia_osm/Preparacion/tests/fixtures/osm/valid.osm"
 FIXED_NOW = datetime(2026, 10, 6, 10, 0, tzinfo=timezone.utc)
 
 

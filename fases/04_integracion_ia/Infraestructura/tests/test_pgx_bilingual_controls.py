@@ -11,7 +11,7 @@ v3 = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_proposition_his
 from src.tfg_phase0 import dialogue_text_blocks as blocks
 
 
-FIXTURES = Path(__file__).resolve().parents[4] / "tests/fixtures"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 def propose(state, english, *, question=None, answer=None):

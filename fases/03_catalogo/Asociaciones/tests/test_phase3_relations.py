@@ -45,7 +45,7 @@ from src.tfg_phase0.validation import validate_document
 
 ROOT = Path(__file__).resolve().parents[4]
 RULES = ROOT / "third_party/osm-polygon-features/v0.9.2/polygon-features.json"
-SOURCE = ROOT / "tests/fixtures/f3/inputs/source.osm"
+SOURCE = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/inputs/source.osm"
 SCHEMA = json.loads((ROOT / "schemas/f3_relation_context.schema.json").read_text())
 
 

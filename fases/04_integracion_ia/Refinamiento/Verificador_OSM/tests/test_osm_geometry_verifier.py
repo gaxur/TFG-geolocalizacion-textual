@@ -593,7 +593,7 @@ def _small_verified_f3_inputs(tmp_path, manifest=None):
     config_path = root / "config" / "madrid.yaml"
     config = load_region_config(config_path)
     bbox = config["region"]["bbox"]
-    raw = (root / "tests" / "fixtures" / "f3" / "inputs" / "source.osm").read_bytes()
+    raw = (root / "fases/03_catalogo/Asociaciones/tests/fixtures/f3" / "inputs" / "source.osm").read_bytes()
     counts = validate_osm_xml(raw, len(raw), bbox)
     provenance = build_snapshot_provenance(
         config=config, query=build_overpass_query(bbox, 60), raw=raw, counts=counts,

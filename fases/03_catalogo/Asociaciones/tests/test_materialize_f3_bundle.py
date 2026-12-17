@@ -46,7 +46,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
         config = load_region_config(self.config_path)
         self.manifest = self.root / "manifest.json"
         write_manifest(build_catalog(config, spacing_m=50), self.manifest)
-        raw = (ROOT / "tests/fixtures/f3/inputs/source.osm").read_bytes()
+        raw = (ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/inputs/source.osm").read_bytes()
         counts = validate_osm_xml(raw, len(raw), config["region"]["bbox"])
         provenance = build_snapshot_provenance(
             config=config,

@@ -35,8 +35,8 @@ from src.tfg_phase0.osm_snapshot import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
-FIXTURE = ROOT / "tests" / "fixtures" / "f3" / "geometry_cases.json"
-INPUT_OSM = ROOT / "tests" / "fixtures" / "f3" / "inputs" / "source.osm"
+FIXTURE = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3" / "geometry_cases.json"
+INPUT_OSM = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3" / "inputs" / "source.osm"
 RULES_PATH = ROOT / "third_party" / "osm-polygon-features" / "v0.9.2" / "polygon-features.json"
 
 

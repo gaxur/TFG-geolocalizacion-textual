@@ -10,7 +10,7 @@ from tests.freetext_historico import FreeTextDialogueExecutor
 from importlib import import_module
 VisualV9bQuestionPolicyAdapter = import_module("fases.05_experimentos.DialogueVPR.adaptadores_v9").VisualV9bQuestionPolicyAdapter
 
-ROOT=Path(__file__).resolve().parents[4];FIX=ROOT/'tests/fixtures/visual_v9b';ALIASES=json.loads((FIX/'aliases.json').read_text());CONTEXT=json.loads((FIX/'context.json').read_text());VALID=json.loads((FIX/'raw-ask-valid.json').read_text());MODEL={'model_id':'fixture','revision':'cpu','real_model_inference':False};IDENTITY={'profile_sha256':'a'*64,'authorization_sha256':'b'*64,'request_id':'v9b-fixture'};REQUEST={'request_id':'v9b-fixture'}
+ROOT=Path(__file__).resolve().parents[4];FIX=ROOT/'fases/05_experimentos/DialogueVPR/tests/fixtures/visual_v9b';ALIASES=json.loads((FIX/'aliases.json').read_text());CONTEXT=json.loads((FIX/'context.json').read_text());VALID=json.loads((FIX/'raw-ask-valid.json').read_text());MODEL={'model_id':'fixture','revision':'cpu','real_model_inference':False};IDENTITY={'profile_sha256':'a'*64,'authorization_sha256':'b'*64,'request_id':'v9b-fixture'};REQUEST={'request_id':'v9b-fixture'}
 def clone(value):return json.loads(json.dumps(value))
 def recorder(root):
  r=TelemetryRecorder(root/'telemetry.json',profile_identity=IDENTITY,request_id='v9b-fixture',context_id=CONTEXT['context_id']);r.record_generation_limit(512);r.record_input(image_count=2);r.start_stage('generation');r.record_tokens(30);r.stream_ended();r.complete_stage('generation');return r

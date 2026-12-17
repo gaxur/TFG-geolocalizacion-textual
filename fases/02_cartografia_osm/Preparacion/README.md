@@ -333,7 +333,7 @@ Los programas de ortofoto pueden descargar imágenes del IGN al ejecutarse sin `
   inmutables.
 - [Adquisición de snapshots](scripts/acquire_osm_snapshot.py) validó una
   adquisición real autorizada y un cache hit exclusivamente local.
-- `tests/fixtures/osm/valid.osm` y `fases/02_cartografia_osm/Preparacion/tests/test_phase2_osm_snapshot.py` validan el
+- `fases/02_cartografia_osm/Preparacion/tests/fixtures/osm/valid.osm` y `fases/02_cartografia_osm/Preparacion/tests/test_phase2_osm_snapshot.py` validan el
   flujo sin Internet mediante transporte inyectado.
 
 Los tests no invocan el transporte real. Cualquier nueva adquisición continúa

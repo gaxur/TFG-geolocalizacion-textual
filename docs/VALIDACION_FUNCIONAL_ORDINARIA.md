@@ -353,7 +353,7 @@ La misma función recibe los literales e IDs de frontend y factorial.
 Conserva las 86 pruebas previas. En total pasaron 112 pruebas de regresión,
 contrato de prompt y decisiones. La versión candidata queda offline.
 [Comparador candidato](../src/tfg_phase0/dialogue_fidelity_candidate.py) ·
-[Pruebas independientes](../tests/fixtures/qwen_fidelity_independent.json).
+[Pruebas independientes](../fases/04_integracion_ia/Qwen/tests/fixtures/qwen_fidelity_independent.json).
 
 ### Resultados de admisión offline
 

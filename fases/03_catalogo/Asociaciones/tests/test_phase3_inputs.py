@@ -30,7 +30,7 @@ from src.tfg_phase0.osm_snapshot import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE_FIXTURE = ROOT / "tests" / "fixtures" / "f3" / "inputs" / "source.osm"
+SOURCE_FIXTURE = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3" / "inputs" / "source.osm"
 RULES = ROOT / "third_party" / "osm-polygon-features" / "v0.9.2" / "polygon-features.json"
 FIXED_NOW = datetime(2026, 10, 7, 10, 0, tzinfo=timezone.utc)
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import jsonschema
 
 from src.tfg_phase0.f3_contracts import (
+    F3_CONTEXT_NODE_REASONS,
     F3_GEOMETRY_REASONS,
     F3_IDENTITY_SOFTWARE_FIELDS,
     F3_INVALID_REASONS,
@@ -17,7 +18,7 @@ from src.tfg_phase0.validation import SchemaValidationError, validate_document
 
 
 ROOT = Path(__file__).resolve().parents[4]
-FIXTURES = ROOT / "tests" / "fixtures" / "f3"
+FIXTURES = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3"
 SCHEMAS = ROOT / "schemas"
 
 
@@ -91,6 +92,7 @@ class Phase3ContractTests(unittest.TestCase):
                 "unknown_closed_way_no_votes",
                 "unknown_closed_way_conflict",
                 "unknown_closed_way_unrecognized_area_value",
+                "context_node_direct_association_forbidden",
                 "invalid_area_open_way",
                 "invalid_area_empty",
                 "invalid_area_non_positive",
@@ -100,7 +102,21 @@ class Phase3ContractTests(unittest.TestCase):
                 "invalid_way_geometry_non_finite_coordinate",
             ),
         )
-        for reason in F3_NOT_ASSOCIABLE_REASONS[1:]:
+        self.assertEqual(F3_CONTEXT_NODE_REASONS, {
+            "added_way_node": "added_way_node_direct_association_forbidden",
+            "context_node": "context_node_direct_association_forbidden",
+        })
+        for source_role, reason in F3_CONTEXT_NODE_REASONS.items():
+            node = dict(self.objects[1], source_role=source_role, geometry_reason=reason)
+            validate_document(node, "f3_osm_object")
+            jsonschema.validate(node, self.schemas["f3_osm_object"])
+            for other in F3_NOT_ASSOCIABLE_REASONS:
+                if other != reason:
+                    assert_rejected(self, dict(node, geometry_reason=other), "f3_osm_object")
+            assert_rejected(self, dict(self.objects[4], geometry_reason=reason), "f3_osm_object")
+        for reason in F3_NOT_ASSOCIABLE_REASONS:
+            if reason in F3_CONTEXT_NODE_REASONS.values():
+                continue
             valid = copy.deepcopy(self.objects[4])
             valid["geometry_reason"] = reason
             validate_document(valid, "f3_osm_object")

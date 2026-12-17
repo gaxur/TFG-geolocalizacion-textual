@@ -6,6 +6,8 @@ Las sesiones cerradas de V05, V01 y V02 se conservan. Se retiró la [reserva vis
 
 El bloque de desarrollo autorizado a las 10:41 CET empieza por V06. La autorización del observador sigue limitada a tres generaciones acumuladas, ya realizadas. Cada recuperación necesita una petición idéntica y una concesión nueva. La primera ventana termina a las 11:18:02 CET. La orden del titular permite emitir un sucesor solo después del vencimiento y de la conciliación sin reservas, hasta las 12:39 CET, sin abrir variantes desde las 12:15. Las órdenes administrativas contienen vinculaciones privadas y se excluyen del respaldo.
 
+**Pausa de las 11:09 CET.** [V06 cerrada](EXPERIMENTS.md#v06-con-osm-y-tres-entregas-recuperadas) con tres recuperaciones, 21 liberaciones y cero generaciones del observador. Los canales se restituyeron antes de esperar al vencimiento. El relevo solo puede realizarse con presupuesto conciliado, registro inalterado, servicios en reposo y comprobación actual de la cuenta.
+
 ## Vigencia de las autorizaciones del día 17
 
 La ventana de las 06:00 venció sin ejecución. El primer relevo autorizado a las 09:18 archivó las diez salidas de la noche y se detuvo antes de emitir la primera operación. Se revocó ese permiso. Se comprobó el asiento de retirada y se cerró el proceso que esperaba la emisión. El [expediente de las 09:23](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado) conserva el presupuesto de tres generaciones físicas acumuladas y el vencimiento del día 17 a las 11:18:02 CET. Las órdenes anteriores quedan fuera de uso.

@@ -75,9 +75,9 @@ RULES = ROOT / "third_party/osm-polygon-features/v0.9.2/polygon-features.json"
 
 
 def fixture_inputs():
-    catalog_path = ROOT / "tests/fixtures/f3/osm_objects.json"
-    source_path = ROOT / "tests/fixtures/f3/inputs/source.osm"
-    provenance_path = ROOT / "tests/fixtures/f3/provenance.json"
+    catalog_path = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/osm_objects.json"
+    source_path = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/inputs/source.osm"
+    provenance_path = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/provenance.json"
     config_path = ROOT / "config/madrid.yaml"
     candidate = CandidateInput("candidate-001", 40.4168, -3.7038, 440000.0, 4474000.0, 0, 0, ())
     catalog_raw = catalog_path.read_bytes()
@@ -384,7 +384,7 @@ class Phase3BundleTests(unittest.TestCase):
             destination, _ = publish_f3_bundle(
                 *values, project_root=ROOT, processed_osm_root=output
             )
-            config_path = ROOT / "tests/fixtures/f3/cache-hit-config.json"
+            config_path = ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/cache-hit-config.json"
             try:
                 config = json.loads((ROOT / "config/madrid.yaml").read_text())
                 config["osm_acquisition"]["endpoint"] = "https://example.test/api"
@@ -421,7 +421,7 @@ class Phase3BundleTests(unittest.TestCase):
             temporary = Path(directory)
             manifest_path = temporary / "manifest.json"
             write_manifest(build_catalog(config, spacing_m=50), manifest_path)
-            raw = (ROOT / "tests/fixtures/f3/inputs/source.osm").read_bytes()
+            raw = (ROOT / "fases/03_catalogo/Asociaciones/tests/fixtures/f3/inputs/source.osm").read_bytes()
             counts = validate_osm_xml(raw, len(raw), config["region"]["bbox"])
             provenance = build_snapshot_provenance(
                 config=config,
