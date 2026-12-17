@@ -32,7 +32,7 @@ Los controles adicionales con farolas y columnas reprodujeron dos admisiones dem
 
 En los nueve casos históricos pasan seis con el objetivo fijado tras acotar los recuentos, frente a siete antes. Pasan cuatro al volver a planificar, tres de ellos coinciden con los cuatro falsos vetos probables. La forma genérica de un edificio sigue exigiendo revisión del campo visible. No hay un veto universal sobre su geometría ni excepciones por ficha. El revisor local no se ha desplegado. Preservar el control prospectivo de legitimidad y la acreditación de las dos implementaciones antes de promoverlo.
 
-[Pruebas del selector](../../../tests/test_dq_semantic_targets.py) · [Pruebas de alcance y recursos](../../../tests/test_development_resource_reserve.py) · [Lanzadores históricos](Archivo/tests/test_dq_visual_launchers.py)
+[Pruebas del selector](../../../fases/04_integracion_ia/DialogueVPR/tests/test_dq_semantic_targets.py) · [Pruebas de alcance y recursos](../../../fases/05_experimentos/Rendimiento/tests/test_development_resource_reserve.py) · [Lanzadores históricos](Archivo/tests/test_dq_visual_launchers.py)
 
 ## 7. Algoritmos y fórmulas
 
@@ -818,7 +818,7 @@ anteriores en las tablas de procedencia corresponden al corte histórico.
 
 El simulador del 12 se retiró al comprobar que sus respuestas carecían de la
 declaración de custodia que exige el controlador. Sus dos recorridos se conservan
-en las [pruebas del controlador](../../../tests/test_dq_pilot12_iterative_controller.py).
+en las [pruebas del controlador](../../../fases/05_experimentos/DialogueVPR/tests/test_dq_pilot12_iterative_controller.py).
 El [piloto 19](tests/test_dq_pilot19_phase_b_readiness.py) crea
 sus entradas opacas en un directorio temporal, comprueba los dos turnos, provoca
 un fallo en el segundo y comprueba que la reserva incierta no se reutiliza.

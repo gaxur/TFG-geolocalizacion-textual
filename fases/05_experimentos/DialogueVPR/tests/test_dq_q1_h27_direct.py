@@ -14,7 +14,7 @@ from scripts import run_dq_pilot17_generic_worker as worker
 from importlib import import_module
 
 diagnostic = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_q1_diagnostic")
-from tests.test_dq_pilot53_supervisor import operation
+operation = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor").operation
 
 
 def test_direct_is_sealed_and_scoped_without_enabling_inference(tmp_path, monkeypatch):
@@ -55,7 +55,8 @@ def test_direct_is_sealed_and_scoped_without_enabling_inference(tmp_path, monkey
 
 
 def test_h27_backend_requests_cuda_directly_without_transfer_or_override(monkeypatch):
-    import torch
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
     from transformers import AutoConfig, AutoProcessor, Qwen2_5_VLForConditionalGeneration
 
     spec = load_runtime_manifest(packetizer.RUNTIME)

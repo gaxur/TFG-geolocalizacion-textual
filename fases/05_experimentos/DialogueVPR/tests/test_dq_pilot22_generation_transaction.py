@@ -1,15 +1,15 @@
+from importlib import import_module
 import json, stat
 import pytest
 from research.dq_pilot_gb10_runtime_v1 import DQPilotRuntime, DQPilotRuntimeError, RuntimePolicy
 import research.dq_pilot_gb10_runtime_v1 as runtime_module
-from tests.test_dq_pilot14_gb10_runtime import (
-    Backend,
-    Probe,
-    authorization,
-    IDENTITIES,
-    write_request,
-    SCHEMA,
-)
+_dq_pilot14_gb10_runtime_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot14_gb10_runtime")
+Backend = _dq_pilot14_gb10_runtime_fixtures.Backend
+Probe = _dq_pilot14_gb10_runtime_fixtures.Probe
+authorization = _dq_pilot14_gb10_runtime_fixtures.authorization
+IDENTITIES = _dq_pilot14_gb10_runtime_fixtures.IDENTITIES
+write_request = _dq_pilot14_gb10_runtime_fixtures.write_request
+SCHEMA = _dq_pilot14_gb10_runtime_fixtures.SCHEMA
 
 from research.dq_pilot_generation_transaction_v1 import (
     DurableJsonWriter,

@@ -70,7 +70,7 @@ from src.tfg_phase0.osm_snapshot import (
 from src.tfg_phase0.validation import validate_document
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 RULES = ROOT / "third_party/osm-polygon-features/v0.9.2/polygon-features.json"
 
 

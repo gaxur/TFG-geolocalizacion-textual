@@ -7,7 +7,10 @@ import subprocess
 import sys
 import pytest
 
-from test_calibration_receipts import check, fixture, row
+_calibration_receipts_fixtures = import_module("fases.05_experimentos.Calibraciones.tests.test_calibration_receipts")
+check = _calibration_receipts_fixtures.check
+fixture = _calibration_receipts_fixtures.fixture
+row = _calibration_receipts_fixtures.row
 
 review = import_module("fases.05_experimentos.Calibraciones.verify_calibration_review")
 

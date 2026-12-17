@@ -19,7 +19,9 @@ HistoricalSupervisor = run_dq_pilot58_historical.HistoricalSupervisor
 make_expected = run_dq_pilot58_historical.make_expected
 open_package = run_dq_pilot58_historical.open_package
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes
-from tests.test_dq_pilot53_supervisor import snapshot, write_output
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
+write_output = _dq_pilot53_supervisor_fixtures.write_output
 
 
 @pytest.fixture

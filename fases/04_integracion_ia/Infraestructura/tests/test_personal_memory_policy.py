@@ -1,11 +1,12 @@
 """Controles en CPU. Ninguna reserva, escritura de cgroup ni carga de modelo."""
+from importlib import import_module
 from types import SimpleNamespace
 import pytest
 
 from backend.atlas_api.dialogue_passive_window import RollingStability
 from scripts import personal_memory_policy as policy
-from test_dialogue_passive_window import healthy_sample
-from test_memory_guard_candidate import sample
+healthy_sample = import_module("fases.04_integracion_ia.Backend.tests.test_dialogue_passive_window").healthy_sample
+sample = import_module("fases.04_integracion_ia.Infraestructura.tests.test_memory_guard_candidate").sample
 
 host = pytest.importorskip("research.dq_pilot56_host")
 NS = 10**9

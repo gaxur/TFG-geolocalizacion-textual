@@ -6,7 +6,7 @@ from research.dq_pilot_supervised_visual_v1 import QUESTION_CHECKS, ContractErro
 from importlib import import_module
 
 recovery = import_module("fases.05_experimentos.DialogueVPR.scripts.recover_dq_q2_literal")
-from test_dq_native_es import Snapshot
+Snapshot = import_module("fases.04_integracion_ia.DialogueVPR.tests.test_dq_native_es").Snapshot
 
 
 def test_literal_requires_matching_bytes_and_offsets(monkeypatch):

@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Conservar los vetos de estabilidad previos al arranque
+
+**PENDIENTE DE VALIDACIÓN.** [Veto de V01](EXPERIMENTS.md#dos-vetos-de-estabilidad-antes-de-iniciar-qwen-en-v01). Utilizar el límite de tres observaciones del adaptador PGX con el [control pasivo existente](../backend/atlas_api/dialogue_passive_window.py). Solo cabe esperar otra ventana tras agotarse el tiempo de observación o invalidarse la anterior sin adquirir recursos. Mantener el veto ante cancelación, permiso vencido, propietario activo, adquisición, ejecución o liberación previa. Conservar los recibos aunque la observación siguiente admita el trabajo. Separar el tiempo de admisión de la duración del modelo.
+
 ## 2026-12-17 · Verificar el inventario textual antes de expedir el permiso
 
 **PENDIENTE DE VALIDACIÓN.** [Relevo con inventario de Qwen verificado](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado). Un cambio del auxiliar de cierre altera los archivos declarados por el trabajador. Comparar la identidad del modelo, el entorno, el prellenado y las huellas en la vista efectiva del emisor. Mantener el cotejo completo en el despacho. Si cambia la entrada antes de la primera emisión, avisar al operador y al ejecutor sin crear un terminal de inferencia. Mantener la espera cuando solo falte evidencia.

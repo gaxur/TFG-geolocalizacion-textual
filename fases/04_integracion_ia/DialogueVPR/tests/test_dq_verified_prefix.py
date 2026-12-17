@@ -1,4 +1,5 @@
 """Respaldo solo con el bloque de Qwen y el Top-50 del mismo turno."""
+from importlib import import_module
 from hashlib import sha256
 import json
 from threading import Event
@@ -8,7 +9,7 @@ import pytest
 from backend.atlas_api.dialogue_workers import StageStopped
 from scripts import personal_dq_fallback as recovery
 from src.tfg_phase0.dialogue_text_blocks import digest
-from test_development_resource_reserve import simulator
+simulator = import_module("fases.05_experimentos.Rendimiento.tests.test_development_resource_reserve").simulator
 
 
 def build(tmp_path, monkeypatch):

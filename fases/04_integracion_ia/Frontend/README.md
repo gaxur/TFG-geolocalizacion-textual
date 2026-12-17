@@ -44,6 +44,8 @@ La API conserva la identidad de la sesión. La elección de vista, la ortofoto y
 
 ## 11. Configuración
 
+El [cliente](../../../frontend/src/api.js) utiliza `/api/v1` en el mismo origen. Si el despliegue necesita otra base, definir `VITE_ATLAS_API_BASE_URL` al compilar con Vite. El valor queda visible en el navegador. Mantener credenciales y datos de sesión fuera de esa variable.
+
 Abrir `/#dialogue` en la instancia local. V01 sirve de control. Una sola sesión personal activa. Retiro centra el parque.
 
 El envío necesita 60 segundos seguidos de estabilidad. La interfaz consulta cada dos segundos el progreso del mismo envío. El contador puede volver a cero si cambia la presión de memoria o la disponibilidad del equipo. La estimación desaparece cuando faltan muestras válidas. A los 100 segundos de espera de admisión, la pasarela devuelve el formulario con el texto conservado. El arranque del controlador y las etapas posteriores tienen sus propios tiempos.
@@ -89,7 +91,7 @@ Un build local carece de efecto sobre el servicio instalado. La paridad protegid
 Usar Node 24 en una copia temporal con la caché npm del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md). El directorio `dist` de esa copia es desechable. Para inspección local, abrir [la consulta](http://127.0.0.1:8080/#dialogue), seleccionar Retiro y alternar Satélite y 3D sin enviar un testimonio.
 
 ```bash
-cd frontend && npm ci --offline --no-audit --no-fund && npm test && npm run build
+cd frontend && npm ci --offline --ignore-scripts --no-audit --no-fund && npm test && npm run build
 ```
 
 ## 21. Evidencias

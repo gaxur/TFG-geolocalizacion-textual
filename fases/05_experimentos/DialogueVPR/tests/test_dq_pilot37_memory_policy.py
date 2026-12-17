@@ -1,4 +1,5 @@
 """Políticas/ciclo de vida CPU. Mocks NO acreditan GPU ni autorizaciones humanas."""
+from importlib import import_module
 import copy
 from datetime import datetime, timedelta, timezone
 import inspect
@@ -15,12 +16,14 @@ from scripts import dq_pilot37_e0_lifecycle as lifecycle
 from scripts import run_dq_pilot35_qwen_e0 as launcher
 from scripts import run_dq_pilot32_qwen_e0 as original
 from scripts.dq_pilot32_e0_contract import canonical, digest, hashes, write
-from tests import test_dq_pilot35_e0_recovery as recovery_fixtures
+recovery_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot35_e0_recovery")
 
 
 class TelemetryMixin:
     @classmethod
     def setUpClass(cls):
+        if not os.environ.get('DQ_PILOT36_TELEMETRY'):
+            raise unittest.SkipTest("Falta la telemetría histórica DQ36")
         cls.telemetry = json.loads(Path(os.environ['DQ_PILOT36_TELEMETRY']).read_text())
         cls.baseline = cls.telemetry['preflight'][0]
         cls.points = cls.telemetry['during']
@@ -225,6 +228,8 @@ class SelectionTests(unittest.TestCase):
             with self.assertRaises(ValueError):memory.authorize_selection(plan,selection)
 
     def test_old_real_package_rejected_before_gpu_or_session_access(self):
+        if not os.environ.get('DQ_PILOT37_OLD_PACKAGE'):
+            self.skipTest("Falta el paquete histórico anterior a DQ37")
         package=Path(os.environ['DQ_PILOT37_OLD_PACKAGE'])
         with self.assertRaisesRegex(ValueError,'vinculada'):memory.authorize_selection(json.loads((package/'plan.json').read_text()),'B')
         with patch.object(launcher.contract,'verify_snapshot'),patch.object(original,'command') as command,patch.object(original,'durable') as durable,self.assertRaisesRegex(ValueError,'código'):

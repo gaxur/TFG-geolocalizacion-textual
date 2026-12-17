@@ -1,4 +1,5 @@
 """Sesiones, cgroups y lease de prueba; no se consulta ni usa GPU."""
+from importlib import import_module
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -18,7 +19,10 @@ from scripts import check_dq_pilot53_processor as checkpoint_check, prepare_dq_p
 from scripts import reissue_dq_q1 as admin
 from tests import test_dq_pilot46_supervised_sessions as base
 from tests import test_dq_pilot52_supervised_visual as flow
-from tests.test_dq_pilot53_supervisor import NOW, binding, snapshot
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+NOW = _dq_pilot53_supervisor_fixtures.NOW
+binding = _dq_pilot53_supervisor_fixtures.binding
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
 
 
 @pytest.fixture

@@ -372,7 +372,7 @@ los checkpoints, y verificó API, SSE y persistencia con OSM
 simulado y el fallback VLM real aplicado a esa entrada de prueba.
 Pasaron 79 pruebas pertinentes de Python y 13 del frontend.
 Vite produjo la compilación local.
-[Prueba supervisada con reloj simulado](../../../tests/test_f53_supervised_deadline.py) ·
+[Prueba supervisada con reloj simulado](../../../fases/04_integracion_ia/Refinamiento/Extractor_Evidencias/tests/test_f53_supervised_deadline.py) ·
 Recibo offline (evidencia local).
 
 El prefill histórico tardó 317,7 s. Sus primeros 96 tokens
@@ -537,7 +537,7 @@ RSS perdido con proceso activo, cgroup incompleto o salida sin confirmar
 conserva la decisión conservadora. OOM, RSS excedido y swap conservan
 `STOPPED_MEMORY`. El fallo del monitor y la terminación incompleta se
 registran con motivos distintos. [Puerto CPU](../../../backend/atlas_api/dialogue_refinement_native.py) ·
-[Regresión supervisada](../../../tests/test_f53_supervised_deadline.py).
+[Regresión supervisada](../../../fases/04_integracion_ia/Refinamiento/Extractor_Evidencias/tests/test_f53_supervised_deadline.py).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-cita-recuperada-y-negativa-pendiente"></a>
 
@@ -1462,7 +1462,7 @@ mantiene el estado operativo detenido y la liberación se acredita
 por sus propios recibos. Los estados CPU y CUDA históricos se cotejaron
 con los sellos existentes.
 [Clasificación futura](../../../backend/atlas_api/dialogue_refinement_native.py) ·
-[Regresión de clasificación](../../../tests/test_f53_grounded_failure.py).
+[Regresión de clasificación](../../../fases/05_experimentos/Extractor_Evidencias/tests/test_f53_grounded_failure.py).
 
 <a id="04-integracion-ia-f53_e3_refinement_closure-alcance-cuda-v7-reconstruido-offline"></a>
 

@@ -10,7 +10,7 @@ from src.tfg_phase0.dialogue_text_blocks import digest
 
 
 def test_candidate_changes_only_before_ack():
-    source = (Path(__file__).parents[1] / "scripts/dq56_host_close.py").read_bytes()
+    source = (Path(__file__).parents[4] / "scripts/dq56_host_close.py").read_bytes()
     candidate = peak.render(source)
     assert candidate.index('log.flush()') < candidate.index('peak = capture(') < candidate.index('publish(self.control / "close-ack')
     with pytest.raises(ValueError):
@@ -104,7 +104,7 @@ def test_candidate_wait_publishes_peak_before_ack_or_stops(simulated, scenario):
     """Prueba el bucle de espera candidato con la secuencia de cierre de DQ56."""
     from types import SimpleNamespace
     plan, identity, control, exited, _ = simulated
-    source = Path(__file__).parents[1] / "scripts/dq56_host_close.py"
+    source = Path(__file__).parents[4] / "scripts/dq56_host_close.py"
     ns = {"__name__": "candidate", "__file__": str(source)}
     exec(compile(peak.render(source.read_bytes()), str(source), "exec"), ns)
     ns["sleep"] = lambda _: None

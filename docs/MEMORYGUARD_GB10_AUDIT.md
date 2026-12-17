@@ -125,7 +125,7 @@ En los ocho procesos de DQ hubo muestras con dos contextos, trabajador vivo y de
 | Segundo intento | 0,591 s | 0 |
 | Selección | 0,692 s | 0 |
 
-El cambio de dos a un contexto con un 1 % residual **no se reprodujo en vivo**. Las ocho salidas cumplieron directamente la condición ordinaria. Los [controles de la transición](../tests/test_personal_memory_policy.py) incluyen cinco negativos adicionales por reaparición de descriptores, cambio de recibo, contexto adicional, presión concurrente y segundo muestreo inválido. El nuevo ensayo acredita el cierre real de Q2 y el funcionamiento ordinario en las condiciones observadas. La recuperación de ese residual preciso queda probada únicamente con entradas controladas. No se modificaron umbrales, política ni garantías de Atlas. No se atribuye causalidad al almacenamiento.
+El cambio de dos a un contexto con un 1 % residual **no se reprodujo en vivo**. Las ocho salidas cumplieron directamente la condición ordinaria. Los [controles de la transición](../fases/04_integracion_ia/Infraestructura/tests/test_personal_memory_policy.py) incluyen cinco negativos adicionales por reaparición de descriptores, cambio de recibo, contexto adicional, presión concurrente y segundo muestreo inválido. El nuevo ensayo acredita el cierre real de Q2 y el funcionamiento ordinario en las condiciones observadas. La recuperación de ese residual preciso queda probada únicamente con entradas controladas. No se modificaron umbrales, política ni garantías de Atlas. No se atribuye causalidad al almacenamiento.
 
 ### Recuperación observada ante un incremento grande de pswpin
 
@@ -621,7 +621,7 @@ casos sintéticos/validaciones de la candidata, cubrieron presión
 aislada y repetida, host y grupo, OOM, swap, reclaim, poca RAM,
 huecos, telemetría, identidad, cierre, actividad ajena, recuperación,
 StageLease a través de los contratos y los puertos del factorial.
-[Pruebas](../tests/test_memory_guard_candidate.py) · Resultados (evidencia local).
+[Pruebas](../fases/04_integracion_ia/Infraestructura/tests/test_memory_guard_candidate.py) · Resultados (evidencia local).
 
 Para reproducir desde la raíz del checkout, usar el intérprete local
 y el árbol nativo archivado. El runner solo lee trazas y recibos,

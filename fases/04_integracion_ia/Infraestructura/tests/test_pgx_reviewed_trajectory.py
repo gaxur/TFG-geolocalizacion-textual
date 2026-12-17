@@ -15,7 +15,7 @@ PROFILE = "b"*64
 
 
 def candidate():
-    template = json.loads((Path(__file__).parents[1] / "config/development_centre_trajectory_scope_v2.json").read_bytes())
+    template = json.loads((Path(__file__).parents[4] / "config/development_centre_trajectory_scope_v2.json").read_bytes())
     all_slots = {row["id"] for row in template["stage_order"]}
     template["fixed_inputs"] = {k:digest(k) for row in template["stage_order"] for k in row["requires"]
                                 if k not in all_slots}

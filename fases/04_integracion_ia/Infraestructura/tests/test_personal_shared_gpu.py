@@ -1,12 +1,13 @@
 """Contrastes sin CUDA, modelos, carga artificial ni permisos de inferencia."""
+from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
 from scripts import personal_shared_gpu as gpu
-from test_dialogue_passive_window import healthy_sample
-from test_personal_memory_policy import window
+healthy_sample = import_module("fases.04_integracion_ia.Backend.tests.test_dialogue_passive_window").healthy_sample
+window = import_module("fases.04_integracion_ia.Infraestructura.tests.test_personal_memory_policy").window
 
 
 def idle(*sizes):

@@ -7,7 +7,7 @@ from tfg_phase0 import dialogue_text_blocks as blocks
 from tfg_phase0 import qwen_fidelity_constrained as candidate
 
 
-CASES = json.loads((Path(__file__).parent / "fixtures/qwen_fidelity_constrained_e0.json").read_bytes())
+CASES = json.loads((Path(__file__).resolve().parents[4] / "tests/fixtures/qwen_fidelity_constrained_e0.json").read_bytes())
 
 
 def native(units):

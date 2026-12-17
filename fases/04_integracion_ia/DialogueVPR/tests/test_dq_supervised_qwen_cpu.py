@@ -1,4 +1,5 @@
 """Dobles explícitos de Docker y de los modelos; lease, B y buzón reales en CPU."""
+from importlib import import_module
 import argparse
 from contextlib import nullcontext
 from copy import deepcopy
@@ -16,7 +17,9 @@ from research.dq_pilot_supervised_visual_v1 import file_digest, visual_operation
 from scripts import run_dq_qwen_cpu_worker as worker
 from scripts.dq_pilot37_memory_policy import COUNTERS
 from tests import test_dq_pilot46_supervised_sessions as api
-from tests.test_dq_pilot53_supervisor import NOW, snapshot
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+NOW = _dq_pilot53_supervisor_fixtures.NOW
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
 
 
 def translation(reg):
@@ -115,7 +118,7 @@ def wired(tmp_path, monkeypatch):
         monkeypatch.setattr(cpu.host, '_other_pipeline_absent', lambda: True)
         monkeypatch.setattr(cpu.host, 'command', docker)
         monkeypatch.setattr(cpu, 'worker_pid', lambda _: 121)
-        monkeypatch.setattr(cpu, 'verify_snapshot', Mock())
+        monkeypatch.setattr(cpu, 'verify_qwen_snapshot', Mock(return_value={'verified': True}))
         monkeypatch.setattr(cpu.base, 'sample', sample)
         monkeypatch.setattr(cpu.base, 'stop', lambda key: close(143) if key == cid else pytest.fail('contenedor ajeno'))
         monkeypatch.setattr(cpu.time, 'sleep', lambda _: None)

@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from importlib.util import find_spec
 from pathlib import Path
 from threading import Event
 from time import monotonic, sleep
@@ -11,17 +10,6 @@ import pytest
 from backend.atlas_api.dialogue_catalogs import ExpansionSessions
 from backend.atlas_api.dialogue_sessions import Conflict
 from backend.atlas_api.dialogue_workers import FixtureWorkers, StageStopped, Terminal
-from src import tfg_phase0
-
-
-@pytest.fixture
-def contracts(monkeypatch):
-    if find_spec("src.tfg_phase0.refinement_pipeline") is not None:
-        return
-    source = Path(__file__).resolve().parents[2] / "TFG-geolocalizacion-textual-maplibre-pgx/src/tfg_phase0"
-    if not source.is_dir():
-        pytest.skip("Adaptadores PGX del perfil ampliado ausentes")
-    monkeypatch.setattr(tfg_phase0, "__path__", [*tfg_phase0.__path__, str(source)])
 
 
 def test_joint_vlm_binds_helper_to_the_controllers_script(monkeypatch):
@@ -40,7 +28,7 @@ def test_joint_vlm_binds_helper_to_the_controllers_script(monkeypatch):
     assert sys.modules[historical.__name__] is historical
 
 
-def test_protected_refinement_cannot_use_an_unbrokered_model_worker(contracts):
+def test_protected_refinement_cannot_use_an_unbrokered_model_worker():
     pytest.importorskip("research.dq_pilot56_host")
     from backend.atlas_api.dialogue_refinement_native import NativeRefinement
 
@@ -51,7 +39,7 @@ def test_protected_refinement_cannot_use_an_unbrokered_model_worker(contracts):
     assert caught.value.code == "PGX_REFINEMENT_NOT_QUALIFIED"
 
 
-def test_osm_uses_catalog_regions_for_rankings_without_a_region_field(tmp_path, monkeypatch, contracts):
+def test_osm_uses_catalog_regions_for_rankings_without_a_region_field(tmp_path, monkeypatch):
     from backend.atlas_api import dialogue_refinement as bridge
     from src.tfg_phase0.osm_geometry_verifier import CandidateVerification, Claim, RefinementResult
 
@@ -129,7 +117,7 @@ def make_store(tmp_path, monkeypatch, port, **options):
 
 
 @pytest.mark.parametrize(("osm", "vlm"), [(False, False), (True, False), (False, True), (True, True)])
-def test_pipeline_keeps_reserve_and_persists_optional_stages(tmp_path, monkeypatch, contracts, osm, vlm):
+def test_pipeline_keeps_reserve_and_persists_optional_stages(tmp_path, monkeypatch, osm, vlm):
     from src.tfg_phase0.refinement_pipeline import OptionalStage
 
     def port(operation, payload, cancelled):
@@ -166,7 +154,7 @@ def test_pipeline_keeps_reserve_and_persists_optional_stages(tmp_path, monkeypat
         store.close()
 
 
-def test_voluntary_finish_publishes_consensus_after_selected_refinements(tmp_path, monkeypatch, contracts):
+def test_voluntary_finish_publishes_consensus_after_selected_refinements(tmp_path, monkeypatch):
     from src.tfg_phase0.refinement_pipeline import OptionalStage
 
     entered, release = Event(), Event()
@@ -202,7 +190,7 @@ def test_voluntary_finish_publishes_consensus_after_selected_refinements(tmp_pat
         store.close()
 
 
-def test_resource_deferral_reuses_operation_and_previous_stages(tmp_path, monkeypatch, contracts):
+def test_resource_deferral_reuses_operation_and_previous_stages(tmp_path, monkeypatch):
     from src.tfg_phase0.refinement_pipeline import OptionalStage
 
     attempts = []
@@ -229,7 +217,7 @@ def test_resource_deferral_reuses_operation_and_previous_stages(tmp_path, monkey
         store.close()
 
 
-def test_cancellation_while_optional_worker_owns_the_operation(tmp_path, monkeypatch, contracts):
+def test_cancellation_while_optional_worker_owns_the_operation(tmp_path, monkeypatch):
     started = Event()
 
     def port(operation, payload, cancelled):
@@ -254,7 +242,7 @@ def test_cancellation_while_optional_worker_owns_the_operation(tmp_path, monkeyp
     (True, True, 0), (False, True, 1), (False, False, 1),
 ])
 def test_visual_sampling_rechecks_container_exit_with_missing_cgroup(
-    contracts, live_cgroup, clean_exit, expected_inspections,
+    live_cgroup, clean_exit, expected_inspections,
 ):
     from backend.atlas_api.dialogue_refinement import refresh_visual_exit
 
@@ -277,7 +265,7 @@ def test_visual_sampling_rechecks_container_exit_with_missing_cgroup(
     assert state == (exited if refreshed else running)
 
 
-def test_visual_geometry_filters_before_gate_without_replacing_selection(tmp_path, contracts):
+def test_visual_geometry_filters_before_gate_without_replacing_selection(tmp_path):
     from types import SimpleNamespace
 
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
@@ -316,7 +304,7 @@ def test_visual_geometry_filters_before_gate_without_replacing_selection(tmp_pat
 
 
 @pytest.mark.parametrize("cuda", [False, True])
-def test_joint_visual_reuses_claims_only_after_geometry_and_accept(tmp_path, contracts, cuda):
+def test_joint_visual_reuses_claims_only_after_geometry_and_accept(tmp_path, cuda):
     from types import SimpleNamespace
 
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
@@ -505,7 +493,7 @@ def test_madrid_park_inputs_are_complete_and_sealed(tmp_path, monkeypatch):
 
 
 def test_literal_madrid_passes_regional_seeds_and_parks_without_mutating_other_operations(
-        contracts, tmp_path, monkeypatch):
+        tmp_path, monkeypatch):
     from backend.atlas_api import dialogue_refinement as bridge
     from backend.atlas_api.dialogue_literal_refinement import POLICY
     from src.tfg_phase0.osm_geometry_verifier import CandidateVerification, RefinementResult

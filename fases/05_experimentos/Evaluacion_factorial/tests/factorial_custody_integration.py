@@ -14,7 +14,7 @@ import pytest
 from src.tfg_phase0 import pgx_observer_session as session
 from src.tfg_phase0.factorial_observer import ObservationArchive, UNKNOWN, digest
 from src.tfg_phase0.observer_custody_review import review_in_custody
-from test_factorial_runtime_adapter import archive_fixture
+from tests.test_factorial_runtime_adapter import archive_fixture
 from factorial_exterior_simulation import exercise_arms
 
 

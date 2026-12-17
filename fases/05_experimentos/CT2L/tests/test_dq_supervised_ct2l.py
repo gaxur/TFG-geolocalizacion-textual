@@ -1,4 +1,5 @@
 """Doble explícito de Docker/cgroup/GPU; StageLease, diario y FastAPI reales en CPU."""
+from importlib import import_module
 import json
 import sys
 from types import SimpleNamespace
@@ -12,7 +13,9 @@ from research import dq_supervised_ct2l as ct
 from research.dq_pilot_supervised_v1 import ContractError
 from scripts import dq_supervised_ct2l_worker as worker
 from tests import test_dq_pilot46_supervised_sessions as api
-from tests.test_dq_pilot53_supervisor import NOW, snapshot
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+NOW = _dq_pilot53_supervisor_fixtures.NOW
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
 
 
 @pytest.fixture

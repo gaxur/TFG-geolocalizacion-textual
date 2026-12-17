@@ -81,7 +81,7 @@ La calidad del panel limita el contraste. Una verificación favorable por sí so
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho.
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/Refinamiento/VLM/tests/test_dialogue_visual_refinement.py tests/test_private_photo_exclusion.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/Refinamiento/VLM/tests/test_dialogue_visual_refinement.py fases/04_integracion_ia/Modulos_comunes/tests/test_private_photo_exclusion.py
 ```
 
 ## 21. Evidencias

@@ -88,7 +88,7 @@ Terminó la valoración categórica del titular. El [contraste de desarrollo](..
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho.
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider tests/test_dq_semantic_targets.py fases/04_integracion_ia/DialogueVPR/tests/test_dq_observation_ledger.py tests/test_personal_question_review.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/DialogueVPR/tests/test_dq_semantic_targets.py fases/04_integracion_ia/DialogueVPR/tests/test_dq_observation_ledger.py tests/test_personal_question_review.py
 ```
 
 ## 21. Evidencias

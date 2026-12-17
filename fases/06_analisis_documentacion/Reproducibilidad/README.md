@@ -97,14 +97,14 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 91 | Se trasladan 391 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 48 | Se trasladan 434 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 384 | Salen 353 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 247 con consumidores identificados y 48 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **860** | **908 entradas menos, un 51,4 %**. |
-| `fases` | 238 | 1.105 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 893 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **817** | **951 entradas menos, un 53,8 %**. |
+| `fases` | 238 | 1.148 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 936 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -122,7 +122,9 @@ El 17 de diciembre se movieron trece pruebas a los componentes de la fase 4. Los
 
 El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinco a la 3, 23 a la 4 y 82 a la 5. El [inventario de rutas](rutas.csv) traduce las invocaciones anteriores a `python -m pytest`. Se actualizaron el [conjunto de CPU](regresion_cpu.txt), las referencias al directorio del proyecto y las importaciones de casos auxiliares. La [comparación de recogida](../../../docs/EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) conserva las limitaciones de los expedientes históricos.
 
-Las 91 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 19 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
+Las 48 entradas de `tests/` se reparten entre 21 pruebas con consumidores externos a su grupo, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador y la prueba de Fase 0 referenciada en la guía de agentes. En las 21 pruebas se conservan las que preparan una copia factorial, reproducen la historia de DQ, alimentan un selector o controlan una plantilla con huella. Los [43 traslados siguientes](../../../docs/EXPERIMENTS.md#regresión-de-las-pruebas-históricas-en-las-fases-3-a-5) se pueden revertir usando el árbol `09685e2`. Se retiraron cinco búsquedas en un repositorio hermano. Los contratos ya están en este árbol.
+
+Para reproducir el grupo de memoria DQ37–38 con los originales, configurar `DQ_PILOT36_TELEMETRY` y `DQ_PILOT37_OLD_PACKAGE` en la copia de desarrollo autorizada. Si falta la variable, se indica la omisión. Si apunta a un archivo ausente o incompatible, se conserva el error. El ensayo H27 de selección del dispositivo necesita PyTorch y Transformers instalados. Las pruebas sin pesos usan dobles de carga y del dispositivo.
 
 #### Programas por fase y componente
 
@@ -322,6 +324,7 @@ Desde la raíz de una copia con Git, Python 3.12 y las ruedas ya disponibles loc
 
 ```bash
 set -eu
+umask 077
 d=fases/06_analisis_documentacion/Reproducibilidad
 t=$(mktemp -d /tmp/tfg.XXXXXXXX)
 export CUDA_VISIBLE_DEVICES='' HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
@@ -420,6 +423,19 @@ Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/
 | 20 | [`7fba09f04`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) | Permiso del prefijo, pausa del controlador y 38 traslados por componente |
 
 Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
+
+### Revisión del respaldo frente a la solicitud histórica
+
+El 17 de diciembre se comparó el [respaldo 09685e2](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/09685e26ec6097d755b2ef3da1823f132cd45075) con `main` en `76a29c0`. La [solicitud histórica número 1](https://github.com/gaxur/TFG-geolocalizacion-textual/pull/1) se cerró sin fusión. Su revisión `fa87300` sobre `aad227e` no es ancestro directo del respaldo. Una integración de entrega tendrá un conjunto de cambios diferente.
+
+| Objeto de revisión | Resultado |
+|---|---|
+| 52 rutas de la solicitud cartográfica | 22 coincidían por contenido y modo con `main`. En el respaldo se localizaron 48, de ellas 11 trasladadas. Doce conservan los mismos bytes y modo, y 36 evolucionaron. |
+| Cuatro nombres ausentes | Consultar la [guía del backend](../../04_integracion_ia/Backend/README.md), la [guía del frontend](../../04_integracion_ia/Frontend/README.md) con el valor por defecto de la API y la [cartografía de MapLibre](../../04_integracion_ia/Frontend/MVP_CARTOGRAFIA_PATRIMONIO.md). El antiguo `frontend/.env.example` solo indicaba ese valor. |
+| [Inventario posterior de 272 entradas](AUDITORIA_PR1_272.csv) | 167 se localizan en la misma ruta, 46 mediante el registro de movimientos y cuatro mediante su ruta anterior. Otras 52 corresponden a documentos históricos sin archivo autónomo en esa ruta. Las tres bajas de herramientas de Commons siguen ausentes. Estos recuentos describen rutas, sin suponer equivalencia de contenido. |
+| Árbol de entrega posible | 2.312 entradas en el respaldo y 2.394 en `main`. Las cinco capturas son traslados exactos. El único cambio bajo `data` afecta a su guía. Sin diferencias en la memoria, `BASELINE.md`, `external` o las dependencias de terceros. |
+
+La [instalación aislada](../../../docs/EXPERIMENTS.md#regresión-del-respaldo-y-contraste-de-la-solicitud-cartográfica) ejercitó el cliente y el mapa. El contraste global de espacios con `git diff --check 76a29c0 09685e2` señala siete líneas vacías finales y 32 líneas de contexto de parches. Mantener el espacio de formato de los parches. Conservar las huellas de los programas desplegados hasta recalificar sus consumidores. Antes de integrar, volver a comprobar la selección final, licencias, referencias históricas, exclusiones y la ejecución desde el commit propuesto. Este cotejo no abre ni fusiona solicitudes.
 
 ### Artefactos y secuencia de PR 1
 

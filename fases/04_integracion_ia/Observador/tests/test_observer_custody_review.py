@@ -8,7 +8,7 @@ import pytest
 from src.tfg_phase0 import pgx_observer_session as session
 from src.tfg_phase0.factorial_observer import PROTOCOL, UNKNOWN, digest
 from src.tfg_phase0.observer_custody_review import review_in_custody
-from test_observer_private_recovery import fixture, continuation, reseal
+from tests.test_observer_private_recovery import fixture, continuation, reseal
 
 VARIANT = "D1-O0-V0"
 

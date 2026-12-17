@@ -1,3 +1,4 @@
+from importlib import import_module
 import hashlib
 import json
 from pathlib import Path
@@ -9,7 +10,9 @@ from backend.atlas_api.freetext_operational import OperationalFreeTextSessionSer
 from backend.atlas_api.application_main import create_app
 from backend.atlas_api.application_settings import Settings
 from src.tfg_phase0.dialogue_freetext_v1 import FreeTextDialogueExecutor, FreeTextQuestion
-from test_freetext_operational_authorization import POLICY, authorization
+_freetext_operational_authorization_fixtures = import_module("fases.04_integracion_ia.Backend.tests.test_freetext_operational_authorization")
+POLICY = _freetext_operational_authorization_fixtures.POLICY
+authorization = _freetext_operational_authorization_fixtures.authorization
 
 
 DESCRIPTION = "Estoy junto a una plaza y veo una torre a mi derecha."

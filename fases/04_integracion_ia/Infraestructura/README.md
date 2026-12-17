@@ -110,7 +110,7 @@ El permiso ordinario no habilita composición ni residencia. Se necesitan superv
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho.
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider tests/test_dialogue_passive_window.py tests/test_memory_guard_candidate.py fases/05_experimentos/Rendimiento/tests/test_development_round_trial.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/Backend/tests/test_dialogue_passive_window.py fases/04_integracion_ia/Infraestructura/tests/test_memory_guard_candidate.py fases/05_experimentos/Rendimiento/tests/test_development_round_trial.py
 ```
 
 ## 21. Evidencias

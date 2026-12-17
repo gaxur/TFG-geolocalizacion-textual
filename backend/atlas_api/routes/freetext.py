@@ -679,6 +679,14 @@ async def event_stream(
                         ('waiting_supervised_panel', 'waiting_supervised_translation'))) if document['status'] == 'waiting_review' else False
                     if not follow or (not waiting_supervisor and document["status"] in {"completed", "failed", "unknown", "waiting_review", "cancelled"}):
                         break
+                    if session_id.startswith("dq-iterative-") and document.get("session_id") == session_id:
+                        from backend.atlas_api.dq_cpu_progress import cpu_progress
+
+                        progress = await anyio.to_thread.run_sync(cpu_progress, service, document)
+                        if progress is not None:
+                            yield f"event: dq-progress\ndata: {json.dumps(progress)}\n\n"
+                            await asyncio.sleep(1)
+                            continue
                     yield ": keep-alive\n\n"
                     await asyncio.sleep(1)
                     continue

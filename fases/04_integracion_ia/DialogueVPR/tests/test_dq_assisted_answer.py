@@ -1,9 +1,10 @@
+from importlib import import_module
 from copy import deepcopy
 import pytest
 from pydantic import ValidationError
 from backend.atlas_api.models import DQIterativeAnswerRequest
 from scripts.run_dq_cpu_resident import valid_answer_source
-from tests.test_dq_native_es import Snapshot
+Snapshot = import_module("fases.04_integracion_ia.DialogueVPR.tests.test_dq_native_es").Snapshot
 from research.dq_pilot_supervised_visual_v1 import digest, digest_text
 
 PROVENANCE = dict(kind="ai_assisted", author="Codex", source="original_query_image_unavailable",

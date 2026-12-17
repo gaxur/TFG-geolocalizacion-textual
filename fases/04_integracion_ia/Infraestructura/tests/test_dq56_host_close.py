@@ -9,10 +9,6 @@ import pytest
 
 @pytest.fixture
 def monitor(monkeypatch, tmp_path):
-    from src import tfg_phase0
-
-    pgx = Path(__file__).resolve().parents[2] / "TFG-geolocalizacion-textual-maplibre-pgx/src/tfg_phase0"
-    monkeypatch.setattr(tfg_phase0, "__path__", [*tfg_phase0.__path__, str(pgx)])
     pytest.importorskip("research.dq_pilot56_host")
     from scripts.dq56_host_close import ClosingHostPort, host
 

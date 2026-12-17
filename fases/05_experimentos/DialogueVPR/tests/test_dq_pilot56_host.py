@@ -1,4 +1,5 @@
 """Contrato host en CPU: ningún test invoca NVIDIA, arranca DQ17 ni reserva hardware."""
+from importlib import import_module
 import errno
 import json
 from pathlib import Path
@@ -14,7 +15,11 @@ from research.dq_pilot53_supervisor import VisualSupervisor, launch_plan
 from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_visual_v1 import ContractError, digest, file_digest, native_bytes
 from scripts import prepare_dq_pilot53_worker as packetizer
-from tests.test_dq_pilot53_supervisor import binding, operation, snapshot, write_output
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+binding = _dq_pilot53_supervisor_fixtures.binding
+operation = _dq_pilot53_supervisor_fixtures.operation
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
+write_output = _dq_pilot53_supervisor_fixtures.write_output
 
 
 def test_preparation_host_does_not_create_auth_or_start(tmp_path, monkeypatch):

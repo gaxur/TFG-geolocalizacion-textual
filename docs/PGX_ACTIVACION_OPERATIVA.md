@@ -199,7 +199,7 @@ El campo `review_client` del documento sellado contiene `state`, `outbox` y `sup
 
 El [productor](../scripts/pgx_review_producer.py) admite un permiso nativo completo `review_approval` dentro de la entrega de custodia y su `review_approval_sha256` sobre los bytes canónicos con salto de línea. El depositante verifica la reserva y el plan antes de publicarlo una sola vez. Si custodia solo proporciona la huella debe existir el original del operador. El aviso `.ready.json` nunca sustituye el permiso. No recrear un original perdido después de comenzar. El adaptador coteja de nuevo el contenido, la intención, los archivos y el límite de un lanzamiento.
 
-Para cada `observer-qN` admitida, la entrega `.verified.json` incluye `observer_result`. El [verificador](../src/tfg_phase0/pgx_observer_dispatch.py) contrasta el recibo con la pregunta, el sobre, el manifiesto y la huella del turno público incluida la respuesta. La revisión siguiente exige los mismos turnos en orden. Los [ensayos de recuperación](../tests/test_pgx_reviewed_trajectory.py) utilizaron entradas artificiales. No se ha acreditado la generación de los permisos originales ni la alimentación continua con los datos del sistema.
+Para cada `observer-qN` admitida, la entrega `.verified.json` incluye `observer_result`. El [verificador](../src/tfg_phase0/pgx_observer_dispatch.py) contrasta el recibo con la pregunta, el sobre, el manifiesto y la huella del turno público incluida la respuesta. La revisión siguiente exige los mismos turnos en orden. Los [ensayos de recuperación](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) utilizaron entradas artificiales. No se ha acreditado la generación de los permisos originales ni la alimentación continua con los datos del sistema.
 
 ## Emisión condicional con revisión independiente
 
@@ -2084,7 +2084,7 @@ cotejar las dos huellas, la confirmación y la liberación antes de
 promover este perfil. Los planes previos conservan su propio cierre.
 [Monitor](../scripts/pgx_native_dq.py) ·
 [Worker](../scripts/pgx_native_dq_worker.py) ·
-[Pruebas](../tests/test_dq56_host_close.py).
+[Pruebas](../fases/04_integracion_ia/Infraestructura/tests/test_dq56_host_close.py).
 
 ### Despacho del frontend con respuestas humanas
 
@@ -2106,7 +2106,7 @@ y la identidad del observador operativo. El criterio de publicación de
 los refinamientos.
 [Carga y validación del manifiesto](../backend/atlas_api/dialogue_pgx.py) ·
 [Arranque del backend](../backend/atlas_api/main.py) ·
-[Pruebas de transporte](../tests/test_pgx_operational_transport.py).
+[Pruebas de transporte](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_operational_transport.py).
 
 Si se aprueba primero el supervisor y el publicador, el operador puede
 cotejar el delta CPU, publicar una reserva de preflight de desarrollo y
@@ -2890,7 +2890,7 @@ preflight del intermediario con los mismos bytes. Los otros controles
 verificaron los alias de CT2L y la selección exacta de imágenes DQ.
 Quedan por sellar el catálogo y su emisor bajo las identidades de
 servicio, y acreditar la sonda de aislamiento por perfil desde la
-unidad instalada. [Pruebas](../tests/test_pgx_operation_mounts.py).
+unidad instalada. [Pruebas](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_operation_mounts.py).
 
 ## Readback de servicios durante la preparación de DialogueVPR
 

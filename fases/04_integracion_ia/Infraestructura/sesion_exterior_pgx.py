@@ -54,8 +54,25 @@ VISUAL_ENV = {
 }
 
 
+def decoder_readers(python, source, pin):
+    """Proyectar solo los archivos que installed_assets coteja con el sello independiente."""
+    seal = json.loads(input_bytes(dict(source=source, sha256=pin)))
+    if seal["contract"] != "atlas-f53-independent-decoder-seal/v1" or not seal["wheels"]:
+        raise ValueError("Sello del decodificador visual incompatible")
+    site = Path(python).parents[1] / "lib/python3.12/site-packages"
+    targets = {}
+    for wheel in seal["wheels"].values():
+        for name, checksum in wheel["installed_files"].items():
+            path = site / name
+            if (not name or path.relative_to(site).as_posix() != name or path == site
+                    or path in targets or not re.fullmatch(r"[a-f0-9]{64}", checksum)):
+                raise ValueError("Archivo de entorno visual ajeno al sello")
+            targets[path] = checksum
+    return [(safe(path), safe(path), pin) for path, pin in sorted(targets.items())]
+
+
 def visual_readers(qwen, binding):
-    """El planificador solo necesita los metadatos del modelo y cuatro archivos del entorno."""
+    """El planificador verifica el entorno sellado y los metadatos sin montar pesos."""
     rt = binding["runtime"]
     if (rt.keys() != {"python", "artifact_lock", "decoder_seal", "decoder_seal_sha256"}
             or rt["python"] != qwen["python"] or rt["decoder_seal_sha256"] != VISUAL_ENV["decoder_seal"]):
@@ -73,6 +90,7 @@ def visual_readers(qwen, binding):
     for filename in VISUAL_CONFIG:
         name = safe(model/filename)
         result.append((name, name, None))
+    result.extend(decoder_readers(rt["python"], rows[rt["decoder_seal"]]["source"], rt["decoder_seal_sha256"]))
     return result
 
 
@@ -298,7 +316,7 @@ def folder(path, *, owner=0, group=0, mode=0o700):
     return path
 
 
-def input_bytes(item, *, limit=2**21):
+def input_bytes(item, *, limit=2**21, allow_empty=False):
     path = Path(item["source"])
     if path.resolve(strict=True) != path:
         raise ValueError("Entrada privada divergente")
@@ -306,7 +324,7 @@ def input_bytes(item, *, limit=2**21):
     with os.fdopen(fd, "rb") as stream:
         import stat
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != 1000 or not 1 <= info.st_size <= limit:
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 1000 or not int(not allow_empty) <= info.st_size <= limit:
             raise ValueError("Propiedad o tamaño de la entrada no válidos")
         raw = stream.read(limit+1)
     if sha256(raw).hexdigest() != item["sha256"]:
@@ -630,7 +648,12 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     if variant in VISUAL_VARIANTS:
         for src, _, pin in visual_readers(data["mounts"]["profiles"]["qwen-text"], data["vlm_assets"]):
             if pin:
-                i.save(runner/pin, input_bytes(dict(source=src,sha256=pin)), 0o640, gid=979)
+                raw = input_bytes(dict(source=src, sha256=pin), limit=8*2**20, allow_empty=pin==sha256(b"").hexdigest())
+                if not os.path.lexists(runner/pin):
+                    i.save(runner/pin, raw, 0o640, gid=979)
+                else:
+                    i.protected(runner/pin)
+                    i.require(i.file_hash(runner/pin) == pin, "Contenido del decodificador alterado")
     channels = dict(contract="atlas-factorial-pgx-runtime/v1", supervisor_uid=1000, question_publisher_uid=0,
                     dispatch_publisher_uid=0, supervisor_socket=supervisor["socket"], supervisor_outbox=supervisor["outbox"],
                     dispatch_bindings=str(tickets), question_envelopes=str(envelopes), timeout_seconds=540,

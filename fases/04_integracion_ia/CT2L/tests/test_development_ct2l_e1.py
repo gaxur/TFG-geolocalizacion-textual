@@ -10,7 +10,9 @@ from importlib import import_module
 e1 = import_module("fases.04_integracion_ia.CT2L.scripts.development_ct2l_e1")
 from scripts import pgx_native_ct2l as ct
 from src.tfg_phase0.dialogue_text_blocks import digest, text_digest
-from tests.test_development_ct2l_peak import simulated, line
+_development_ct2l_peak_fixtures = import_module("fases.05_experimentos.Rendimiento.tests.test_development_ct2l_peak")
+simulated = _development_ct2l_peak_fixtures.simulated
+line = _development_ct2l_peak_fixtures.line
 
 
 def test_pressure_keeps_totals_separate_from_avg10_and_changes():

@@ -1,10 +1,11 @@
 """Contrastes mínimos de calificadores literales con el perfil seleccionado."""
+from importlib import import_module
 from dataclasses import replace
 import pytest
 
 from src.tfg_phase0.dq_observation_ledger import ObservationLedger
 from src.tfg_phase0.dq_semantic_targets import eligible_targets, target_issue
-from test_dq_semantic_targets import PANEL
+PANEL = import_module("fases.04_integracion_ia.DialogueVPR.tests.test_dq_semantic_targets").PANEL
 
 
 def issue(source, question, *, key="edificio", attr="plantas", prior=()):

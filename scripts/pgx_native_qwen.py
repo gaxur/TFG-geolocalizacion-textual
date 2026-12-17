@@ -227,13 +227,20 @@ class Adapter:
         supervisor, port, expected, plan, approval = self._operation(key, record, cancelled)
         stability = nullcontext()
         if self.stability_monitor is not None:
-            from backend.atlas_api.dialogue_passive_window import handoff_preflight
+            from backend.atlas_api.dialogue_passive_window import StabilityVeto, handoff_preflight
 
+            # Una ruptura durante la sonda puede dejar la segunda espera sin
+            # 60 s continuos. Solo se repite la observación antes del claim.
             stability = handoff_preflight(self.stability_monitor, supervisor, plan, approval["authorization"],
-                                          cancelled, port.output.parent)
+                                          cancelled, port.output.parent, window_attempts=3)
         with stability:
-            terminal = supervisor.run(expected, plan, authorization=approval["authorization"],
-                                      approved_sha256=approval["approved_sha256"], output=port.output)
+            try:
+                terminal = supervisor.run(expected, plan, authorization=approval["authorization"],
+                                          approved_sha256=approval["approved_sha256"], output=port.output)
+            except ValueError as error:
+                if self.stability_monitor is None or not isinstance(error, StabilityVeto):
+                    raise
+                raise Denied("PGX_STABILITY_VETO") from error
         return self._result(key, record, expected, terminal, port, cancelled.is_set())
 
     def recover(self, key, record):

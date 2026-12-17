@@ -1,3 +1,4 @@
+from importlib import import_module
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import os
@@ -127,7 +128,7 @@ def test_visual_mount_binds_ordered_views_to_native_uuid(root):
 
 
 def assert_protected_preflight(root, session, expected, plan, approval_hash, mount):
-    template = Path(__file__).resolve().parents[1] / "config/development_centre_trajectory_scope_v2.json"
+    template = Path(__file__).resolve().parents[4] / "config/development_centre_trajectory_scope_v2.json"
     document = decode(template.read_bytes())
     slots = {stage["id"] for stage in document["stage_order"]}
     document.update(session_id=session, status="SEALED_FOR_APPROVAL",
@@ -495,7 +496,9 @@ def test_deliver_operator_approval_and_recover_missing_mount(root, monkeypatch):
 
 @pytest.mark.parametrize("delegated", [False, True])
 def test_native_session_issuer_waits_for_matching_operator_view(root, monkeypatch, delegated):
-    from test_pgx_reviewed_trajectory import candidate, observer_delivery
+    _pgx_reviewed_trajectory_fixtures = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_reviewed_trajectory")
+    candidate = _pgx_reviewed_trajectory_fixtures.candidate
+    observer_delivery = _pgx_reviewed_trajectory_fixtures.observer_delivery
     from scripts import pgx_materialize_operation_mount as mounts, pgx_publish_reserved_operation as app
     from src.tfg_phase0.pgx_operational_registry import SessionIssuer
 
@@ -581,7 +584,7 @@ def test_native_session_issuer_waits_for_matching_operator_view(root, monkeypatc
 
 
 def test_delegated_packet_custody_and_operator_reopen_before_grant(root, monkeypatch):
-    from test_pgx_reviewed_trajectory import candidate
+    candidate = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_reviewed_trajectory").candidate
     from scripts import pgx_materialize_operation_mount as delivery, pgx_publish_reserved_operation as app
     from scripts import prepare_pgx_text_scope as packets
     from src.tfg_phase0 import pgx_operational_registry as registry

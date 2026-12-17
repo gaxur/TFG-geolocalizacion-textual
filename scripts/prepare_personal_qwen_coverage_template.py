@@ -5,7 +5,11 @@ import os
 import subprocess
 from tempfile import TemporaryDirectory
 
-from personal_8080_case import (
+if __name__ == "__main__" and not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.personal_8080_case import (
     CONTROLLERS, CONTINUITY_TEMPLATE, COVERAGE_TEMPLATE, EXTERIOR_REFINEMENT_MODULES, LITERAL_REFINEMENT_TEMPLATE,
     ROOT, VERSIONED_TEMPLATE, binding, read, seal, substitute_once,
 )

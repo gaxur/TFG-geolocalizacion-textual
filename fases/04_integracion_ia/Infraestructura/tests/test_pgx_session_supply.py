@@ -17,6 +17,55 @@ from src.tfg_phase0.factorial_observer import ObserverFailure
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
 
 
+@pytest.mark.parametrize("event", ["stable", "always_blocked", "claim", "cancel", "different_error"])
+def test_pgx_stability_reobserves_only_before_claim(tmp_path, event):
+    from threading import Event
+    from backend.atlas_api.dialogue_passive_window import StabilityVeto
+    from scripts import pgx_native_qwen as qwen
+
+    lease = SimpleNamespace(root=tmp_path, owner=tmp_path / "owner.json")
+    key = "a" * 64
+    plan = {"operation_sha256": key}
+    permit = {"authorization": {"expires_at": (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()},
+              "approved_sha256": "b" * 64}
+    cancel = Event()
+    observed = []
+    worker = SimpleNamespace(preflight=Mock(return_value="ok"))
+    native = worker.preflight
+    supervisor = SimpleNamespace(worker=worker, lease=lease, run=Mock(side_effect=lambda *a, **k: worker.preflight(plan)))
+
+    def observe(check, *, cancelled, expires, save):
+        observed.append(expires)
+        if event == "different_error":
+            raise ValueError("other")
+        if event == "claim":
+            (tmp_path / (key + ".claim.json")).touch()
+        if event == "cancel":
+            cancelled.set()
+        if event == "stable" and len(observed) == 3:
+            return check()
+        save({"verdict": "blocked"})
+        raise StabilityVeto("PSI", window_invalidated=len(observed) == 1, window_wait_elapsed=len(observed) > 1)
+
+    port = SimpleNamespace(output=tmp_path / "output")
+    adapter = SimpleNamespace(stability_monitor=SimpleNamespace(lease=lease, preflight=observe, track_operation=Mock()),
+                              _operation=Mock(return_value=(supervisor, port, {}, plan, permit)), _result=Mock())
+    if event == "stable":
+        qwen.Adapter.run(adapter, key, {}, cancel)
+        native.assert_called_once_with(plan)
+        adapter._result.assert_called_once()
+    else:
+        exception, match = (ValueError, "^other$") if event == "different_error" else (Denied, "^PGX_STABILITY_VETO$")
+        with pytest.raises(exception, match=match):
+            qwen.Adapter.run(adapter, key, {}, cancel)
+        native.assert_not_called()
+        adapter._result.assert_not_called()
+    supervisor.run.assert_called_once()
+    assert len(observed) == (3 if event in ("stable", "always_blocked") else 1)
+    assert all(t.isoformat() == permit["authorization"]["expires_at"] for t in observed)
+    assert worker.preflight is native
+
+
 def test_v05_draft_links_three_profiles_without_issuing(tmp_path):
     source = Path(__file__).parents[4] / "config/development_centre_trajectory_scope_v2.json"
     template = json.loads(source.read_bytes())
@@ -1301,6 +1350,18 @@ def test_native_catalog_rejects_stale_code_before_another_reservation(tmp_path):
         check()
 
 
+@pytest.mark.parametrize("relative", ["../secreto", "/otro/archivo", "libs/../../archivo", ""])
+def test_visual_decoder_refuses_paths_outside_the_seal(tmp_path, monkeypatch, relative):
+    from importlib import import_module
+
+    session = import_module("fases.04_integracion_ia.Infraestructura.sesion_exterior_pgx")
+    wheel = {"installed_files": {relative: digest("x")}}
+    data = {"contract":"atlas-f53-independent-decoder-seal/v1", "wheels":{"a":wheel}}
+    monkeypatch.setattr(session, "input_bytes", lambda item: json.dumps(data).encode())
+    with pytest.raises(ValueError):
+        session.decoder_readers(str(tmp_path/"venv/bin/python"), "seal", digest(data))
+
+
 @pytest.mark.parametrize("variant", [f"V{k:02d}" for k in range(1,9)])
 def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
     from importlib import import_module
@@ -1352,6 +1413,12 @@ def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
         model = tmp_path/"modelo"
         rt = dict(python=str(tmp_path/"venv/bin/python"),artifact_lock=str(tmp_path/"python.lock"),
                   decoder_seal=str(tmp_path/"decoder.json"),decoder_seal_sha256=session.VISUAL_ENV["decoder_seal"])
+        empty = sha256(b"").hexdigest()
+        def sealed(item):
+            assert item == {"source":rt["decoder_seal"], "sha256":rt["decoder_seal_sha256"]}
+            return json.dumps({"contract":"atlas-f53-independent-decoder-seal/v1",
+                              "wheels":{"a":{"installed_files":{"a/py.typed":empty, "a/__init__.py":empty}}}}).encode()
+        monkeypatch.setattr(session,"input_bytes",sealed)
         qwen = dict(python=rt["python"],bindings=[
             dict(type="file",source=str(p),target=str(p)) for p in (rt["python"],rt["artifact_lock"],
                     rt["decoder_seal"],tmp_path/"venv/pyvenv.cfg")])
@@ -1376,7 +1443,8 @@ def test_osm_projection_limited_to_literal_roles(tmp_path,monkeypatch,variant):
         if role in {"draft","issuer","runner"}:
             extra += 29 + (11 if osm else 0)
         if visual and role in {"draft","issuer","runner"}:
-            extra += 14
+            extra += 16
+            assert sum(f"/runner/{empty}:" in a and "site-packages/a/" in a for a in files) == 2
             assert len([a for a in files if str(model) in a]) == 10
             assert all(not a.endswith(".safetensors") for a in files)
             for k in ("pyvenv.cfg","decoder_seal"):

@@ -9,7 +9,7 @@ from tfg_phase0 import qwen_cartographic_blocks as original
 from tfg_phase0 import qwen_fidelity_candidate as prompt
 
 
-INDEPENDENT = json.loads((Path(__file__).parent / "fixtures/qwen_fidelity_independent.json").read_bytes())
+INDEPENDENT = json.loads((Path(__file__).resolve().parents[4] / "tests/fixtures/qwen_fidelity_independent.json").read_bytes())
 
 
 @pytest.mark.parametrize("case", INDEPENDENT, ids=lambda case: case["id"])

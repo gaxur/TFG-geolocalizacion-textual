@@ -20,8 +20,10 @@ from src.tfg_phase0.interactive_dialogue import DialoguePolicyConfig,FakeTextDia
 from src.tfg_phase0.interactive_dialogue_multiturn import MultiTurnConfig,MultiTurnDialogueOrchestrator
 from src.tfg_phase0.interactive_dialogue_visual import VisualMultiTurnConfig,VisualMultiTurnDialogueOrchestrator,validate_visual_session
 from src.tfg_phase0.dialogue_visual_evidence import FakeVisualEvidenceProvider,VisualEvidencePolicy
-from tests.test_interactive_dialogue_multiturn import AdaptiveRetriever,adaptive_evidence
-from tests.test_interactive_dialogue_visual import image
+_interactive_dialogue_multiturn_fixtures = import_module("fases.04_integracion_ia.Backend.tests.test_interactive_dialogue_multiturn")
+AdaptiveRetriever = _interactive_dialogue_multiturn_fixtures.AdaptiveRetriever
+adaptive_evidence = _interactive_dialogue_multiturn_fixtures.adaptive_evidence
+image = import_module("fases.04_integracion_ia.Backend.tests.test_interactive_dialogue_visual").image
 
 ROOT=Path(__file__).resolve().parents[4]
 

@@ -1589,7 +1589,7 @@ def test_pgx_inherited_answer_requires_the_released_session_and_intact_receipt(t
     from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
     from src.tfg_phase0.pgx_observer_session import SessionObserverClient
     from src.tfg_phase0.factorial_observer import UNKNOWN, digest
-    from test_factorial_observer_receipts import exchange
+    from tests.test_factorial_observer_receipts import exchange
 
     envelope, manifest, receipt = exchange()
     origin = envelope["session_id"]

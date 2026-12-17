@@ -1,3 +1,4 @@
+from importlib import import_module
 import pytest
 
 from research.dq_pilot_flexible_v1 import confirm_flexible_review, project_flexible_round
@@ -81,7 +82,7 @@ def test_flexible_rounds_drive_existing_controller_offline(tmp_path, monkeypatch
 
     from research.dq_pilot_generation_transaction_v1 import GenerationTransaction
     from research.dq_pilot_iterative_controller_v1 import digest
-    from tests.test_dq_pilot12_iterative_controller import prepare
+    prepare = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot12_iterative_controller").prepare
 
     controller, store, ports = prepare(tmp_path, invalid_round="pending")
     questions = ["¿Cómo son las fachadas?", Q2, "¿Hay soportales en la plaza?"]
@@ -163,7 +164,7 @@ def test_concise_cpu_worker_accepts_flexible_shape_and_preserves_raw_on_truncati
     from research.dq_pilot_flexible_v1 import build_concise_messages
     from research.dq_pilot_gb10_runtime_v1 import DQPilotRuntimeError, load_and_validate_request
     from research.dq_pilot_supervised_visual_v1 import ContractError, digest, native_bytes, project_question
-    from tests import test_dq_pilot14_gb10_runtime as fixture
+    fixture = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot14_gb10_runtime")
 
     request_path = fixture.write_request(tmp_path / "request")
     request = json.loads(request_path.read_bytes())

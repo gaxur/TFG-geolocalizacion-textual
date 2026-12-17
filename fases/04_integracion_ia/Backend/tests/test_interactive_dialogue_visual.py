@@ -1,3 +1,4 @@
+from importlib import import_module
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +12,9 @@ from src.tfg_phase0.dialogue_visual_evidence import FakeVisualEvidenceProvider, 
 from src.tfg_phase0.interactive_dialogue import DialoguePolicyConfig, FakeTextDialogueAdapter, InteractiveDialogueError
 from src.tfg_phase0.interactive_dialogue_multiturn import MultiTurnConfig, MultiTurnDialogueOrchestrator, validate_multiturn_session
 from src.tfg_phase0.interactive_dialogue_visual import VisualMultiTurnConfig, VisualMultiTurnDialogueOrchestrator, validate_visual_session, write_visual_session
-from tests.test_interactive_dialogue_multiturn import AdaptiveRetriever, adaptive_evidence
+_interactive_dialogue_multiturn_fixtures = import_module("fases.04_integracion_ia.Backend.tests.test_interactive_dialogue_multiturn")
+AdaptiveRetriever = _interactive_dialogue_multiturn_fixtures.AdaptiveRetriever
+adaptive_evidence = _interactive_dialogue_multiturn_fixtures.adaptive_evidence
 
 
 def image(root: Path, *, authorized=True, exists=True, correct_hash=True, provenance=True, relation="observer_view"):
@@ -99,7 +102,7 @@ class VisualDialogueTests(unittest.TestCase):
     def test_schema_persistence_hashes_and_gt_rejection(self):
         with TemporaryDirectory() as temporary:
             root=Path(temporary);engine,_,_=visual_engine(root,maximum=1);session=engine.answer(engine.start(session_label="schema",description="Una calle"),"Sí");validate_visual_session(session)
-            schema=json.loads((Path(__file__).resolve().parents[1]/"schemas/interactive_dialogue_session_v3.schema.json").read_text());self.assertEqual(list(Draft202012Validator(schema).iter_errors(session)),[])
+            schema=json.loads((Path(__file__).resolve().parents[4]/"schemas/interactive_dialogue_session_v3.schema.json").read_text());self.assertEqual(list(Draft202012Validator(schema).iter_errors(session)),[])
             session_path,events_path=write_visual_session(session,root/"out");self.assertEqual(json.loads(session_path.read_text()),session);self.assertEqual(len(events_path.read_text().splitlines()),len(session["events"]))
             invalid=json.loads(json.dumps(session));invalid["ground_truth"]={}
             with self.assertRaises(InteractiveDialogueError):validate_visual_session(invalid)

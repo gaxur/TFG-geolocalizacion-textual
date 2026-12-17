@@ -8,8 +8,8 @@ from src.tfg_phase0.factorial_observer import (
     UNKNOWN, ObservationArchive, ObserverFailure, digest, private_read,
 )
 from src.tfg_phase0.factorial_observer_receipts import verify_exchange
-from test_factorial_observer_receipts import exchange
-from test_factorial_runtime_adapter import DESCRIPTION, archive_fixture
+from tests.test_factorial_observer_receipts import exchange
+from tests.test_factorial_runtime_adapter import DESCRIPTION, archive_fixture
 
 
 def fixture(tmp_path, *, empty=False):

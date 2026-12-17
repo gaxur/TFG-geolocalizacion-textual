@@ -262,7 +262,7 @@ class MultiTurnDialogueTests(unittest.TestCase):
     def test_schema_hash_chain_gt_and_vlm_guards(self):
         orchestrator, _ = engine(maximum=1)
         session = orchestrator.answer(orchestrator.start(session_label="schema", description="Una calle"), "Sí")
-        root = Path(__file__).resolve().parents[1]
+        root = Path(__file__).resolve().parents[4]
         schema = json.loads((root / "schemas/interactive_dialogue_session_v2.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(list(Draft202012Validator(schema).iter_errors(session)), [])
         self.assertEqual(session["models"]["vlm"]["calls"], 0)

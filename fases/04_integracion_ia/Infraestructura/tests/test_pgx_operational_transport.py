@@ -201,7 +201,7 @@ def test_public_acceptance_requires_a_protected_terminal_with_a_valid_seal(tmp_p
 
 
 def cutover_verify(view, function, session_id, *, policy="dq-physical-contrast-bounded-v2"):
-    script = Path(__file__).resolve().parents[1] / "scripts/cutover_mvp_hybrid_8080.sh"
+    script = Path(__file__).resolve().parents[4] / "scripts/cutover_mvp_hybrid_8080.sh"
     shell_functions, separator, _ = script.read_text().partition("\nmode=")
     assert separator
     return subprocess.run(
@@ -877,7 +877,7 @@ def test_campaign_text_only_projection_and_included_budget(tmp_path, monkeypatch
     from datetime import datetime, timedelta, timezone
     from scripts import run_factorial_observer as service
     from src.tfg_phase0.factorial_observer import ObservationArchive, ObserverFailure, private_write
-    from test_factorial_runtime_adapter import archive_fixture
+    from tests.test_factorial_runtime_adapter import archive_fixture
 
     original, config = archive_fixture(tmp_path)
     original.chmod(0o700)

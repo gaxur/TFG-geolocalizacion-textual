@@ -28,7 +28,7 @@ def test_session_and_attempt_budget(mask):
 def test_development_selection_is_fail_closed(change):
     from pathlib import Path
     from src.tfg_phase0.development_dialogue_profile import development_selection, validate_selection
-    selection = development_selection(Path(__file__).resolve().parents[1])
+    selection = development_selection(Path(__file__).resolve().parents[4])
     from src.tfg_phase0.development_dialogue_profile import SHARED_FILES
     shared = dict.fromkeys(SHARED_FILES, "a"*64)
     profile = dict(selection=selection, simulation_only=True, dispatch_allowed=False,
@@ -73,7 +73,7 @@ def test_literal_profile_uses_only_the_qualified_cartographic_lexicon(tmp_path, 
 
     name = "src.tfg_phase0.qwen_cartographic_lexicon"
     relative = Path("src/tfg_phase0/qwen_cartographic_lexicon.py")
-    raw = (Path(__file__).resolve().parents[1] / relative).read_bytes()
+    raw = (Path(__file__).resolve().parents[4] / relative).read_bytes()
     assert recipe.literal_source(name, raw, None) == raw
     with pytest.raises(ValueError, match="partida"):
         recipe.literal_source(name, raw + b"# change", None)

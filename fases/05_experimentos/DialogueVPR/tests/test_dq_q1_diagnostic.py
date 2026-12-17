@@ -12,8 +12,12 @@ from research.dq_pilot_supervised_visual_v1 import ContractError, digest, file_d
 from importlib import import_module
 
 diagnostic = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_q1_diagnostic")
-from tests.test_dq_pilot53_supervisor import binding, operation, snapshot, write_output
-from tests.test_dq_q1_gpu_failure_cpu import sample
+_dq_pilot53_supervisor_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot53_supervisor")
+binding = _dq_pilot53_supervisor_fixtures.binding
+operation = _dq_pilot53_supervisor_fixtures.operation
+snapshot = _dq_pilot53_supervisor_fixtures.snapshot
+write_output = _dq_pilot53_supervisor_fixtures.write_output
+sample = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_q1_gpu_failure_cpu").sample
 
 
 PULSE = {'vmstat.pswpout': 1, 'host_memory_pressure.some.total_us': 2933,

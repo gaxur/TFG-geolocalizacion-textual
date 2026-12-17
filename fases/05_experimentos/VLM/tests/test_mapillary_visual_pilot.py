@@ -1,3 +1,4 @@
+from importlib import import_module
 import json
 from email.message import Message
 from pathlib import Path
@@ -20,7 +21,11 @@ from src.tfg_phase0.mapillary_visual_pilot import (
     validate_vlm,
     vlm_template,
 )
-from tests.test_mapillary_coverage import BBOX, image, inventory_fixture, rankings_fixture
+_mapillary_coverage_fixtures = import_module("fases.03_catalogo.Mapillary.tests.test_mapillary_coverage")
+BBOX = _mapillary_coverage_fixtures.BBOX
+image = _mapillary_coverage_fixtures.image
+inventory_fixture = _mapillary_coverage_fixtures.inventory_fixture
+rankings_fixture = _mapillary_coverage_fixtures.rankings_fixture
 
 
 def coverage_fixture(rankings=None):
@@ -56,7 +61,7 @@ def realish_rankings():
 
 def make_inventory(rankings):
     from src.tfg_phase0.mapillary_coverage import MapillaryClient, MapillaryClientConfig
-    from tests.test_mapillary_coverage import paged_opener
+    paged_opener = import_module("fases.03_catalogo.Mapillary.tests.test_mapillary_coverage").paged_opener
     unique = {}
     for row in rankings["rows"]:
         for result in row["results"]:

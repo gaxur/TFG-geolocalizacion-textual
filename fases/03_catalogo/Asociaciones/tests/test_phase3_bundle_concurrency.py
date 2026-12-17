@@ -1,3 +1,4 @@
+from importlib import import_module
 import multiprocessing
 from pathlib import Path
 import sys
@@ -12,7 +13,7 @@ from src.tfg_phase0.f3_bundle import (
 )
 from src.tfg_phase0.f3_serialization import build_f3_bundle_bytes
 from src.tfg_phase0.f3_validation import validate_f3_bundle
-from tests.test_phase3_bundle import fixture_inputs
+fixture_inputs = import_module("fases.03_catalogo.Asociaciones.tests.test_phase3_bundle").fixture_inputs
 
 
 ROOT = Path(__file__).resolve().parents[4]

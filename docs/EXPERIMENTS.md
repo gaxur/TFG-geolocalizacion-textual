@@ -1,5 +1,55 @@
 # Registro de experimentos
 
+## Cierre de V02 y entorno del planificador visual
+
+**17 de diciembre, 10:20–10:25 CET.** Con el perfil `344bc1c8`, V02 completó Qwen, CT2L, verificación literal OSM y Top-10 en **157,649241 s**, incluidos los dos cierres nativos. Se comprobó el terminal de geometría, sin llamadas a modelos de extracción. Los tres actores terminaron con código cero. Los 3,27 s de diferencia respecto a V01 incluyen la variación de esperas y ejecuciones independientes.
+
+El siguiente borrador de V03 se detuvo en la validación del decodificador, antes de emitir un permiso o reservar recursos. El intérprete comprobó el índice y el sello, pero faltaba el árbol de paquetes en la vista del planificador. Se conservaron los 137 asientos y archivos de control de operaciones. Se comprobaron StageLease libre, cinco servicios activos, ningún montaje temporal de sesión y las cuatro rutas HTTP de 8080.
+
+Se verificaron los **168 nombres y 158 contenidos distintos** declarados por los seis paquetes del decodificador sellado, incluidos once marcadores vacíos. Los originales ocupan 6.750.959 bytes. El [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) proyecta los nombres por separado en lectura, reutiliza el contenido de igual huella y coteja los originales con el sello. Se mantienen los diez metadatos visuales y las cuatro entradas de entorno. Los pesos siguen fuera de la vista del planificador. La reconstrucción en una carpeta temporal pasó `installed_assets` y `verified_visual_assets` con las 182 entradas, sin inferencia. Las pruebas de suministro dieron 86 correctas y diez omitidas por cartografía local.
+
+## Retirada de V01 sin arranque y cierre del control de texto
+
+**17 de diciembre, 10:17–10:20 CET.** El emisor agotó su ventana de planificación de 600 s en la reserva de las 10:04. El acta de retirada y la marca del emisor coinciden con la operación, el permiso y los [dos vetos de estabilidad](#dos-vetos-de-estabilidad-antes-de-iniciar-qwen-en-v01). Se comprobaron los tres procesos detenidos y la restitución de los canales. No se fabricó ningún terminal para la reserva consumida. Se conservaron los dos recibos en el paquete original.
+
+El sucesor de desarrollo `344bc1c8d4fd3460c21538d8e22706c8b80ca0b93a9e1ec8d65c477286456a5b` cambió el adaptador de PGX y el manifiesto. El control V01 tuvo otra identidad y otro permiso. Completó Qwen, CT2L y traspaso, con tres cierres, Top-10 procedente de la reserva de 50, dos liberaciones y cero llamadas al observador en **154,376477 s**. La ventana inicial de Qwen fue válida tras 35,4 s. El tercer intento de observación se ha ejercitado en las pruebas, sin necesitarlo en esta ejecución. V02 se abrió a continuación sin nueva autenticación.
+
+## Regresión de las pruebas históricas en las fases 3 a 5
+
+**17 de diciembre, 10:20 CET.** A partir de `09685e2` se trasladaron 43 pruebas, dos a catálogo, 27 a integración y 14 a experimentos. Se incluyeron las 19 que dependían de la recuperación de una revisión anterior. Se revisaron las referencias desde el resto de las pruebas, las guías, la selección de CPU y los programas que copian fuentes a otra entrega. El [inventario](../fases/06_analisis_documentacion/Reproducibilidad/README.md#pruebas-trasladadas-por-componente) conserva la correspondencia y el corte de recuperación.
+
+Con Python 3.12.3, el bloqueo de CPU, sin pesos y con CUDA invisible, 62 archivos dieron los mismos 1.671 identificadores antes y después del traslado. La ejecución inicial del respaldo tenía cinco fallos y 26 errores. Tras mover los archivos se hicieron visibles siete fallos más de importación dependientes del orden. Se corrigieron los imports de las pruebas factoriales y del preparador de Qwen, se retiraron cinco referencias a otro repositorio y se aisló el bloqueo de DQ38 en su carpeta de prueba. El doble de Qwen CPU ya utiliza el nombre vigente de verificación del checkpoint.
+
+El [canal SSE de FreeText](../backend/atlas_api/routes/freetext.py) vuelve a proyectar el progreso de DQ residente en CPU en las consultas locales de seguimiento. Exige coincidencia de sesión, operación y etapa. Sin coincidencia mantiene el mensaje de conexión y conserva la sesión. Se verificaron los dos rechazos y la proyección válida.
+
+El grupo final dio **1.640 pruebas y 144 subpruebas correctas, 31 omisiones y cero fallos** en 30,02 s. Hubo 18 omisiones por telemetría DQ36, una por el paquete previo a DQ37 y una por falta de PyTorch en la instalación mínima, además de las once por recursos locales de CLIP, H27, H30 y DQ58. Si se configura una ruta de telemetría o de paquete errónea se mantiene el fallo. Este grupo comparte casos con la regresión del respaldo.
+
+## Contraste privado de las tres respuestas de Terra Low
+
+**17 de diciembre, 10:03 CET.** Al activar el bloque de desarrollo se cotejaron los 28 asientos de [V05](#primera-v05-protegida-completa-con-terra-low) y las 21 liberaciones físicas con sus terminales, postflight, operaciones y reservas. Se archivaron los originales en el propio expediente. El verificador en UID 995, con red privada, sin dispositivos de cómputo ni acceso al perfil de autenticación, cotejó los tres intercambios con el compromiso del emisor. Se verificaron tres coincidencias y tres concesiones. Las tres respuestas fueron abstenciones completas. No se llamó al modelo durante el cotejo.
+
+| Contabilidad de Terra Low | Entrada en tokens | Salida en tokens | Generación en segundos |
+|---|---:|---:|---:|
+| Q1 original | 12.059 | 22 | 6,053887 |
+| Q2 y Q3 nuevas en V05 | 24.220 | 41 | 11,278776 |
+| Total físico de las tres generaciones | 36.279 | 63 | 17,332663 |
+
+El archivo de consumo recoge cinco entregas, con dos recuperaciones de la misma Q1 sin apuntes de consumo adicionales. El saldo del primer intercambio original era del 71 % y el registrado tras Q3 del 66 %. En la sesión completa del día 17 se observó 67 % antes y 66 % después. La cuota es compartida y los tokens del observador se miden por generación. El contraste deshabilita la certificación automática de B-11. Faltan el [dictamen independiente de custodia](FACTORIAL_SIMULATED_OBSERVER.md#orden-del-control-protegido-pendiente), la comprobación histórica de permisos y aislamiento y el contraste del refinamiento cuando proceda.
+
+## Dos vetos de estabilidad antes de iniciar Qwen en V01
+
+**17 de diciembre, 10:04–10:06 CET.** El perfil `1b763bbffb5a42c8a8cd389a6bfc689ca498cae36e6473a2ffe0da1f1ff1e41f` emitió una reserva de E0. Tras 35,448 s de espera y 10,778 s de preflight, una muestra de PSI completo invalidó la continuidad. La siguiente espera agotó 63,093 s sin obtener una ventana válida. No se observó intención nativa, adquisición de StageLease, lanzamiento, salida, terminal ni consumo del observador. El diagnóstico genérico del ejecutor fue `PGX_REQUEST_OR_STATE_REJECTED`. Distinguir la presión registrada en preflight de la pérdida de telemetría durante el cierre CUDA de la noche.
+
+El [adaptador común](../scripts/pgx_native_qwen.py) permite una tercera observación de estabilidad antes de la adquisición y distingue `PGX_STABILITY_VETO` de otros errores. Se conservan las muestras, los umbrales, el permiso y su caducidad, la cancelación y el límite de un lanzamiento. El control de sesión y ventana pasiva dio 124 pruebas correctas y diez omitidas por falta del mapa en la copia aislada. El [control de pruebas](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py) incluye recuperación en la tercera observación, agotamiento, adquisición ya realizada, cancelación y una excepción distinta. Se verificó la carga de las 309 rutas del perfil y la construcción de los siete montajes sin despachar modelos.
+
+## Regresión del respaldo y contraste de la solicitud cartográfica
+
+**17 de diciembre, 09:55–10:03 CET.** Se extrajo `09685e2` con Git en una ruta temporal corta, sin los ficheros de entorno ni la memoria. Con Python 3.12.3, máscara 0077 y CUDA invisible, la [instalación sin red](../fases/06_analisis_documentacion/Reproducibilidad/README.md#instalación-y-regresión-dirigida) resolvió 44 paquetes de la caché. `uv pip check` confirmó compatibilidad. La selección de CPU dio **3.470 pruebas y 280 subpruebas correctas, 43 omisiones** por activos e historiales ausentes en 79,53 s. No se descargaron pesos.
+
+En el [frontend](../fases/04_integracion_ia/Frontend/README.md) se instalaron 41 paquetes con Node 24.15 y npm 11.12.1 desde caché y sin scripts de instalación. Pasaron 75 pruebas. En la copia sin activos se omitió el PMTiles. Otra copia con el mapa local de Madrid y su procedencia pasó ambas pruebas del servidor, incluida la omitida, con verificación de huella y HTTP 206. Son 76 casos distintos. Vite compiló en 2,05 s con aviso de tamaño. Chromium 159.0.8154.6 comprobó Top-10 en dos galerías, mapa F1, escritorio, móvil, error y cancelación con API de prueba y cero peticiones externas. En 8080 se comprobaron por separado cuatro rutas HTTP y los dos recursos servidos, sin lanzar una consulta.
+
+El [contraste de la solicitud cartográfica y del inventario de integración](../fases/06_analisis_documentacion/Reproducibilidad/README.md#revisión-del-respaldo-frente-a-la-solicitud-histórica) distingue los dos conjuntos. Se revisó el origen de las coincidencias de los patrones de claves y parámetros de URL en los objetos nuevos. Se identificaron entradas de rechazo de credenciales de prueba y el nombre de un contrato de desarrollo. La entrega requiere repetir el control en la selección definitiva.
+
 ## Primera V05 protegida completa con Terra Low
 
 **17 de diciembre, 09:23:57–09:53:48 CET.** Se cerró una trayectoria de desarrollo sobre una escena exterior. Perfil `c1628afbf5baba912a208cc609b59e1b104602a654a7d808e8fba9a1b5a34bd4`. Los tres procesos terminaron con código cero y 28 asientos cerrados. No quedó ninguna reserva. El emisor comprobó que el Top-10 reproduce en orden los diez primeros de la reserva de 50 de E3. Se conservaron los originales en el expediente protegido, sin exportar textos, imágenes, posiciones, candidatos ni recibos individuales.
@@ -117,7 +167,7 @@ Pasaron quince comprobaciones dirigidas del [bloque](../tests/test_factorial_exe
 
 ## Traslado de trece pruebas y cotejo de la entrega intermedia
 
-**17 de diciembre, 01:07–01:12 CET.** El [conciliador de custodia](../src/tfg_phase0/observer_custody_review.py) comprueba también la entrega de Q1 recuperada en el expediente que terminó durante Q2. La [prueba de contabilidad](../tests/test_observer_custody_review.py) confirmó en un caso artificial la igualdad de los totales con y sin una entrega intermedia. Rechazó una liberación ausente, una caché sin el original, identidades repetidas, otra ronda y consumo imputado a la recuperación. El dictamen de B-11 sigue reservado al responsable.
+**17 de diciembre, 01:07–01:12 CET.** El [conciliador de custodia](../src/tfg_phase0/observer_custody_review.py) comprueba también la entrega de Q1 recuperada en el expediente que terminó durante Q2. La [prueba de contabilidad](../fases/04_integracion_ia/Observador/tests/test_observer_custody_review.py) confirmó en un caso artificial la igualdad de los totales con y sin una entrega intermedia. Rechazó una liberación ausente, una caché sin el original, identidades repetidas, otra ronda y consumo imputado a la recuperación. El dictamen de B-11 sigue reservado al responsable.
 
 Se trasladaron trece archivos a los componentes de la fase 4 tras comparar sus originales con el [respaldo anterior](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/a00c096f8a56896c55152f046d90c54788f8e367). Siete conservan todos sus bytes y seis ajustan la profundidad desde la que se resuelve la raíz del proyecto. Se localizaron 157 pruebas sin ejecutarlas. En el [registro de traslados](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) existen los 797 destinos de traslado. Se verificaron las rutas de la [selección de regresión](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt). El código que reproduce copias anteriores conserva sus rutas históricas.
 
@@ -129,7 +179,7 @@ La conciliación local cotejó 82 archivos del registro, 14 etapas cerradas, 9 t
 
 **Relevo preparado, sin activación.** El [control de ventana](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) identifica ambas entregas por separado y exige una nueva intervención tras el vencimiento. El candidato `da59139fae1f76e9b7b3b9b98f6452798372c55ef55315301f1a84441a7323b8` conserva los modelos y el supervisor. Cambia el cierre del trabajador DQ, el auxiliar de CUDA, el tratamiento de descartes del emisor y el manifiesto. Qwen conserva su llamada original. Se verificaron los montajes declarados y la carga aislada `PGX_V11_OK`. La proyección liberada de Q2 volvió a dar `REJECTED_AND_RELEASED` y las cinco alteraciones quedaron vetadas. La recuperación de Q1 en tres sesiones artificiales produjo tres generaciones simuladas, tres registros de cuota y cinco entregas. En un libro temporal se contrastaron las dos concesiones y se denegaron ocho alteraciones. Se preservaron los archivos reales. La comprobación de los registros privados auténticos corresponde al relevo administrativo.
 
-**Ejecutor.** Cuatro [pruebas de veto](../tests/test_factorial_runtime_adapter.py) y del [productor](../tests/test_pgx_reviewed_trajectory.py) comprobaron el aislamiento entre permisos en un mismo directorio, la compatibilidad con el formato anterior y el fin de las esperas de permiso, revisión o respuesta. Nueve [controles de conciliación](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py) comprobaron el veto de telemetría y la contabilidad. Tres [casos de fallo técnico](../tests/test_pgx_released_projection.py) confirmaron veto terminal ante fallo, cancelación y tiempo agotado de DQ. Las pruebas de software no acreditan el recorrido protegido de ocho variantes.
+**Ejecutor.** Cuatro [pruebas de veto](../tests/test_factorial_runtime_adapter.py) y del [productor](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) comprobaron el aislamiento entre permisos en un mismo directorio, la compatibilidad con el formato anterior y el fin de las esperas de permiso, revisión o respuesta. Nueve [controles de conciliación](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py) comprobaron el veto de telemetría y la contabilidad. Tres [casos de fallo técnico](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_released_projection.py) confirmaron veto terminal ante fallo, cancelación y tiempo agotado de DQ. Las pruebas de software no acreditan el recorrido protegido de ocho variantes.
 
 ## Cierre voluntario de GPU entre sondeos
 
@@ -157,7 +207,7 @@ Q1 consta recuperada con 0,008571 s de intercambio. Su tiempo de generación ori
 
 **17 de diciembre, 00:43–00:47 CET.** Pruebas sin inferencia. En el [perfil protegido](#activación-de-la-continuidad-de-q1-en-pgx), los ocho dictámenes sintéticos de `make_receipt` dieron el mismo nivel y los mismos motivos al ejecutor y al emisor. A y B admiten. R, P, G, H, F y L rechazan por redundancia, premisa, referente, observabilidad, entorno físico e idioma respectivamente.
 
-En la copia de desarrollo, las equivalencias de redacción se cotejan con el [comparador del controlador](../backend/atlas_api/dialogue_sessions.py). Se comprueban el texto anterior, la ronda y la procedencia. En siete [pruebas de proyección](../tests/test_pgx_released_projection.py) se cubrieron las tres procedencias, las referencias internas, las preguntas incompletas y las dos vías de rechazo estructural. Seis [pruebas de contabilidad](../fases/04_integracion_ia/Infraestructura/tests/test_development_trajectory_receipts.py) comprobaron los motivos nativos de `INVALID_QUESTION` y la denegación ante un ticket ausente o un cierre incompatible. El [cotejo del supervisor](../src/tfg_phase0/development_review_authority.py) solo consulta el estado de la operación. Se conservan los motivos técnicos y de recursos. Estos cambios de desarrollo son posteriores al perfil activado a las 00:41.
+En la copia de desarrollo, las equivalencias de redacción se cotejan con el [comparador del controlador](../backend/atlas_api/dialogue_sessions.py). Se comprueban el texto anterior, la ronda y la procedencia. En siete [pruebas de proyección](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_released_projection.py) se cubrieron las tres procedencias, las referencias internas, las preguntas incompletas y las dos vías de rechazo estructural. Seis [pruebas de contabilidad](../fases/04_integracion_ia/Infraestructura/tests/test_development_trajectory_receipts.py) comprobaron los motivos nativos de `INVALID_QUESTION` y la denegación ante un ticket ausente o un cierre incompatible. El [cotejo del supervisor](../src/tfg_phase0/development_review_authority.py) solo consulta el estado de la operación. Se conservan los motivos técnicos y de recursos. Estos cambios de desarrollo son posteriores al perfil activado a las 00:41.
 
 ## Continuidad de Q1 y admisión de Q2 sin despacho
 
@@ -165,7 +215,7 @@ En la copia de desarrollo, las equivalencias de redacción se cotejan con el [co
 
 El candidato `ebcaf90c6dac12f2c2760ccdba8a065a33b02266428fa89147ebc929e55f9da9` superó `PGX_V11_OK`. Frente a `9c118e93` solo cambian el [emisor](../scripts/pgx_publish_reserved_operation.py) y el inventario del perfil. Con la entrada y el resultado liberados de Q2 se reconstruyó el rechazo `nonredundant`, anterior a la revisión dirigida. Tras serializar el registro, el nuevo emisor produjo `REJECTED_AND_RELEASED` y mantuvo cinco vetos ante alteraciones o agotamiento. El terminal del expediente original sigue siendo `TERMINAL_VETO`.
 
-Seis recorridos locales desde ese prefijo llegaron al traspaso de E3 sin emitir permisos. En un directorio temporal, con expediente sintético y sustitutos de autenticación y modelo, dos sesiones produjeron tres intentos, tres anotaciones de cuota y cuatro entregas. La segunda entrega de Q1 conservó el recibo de generación con una operación distinta. La simulación del libro privado y de los contadores rechazó siete y ocho discrepancias respectivamente. Pasaron cinco pruebas nuevas de [admisión](../tests/test_pgx_released_projection.py) y [continuidad](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py). Estas pruebas no acreditan el despacho de Q2, B-11 ni una variante completa.
+Seis recorridos locales desde ese prefijo llegaron al traspaso de E3 sin emitir permisos. En un directorio temporal, con expediente sintético y sustitutos de autenticación y modelo, dos sesiones produjeron tres intentos, tres anotaciones de cuota y cuatro entregas. La segunda entrega de Q1 conservó el recibo de generación con una operación distinta. La simulación del libro privado y de los contadores rechazó siete y ocho discrepancias respectivamente. Pasaron cinco pruebas nuevas de [admisión](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_released_projection.py) y [continuidad](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py). Estas pruebas no acreditan el despacho de Q2, B-11 ni una variante completa.
 
 ## Recuperación protegida del rechazo estructural de Q1
 
@@ -271,7 +321,7 @@ Se reprodujo la validación del perfil instalado con la proyección liberada, la
 
 En el [emisor de la copia de trabajo](../scripts/pgx_publish_reserved_operation.py), `confirmed_structural_rejection` vuelve a aplicar el filtro de la revisión dirigida al texto liberado, el literal y los turnos capturados. Comprueba nivel C, causa, origen, literal y huella de la proyección con el panel y el terminal nativo. Solo ante coincidencia y con intentos disponibles permite pasar al intento siguiente. La salida rechazada nunca llega al observador. Se conservaron los límites del perfil y la exigencia de liberación.
 
-**Comprobación de las 23:53 CET.** Ocho casos de [proyección liberada](../tests/test_pgx_released_projection.py) y dos de [reapertura](../tests/test_pgx_reviewed_trajectory.py) superados. Alterar literal, causa, origen o huella, o presentar un estado detenido, conserva el veto. La generación real queda en el expediente de origen con su decisión original. Falta acreditar una transición protegida al segundo intento.
+**Comprobación de las 23:53 CET.** Ocho casos de [proyección liberada](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_released_projection.py) y dos de [reapertura](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) superados. Alterar literal, causa, origen o huella, o presentar un estado detenido, conserva el veto. La generación real queda en el expediente de origen con su decisión original. Falta acreditar una transición protegida al segundo intento.
 
 **23:56 CET.** El perfil local `d6bb23149110672e8b62b17ecb4238f95f6d0aabef07faf4677bc7b16aeb535d` se reconstruyó dos veces con idénticos bytes. Su filtro reprodujo el motivo con la proyección real liberada y un registro de rechazo reconstruido en memoria. Una huella de terminal distinta impidió la recuperación. Este contraste parcial no sustituye al asiento privado del controlador. El [ejecutor](../scripts/pgx_development_session.py) recibe el mismo aviso de veto a través del directorio de permisos y abandona la espera sin actuar sobre un trabajador activo. Una prueba independiente comprobó la publicación repetida y la negativa a usar el aviso de otra sesión. La instalación activa conserva el comportamiento anterior.
 
@@ -305,7 +355,7 @@ El relevo de las 23:28 verificó bajo administración el libro, las preguntas, l
 
 **16 de diciembre de 2026, 23:17–23:25 CET.** Tras [el respaldo de las 23:17](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/29425740335e2c2c3993d3c32bb7d30ca95c594f), el árbol local de publicación y el descargado coinciden en `c0651b4db5abc689f80dbc5e1955eea7fe20a688`. De la selección dirigida de la copia pública pasaron 99 pruebas. Cinco se omitieron y 18 quedaron fuera de la selección por los archivos históricos detallados abajo. Se restauraron aparte 2.293 rutas propias del punto local. Se mantuvo la rama principal.
 
-En el [ensayo del emisor](../tests/test_pgx_reviewed_trajectory.py) los cuatro brazos con diálogo fallaron inicialmente por un acceso por índice al generador de rutas del libro. Una vez leídos los tres registros de traspaso en orden, pasaron los siete casos dirigidos y dos del [contraste privado](../tests/test_observer_custody_review.py). El compromiso del emisor coincidió con el cálculo independiente sobre los tres intercambios simulados. Al reabrir, sustituir la caducidad de Q3 o el tiempo de Q1 y recalcular la huella local produjo rechazo, sin sobrescribir el cierre ni añadir despachos. Los dos ensayos privados usaron un archivo artificial propio. Sigue pendiente la conciliación sobre los mismos datos reales.
+En el [ensayo del emisor](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) los cuatro brazos con diálogo fallaron inicialmente por un acceso por índice al generador de rutas del libro. Una vez leídos los tres registros de traspaso en orden, pasaron los siete casos dirigidos y dos del [contraste privado](../fases/04_integracion_ia/Observador/tests/test_observer_custody_review.py). El compromiso del emisor coincidió con el cálculo independiente sobre los tres intercambios simulados. Al reabrir, sustituir la caducidad de Q3 o el tiempo de Q1 y recalcular la huella local produjo rechazo, sin sobrescribir el cierre ni añadir despachos. Los dos ensayos privados usaron un archivo artificial propio. Sigue pendiente la conciliación sobre los mismos datos reales.
 
 Se reprodujo un defecto de reutilización en el [adaptador](../backend/atlas_api/factorial_adapter.py). V02 se reabría después de sustituir la descripción de V01 y recalcular el sello de origen. Se corrigió el cotejo con las identidades y los módulos que corresponden a la ubicación en el manifiesto. El mismo caso ya rechaza la sustitución. Pasaron el recorrido de ocho brazos, la continuación tras agotamiento de preguntas y la recuperación de una respuesta guardada.
 
@@ -323,9 +373,9 @@ Las cuatro copias también coinciden en tres plantillas de DQ-Pilot 25. La [comp
 
 ## Recibos del diálogo por variante
 
-**16 de diciembre de 2026, 22:58–22:59 CET.** El emisor esperaba siempre el código de V05 al cotejar la entrega. Con el ejemplo de V06, la verificación alcanzaba una discrepancia de antecedentes al presentar un recibo cruzado. El [cambio](../src/tfg_phase0/pgx_observer_dispatch.py) vincula el origen a la trayectoria autorizada. Siete [recorridos del emisor](../tests/test_pgx_reviewed_trajectory.py) pasaron. Para los cuatro brazos con diálogo se comprobó el rechazo de un recibo de otra variante aun con su sello recalculado, la conciliación de tres intercambios y la reapertura del cierre de 21 posiciones sin nuevos despachos. Son datos artificiales.
+**16 de diciembre de 2026, 22:58–22:59 CET.** El emisor esperaba siempre el código de V05 al cotejar la entrega. Con el ejemplo de V06, la verificación alcanzaba una discrepancia de antecedentes al presentar un recibo cruzado. El [cambio](../src/tfg_phase0/pgx_observer_dispatch.py) vincula el origen a la trayectoria autorizada. Siete [recorridos del emisor](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) pasaron. Para los cuatro brazos con diálogo se comprobó el rechazo de un recibo de otra variante aun con su sello recalculado, la conciliación de tres intercambios y la reapertura del cierre de 21 posiciones sin nuevos despachos. Son datos artificiales.
 
-En el [transporte de campaña](../tests/test_pgx_operational_transport.py) se comprobó la ausencia de respuesta sin concesión, el registro de un intento con lectura anterior y posterior de cuota y su relectura desde caché con una sola liberación. Este caso y otros seis de revocación, cuota y recuperación pasaron con identidades y ventanas simuladas. El archivo de evaluación permanece sin abrir.
+En el [transporte de campaña](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_operational_transport.py) se comprobó la ausencia de respuesta sin concesión, el registro de un intento con lectura anterior y posterior de cuota y su relectura desde caché con una sola liberación. Este caso y otros seis de revocación, cuota y recuperación pasaron con identidades y ventanas simuladas. El archivo de evaluación permanece sin abrir.
 
 La proyección local de 309 archivos dio dos veces `fc8ce3df4130fdfde041acfe336ea8c6bb7e30a649f991f1834bc5d7d8078618`. Difieren del candidato anterior el emisor, el cotejo y su manifiesto. El [observador de campaña](../scripts/run_factorial_observer.py) se distribuye aparte. No se instaló ningún perfil. La ventana ya empaquetada para V05 se conserva y no habilita otros brazos. Ningún gasto ni inferencia en estas comprobaciones.
 
@@ -665,7 +715,7 @@ La colección de `tests` y `fases` en una restauración sin expedientes locales,
 
 ## Integración de Atlas del 16 de diciembre
 
-**Regresión posterior a la promoción.** 550 pruebas y nueve subpruebas (evidencia local) superadas. Las tres omitidas por ser optativas se ejecutaron después con los montajes reales (evidencia local) y pasaron. Sin la simulación de 400 filas. Los casos del [emisor](../tests/test_pgx_reviewed_trajectory.py) incluyen la derivación de una pregunta sin nueva entrega manual, una pregunta ya suministrada por custodia, alteración tras la reserva, omisión y sustitución del cierre de observación y reapertura de las tres rondas. Se usaron datos artificiales para estas operaciones. El [servicio fotográfico](../tests/test_observer_private_recovery.py) conserva la respuesta aunque falle la medición de cuota posterior. Las modificaciones del ejecutor, el emisor y el registro de cuota posteriores a las 09:58 se comprobaron en fuentes. No se reinició la versión activa para incorporarlas.
+**Regresión posterior a la promoción.** 550 pruebas y nueve subpruebas (evidencia local) superadas. Las tres omitidas por ser optativas se ejecutaron después con los montajes reales (evidencia local) y pasaron. Sin la simulación de 400 filas. Los casos del [emisor](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) incluyen la derivación de una pregunta sin nueva entrega manual, una pregunta ya suministrada por custodia, alteración tras la reserva, omisión y sustitución del cierre de observación y reapertura de las tres rondas. Se usaron datos artificiales para estas operaciones. El [servicio fotográfico](../tests/test_observer_private_recovery.py) conserva la respuesta aunque falle la medición de cuota posterior. Las modificaciones del ejecutor, el emisor y el registro de cuota posteriores a las 09:58 se comprobaron en fuentes. No se reinició la versión activa para incorporarlas.
 
 **Reapertura contra el supervisor.** La prueba del dictamen (evidencia local) comprueba espera, publicación y reapertura de la misma decisión. Las pruebas alteran por separado el perfil y la autoridad. El publicador rechaza ambas sustituciones. Las fuentes restauradas (evidencia local) superaron 554 pruebas y nueve subpruebas (evidencia local) con los tres controles opcionales de montaje activados. La restauración usó el entorno de dependencias de desarrollo existente. No constituye una instalación de sistema desde cero.
 
@@ -683,7 +733,7 @@ La comprobación de integridad (evidencia local) acreditó la configuración y l
 
 ### Suministro condicional y reanudación
 
-El [ensayo de trayectoria v3](../tests/test_pgx_reviewed_trajectory.py) recorre la rama de 21 posiciones con entregas artificiales. Incluye once despachos de prueba distintos, tres revisiones, tres sobres, una abstención y el cierre. Interrupciones después de la revisión y de la respuesta, dos reaperturas del cierre y alteración de una respuesta con el sello envolvente recalculado. Se rechazó el turno divergente. La consulta de custodia relee dos cierres existentes. El emisor no puede utilizar el socket exclusivo del ejecutor. Un recibo aprobado puede depositarse antes de recibir E0.
+El [ensayo de trayectoria v3](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) recorre la rama de 21 posiciones con entregas artificiales. Incluye once despachos de prueba distintos, tres revisiones, tres sobres, una abstención y el cierre. Interrupciones después de la revisión y de la respuesta, dos reaperturas del cierre y alteración de una respuesta con el sello envolvente recalculado. Se rechazó el turno divergente. La consulta de custodia relee dos cierres existentes. El emisor no puede utilizar el socket exclusivo del ejecutor. Un recibo aprobado puede depositarse antes de recibir E0.
 
 La prueba del productor interrumpe el depósito tras el enlace del permiso y comprueba la conservación del mismo archivo. También corta tras la proyección y antes del terminal de la revisión. Incluye revocación, directorio de estado demasiado abierto, fallo, parada de memoria y tiempo agotado. El resultado dirigido (evidencia local) no implica que existan permisos reales. No se ha certificado la alimentación de paquetes y cierres de sistema.
 
@@ -842,7 +892,7 @@ Regresión dirigida desde una base limpia (evidencia local) con Python 3.12.3, 4
 
 - Ocupación (evidencia local) de 16:10:59 a 16:12:06. Mismo fondo de 170 MiB en 65 muestras y mínimo de 112,81 GiB disponibles. El cotejo de las 16:33:18 aún lo atribuía a `unsloth-studio`. StageLease libre, sin modelos en Ollama y sin otro pipeline detectado. Los dos alcances (evidencia local) se reconstruyeron sin paquetes de ejecución. La preparación exclusiva (evidencia local) tardó 22,77 s y la compartida (evidencia local) 23,00 s. Cada una cotejó 2.975 enlaces de montaje y dos cierres del operador, directo y en unidad de usuario. Sin inicialización CUDA, permisos nuevos, inferencia ni liberación de modelo. V04 continúa consumida y liberada tras el error 304. Su causa no se deduce de la ocupación.
 - Ensayo aislado (evidencia local) con un contenedor local sin red, sin capacidades, UID 65534, montaje de lectura y sin acceso a los expedientes o gestores. Dos denegaciones efectivas por falta de ruta. DNS y TLS simulados. Controles de UID, namespace y resolutor divergentes. La verificación estática de systemd (evidencia local) aceptó las 12 directivas de red y las 16 de cuenta sobre unidades de prueba con comando inocuo. No se arrancaron esas unidades. Las tres modalidades de previsualización (evidencia local) usan direcciones de ejemplo sin tráfico. El control de cuenta (evidencia local) cotejó tres binarios o scripts instalados y devolvió 4 por ausencia de namespace, resolutor y manifiesto. El operador sin privilegios no pudo crear el namespace de red ni montar la unidad aislada. El aprovisionamiento real sigue pendiente de PGX. Sin login, lectura de cuota, generación ni gasto.
-- La [prueba del emisor](../tests/test_pgx_reviewed_trajectory.py) contrasta recorridos de 21, 25 y 33 posiciones, rechazo, parada de memoria y agotamiento. El primer dictamen se simula con el lector de salida real, corrupción de proyección, corte y dos reaperturas. Una aceptación publica una pregunta. El rechazo abre el segundo intento. Un veto reabierto no vuelve a despachar. Las ramas se ejercitaron con recibos artificiales. No se acreditaron inferencias, reinicio de la máquina ni B-11.
+- La [prueba del emisor](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) contrasta recorridos de 21, 25 y 33 posiciones, rechazo, parada de memoria y agotamiento. El primer dictamen se simula con el lector de salida real, corrupción de proyección, corte y dos reaperturas. Una aceptación publica una pregunta. El rechazo abre el segundo intento. Un veto reabierto no vuelve a despachar. Las ramas se ejercitaron con recibos artificiales. No se acreditaron inferencias, reinicio de la máquina ni B-11.
 
 ### Control de fuentes y preparación del bloque
 
@@ -2120,7 +2170,7 @@ Se añadió su valor exacto a las dos comprobaciones del candidato.
 La regresión valida la coincidencia del perfil y sigue rechazando
 C en el recibo protegido. La publicación y el valor por defecto
 conservan su configuración.
-[Comprobación de aceptación](../tests/test_pgx_operational_transport.py).
+[Comprobación de aceptación](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_operational_transport.py).
 
 ## 2026-12-09 — Reactivación de GB10 y serie H28 → H31 → H37
 
@@ -3266,7 +3316,7 @@ carecen de una atribución a una mejora del runtime. El arreglo de
 seguimiento del monitor permitió consumir la proyección de H27 en
 el mismo controlador que verificó el despacho y la liberación.
 [Monitor](../backend/atlas_api/dialogue_passive_window.py) ·
-[Prueba de seguimiento](../tests/test_dialogue_passive_window.py).
+[Prueba de seguimiento](../fases/04_integracion_ia/Backend/tests/test_dialogue_passive_window.py).
 
 ### Recuperación de terminales Qwen y recibos del observador
 
@@ -6174,7 +6224,7 @@ ejecutado. H38–H61 sigue sellado.
 - Qwen real, CT2L real y Qwen3-VL no se cargaron; no hubo acceso a GPU, red,
   fotografías, H26–H37 ni H38–H61.
 - Comando focal: `python -m pytest fases/04_integracion_ia/Backend/tests/test_interactive_dialogue.py
-  tests/test_interactive_dialogue_multiturn.py fases/04_integracion_ia/CT2L/tests/test_crosstext2loc_runtime.py
+  fases/04_integracion_ia/Backend/tests/test_interactive_dialogue_multiturn.py fases/04_integracion_ia/CT2L/tests/test_crosstext2loc_runtime.py
   fases/04_integracion_ia/Qwen/tests/test_phase5_text_transform.py`.
 - El resultado describe integridad de software, no precisión geográfica.
 
@@ -9967,7 +10017,7 @@ simultánea del cgroup y una salida no acreditada como limpia, el monitor
 mantiene la parada por falta de telemetría y el postflight conserva el
 estado del proceso. La prueba en vivo acreditó la rama de presión y la
 liberación posterior. La recuperación de una salida limpia durante la
-retirada sigue acreditada offline. [Pruebas](../tests/test_dq56_host_close.py).
+retirada sigue acreditada offline. [Pruebas](../fases/04_integracion_ia/Infraestructura/tests/test_dq56_host_close.py).
 
 ### Consulta H33 en 8080
 

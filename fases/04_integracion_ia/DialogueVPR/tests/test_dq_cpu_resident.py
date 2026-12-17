@@ -1,4 +1,5 @@
 """Dobles de proceso y sesión; la sonda de operadores se ejecuta aparte."""
+from importlib import import_module
 import asyncio
 import json
 from types import SimpleNamespace
@@ -15,7 +16,7 @@ from research.dq_pilot_real_adapters_v1 import native_round_request
 from research.dq_pilot_supervised_v1 import ContractError
 from research.dq_pilot_supervised_visual_v1 import digest
 from scripts.run_dq_cpu_resident import CPUPort, package_name, validate_cpu_context
-from tests import test_dq_pilot19_resident_runtime as fixture
+fixture = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot19_resident_runtime")
 
 
 @pytest.mark.parametrize('index', [0, 1, 2])
@@ -121,3 +122,8 @@ def test_progress_sse_is_scoped_and_keeps_public_session(monkeypatch, tmp_path):
     assert asyncio.run(consume()) == 'event: dq-progress\ndata: {"variant": "cpu_resident", "stage": "GENERATING"}\n\n'
     assert meta['supervised']['expected'] == operation and meta['status'] == 'pending' and meta['rankings_available']
     assert cpu_progress(service, dict(meta, status='failed')) is None
+    status.write_text(json.dumps(dict(operation_sha256='a'*64, stage='GENERATING')))
+    assert asyncio.run(consume()) == ': keep-alive\n\n'
+    status.write_text(json.dumps(dict(operation_sha256=digest(operation), stage='GENERATING')))
+    service.load = lambda _: dict(meta, session_id='dq-iterative-' + str(uuid4()))
+    assert asyncio.run(consume()) == ': keep-alive\n\n'

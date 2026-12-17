@@ -1,4 +1,5 @@
 """Contraste HTTP de la rama en directorios temporales; H30 se lee sin confirmarlo."""
+from importlib import import_module
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -18,7 +19,10 @@ from backend.atlas_api.dialogue_workers import SequentialWorkers, StageStopped
 from research.dq_pilot_stage_lease_v1 import StageLease
 from src.tfg_phase0 import dialogue_text_blocks as blocks
 from src.tfg_phase0.personal_text_confirmation import verified_personal_admission
-from tests.test_personal_text_confirmation import EN, fixture as text_fixture, native as native_fixture
+_personal_text_confirmation_fixtures = import_module("fases.04_integracion_ia.Qwen.tests.test_personal_text_confirmation")
+EN = _personal_text_confirmation_fixtures.EN
+text_fixture = _personal_text_confirmation_fixtures.fixture
+native_fixture = _personal_text_confirmation_fixtures.native
 
 REPO = Path(__file__).resolve().parents[4]
 PREFIX = "/api/v1/dialogue/sessions/"

@@ -2,7 +2,6 @@
 
 from importlib.util import find_spec
 import json
-from pathlib import Path
 
 import pytest
 
@@ -26,17 +25,11 @@ import pytest
 def test_failure_reason_preserves_postflight_and_old_contract(
     tmp_path, monkeypatch, changes, postflight_changes, has_receipt, source_format, expected,
 ):
-    from src import tfg_phase0
-
     if find_spec("research") is None:
         pytest.skip("Runtime nativo DQ56 no instalado")
     spec = find_spec("research.dq_supervised_qwen_cpu")
     if spec is None:
         pytest.skip("Puerto nativo Qwen CPU no instalado")
-    runtime = Path(spec.origin).parents[1]
-    pgx = Path(__file__).resolve().parents[2] / "TFG-geolocalizacion-textual-maplibre-pgx"
-    monkeypatch.setattr(tfg_phase0, "__path__", [*tfg_phase0.__path__,
-                        *(str(path / "src/tfg_phase0") for path in (runtime, pgx))])
     from backend.atlas_api.dialogue_refinement_native import f53_failure
     from src.tfg_phase0.f53_budgeted_contract import FORMAT, GROUNDED_FORMAT
 

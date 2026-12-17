@@ -81,7 +81,7 @@ La equivalencia lingüística por sí sola resulta insuficiente para reutilizar 
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho.
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider tests/test_qwen_evidence_recovery.py fases/04_integracion_ia/Qwen/tests/test_qwen_bilingual_alignment.py fases/04_integracion_ia/Qwen/tests/test_qwen_literal_preservation.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/Qwen/tests/test_qwen_evidence_recovery.py fases/04_integracion_ia/Qwen/tests/test_qwen_bilingual_alignment.py fases/04_integracion_ia/Qwen/tests/test_qwen_literal_preservation.py
 ```
 
 ## 21. Evidencias

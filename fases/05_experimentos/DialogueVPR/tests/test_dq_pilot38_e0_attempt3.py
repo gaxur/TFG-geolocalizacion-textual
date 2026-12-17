@@ -1,4 +1,5 @@
 """Preparación intento 3 y ciclo simulado CPU; ningún resultado acredita inferencia."""
+from importlib import import_module
 import copy
 from datetime import datetime, timezone
 import inspect
@@ -14,8 +15,8 @@ from scripts import run_dq_pilot38_qwen_e0 as launcher
 from scripts import run_dq_pilot38_qwen_e0_worker as worker
 from scripts import run_dq_pilot32_qwen_e0_worker as original_worker
 from scripts.dq_pilot32_e0_contract import canonical, digest, hashes, write
-from tests import test_dq_pilot35_e0_recovery as fixtures
-from tests import test_dq_pilot37_memory_policy as policy_fixtures
+fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot35_e0_recovery")
+policy_fixtures = import_module("fases.05_experimentos.DialogueVPR.tests.test_dq_pilot37_memory_policy")
 
 
 class AttemptTests(unittest.TestCase):
@@ -159,7 +160,7 @@ class AttemptTests(unittest.TestCase):
             with self.assertRaises(ValueError):contract.validate(Path('/pilot'),Path('/model'),execute=True)
 
     def test_registry_and_session_live_binding(self):
-        with patch.object(launcher,'STATE',self.f.state):
+        with patch.object(launcher,'STATE',self.f.state), patch.object(launcher.base,'STATE',self.f.root):
             (self.f.state/contract.SESSION).mkdir(mode=0o700)
             write(launcher.registry(),launcher.registration(self.package))
             with patch.object(contract,'STATE',self.f.state),patch.object(contract,'verify_snapshot'),\

@@ -11,7 +11,7 @@ ResidentSession = dq_pilot_resident_session_v1.ResidentSession
 ResidentSessionError = dq_pilot_resident_session_v1.ResidentSessionError
 from research.dq_pilot_zero_shot_v1 import build_native_messages
 
-ROOT=Path(__file__).resolve().parents[1];SCHEMA=json.loads((ROOT/"schemas/dq_pilot_host_outcome_v1.schema.json").read_text())
+ROOT=Path(__file__).resolve().parents[4];SCHEMA=json.loads((ROOT/"schemas/dq_pilot_host_outcome_v1.schema.json").read_text())
 def request(root,*,session_id,round_index,prefix):
  root.mkdir();media=root/"media";media.mkdir();images=[]
  for index in range(1,5):

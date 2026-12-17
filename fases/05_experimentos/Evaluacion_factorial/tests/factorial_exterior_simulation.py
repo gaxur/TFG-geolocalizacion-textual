@@ -6,7 +6,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 import pytest
-from test_factorial_runtime_adapter import ordinary_store,job
+from tests.test_factorial_runtime_adapter import ordinary_store,job
 from src.tfg_phase0.development_dialogue_profile import VERSION,TEXT,ENVIRONMENT,read_profile,file_sha
 from src.tfg_phase0.factorial_observer import digest,PROTOCOL
 from src.tfg_phase0.pgx_observer_session import operation_sha256,SessionObserverClient

@@ -1,3 +1,4 @@
+from importlib import import_module
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -95,7 +96,7 @@ def test_native_closure_uses_independent_receipt_and_private_request(
     from src.tfg_phase0.development_dialogue_profile import bind_session, TEXT, VERSION
     from src.tfg_phase0.pgx_operational_registry import PendingEvidence
     from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
-    from test_pgx_operation_mounts import store
+    store = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_operation_mounts").store
 
     sid, local, uid = str(uuid4()), str(uuid4()), os.geteuid()
     structural = status == "SUCCEEDED" and expected_status == "REJECTED_AND_RELEASED"
@@ -270,8 +271,10 @@ def test_retrieval_uses_released_qwen_query_and_madrid_bindings(monkeypatch, var
     from src.tfg_phase0 import pgx_trajectory_scope as scope, refinement_pipeline, qwen_cartographic_normalization as norm
     from src.tfg_phase0.development_dialogue_profile import bind_session, TEXT, VERSION
     from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
-    from test_pgx_operational_transport import fixture_receipt
-    from test_pgx_reviewed_trajectory import candidate, PROFILE
+    fixture_receipt = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_operational_transport").fixture_receipt
+    _pgx_reviewed_trajectory_fixtures = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_reviewed_trajectory")
+    candidate = _pgx_reviewed_trajectory_fixtures.candidate
+    PROFILE = _pgx_reviewed_trajectory_fixtures.PROFILE
 
     doc, auth = candidate()
     sid, description = doc["session_id"], "Veo una puerta."
@@ -344,7 +347,7 @@ def test_native_dq_matches_admitted_panel_transcript_and_retrieval(monkeypatch):
     from src.tfg_phase0 import dq_iterative_context as context, refinement_pipeline
     from src.tfg_phase0.development_dialogue_profile import TEXT, VERSION, bind_session
     from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
-    from test_pgx_operational_transport import fixture_receipt
+    fixture_receipt = import_module("fases.04_integracion_ia.Infraestructura.tests.test_pgx_operational_transport").fixture_receipt
 
     sid, permission, profile = str(uuid4()), digest(0), digest(1)
     original, text = "Veo una puerta.", "I see a green door."

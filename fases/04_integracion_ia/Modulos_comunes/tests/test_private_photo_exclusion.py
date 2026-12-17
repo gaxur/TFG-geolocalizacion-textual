@@ -1,7 +1,6 @@
 from hashlib import sha256
 from io import BytesIO
 import json
-from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
@@ -59,10 +58,6 @@ def test_sealed_exclusion_checks_namespace_hash_sequence_source_and_crop(tmp_pat
 
 
 def test_both_selectors_exclude_private_content_and_vlm_rechecks_persisted_selection(monkeypatch, tmp_path):
-    from src import tfg_phase0
-
-    phase_source = Path(__file__).resolve().parents[2] / "TFG-geolocalizacion-textual-maplibre-pgx/src/tfg_phase0"
-    monkeypatch.setattr(tfg_phase0, "__path__", [*tfg_phase0.__path__, str(phase_source)])
     from backend.atlas_api.dialogue_refinement import ExpansionRefinement
 
     excluded_photo = image_bytes((18, 80, 95))

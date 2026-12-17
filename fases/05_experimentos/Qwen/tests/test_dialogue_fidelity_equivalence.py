@@ -6,7 +6,7 @@ import pytest
 from tfg_phase0 import dialogue_fidelity_equivalence as candidate
 
 
-CONTROLS = json.loads((Path(__file__).parent / "fixtures/qwen_fidelity_independent.json").read_bytes())
+CONTROLS = json.loads((Path(__file__).resolve().parents[4] / "tests/fixtures/qwen_fidelity_independent.json").read_bytes())
 NEWLY_COVERED = {"park-uncovered-paraphrase", "urban-uncovered-attribute"}
 
 

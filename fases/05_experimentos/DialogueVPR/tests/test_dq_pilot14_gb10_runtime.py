@@ -19,7 +19,7 @@ from research.dq_pilot_gb10_runtime_v1 import (
 from research.dq_pilot_iterative_controller_v1 import canonical
 from research.dq_pilot_zero_shot_v1 import build_native_messages
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 SCHEMA = json.loads((ROOT / "schemas/dq_pilot_host_outcome_v1.schema.json").read_text())
 IDENTITIES = {"runtime_sha256": "1" * 64, "runtime_implementation_sha256":"8"*64,"checkpoint_manifest_sha256": "2" * 64, "worker_sha256": "3" * 64,"execution_supervisor_sha256":"9"*64, "panel_artifact_sha256": "4" * 64, "ranking_artifact_sha256": "5" * 64, "configuration_sha256": "6" * 64, "preflight_sha256": "7" * 64}
 

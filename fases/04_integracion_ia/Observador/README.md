@@ -86,7 +86,7 @@ La [sesión de Centro](../../../docs/PGX_ACTIVACION_OPERATIVA.md#sesión-protegi
 
 El 91 % semanal y el modo de custodia (evidencia local) corresponden al corte anterior. El [servicio promovido](../../../docs/PGX_ACTIVACION_OPERATIVA.md#activación-del-observador-en-pgx) necesita además una concesión por pregunta. B-11 sigue en 0/3. Faltan el contraste fotográfico y la continuidad de las tres respuestas. El GT sigue reservado al evaluador.
 
-La simulación anterior recuperó tres intercambios, ocho cierres y 22 posiciones lógicas del caso de prueba. `certifies_b11` y `certifies_custody` permanecen a falso. El [ensayo del emisor v3](../../../tests/test_pgx_reviewed_trajectory.py) usa otros datos artificiales y verifica la continuidad de los turnos, incluida una abstención. No hay latencia del observador protegido en estas pruebas.
+La simulación anterior recuperó tres intercambios, ocho cierres y 22 posiciones lógicas del caso de prueba. `certifies_b11` y `certifies_custody` permanecen a falso. El [ensayo del emisor v3](../../../fases/04_integracion_ia/Infraestructura/tests/test_pgx_reviewed_trajectory.py) usa otros datos artificiales y verifica la continuidad de los turnos, incluida una abstención. No hay latencia del observador protegido en estas pruebas.
 
 ## 20. Ejecución y reproducción
 

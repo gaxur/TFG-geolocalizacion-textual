@@ -1,6 +1,5 @@
 """Simulación aislada sin GPU, inferencias, contenedores ni permisos reales."""
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from types import SimpleNamespace
 from threading import Event, RLock
 import json

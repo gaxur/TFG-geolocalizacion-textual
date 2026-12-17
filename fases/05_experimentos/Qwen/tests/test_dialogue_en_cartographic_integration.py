@@ -1,8 +1,11 @@
+from importlib import import_module
 import hashlib,json,unittest
 from src.tfg_phase0.dialogue_en_cartographic_integration import AdaptiveEnCartographicDialogueOrchestrator,CompiledRetrievalQuery,SpanishRoundSource,integration_id,run_paired_frozen_trajectory,summarize_paired_deltas
 from src.tfg_phase0.dialogue_spanish_accumulation import build_accumulation,sha
 from src.tfg_phase0.interactive_dialogue import DialoguePolicyConfig
-from tests.test_interactive_dialogue_multiturn import AdaptiveRetriever,adaptive_evidence
+_interactive_dialogue_multiturn_fixtures = import_module("fases.04_integracion_ia.Backend.tests.test_interactive_dialogue_multiturn")
+AdaptiveRetriever = _interactive_dialogue_multiturn_fixtures.AdaptiveRetriever
+adaptive_evidence = _interactive_dialogue_multiturn_fixtures.adaptive_evidence
 class Compiler:
  def __init__(self):self.calls=[]
  @property

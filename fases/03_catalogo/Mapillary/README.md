@@ -37,7 +37,7 @@ Fuentes oficiales consultadas:
 | `src/tfg_phase0/mapillary_coverage.py` | Cliente API v4, normalización, hashes, cobertura y validadores |
 | [`acquire_mapillary_d004_inventory.py`](scripts/acquire_mapillary_d004_inventory.py) | Único comando con red; exige token y adquiere solo metadatos D004 |
 | `fases/05_experimentos/VLM/Analisis/evaluate_mapillary_d004_coverage.py` | Evaluación local sobre inventario congelado; no usa red ni GT |
-| `tests/test_mapillary_coverage.py` | Respuestas simuladas, errores, distancias, conteos e integridad |
+| `fases/03_catalogo/Mapillary/tests/test_mapillary_coverage.py` | Respuestas simuladas, errores, distancias, conteos e integridad |
 
 El cliente usa `https://graph.mapillary.com/images`, autenticación en cabecera,
 paginación de la respuesta, reintentos acotados para HTTP 429/5xx y un intervalo
@@ -392,7 +392,7 @@ Ejecutar primero las comprobaciones sin red. La adquisición queda documentada p
 ### Pruebas sin red
 
 ```bash
-python -m unittest tests.test_mapillary_coverage -v
+python -m unittest fases.03_catalogo.Mapillary.tests.test_mapillary_coverage -v
 ```
 
 Las pruebas simulan paginación, HTTP 429 y 400, ausencia de token, coordenadas

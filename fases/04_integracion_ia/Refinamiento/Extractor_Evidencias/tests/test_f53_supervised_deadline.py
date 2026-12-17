@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from importlib.util import find_spec
 import json
-from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 from uuid import uuid4
@@ -32,17 +31,11 @@ import pytest
 ])
 def test_cpu_f53_uses_plan_deadline_and_reconciles(tmp_path, monkeypatch, exit_at, exit_code, cancel_at, fault,
                                                    expected_status, reason):
-    from src import tfg_phase0
-
     if find_spec("research") is None:
         pytest.skip("Runtime nativo DQ56 no instalado")
     spec = find_spec("research.dq_supervised_qwen_cpu")
     if spec is None:
         pytest.skip("Puerto nativo Qwen CPU no instalado")
-    runtime = Path(spec.origin).parents[1]
-    pgx = Path(__file__).resolve().parents[2] / "TFG-geolocalizacion-textual-maplibre-pgx"
-    monkeypatch.setattr(tfg_phase0, "__path__", [*tfg_phase0.__path__,
-                        *(str(path / "src/tfg_phase0") for path in (runtime, pgx))])
     from backend.atlas_api.dialogue_refinement_native import F53CPUPort, F53CPUSupervisor, digest, qwen
     from research import dq_pilot53_supervisor as supervisor
     from research.dq_pilot_stage_lease_v1 import StageLease

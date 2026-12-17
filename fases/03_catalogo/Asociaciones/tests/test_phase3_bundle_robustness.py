@@ -1,3 +1,4 @@
+from importlib import import_module
 import errno
 import json
 import os
@@ -22,7 +23,9 @@ from src.tfg_phase0.f3_serialization import (
     checksum_bytes,
 )
 from src.tfg_phase0.f3_validation import F3BundleValidationError, validate_f3_bundle
-from tests.test_phase3_bundle import fixture_inputs, materialize
+_phase3_bundle_fixtures = import_module("fases.03_catalogo.Asociaciones.tests.test_phase3_bundle")
+fixture_inputs = _phase3_bundle_fixtures.fixture_inputs
+materialize = _phase3_bundle_fixtures.materialize
 
 
 ROOT = Path(__file__).resolve().parents[4]

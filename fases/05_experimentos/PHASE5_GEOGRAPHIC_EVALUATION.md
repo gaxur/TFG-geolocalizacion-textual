@@ -248,7 +248,7 @@ perceptual queda acotada a estas transformaciones y a las huellas predeclaradas.
 Las pruebas offline verifican ambas rutas y una selección VLM persistida.
 El inventario privado definitivo sigue pendiente de cotejo y sello por el custodio.
 [Código del filtro](../../src/tfg_phase0/private_photo_exclusion.py) ·
-[Pruebas offline](../../tests/test_private_photo_exclusion.py).
+[Pruebas offline](../../fases/04_integracion_ia/Modulos_comunes/tests/test_private_photo_exclusion.py).
 
 El contraste de ocho apoyos de Commons detectó por contenido los ocho
 recortes centrales del 12,5 % por borde, uno de los encuadres del
