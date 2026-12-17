@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Congela CT2L Top-100 H26-H37 usando solo descripciones ya congeladas."""
 from __future__ import annotations
-import argparse,hashlib,json,sys
+import argparse,hashlib,json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.crosstext2loc_runtime import CrossText2LocRetriever,load_runtime_config
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
 from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth

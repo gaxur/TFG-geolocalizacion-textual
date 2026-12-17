@@ -84,8 +84,11 @@ def review_in_custody(archive, manifest, entries, *, variant, expected_sha256):
                 authenticates_grant_time=False, certifies_custody=False, certifies_b11=False)
 
 
-def review_included_usage(archive, manifest, entries, *, variant, expected_sha256):
-    """Coste agregado de tres respuestas nuevas bajo custodia, sin consultar la cuenta.
+def review_included_usage(archive, manifest, entries, *, variant, expected_sha256, previous_first=None):
+    """Coste de tres respuestas bajo custodia sin consultar la cuenta.
+
+    Si se reabrió Q1, el custodio aporta el intercambio de origen. Se contrastan
+    ambas liberaciones y la cuota de la generación original una sola vez.
 
     El recibo público vincula los tokens del resultado privado. Las lecturas de
     saldo son observaciones de la cuenta entera y no se atribuyen a una llamada.
@@ -108,13 +111,39 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
         return datetime.fromisoformat(row["at"])
 
     audit = review_in_custody(archive, manifest, entries, variant=variant, expected_sha256=expected_sha256)
+    def verify_release(result):
+        key = result["operation_sha256"]
+        released = read(key + ".released.json")
+        fields(released, {"operation_sha256", "observer_sha256", "response_sha256", "sha256"})
+        _check(released["operation_sha256"] == key and released["observer_sha256"] == manifest["sha256"]
+               and released["response_sha256"] == digest({k: v for k, v in result.items() if k != "cached"}))
+
     tokens_in = tokens_out = measured = 0
+    original_in = original_out = 0
+    original_seconds = 0.0
     generation = exchange = 0.0
     first = last = None
     try:
-        for item in entries:
+        for n, item in enumerate(entries):
             receipt = item["receipt"]
             result = receipt["result"]
+            verify_release(result)
+            inherited = n == 0 and previous_first is not None
+            if inherited:
+                fields(previous_first, {"envelope", "grant", "receipt"})
+                old, grant = previous_first["envelope"], previous_first["grant"]
+                origin = previous_first["receipt"]
+                _check(result["cached"] is True and old["session_id"] != result["session_id"]
+                       and old["request"] == item["envelope"]["request"]
+                       and old["authorization_sha256"] != item["envelope"]["authorization_sha256"])
+                key = verify_persisted(origin, old, manifest, origin_variant=variant, answer=result["answer"])
+                _verify_grant_projection(grant, key, manifest)
+                _check(origin["result"] == dict(result, session_id=old["session_id"], operation_sha256=key, cached=False)
+                       and not os.path.lexists(archive.cache / (result["operation_sha256"] + ".quota.json")))
+                result = origin["result"]
+                verify_release(result)
+            else:
+                grant = item["grant"]
             _check(result["cached"] is False and result["model"] is not None)
             operation = result["operation_sha256"]
             row = read(result["request_sha256"] + ".result.json")
@@ -124,15 +153,13 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
             tokens_out += counts["output_tokens"]
             generation += result["elapsed_seconds"]
             exchange += receipt["exchange_seconds"]
-            released = read(operation + ".released.json")
-            fields(released, {"operation_sha256", "observer_sha256", "response_sha256", "sha256"})
-            _check(released["operation_sha256"] == operation and released["observer_sha256"] == manifest["sha256"]
-                   and released["response_sha256"] == digest({k:v for k,v in result.items() if k != "cached"}))
+            if inherited:
+                original_in, original_out, original_seconds = tokens_in, tokens_out, generation
             quota = read(operation + ".quota.json")
             fields(quota, {"operation_sha256", "before", "after", "status", "sha256"})
             started = datetime.fromisoformat(row["date"])
             _check(quota["operation_sha256"] == operation
-                   and reading(quota["before"], 1) <= started < datetime.fromisoformat(item["grant"]["expires_at"]))
+                   and reading(quota["before"], 1) <= started < datetime.fromisoformat(grant["expires_at"]))
             if first is None:
                 first = quota["before"]["remaining"]
             last = None
@@ -144,6 +171,10 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
                 _check(quota["after"] is None and quota["status"] in {"insufficient_time", "unverified"})
     except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, PendingEvidence):
         raise ValueError("No se pudo conciliar el consumo del observador") from None
-    return dict(**audit, new_responses=3, input_tokens=tokens_in, output_tokens=tokens_out,
+    cached = int(previous_first is not None)
+    return dict(**audit, new_responses=3-cached, inherited_responses=cached,
+                input_tokens=tokens_in, output_tokens=tokens_out,
+                new_input_tokens=tokens_in-original_in, new_output_tokens=tokens_out-original_out,
+                new_generation_seconds=generation-original_seconds,
                 generation_seconds=generation, exchange_seconds=exchange, measured_after=measured,
                 remaining_before=first, remaining_after=last)

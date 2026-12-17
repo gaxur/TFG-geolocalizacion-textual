@@ -70,6 +70,12 @@ En la [V05 de las 00:11 del 17 de diciembre](EXPERIMENTS.md#primer-intercambio-c
 
 El acumulado a E1 fue **681,520 s** y al último terminal **807,239 s**, con ocho inferencias de Qwen textual, CT2L o DQ en conjunto, dos revisiones separadas y una respuesta nueva. El registro acotado (evidencia local) mide 12.255.232 bytes asignados solo en los paquetes y directorios de estado nativos. Los 61,093 s incluyen varias tareas y no estiman por sí solos la latencia de Terra. La sesión terminó en Q2. El presupuesto siguiente continúa siendo provisional.
 
+### Recuperación de Q1 y coste de la detención en Q2
+
+En la [continuación de las 00:41](EXPERIMENTS.md#coincidencia-del-cierre-cuda-con-una-lectura-de-ocupación) los nueve terminales nativos (evidencia local) suman 892,428 s desde el registro inicial, incluidos los intervalos entre operaciones. E0 necesitó 120,742 s. El tercer DQ de Q1 terminó a los 488,209 s. E1 quedó liberado a los 654,524 s. El primer intento de Q2 terminó a los 773,317 s y el segundo, vetado, añadió 119,112 s. Las dos revisiones de Q1 duraron 25,016 y 28,212 s, ya incluidas en el total.
+
+Se repitieron físicamente el texto, la recuperación, los paneles y la generación de preguntas. Solo se heredó la respuesta de Q1. El intercambio recuperado empleó 0,008571 s y ninguna inferencia de Terra. Contar los 6,053887 s de generación exclusivamente en la sesión inicial. Los 14.258.176 bytes asignados corresponden a los paquetes y estados nativos medidos. Conservar la estimación previa hasta disponer de una trayectoria completa representativa.
+
 ## Presupuesto reproducible por variante
 
 Desde la raíz se puede reconstruir el presupuesto con los agregados de desarrollo disponibles el 15 de diciembre. La opción `--planning` del [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) funciona sin expedientes, imágenes, credenciales ni modelos.

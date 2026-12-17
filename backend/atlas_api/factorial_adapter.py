@@ -3,6 +3,7 @@
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+import os
 from time import monotonic, sleep
 from uuid import NAMESPACE_URL, uuid5
 
@@ -37,6 +38,31 @@ def session_id_for(campaign_sha, job):
     return str(uuid5(NAMESPACE_URL, digest({
         "campaign_sha256": campaign_sha, "location_id": job["location_id"], "variant": job["variant"],
     })))
+
+
+def check_issuer_veto(port, sid, store):
+    """Concilia un cierre del emisor antes de intentar otro despacho o respuesta."""
+    from src.tfg_phase0.pgx_supervisor_dispatch import must, valid_session
+    from .dialogue_pgx import published_document
+
+    invalid = "PGX_DERIVATION_AUTHORITY_DIVERGENT"
+    must(valid_session(sid), invalid)
+    name = f"{sid}.terminal-veto.json"
+    # El formato anterior solo identificaba una sesión en todo el directorio.
+    if os.path.lexists(port.bindings / "terminal-veto.json"):
+        must(port.session_authorities is None and not os.path.lexists(port.bindings / name), invalid)
+        name = "terminal-veto.json"
+    elif not os.path.lexists(port.bindings / name):
+        return
+    marker = published_document(port.bindings, name, port.publisher_uid)
+    must(isinstance(marker, dict), invalid)
+    slot = marker.get("slot")
+    stop = dict(status="TERMINAL_VETO", slot=slot, session_id=sid, permission_sha256=port.authority_for(sid))
+    must(isinstance(slot, str) and 0 < len(slot) <= 32 and marker == {**stop, "sha256": digest(stop)}, invalid)
+    # El terminal local de un trabajador todavía activo debe persistirse primero.
+    with store.lock:
+        if store.load(sid)["status"] in WAITING | {"awaiting_answer"}:
+            raise CampaignUnsuccessful("failed", "PGX_TERMINAL_VETO", {"session_id": sid, "slot": slot})
 
 
 def observation_request(location_id, state, turn_index):
@@ -192,6 +218,12 @@ class FactorialSessionAdapter:
             state = self.store.load(sid)
             self._check_session(state, sid, request.description, modules)
             status = state["status"]
+            if self.wait_for_permissions and status in WAITING | {"awaiting_answer"}:
+                from .dialogue_pgx import PGXWorkerPort
+
+                port = getattr(self.store.workers, "ports", {}).get("question")
+                if isinstance(port, PGXWorkerPort):
+                    check_issuer_veto(port, sid, self.store)
             if status in ACTIVE:
                 if self.window is not None and self.window.expired() and status != "cancelling":
                     with self.store.lock:

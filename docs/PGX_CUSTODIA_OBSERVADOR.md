@@ -67,7 +67,9 @@ install -d -o atlas-observer -g atlas-observer -m 0700 "$base/atlas-observer/.co
 install -d -o atlas-observer -g atlas-observer-ipc -m 2750 "$base/ipc"
 install -d -o root -g atlas-runner -m 0750 "$base/exclusion"
 
-for script in prepare_q1_custody_inventory.py build_private_photo_exclusion.py run_factorial_observer.py; do
+install -o root -g root -m 0644 "$repo/fases/05_experimentos/Calibraciones/scripts/prepare_q1_custody_inventory.py" \
+  "$tools/code/scripts/prepare_q1_custody_inventory.py"
+for script in build_private_photo_exclusion.py run_factorial_observer.py; do
   install -o root -g root -m 0644 "$repo/scripts/$script" "$tools/code/scripts/$script"
 done
 rsync -rt --chmod=D755,F644 --exclude=__pycache__/ \

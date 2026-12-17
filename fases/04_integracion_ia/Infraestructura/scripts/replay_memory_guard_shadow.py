@@ -6,11 +6,9 @@ from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
+ROOT = Path(__file__).resolve().parents[4]
+from src.tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
 
 FIELDS = ("memory_guard", "memory_guard_reason")
 VMSTAT_KEYS = ("pswpin", "pswpout", "oom_kill", "pgscan_direct", "pgsteal_direct", "pgmajfault")

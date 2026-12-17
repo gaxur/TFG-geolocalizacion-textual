@@ -190,6 +190,29 @@ def publish_released_review(dispatcher, outbox, lease_root, work, ready, *, wall
     return receipt
 
 
+def verify_rejected_dispatch(port, record):
+    """Releer el cierre de DQ sin publicar, recuperar ni reservar una operación."""
+    from backend.atlas_api.dialogue_workers import StagePending, StageStopped
+
+    op, terminal = record["operation"], record["terminal"]
+    telemetry = terminal["telemetry"]
+    receipt = telemetry["supervisor_terminal"]
+    require(port is not None and op["stage"] == "question" and terminal["released"] is True
+            and record["status"] == terminal["status"] == receipt["status"] == "INVALID_QUESTION"
+            and receipt["question_issue"] == telemetry["question_issue"], "Falta el rechazo protegido de DQ")
+    try:
+        ticket = port._ticket(op)
+    except (StagePending, StageStopped) as error:
+        raise ValueError("Falta el permiso original de la pregunta rechazada") from error
+    require(ticket["operation"] == op and ticket["authority_sha256"] == telemetry["pgx_authority_sha256"],
+            "La pregunta rechazada corresponde a otro permiso")
+    key = ticket["operation_sha256"]
+    verify_terminal(receipt, key)
+    require(port.client.call("status", session_id=op["session_id"], operation_sha256=key) == receipt,
+            "El supervisor no reconoce el rechazo de la pregunta")
+    return key
+
+
 def audit_completed(store, state):
     """Revalida los recibos originales al reanudar, también en prefijos heredados."""
     if state["status"] != "completed" or not state["interactive_modules"]["dialogue"]:
@@ -204,7 +227,7 @@ def audit_completed(store, state):
     events = account(original)
     client = getattr(store, "development_review_client", None)
     old = [a["attempt"] for items in original.get("question_recoveries",{}).values() for a in items]
-    seen, admitted = set(), set()
+    seen, admitted, rejected = set(), set(), set()
     for record in [*original["workers"],*old]:
         if record["operation"]["stage"] != "question":
             continue
@@ -213,6 +236,13 @@ def audit_completed(store, state):
         if "receipt_sha256" not in review:
             # Una repetición vetada antes del modelo no consume una reserva de revisión.
             require(record in old and review.get("status") != "ACCEPTED", "Falta el recibo de una pregunta")
+            protected = getattr(store.workers, "protected_dispatch", False)
+            if record["status"] == "INVALID_QUESTION" and (
+                    protected or "pgx_authority_sha256" in record["terminal"].get("telemetry", {})):
+                require(protected, "Falta el puerto de preguntas bajo supervisión")
+                key = verify_rejected_dispatch(store.workers.ports.get("question"), record)
+                require(key not in rejected, "El mismo rechazo de DQ ocupa dos intentos")
+                rejected.add(key)
             continue
         key = op["operation_id"]
         require(key not in seen and str(UUID(key)) == key and op["session_id"] == original["id"],

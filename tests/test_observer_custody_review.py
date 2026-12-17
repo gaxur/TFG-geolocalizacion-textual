@@ -150,9 +150,9 @@ def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
                           {k:v for k,v in result.items() if k != "cached"})))
     for p in archive.cache.glob("*.json"):
         p.chmod(0o600)
-    def audit():
+    def audit(previous=None):
         expected = digest(dict(observer_sha256=manifest["sha256"], variant=VARIANT, exchanges=rows))
-        return review_included_usage(archive, manifest, rows, variant=VARIANT, expected_sha256=expected)
+        return review_included_usage(archive, manifest, rows, variant=VARIANT, expected_sha256=expected, previous_first=previous)
 
     before = {p.name:p.read_bytes() for p in archive.cache.glob("*.json")}
     report = audit()
@@ -160,10 +160,43 @@ def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
     assert report["input_tokens"] == 519 and report["output_tokens"] == 69
     assert report["remaining_before"] == report["remaining_after"] == {"codex/primary": 55}
     assert before == {p.name:p.read_bytes() for p in archive.cache.glob("*.json")}
+    # La misma solicitud abre una entrega nueva con la primera generación anterior.
+    from copy import deepcopy
+    previous = deepcopy(rows[0])
+    current = rows[0]
+    first = current["receipt"]
+    # Construir el caso previo con un identificador distinto al bloque verificado.
+    prior_envelope = previous["envelope"]
+    prior_envelope.update(session_id=str(uuid4()), authorization_sha256=digest("permiso anterior"))
+    original_op = session.operation_sha256(prior_envelope)
+    prior = previous["receipt"]
+    prior.update(session_id=prior_envelope["session_id"], pgx_envelope_sha256=digest(prior_envelope))
+    prior["result"].update(session_id=prior["session_id"], operation_sha256=original_op)
+    seal(prior)
+    previous["grant"]["operation_sha256"] = original_op
+    seal(previous["grant"])
+    first["result"]["cached"] = True
+    seal(first)
+    former = archive.cache / (first["result"]["operation_sha256"] + ".quota.json")
+    target = archive.cache / (original_op + ".quota.json")
+    former.rename(target)
+    reseal(target, operation_sha256=original_op)
+    released = archive.cache / (original_op + ".released.json")
+    private_write(released, dict(operation_sha256=original_op, observer_sha256=manifest["sha256"],
+                  response_sha256=digest({k:v for k,v in prior["result"].items() if k != "cached"})))
+    released.chmod(0o600)
+    with pytest.raises(ValueError, match="consumo"):
+        audit()
+    reopened = audit(previous)
+    assert reopened["inherited_responses"] == 1 and reopened["new_responses"] == 2
+    assert reopened["input_tokens"] == 519 and reopened["new_input_tokens"] == 346
+    assert reopened["new_output_tokens"] == 46 and reopened["measured_after"] == 3
+    with pytest.raises(ValueError, match="consumo"):
+        audit(rows[1])
     reseal(quota, after=None, status="unverified")
-    report = audit()
+    report = audit(previous)
     assert report["measured_after"] == 2 and report["remaining_after"] is None
     reseal(quota, operation_sha256=digest("ajena"))
     with pytest.raises(ValueError, match="consumo"):
-        audit()
+        audit(previous)
     assert len(calls) == 3

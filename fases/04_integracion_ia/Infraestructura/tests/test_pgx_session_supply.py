@@ -1346,8 +1346,8 @@ def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp
     for path in paths.values():
         path.parent.mkdir()
 
-    def write(path, raw, mode):
-        assert path in paths.values() and mode == 0o600 and not path.exists()
+    def write(path, raw, mode, *, replace=False):
+        assert path in paths.values() and mode == 0o600 and path.exists() == replace
         path.write_bytes(raw)
 
     config = dict(lease_root=str(tmp_path), outbox=str(base / "outbox"))
@@ -1379,17 +1379,40 @@ def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp
     paths["launcher"].write_bytes(launcher)
     session.service_window(*args, enable=False)
     assert restart.call_count == 4 and not any(p.exists() for p in paths.values())
+    # El VLM conserva el lanzador. Solo puede cambiar el perfil del supervisor con el lease libre.
+    assets["variant"] = "V08"
+    (home/"visual/state").mkdir(parents=True)
+    restart.reset_mock(side_effect=True)
+    session.service_window(*args, enable=True, retired=retired)
+    initial = paths["supervisor"].read_bytes()
+    installer.systemctl = Mock(return_value=str(os.getpid()))
+    (base/"pgx").mkdir()
+    mounted = base/"pgx/supervisor.json"
+    future = home/"visual/supervisor.json"
+    mounted.write_text("texto")
+    future.write_text("lote")
+    with pytest.raises(ValueError, match="canal de sesión"):
+        session.activate_visual(*args)
+    assert paths["supervisor"].read_bytes() == initial
+    mounted.unlink()
+    os.link(future, mounted)
+    session.activate_visual(*args)
+    assert paths["launcher"].read_bytes() == launcher
+    assert paths["supervisor"].read_bytes() == initial.replace(b"/case/supervisor", b"/case/visual/supervisor")
+    restart.assert_called_with(installer, base, supervisor_only=True)
+    session.service_window(*args, enable=False)
+    assert restart.call_count == 5 and not any(p.exists() for p in paths.values())
     # Una recuperación posterior exige ambos canales restituidos y el registro todavía válido.
     bindings = {"launcher":"", "supervisor":""}
     installer.systemctl = lambda verb, unit, *args: "active" if verb == "is-active" else bindings[unit]
     verify = Mock()
     session.restore_retired_channels(*args, verify)
     verify.assert_called_once_with()
-    assert restart.call_count == 4
+    assert restart.call_count == 5
     bindings["launcher"] = f"{tmp_path}/other/launcher.json:{base}/pgx/launcher.json:rbind"
     with pytest.raises(ValueError, match="sesión vinculada"):
         session.restore_retired_channels(*args, verify)
     paths["launcher"].write_bytes(launcher)
     with pytest.raises(ValueError, match="incompleto"):
         session.restore_retired_channels(*args, verify)
-    assert restart.call_count == 4
+    assert restart.call_count == 5

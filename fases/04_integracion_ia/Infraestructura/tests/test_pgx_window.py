@@ -673,21 +673,64 @@ def test_qwen_sincroniza_antes_de_retirar_el_contexto(monkeypatch):
     monkeypatch.setattr(worker, "monotonic_ns", lambda: 10)
     monkeypatch.setattr(worker, "sleep", lambda dt: order.append(dt))
 
-    def close():
+    def close(*, monitor, operation_sha256):
+        assert monitor == "monitor" and operation_sha256 == "c"*64
         order.append("reset")
         return {"device_reset_return_code": 0, "before_ns": 1_200_000_010, "after_ns": 1_300_000_010}
 
     monkeypatch.setattr(device, "reset_own_cuda_context", close)
-    receipt = worker.reset_own_cuda_context()
+    receipt = worker.reset_own_cuda_context(monitor="monitor", operation_sha256="c"*64)
     assert order == ["sync", 1.2, "reset"]
     assert receipt["before_ns"] - receipt["synchronized_ns"] == 1_200_000_000
     assert receipt["device_reset_return_code"] == 0
     assert not gpu.readings.admitted(dict(BASE, gpu_pct=1), BASE, 96*2**30)
     assert gpu.readings.admitted(BASE, BASE, 96*2**30)
 
-    def interrupted():
+    def interrupted(**kwargs):
         raise ValueError("sin cierre")
 
     monkeypatch.setattr(device, "reset_own_cuda_context", interrupted)
     with pytest.raises(ValueError, match="sin cierre"):
-        worker.reset_own_cuda_context()
+        worker.reset_own_cuda_context(monitor="monitor", operation_sha256="c"*64)
+
+
+def test_visual_batch_needs_its_own_scope_without_extending_the_window(tmp_path):
+    from uuid import uuid4
+
+    from src.tfg_phase0.pgx_native_session import visual_operation_id
+    from src.tfg_phase0.pgx_supervisor_dispatch import digest
+
+    infra = "fases.04_integracion_ia.Infraestructura."
+    session = import_module(infra + "sesion_exterior_pgx")
+    installer = import_module(infra + "instalar_supervisor_operativo")
+    window = permission()
+    sid = str(uuid4())
+    grant = dict(session_id=sid, approved=True, manifest_sha256="1"*64,
+                 expires_at=window["expires_at"], authority_sha256="2"*64)
+    lot = dict(grant, manifest_sha256="3"*64)
+    window["scope_sha256"] = digest(grant)
+    previous = dict(derivation_authority_sha256=digest(grant), development_gpu_window=window,
+                    refinement={"profiles":["vlm-batch"]})
+    config = dict(launcher_socket=str(tmp_path/"launcher"), inventory_socket=str(tmp_path/"inventory"),
+                  launcher_uid=os.geteuid()+1, inventory_uid=os.geteuid()+2)
+    batch = "4"*64
+    packet = dict(component="qwen3_vl_final", session_id="dq-iterative-"+sid, stage="E3",
+                  operation_id=visual_operation_id(batch), input={"parent_operation_id":str(uuid4()),
+                  "operation_input_sha256":"5"*64, "batch_sha256":batch})
+    scope = dict(session_id=sid, profile="vlm-batch", native_operation_sha256=digest(packet))
+    record = dict(scope=scope, approval={"authority_sha256":digest(lot)})
+
+    def port(settings):
+        shared = gpu.SharedWindow(settings["development_gpu_window"], purpose="atlas_development",
+                                  scope_sha256=settings["derivation_authority_sha256"])
+        create = broker.brokered_port_factory(config, None, SimpleNamespace(shared=shared))
+        return create(object, digest(scope), record, packet)
+
+    with pytest.raises(Denied, match="PGX_GPU_PERMISSION_DIVERGENT"):
+        port(previous)
+    with pytest.raises(ValueError, match="ventana visual"):
+        session.visual_supervisor(installer, previous, grant, dict(lot, session_id=str(uuid4())))
+    settings = session.visual_supervisor(installer, previous, grant, lot)
+    assert settings["development_gpu_window"] == dict(window, scope_sha256=digest(lot))
+    assert port(settings).native_profile == "vlm-batch"
+    assert previous["derivation_authority_sha256"] == digest(grant)

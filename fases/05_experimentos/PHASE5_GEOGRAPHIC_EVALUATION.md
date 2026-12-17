@@ -302,7 +302,7 @@ verifica que coincidan el archivo congelado y el registro del testigo
 por SHA-256, incorpora coincidencias exactas acreditadas y coteja las
 secuencias con el inventario candidato. El cotejo perceptual histórico
 se presenta para revisión. La anotación queda en custodia.
-[Preparador de inventario](../../scripts/prepare_q1_custody_inventory.py).
+[Preparador de inventario](Calibraciones/scripts/prepare_q1_custody_inventory.py).
 
 Desde la identidad de custodia separada, usar una copia autorizada de
 los registros de desarrollo que preserve sus rutas relativas. El
@@ -315,7 +315,7 @@ se limita a ese archivo y a los registros indicados. La cuenta de
 custodia sigue pendiente de acreditación en la PGX.
 
 ```bash
-/usr/bin/python3 -B scripts/prepare_q1_custody_inventory.py \
+/usr/bin/python3 -B -m fases.05_experimentos.Calibraciones.scripts.prepare_q1_custody_inventory \
   --archive-root "$ARCHIVO_DESARROLLO" --custody-dir "$CUSTODIA"
 ```
 

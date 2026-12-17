@@ -37,7 +37,7 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--authority", required=True)
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[4]
     sys.path[:0] = [str(root), str(args.runtime.resolve())]
     from src import tfg_phase0
 

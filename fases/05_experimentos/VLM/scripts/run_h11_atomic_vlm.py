@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse,hashlib,json,resource,sys,time
+import argparse,hashlib,json,resource,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.visual_reranking import atomic_verification_prompt,canonical_bytes,parse_atomic_verdict,VisualRerankingError
 MODEL_ID='Qwen/Qwen3-VL-2B-Instruct';REVISION='89644892e4d85e24eaac8bacfd4f463576704203';WEIGHT_SHA='7de1838c87a5349b016c26a1c3f7d2bc400a3d485f95ef39a7059ffd734977a0';WEIGHT_SIZE=4255140312
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()

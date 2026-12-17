@@ -1599,3 +1599,44 @@ def test_pgx_inherited_answer_requires_the_released_session_and_intact_receipt(t
             adapter._verify_protected_answer(inherited, wrong, origin, receipt["variant"], UNKNOWN)
     with pytest.raises(ValueError):
         adapter._verify_protected_answer(dict(inherited, turns=[]), receipt, origin, receipt["variant"], UNKNOWN)
+
+
+@pytest.mark.parametrize("status", ["awaiting_authorization", "awaiting_question_review", "awaiting_answer"])
+def test_veto_del_emisor_por_sesion_sin_nuevo_despacho(tmp_path, contracts, status):
+    from threading import Lock
+    from backend.atlas_api.dialogue_pgx import PGXWorkerPort
+    from backend.atlas_api.factorial_adapter import FactorialSessionAdapter, check_issuer_veto, session_id_for
+    from scripts.pgx_publish_reserved_operation import publish_veto
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful
+    from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
+
+    rows = [job(*flags) for flags in product((False, True), repeat=3)]
+    docs = {session_id_for("block", row): dict(session_id=session_id_for("block", row),
+            stage_order=[{"id": "qwen-e0"}]) for row in rows}
+    grants = {s: dict(approved=True, manifest_sha256=digest(doc), session_id=s) for s, doc in docs.items()}
+    pins = {s: digest(value) for s, value in grants.items()}
+    bindings = tmp_path / "bindings"
+    bindings.mkdir(mode=0o750)
+    port = PGXWorkerPort(None, bindings, tmp_path / "submissions", publisher_uid=os.geteuid()+1,
+                         authority_sha256=digest(pins), session_authorities=pins, project=None)
+    port.publisher_uid = os.geteuid()  # La prueba de archivos no necesita dos cuentas del sistema.
+    sid, other = list(docs)[-2:]
+    store = SimpleNamespace(workers=SimpleNamespace(ports={"question": port}), lock=Lock(),
+                            load=lambda s: {"status": status})
+    adapter = FactorialSessionAdapter(store, None, campaign_sha="block", responses=tmp_path, wait_for_permissions=True,
+                window=SimpleNamespace(admits_stage=lambda: True), wait=lambda _: pytest.fail("espera tras el veto"))
+    adapter._check_session = lambda *args: None
+    publish_veto(bindings, docs[other], grants[other], "qwen-e0", by_session=True)
+    check_issuer_veto(port, sid, store)
+    publish_veto(bindings, docs[sid], grants[sid], "qwen-e0", by_session=True)
+    for row in rows[-2:]:
+        with pytest.raises(CampaignUnsuccessful, match="PGX_TERMINAL_VETO") as result:
+            adapter.resume(row, DESCRIPTION)
+        assert result.value.diagnostic == {"session_id": session_id_for("block", row), "slot": "qwen-e0"}
+    path = bindings / f"{sid}.terminal-veto.json"
+    marker = json.loads(path.read_bytes())
+    del marker["sha256"]
+    marker["permission_sha256"] = pins[other]
+    path.write_text(json.dumps({**marker, "sha256": digest(marker)}))
+    with pytest.raises(Denied, match="AUTHORITY_DIVERGENT"):
+        adapter.resume(rows[-2], DESCRIPTION)

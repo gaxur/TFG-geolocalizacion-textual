@@ -632,7 +632,7 @@ native="$PWD/.runtime/mvp-general-development/native-ct2l-text-dq-q3-exact-repea
 audit_dir=$(mktemp -d /tmp/tfg-memoryguard.XXXXXX)
 archive=/tmp/opencode
 PYTHONPATH="$native:$native/src" "$archive/venvs/dq-pilot-arm64-v1/bin/python" -B \
-  scripts/replay_memory_guard.py --archive .runtime \
+  -m fases.04_integracion_ia.Infraestructura.scripts.replay_memory_guard --archive .runtime \
   --archive "$archive/dq-gb10-integrated-6Dc7Go9W" \
   --archive "$archive/dq-pilot20-real-phase-b-run-v4" \
   --archive "$archive/dq-pilot19-resident-phase-b-cpu-v1" \
@@ -644,7 +644,7 @@ PYTHONPATH="$native:$native/src" "$archive/venvs/dq-pilot-arm64-v1/bin/python" -
 
 El resultado archivado tiene SHA-256
 `b31747f03cf988c5b2964c98d1a294f7599616eb8168bdad70c911b40f186c7a`.
-[Implementación del replay](../scripts/replay_memory_guard.py).
+[Implementación del replay](../fases/04_integracion_ia/Infraestructura/scripts/replay_memory_guard.py).
 
 ## Recuperación nocturna para 400 filas
 

@@ -354,3 +354,38 @@ def test_mounted_dq_worker_only_exits_successfully_after_matching_ack(tmp_path, 
 
     monkeypatch.setattr(worker, "sleep", acknowledge)
     assert worker.wait_for_supervised_release(output, control, "c" * 64, 0) == (0 if matching else 125)
+
+
+def test_supervised_reset_requires_a_fresh_healthy_sample(tmp_path, monkeypatch):
+    from scripts import pgx_cuda_context_close as device
+
+    path = tmp_path / "monitor.jsonl"
+    now = 5_000_000_000
+    monkeypatch.setattr(device, "monotonic_ns", lambda: now)
+    row = dict(operation_sha256="b"*64, monotonic_ns=now-980_000_000, cuda=[], ollama=[], memory_guard="OK")
+    path.write_text(json.dumps(row)+"\n")
+    states = iter(["WARNING", "OK"])
+
+    def sample(_seconds):
+        nonlocal now
+        now += 1_000_000_000
+        with path.open("a") as log:
+            log.write(json.dumps(dict(row, monotonic_ns=now, memory_guard=next(states)))+"\n")
+
+    monkeypatch.setattr(device, "sleep", sample)
+    device.wait_for_close_sample(path, row["operation_sha256"])
+    assert now == 7_000_000_000
+    for change in (dict(operation_sha256="c"*64), dict(cuda=["foreign"]), dict(ollama=["busy"]),
+                   dict(memory_guard="STOP"), dict(monotonic_ns=now+1)):
+        path.write_text(json.dumps({**row, "monotonic_ns":now, **change})+"\n")
+        with pytest.raises(ValueError, match="no admisible"):
+            device.wait_for_close_sample(path, row["operation_sha256"])
+
+    def advance(_seconds):
+        nonlocal now
+        now += 500_000_000
+
+    monkeypatch.setattr(device, "sleep", advance)
+    path.write_text(json.dumps(row)+"\n{")
+    with pytest.raises(ValueError, match="Sin muestra reciente"):
+        device.wait_for_close_sample(path, row["operation_sha256"])

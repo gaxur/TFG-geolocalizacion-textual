@@ -731,3 +731,31 @@ def test_monitor_veto_memoria(tmp_path,monkeypatch,change):
     else:
         assert session.verify_memory_stop(api,cfg,stage)==record
     check.assert_called_once_with(api,cfg,stage,admitted=False)
+
+
+def test_cuota_continuidad_q2_exige_un_consumo_y_distingue_entregas():
+    proof = {name:installer.digest(name) for name in ("operation","request","result","release","output")}
+    before = dict(lectura(), attempt=1, quota=1, released=1)
+    after = dict(lectura(), attempt=3, quota=3, released=4)
+    session.check_quota(installer, before, before=True, prior=proof)
+    session.check_quota(installer, after, before=False, prior=proof)
+    for reading in (lectura(), dict(before, attempt=2), dict(before, quota=0), dict(before, released=2),
+                    dict(before, remaining={"codex/primary":0})):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, reading, before=True, prior=proof)
+    for reading in (dict(after, attempt=4), dict(after, released=5), dict(after, quota=2)):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, reading, before=False, prior=proof)
+    for reading in (before, after):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, reading, before=reading is before)
+
+
+@pytest.mark.parametrize("round_changed", [1,2,3])
+def test_cierre_continuidad_q2_solo_recupera_primera_respuesta(tmp_path, round_changed):
+    receipts = [dict(round=n, sha256=installer.digest(n), cached=n==1, generated=True) for n in (1,2,3)]
+    receipts[round_changed-1]["cached"] = round_changed!=1
+    counts = dict(rankings=4, turns=3, panels=3, receipts=receipts, stop_code="MAX_ROUNDS")
+    result = dict(reservations=[], closed=["handoff"], actors=dict(issuer=0,operator=0,runner=0), runner_metrics=counts)
+    with pytest.raises(ValueError, match=f"Q{round_changed}"):
+        session.check_dialogue_close(installer, tmp_path, result, dict(attempt=3, quota=3, released=4), prior={})

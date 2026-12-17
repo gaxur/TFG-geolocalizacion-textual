@@ -1,5 +1,41 @@
 # Registro de experimentos
 
+## Cierre voluntario de GPU entre sondeos
+
+**17 de diciembre, 01:02 CET.** A partir de la [coincidencia observada](#coincidencia-del-cierre-cuda-con-una-lectura-de-ocupación), el [trabajador DQ supervisado](../scripts/pgx_native_dq_worker.py) y [Qwen textual](../scripts/pgx_native_qwen.py) consultan la última línea completa de su registro antes de retirar el contexto. Una muestra favorable debe tener como máximo 200 ms. Ante aviso o escritura incompleta se espera otra lectura hasta un máximo de tres segundos. Una marca de parada, otro trabajo o presencia de actividad inaceptable impide el cierre favorable. La muestra posterior y la liberación siguen siendo obligatorias. El monitor no se cambia.
+
+En siete series selladas (evidencia local) los intervalos contiguos al cierre midieron al menos 1.057,459 ms. La llamada de liberación más larga duró 123,893 ms. En la reproducción temporal de seis de los siete puntos, el trabajador habría esperado. En el caso vetado se rechazaron tanto el aviso previo como la parada. No se puede deducir qué habría visto el siguiente sondeo con otro instante de cierre.
+
+El perfil de desarrollo (evidencia local) incorpora el auxiliar de cierre, los dos trabajadores y la conciliación de uso en custodia. Al incorporar los cambios simultáneos de los permisos por sesión coincidieron las dos composiciones de 309 archivos, con huella `0a25db21917c1f05cc0762539fc98c2754204d63fd02d64adfbcd3fe8ddbf7cf`. 54 comprobaciones de cierre y montaje (evidencia local) y 29 del adaptador, permisos y sesión (evidencia local) pasaron. Falta promoción y prueba nativa de la corrección.
+
+## Coincidencia del cierre CUDA con una lectura de ocupación
+
+**17 de diciembre, 00:56:49 CET.** La continuación de V05 alcanzó E1 y el panel Q2. El primer intento de Q2 se descartó y el segundo llegó al cierre del proceso. La muestra 26 devolvió `memory_telemetry_unavailable` con `Ocupación de GB10 no acreditada`. El sello de la serie coincide con la decisión. El recibo CUDA del mismo trabajo registró código 0. La lectura fallida terminó 98,758 ms después del inicio y 25,135 ms antes del final de `cudaDeviceReset`. En los cuatro DQ anteriores de la ventana ninguna lectura terminó dentro de esa llamada. La coincidencia temporal está medida. El mensaje común de la sonda no identifica cuál de sus predicados falló.
+
+Se conserva `STOPPED_MEMORY`. La muestra anterior era `WARNING` por un aviso aislado de PSI, con 0 bytes de swap del proceso. Sigue sin acreditarse la ocupación final. La corrección se aplica al [cierre del worker](../scripts/pgx_cuda_context_close.py) de desarrollo. El supervisor mantiene todas las lecturas, la cadencia y los vetos.
+
+Q1 consta recuperada con 0,008571 s de intercambio. Su tiempo de generación original sigue en 6,053887 s. La cuenta permaneció en un 70 % primario, con un intento, una lectura de consumo y dos entregas acumuladas. No se generó otra respuesta. El emisor terminó con 0, operador y ejecutor con 1, sin reservas pendientes. A las 00:56:56 respondían con 200 el frontal y las tres rutas de salud. Se confirmó el retorno de los cinco servicios sin ajustes de sesión.
+
+## Activación de la continuidad de Q1 en PGX
+
+**17 de diciembre, 00:41 CET.** El paquete local con SHA-256 `558f3002df77bd360403993563bb73cbafdf645b8d077d7098ea6b4ae3f73e59` superó la conciliación de los registros privados y la consulta de cuota del observador. Se conservaron diez originales en `salida-q2/`. El supervisor activó el [perfil comprobado](#continuidad-de-q1-y-admisión-de-q2-sin-despacho) con otra identidad de sesión y permiso de desarrollo. A las 00:41:15 había un intento consumido, una anotación de cuota, una entrega y un 70 % de saldo primario. El vencimiento continuó fijado a la 01:28:49 CET.
+
+**00:43–00:50 CET.** E0 se cerró con Qwen y CT2L liberados. Q1 volvió a requerir tres intentos y dos revisiones. El emisor publicó una solicitud con la misma descripción, pregunta, historial e identificador de desarrollo que en el expediente anterior. El observador y el presupuesto conservaron sus huellas. A las 00:50:32 constaban nueve cierres, incluido el del observador. Verificar el origen de la respuesta en la proyección final del ejecutor.
+
+## Contraste de descartes del controlador y del emisor
+
+**17 de diciembre, 00:43–00:47 CET.** Pruebas sin inferencia. En el [perfil protegido](#activación-de-la-continuidad-de-q1-en-pgx), los ocho dictámenes sintéticos de `make_receipt` dieron el mismo nivel y los mismos motivos al ejecutor y al emisor. A y B admiten. R, P, G, H, F y L rechazan por redundancia, premisa, referente, observabilidad, entorno físico e idioma respectivamente.
+
+En la copia de desarrollo, las equivalencias de redacción se cotejan con el [comparador del controlador](../backend/atlas_api/dialogue_sessions.py). Se comprueban el texto anterior, la ronda y la procedencia. En siete [pruebas de proyección](../tests/test_pgx_released_projection.py) se cubrieron las tres procedencias, las referencias internas, las preguntas incompletas y las dos vías de rechazo estructural. Seis [pruebas de contabilidad](../fases/04_integracion_ia/Infraestructura/tests/test_development_trajectory_receipts.py) comprobaron los motivos nativos de `INVALID_QUESTION` y la denegación ante un ticket ausente o un cierre incompatible. El [cotejo del supervisor](../src/tfg_phase0/development_review_authority.py) solo consulta el estado de la operación. Se conservan los motivos técnicos y de recursos. Estos cambios de desarrollo son posteriores al perfil activado a las 00:41.
+
+## Continuidad de Q1 y admisión de Q2 sin despacho
+
+**17 de diciembre, 00:31–00:40 CET.** Tras el [veto de Q2](#primer-intercambio-completo-y-control-de-redundancia-de-q2), la comprobación pública del [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) cotejó 61 entradas de registro, 13 cierres, ocho liberaciones nativas, dos revisiones y diez salidas. Se confirmó la salida de los tres actores y la ausencia de reservas. La última lectura del expediente seguía siendo un intento, una anotación de cuota y una entrega.
+
+El candidato `ebcaf90c6dac12f2c2760ccdba8a065a33b02266428fa89147ebc929e55f9da9` superó `PGX_V11_OK`. Frente a `9c118e93` solo cambian el [emisor](../scripts/pgx_publish_reserved_operation.py) y el inventario del perfil. Con la entrada y el resultado liberados de Q2 se reconstruyó el rechazo `nonredundant`, anterior a la revisión dirigida. Tras serializar el registro, el nuevo emisor produjo `REJECTED_AND_RELEASED` y mantuvo cinco vetos ante alteraciones o agotamiento. El terminal del expediente original sigue siendo `TERMINAL_VETO`.
+
+Seis recorridos locales desde ese prefijo llegaron al traspaso de E3 sin emitir permisos. En un directorio temporal, con expediente sintético y sustitutos de autenticación y modelo, dos sesiones produjeron tres intentos, tres anotaciones de cuota y cuatro entregas. La segunda entrega de Q1 conservó el recibo de generación con una operación distinta. La simulación del libro privado y de los contadores rechazó siete y ocho discrepancias respectivamente. Pasaron cinco pruebas nuevas de [admisión](../tests/test_pgx_released_projection.py) y [continuidad](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py). Estas pruebas no acreditan el despacho de Q2, B-11 ni una variante completa.
+
 ## Recuperación protegida del rechazo estructural de Q1
 
 **17 de diciembre, 00:11–00:16 CET.** El perfil `9c118e93` admitió y liberó Qwen y CT2L en E0 y cerró el panel de Q1. La primera generación DQ terminó con `SUCCEEDED` y liberación verificada. Se reprodujo el mismo literal que en el [veto de las 23:48](#generación-protegida-y-veto-previo-a-la-revisión). La solicitud de `dq-a2-q1` se publicó y reservó bajo el mismo permiso, con identificador de operación e historial de terminales distintos. Al cotejar ambas capturas firmadas solo cambió `question_recovery`. La segunda incluyó el rechazo semántico `single_question` y el literal exacto de la proyección liberada. No se emitieron una revisión ni una concesión del observador para la pregunta rechazada. La transición real al segundo intento queda acreditada en desarrollo.
@@ -20,13 +56,39 @@ La prueba de agotamiento alcanzó los tres rechazos de revisión, publicó el av
 
 **17 de diciembre de 2026, 00:02–00:07 CET.** Tras el [cierre por veto](#cierre-de-la-espera-tras-el-veto-de-q1), el siguiente expediente admitió Qwen y CT2L en 120,523 s hasta E0. DQ registró una carga y una generación con 21,174 s de tiempo interno. El terminal fue `STOPPED_MEMORY` por `host_resource_guard` tras 108,716 s desde la inscripción de DQ. Las tres liberaciones y las huellas de monitor concuerdan. El tiempo acumulado hasta este terminal fue de 253,123 s. Se conserva el intento fallido completo. La generación no es admisible para revisión ni para el observador.
 
-La muestra 19 dio `host_swap_or_oom`. El único incremento bloqueante fue `pswpin +1` en el host, de 4.096 bytes por página, en 1,060 s. El host mantenía 108,284 GiB disponibles y PSI medio de diez segundos igual a cero. No se observó incremento de presión, recuperación directa o eventos de memoria del grupo, ni intercambio en el proceso. Estos contadores no identifican al causante. El proceso salió con código 125, sin OOM. Las muestras carecen de `memory_swap_current`, `memory_peak_bytes` y `memory_max_bytes` y no existe una muestra posterior de confirmación. [La política ordinaria](../scripts/personal_memory_policy.py) requiere evidencia adicional antes de clasificar una lectura aislada. El veto se mantiene.
+La muestra 19 dio `host_swap_or_oom`. El único incremento bloqueante fue `pswpin +1` en el host, de 4.096 bytes por página, en 1,060 s. El host mantenía 108,284 GiB disponibles y PSI medio de diez segundos igual a cero. No se observó incremento de presión, recuperación directa o eventos de memoria del grupo. Estos contadores no identifican al causante. El proceso salió con código 125, sin OOM.
+
+**Corrección de la interpretación del intercambio local, 00:48 CET.** El [muestreo de DQ56](../research/dq_pilot56_host.py) usa `target_pid=None`. El [proveedor](../research/dq_pilot_resident_monitor_v1.py) inicializa `process_swap_bytes` a cero y solo consulta `VmSwap` con un PID. El cero de este expediente no acredita ausencia de intercambio local. El grupo aporta presión, eventos y uso de memoria, pero falta `memory.swap.current`. La [orden de lanzamiento de PGX](../src/tfg_phase0/pgx_host_launch_policy.py) fija `MemorySwapMax=0` para CT2L. Esa condición no se puede atribuir a DQ. Las tres fuentes coinciden byte a byte con los perfiles `9c118e93` y `ebcaf90c`.
+
+El monitor protegido detiene la operación ante una entrada de páginas del host. La [política ordinaria](../scripts/personal_memory_policy.py) conserva el aviso pendiente solo si verifica, entre otras condiciones, dos lecturas del intercambio local iguales a cero, los contadores de presión y el límite acumulado de lecturas. Requiere además confirmación posterior. El expediente carece de esas lecturas y de confirmación. Tampoco se registraron `memory_peak_bytes` ni `memory_max_bytes`. Se mantiene el veto original y la política protegida sin cambios.
 
 Al cierre no quedaban reservas. Los tres actores terminaron. La cuota primaria antes y después fue del 72 %, con cero intentos, anotaciones de consumo y entregas de Terra. A las 00:07:46 seguían activos los cinco servicios de Atlas y la unidad personal, sin ajustes temporales de sesión. El frontal respondió HTTP 200 en las cuatro rutas comprobadas.
 
 **00:08–00:10 CET.** El SHA-256 del monitor coincide con el postflight. La última muestra de 19 activó la parada y el terminal no contiene resultado ni huella de salida. Se mantuvieron dos originales en el buzón y un permiso ya utilizado. El [control de conciliación](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) distingue este caso del rechazo estructural con salida. Se cotejan la reserva, el veto, el monitor, el cierre y el inventario de 42 archivos. Pasaron 15 [comprobaciones específicas](../fases/04_integracion_ia/Infraestructura/tests/test_retirada_e0.py). Durante una observación sin despacho de 61 lecturas en 120 s no variaron los contadores de intercambio, recuperación directa, OOM ni los acumulados de PSI. El mínimo de MemAvailable fue de 114.257.016 KiB. La observación no concede permisos ni garantiza la estabilidad de otra operación. La sesión nueva exige autorización propia y mantiene la política de memoria sin cambios.
 
 **00:11 CET.** Se archivaron las dos salidas admitidas de E0 tras el cotejo de las tres liberaciones y del veto. El [controlador](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) conservó el perfil instalado sin volver a promoverlo. Se comprobaron otra identidad de sesión y otra autoridad, con 33 posiciones potenciales de desarrollo. La lectura de las 00:11:22 dio un 72 % de cuota primaria restante y cero intentos, anotaciones de consumo y entregas. Continúa el límite de tres respuestas incluidas hasta la 01:28:49 CET.
+
+## Permiso del lote visual tras la entrega textual
+
+**17 de diciembre de 2026, 00:48 CET.** El [intermediario](../src/tfg_phase0/pgx_supervisor_broker.py) rechazó con `PGX_GPU_PERMISSION_DIVERGENT` la construcción del puerto de un lote de desarrollo con el permiso de texto aún vinculado al supervisor. El emisor asigna al refinamiento un manifiesto propio y el cambio altera la huella del permiso. Esta comprobación local no lanzó un modelo.
+
+La [sesión de desarrollo](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) prepara el cambio de perfil tras el traspaso de E0 o E3. En la copia restaurada, el puerto del lote se pudo construir con la huella correcta, sin cambiar la política, el vencimiento o la sesión. La [comprobación de montaje](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_session_supply.py) rechazó la vista de texto residual, recuperó el ajuste anterior y permitió retirar ambos canales después de un relevo válido. Se sustituyeron el gestor de servicios y la reserva real. 42 pruebas dirigidas (evidencia local) superadas. Falta observar la transición con lote nativo en una variante visual autorizada. El paquete de V05 en curso no cambia.
+
+## Parches históricos y pruebas de navegador por componente
+
+**17 de diciembre de 2026, 00:53 CET.** Las dos comprobaciones I20 se organizaron bajo [Frontend](../fases/04_integracion_ia/Frontend/README.md). De los doce parches históricos, tres corresponden a la integración de DialogueVPR e infraestructura. Los nueve de experimentos se reparten entre CT2L, Qwen y DialogueVPR. La relación local (evidencia local) contiene las huellas anteriores y posteriores.
+
+La comparación binaria, `git apply --numstat` para los parches y `node --check` para los módulos coincidieron en la copia restaurada. Se actualizaron cuatro enlaces del registro. No se aplicaron parches a las fuentes de terceros ni se abrieron sesiones de navegador. Se conservó en su ruta de despliegue el parche secuencial consumido por el perfil exterior.
+
+## Traslado de dos herramientas de infraestructura y ocho de experimentos
+
+**17 de diciembre de 2026, 00:38 CET.** Las dos herramientas de reproducción de MemoryGuard pasan a la fase 4. En la fase 5 se agrupan dos entradas de CrossText2Loc, dos de DialogueVPR, una de Qwen, dos de VLM y una de inventario de calibración. Se actualizaron la [tabla de rutas](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) y los consumidores documentales. Se conserva la ubicación de instalación del inventario en PGX.
+
+Las diez ayudas coincidieron byte por byte con las de los programas de partida en una copia aislada con red y escrituras denegadas. El registro local (evidencia local) recoge las huellas. Se mantuvo junto a F53 la utilidad de comprobaciones pendientes que intenta abrir un expediente histórico durante la importación, incluso al pedir ayuda. No se ejecutó ninguna inferencia para este traslado.
+
+## Restauración y respaldo después del primer intercambio
+
+**17 de diciembre, 00:30–00:32 CET.** A las 00:30:10 se restauraron 2.286 rutas con el incremento local de 511 cambios y 409 retiradas respecto a su base. Se comprobaron los 29 componentes y las 760 reubicaciones. El [respaldo de GitHub](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ae697ef9a9259c80aa9ea97877abee31189b2760) contiene 2.312 entradas con las exclusiones del [historial](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-públicas-previas-a-la-campaña). Su árbol `d6b8dd6e314d42da77de183e5a984657b0270be5` coincidió al descargarlo de nuevo. El primer cotejo dio 157 pruebas superadas y una omitida. Tras sustituir un identificador de prueba y añadir el cotejo de la petición previa, se repitieron 20 pruebas afectadas, todas correctas. Estos dos recuentos se solapan.
 
 ## Preparación de capas del frontal de Madrid
 
@@ -7649,7 +7711,7 @@ pesos textuales duró 2,259 s y terminó con 495.286.272 B asignados y
 553.648.128 B reservados en CUDA. Pico RSS registrado de 1.594.232.832 B.
 Se verificaron los 253 cosenos ordenados, el Top-50 persistente y el
 corte Top-10 de la sesión. DQ-Pilot seleccionó nueve fotografías.
-[Carga textual](../scripts/dialogue_ct2l_text_only.patch) ·
+[Carga textual](../fases/05_experimentos/CT2L/parches/dialogue_ct2l_text_only.patch) ·
 Recibo offline (evidencia local) ·
 Expediente E0 (evidencia local).
 
@@ -7663,7 +7725,7 @@ El ajuste de recuperación desactiva THP solo en el worker H26. Una
 prueba local con una región de 8 MiB y `MADV_HUGEPAGE` observó 8 MiB de
 THP antes del ajuste y 0 después. El preflight real verificó el ajuste
 con el mismo panel, modelo y parámetros de generación.
-[Ajuste THP](../scripts/dialogue_h26_dq_thp.patch) ·
+[Ajuste THP](../fases/05_experimentos/DialogueVPR/parches/dialogue_h26_dq_thp.patch) ·
 Expediente del primer Q1 (evidencia local).
 
 ### Parada de Q1 con THP desactivado en el worker
@@ -7719,7 +7781,7 @@ El prefill quedó censurado antes del primer token. La evidencia no
 atribuye el reclaim global al worker ni respalda reducir las vistas.
 El expediente conserva el único lanzamiento y los dos terminales
 anteriores de Q1. B-11 permanece activo.
-[Parche 8/1](../scripts/dialogue_h26_dq_parallelism.patch) ·
+[Parche 8/1](../fases/05_experimentos/DialogueVPR/parches/dialogue_h26_dq_parallelism.patch) ·
 Validación (evidencia local) ·
 Resumen por fases y postflight (evidencia local) ·
 Recibo Chromium (evidencia local).
@@ -8270,7 +8332,7 @@ posiciones, delta RoPE, KV, logits y cuatro tokens greedy. La prueba
 ejercitó el borde de un bloque y la restauración de la MLP para
 decodificar. Se verificó la igualdad de las entradas reales de Q1,
 incluidos prompt, nueve fotografías, 253 cosenos, Top-50 y Top-10.
-[Parche](../scripts/dialogue_h26_dq_prefill_mlp.patch) ·
+[Parche](../fases/05_experimentos/DialogueVPR/parches/dialogue_h26_dq_prefill_mlp.patch) ·
 Sonda multimodal (evidencia local).
 
 La operación `ID_LOCAL` consumió un

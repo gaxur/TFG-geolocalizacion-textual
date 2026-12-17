@@ -206,3 +206,54 @@ def test_invalid_structure_counts_failed_attempt_without_credit():
     row["question_admission"]["level"] = "B"
     with pytest.raises(ValueError):
         account(state)
+
+
+@pytest.mark.parametrize("issue", [
+    "invalid_output", "single_question", "nonredundant", "incomplete_question",
+    "internal_or_ambiguous_reference", "physical_environment",
+])
+def test_rechazo_pgx_exige_el_terminal_de_su_ticket(issue):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from src.tfg_phase0.development_review_authority import verify_rejected_dispatch
+    from backend.atlas_api.dialogue_workers import StagePending
+
+    state = make_state()
+    state["source"] = "supervised"
+    row = state["question_recoveries"]["0"][0]["attempt"]
+    op = row["operation"]
+    op.update(source="supervised", input_sha256=digest("input"))
+    authority, key = digest("authority"), digest(op)
+    receipt = dict(operation_sha256=key, reservation_sha256=digest("reservation"),
+                   terminal_sha256=digest("terminal"), release_sha256=digest("release"),
+                   status="INVALID_QUESTION", question_issue=issue)
+    receipt["sha256"] = digest(receipt)
+    telemetry = dict(question_issue=issue, supervisor_terminal=receipt, pgx_authority_sha256=authority)
+    row.update(status="INVALID_QUESTION",
+               terminal=dict(**op,status="INVALID_QUESTION",result={},released=True,telemetry=telemetry),
+               question_review=dict(status="REJECTED",review_issue=issue,source="question_structure"),
+               question_admission=dict(level="C",reasons=[issue]))
+    proof = account(state)
+    assert proof["notes"]["native_invalid"] == 1 and proof["logical_counts"]["review"] == 8
+    assert proof["logical_counts"]["dq_pilot"] == 9 and not proof["dispatch_allowed"]
+    ticket = dict(operation=op, authority_sha256=authority, operation_sha256=key)
+    port = SimpleNamespace(_ticket=Mock(return_value=ticket), client=SimpleNamespace(call=Mock(return_value=receipt)))
+    assert verify_rejected_dispatch(port, row) == key
+    port.client.call.assert_called_once_with("status", session_id=state["id"], operation_sha256=key)
+    for field in ("reservation_sha256", "terminal_sha256", "release_sha256", "question_issue"):
+        port.client.call.return_value = dict(receipt, **{field:digest("otro")})
+        with pytest.raises(ValueError):
+            verify_rejected_dispatch(port, row)
+    port.client.call.reset_mock()
+    for field in ("authority_sha256", "operation_sha256"):
+        port._ticket.return_value = dict(ticket, **{field:digest("otro")})
+        with pytest.raises(ValueError):
+            verify_rejected_dispatch(port, row)
+    port._ticket.side_effect = StagePending("awaiting_authorization", None)
+    with pytest.raises(ValueError):
+        verify_rejected_dispatch(port, row)
+    port.client.call.assert_not_called()
+    for field in ("sha256", "status", "question_issue", "reservation_sha256"):
+        telemetry["supervisor_terminal"] = dict(receipt, **{field:digest("otro")})
+        with pytest.raises(ValueError):
+            account(state)

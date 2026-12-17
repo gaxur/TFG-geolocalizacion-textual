@@ -95,8 +95,13 @@ if __name__ == "__main__":
         spec = spec_from_file_location("atlas_pgx_cuda_context_close", close_path)
         close = module_from_spec(spec)
         spec.loader.exec_module(close)
-        proof = close.reset_own_cuda_context()
-        proof["operation_sha256"] = manifest["plan"]["operation_sha256"]
+        key = manifest["plan"]["operation_sha256"]
+        if supervised_close is not None:
+            control = Path(arguments[arguments.index("--authorization") + 1]).parent
+            proof = close.reset_own_cuda_context(monitor=control/"monitor.jsonl", operation_sha256=key)
+        else:
+            proof = close.reset_own_cuda_context()
+        proof["operation_sha256"] = key
         output = Path(arguments[arguments.index("--output-root") + 1])
         with (output/"cuda-close.json").open("x", encoding="utf-8") as file:
             json.dump(proof, file, sort_keys=True)
@@ -104,7 +109,6 @@ if __name__ == "__main__":
             file.flush()
             os.fsync(file.fileno())
         if supervised_close is not None:
-            control = Path(arguments[arguments.index("--authorization") + 1]).parent
-            os._exit(wait_for_supervised_release(output, control, proof["operation_sha256"], result.code))
+            os._exit(wait_for_supervised_release(output, control, key, result.code))
         sleep(1.2)
         os._exit(result.code)

@@ -172,7 +172,7 @@ pendiente de autorización singular y preflight vivo.
 
 SHA-256 `a2400b998fe06df77c23f4af82e40503e0db95dab66199a2e8ec561c2e79782c`.
 Alcance sucesor (evidencia local) ·
-[Preparación offline](../scripts/prepare_ordinary_qwen_successor.py).
+[Preparación offline](../fases/05_experimentos/Qwen/scripts/prepare_ordinary_qwen_successor.py).
 
 `dialogue-plaza-observations-v1` compara observaciones reconocibles de
 plaza y tiene prioridad en modo general. El control con dos bancos pasó

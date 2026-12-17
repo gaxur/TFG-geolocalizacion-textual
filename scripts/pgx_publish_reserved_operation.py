@@ -22,7 +22,7 @@ from src.tfg_phase0.pgx_observer_dispatch import (
 from src.tfg_phase0.pgx_operational_registry import (
     MOUNT_LIMIT, PendingEvidence, SessionIssuer, protected_directory, publish_reserved,
 )
-from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must
+from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_session
 
 
 def _ledger(config, custodian_uid, materialize=None):
@@ -145,8 +145,8 @@ def grant_order(checked, permission, pin, plan):
     return {**body,"sha256":digest(body)}
 
 
-def confirmed_observation_rejection(record, payload, question):
-    """Reproducir la admisión anterior a la revisión, aún sin huella de ronda."""
+def observation_matches(record, payload, question, issue_expected):
+    """Cotejar el control anterior a la revisión, incluido su resultado favorable."""
     from dataclasses import asdict
     from src.tfg_phase0 import dq_iterative_context as context, dq_recovery_policy
 
@@ -169,36 +169,79 @@ def confirmed_observation_rejection(record, payload, question):
             if reason and not issue:
                 issue = "grounded_options_or_neutral"
     # Las tuplas del objetivo se serializan como listas en el registro persistido.
-    if not issue or digest(record.get("semantic_target")) != digest(target_record):
+    if issue != issue_expected or digest(record.get("semantic_target")) != digest(target_record):
         return False
     check = {**ledger.evidence(observed), "relations": ledger.spatial_evidence(question),
              "issue": issue, "literal": question}
-    return (digest(record["observation_check"]) == digest(check)
-            and record.get("question_admission") == {"level": "C", "reasons": [issue]}
-            and record["question_review"] == dict(status="REJECTED", review_issue=issue,
-                 rejected_literal=question, source="question_structure"))
+    return digest(record["observation_check"]) == digest(check)
+
+
+def confirmed_repetition(record, payload, question, projection_sha256):
+    """Reconstruir el primer antecedente con el mismo comparador que usa el controlador."""
+    from backend.atlas_api.dialogue_sessions import reject_repeated_question, StageStopped
+
+    recovery = payload["question_recovery"]
+    prior = recovery.get("previous_rejections", ())
+    retry = recovery.get("rejected_question")
+    turns = payload["history"]
+    proof = {}
+    try:
+        reject_repeated_question(proof, question, [
+            dict(round=None, question=literal, clarifications=[]) for literal in prior
+        ], round_sha256=projection_sha256, source="rejected_in_previous_round")
+        reject_repeated_question(proof, question, turns, round_sha256=projection_sha256)
+        if retry:
+            reject_repeated_question(proof, question, [
+                dict(round=len(turns)+1, question=retry, clarifications=[])
+            ], round_sha256=projection_sha256, source="rejected_in_same_round")
+    except StageStopped as error:
+        return (error.code == "INVALID_QUESTION" and "question_review" in proof
+                and all(record.get(k) == v for k, v in proof.items())
+                and record.get("question_admission") == {"level": "C", "reasons": ["nonredundant"]})
+    return False
 
 
 def confirmed_structural_rejection(entry, payload, result, receipt):
     """Reproducir el filtro de la revisión dirigida a partir de la entrada y la proyección liberada."""
-    from src.tfg_phase0 import dq_iterative_context
+    from backend.atlas_api.dialogue_sessions import PANEL_REFERENCE
+    from src.tfg_phase0 import dq_iterative_context, dq_recovery_policy
     from src.tfg_phase0.development_dialogue_profile import VERSION
 
     record = entry["attempt"]
     review = record.get("question_review", {})
     if (entry.get("category") != "semantic" or entry.get("code") != "INVALID_QUESTION"
             or payload.get("question_recovery", {}).get("version") != VERSION
-            or review.get("source") != "question_structure"):
+            or review.get("source") not in ("question_structure", "question_repetition")):
         return False
     question = result["main_question"]
-    if "round_sha256" not in review:
-        return confirmed_observation_rejection(record, payload, question)
+    valid = dq_recovery_policy.valid_rejected_question(question)
+    if PANEL_REFERENCE.search(question) or not valid:
+        issue = "internal_reference" if PANEL_REFERENCE.search(question) else "incomplete_question"
+        expected = dict(status="REJECTED", review_issue=issue, source="question_structure")
+        if valid:
+            expected["rejected_literal"] = question
+        return (question.count("?") == 1 and not result["clarifications"]
+                and not {"observation_check", "question_repetition", "semantic_target"}.intersection(record)
+                and review == expected and record.get("question_admission") == {"level": "C", "reasons": [issue]})
+    if review["source"] == "question_structure" and "round_sha256" not in review:
+        issue = review.get("review_issue")
+        return (isinstance(issue, str) and bool(issue) and "question_repetition" not in record
+                and observation_matches(record, payload, question, issue)
+                and record.get("question_admission") == {"level": "C", "reasons": [issue]}
+                and review == dict(status="REJECTED", review_issue=issue,
+                                   rejected_literal=question, source="question_structure"))
+    projection = dict(main_question=question, clarifications=result["clarifications"],
+                      native_terminal_sha256=receipt["terminal_sha256"], panel_sha256=result["panel_sha256"])
+    if review["source"] == "question_repetition":
+        return (observation_matches(record, payload, question, None)
+                and confirmed_repetition(record, payload, question, digest(projection)))
+    if "question_repetition" in record or ("observation_check" in record
+            and not observation_matches(record, payload, question, None)):
+        return False
     turns = dq_iterative_context.from_session(payload["original"], payload["history"])["turns"]
     issue, _ = dq_iterative_context.grounded_question_findings(question, payload["original"], turns, directed=True)
     if not issue:
         return False
-    projection = dict(main_question=question, clarifications=result["clarifications"],
-                      native_terminal_sha256=receipt["terminal_sha256"], panel_sha256=result["panel_sha256"])
     return (record.get("question_admission") == {"level": "C", "reasons": [issue]}
             and review == dict(status="REJECTED", review_issue=issue, rejected_literal=question,
                                round_sha256=digest(projection), source="question_structure"))
@@ -918,18 +961,20 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         # tiene acceso a los permisos, nunca al buzón privado del productor.
         publish_veto(inbox, ledger.document, ledger.approval, result["slot"])
         if continuous:
-            publish_veto(Path(config["bindings"]), ledger.document, ledger.approval, result["slot"])
+            publish_veto(Path(config["bindings"]), ledger.document, ledger.approval, result["slot"], by_session=True)
     return result
 
 
-def publish_veto(inbox, document, permission, slot):
-    must(slot in {row["id"] for row in document["stage_order"]}
+def publish_veto(inbox, document, permission, slot, *, by_session=False):
+    must(valid_session(document["session_id"]) and slot in {row["id"] for row in document["stage_order"]}
          and permission["manifest_sha256"] == digest(document)
          and document["session_id"] == permission["session_id"]
          and permission["approved"] is True, "PGX_DERIVATION_AUTHORITY_DIVERGENT")
     stop = dict(status="TERMINAL_VETO", slot=slot, session_id=document["session_id"],
                 permission_sha256=digest(permission))
-    fixed_file(inbox / "terminal-veto.json", canonical_bytes({**stop, "sha256":digest(stop)}))
+    # Solo el directorio de permisos puede compartirse entre distintas sesiones.
+    name = f"{document['session_id']}.terminal-veto.json" if by_session else "terminal-veto.json"
+    fixed_file(inbox / name, canonical_bytes({**stop, "sha256":digest(stop)}))
 
 
 def main():

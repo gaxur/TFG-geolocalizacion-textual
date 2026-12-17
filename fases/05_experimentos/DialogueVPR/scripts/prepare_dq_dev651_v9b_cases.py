@@ -7,7 +7,7 @@ from research.dialoguevpr_qwen3_vl_visual_questions_v1 import MODEL_ID,MODEL_REV
 from research.dialoguevpr_visual_v9b import FEATURE_OSM_FAMILIES,POLICY_ID,POLICY_VERSION,PROMPT_VERSION,build_prompt_v9b,schema_v9b
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 from src.tfg_phase0.question_policy import canonical
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[4]
 CASES={'H29':'8fd71a60a3dbd23ab8a9d799e52d3cb3cb86949eddf9f7d42496e67d0ec45fa7','H36':'66cfc3bbc97547ee4a27156c7845a12c5b98ffa8110614c5c342e568573fa30b'}
 ALLOWED=set().union(*FEATURE_OSM_FAMILIES.values())-{'commercial','fixed_signage'}
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()

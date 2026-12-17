@@ -388,3 +388,115 @@ def test_native_dq_matches_admitted_panel_transcript_and_retrieval(monkeypatch):
             change.setitem(obj, key, wrong)
             with pytest.raises(Denied):
                 verify()
+
+
+def test_rechazo_previo_a_revision_por_redundancia(monkeypatch):
+    """El filtro de observación precede al que sella la proyección para el revisor."""
+    from dataclasses import asdict
+    import json
+    from scripts.pgx_publish_reserved_operation import confirmed_structural_rejection
+    from src.tfg_phase0 import dq_iterative_context as context, dq_semantic_targets as targets
+    from src.tfg_phase0.development_dialogue_profile import VERSION
+    from src.tfg_phase0.dq_observation_ledger import ObservationLedger
+
+    # El perfil exterior unifica los tres módulos al construir la entrega.
+    monkeypatch.setattr(context, "ObservationLedger", ObservationLedger, raising=False)
+    for name in ("selected_target", "target_issue"):
+        monkeypatch.setattr(context, name, getattr(targets, name), raising=False)
+    original = "Veo un edificio de tres plantas."
+    question = "¿Cuántas plantas tiene el edificio?"
+    payload = dict(original=original, history=[], panel=dict(images=[]), question_recovery=dict(version=VERSION))
+    ledger = ObservationLedger(original)
+    observed, issue = ledger.generative_check(question, bounded_open=True, premise_control=True)
+    assert issue == "nonredundant"
+    record = dict(
+        observation_check={**ledger.evidence(observed), "literal": question, "issue": issue,
+                           "relations": ledger.spatial_evidence(question)},
+        question_admission=dict(level="C", reasons=[issue]),
+        question_review=dict(status="REJECTED", review_issue=issue, rejected_literal=question,
+                             source="question_structure"),
+    )
+    target = targets.selected_target(dict(iterative_context=dict(original=original, turns=[]),
+                                          images=[], question_recovery=payload["question_recovery"]))
+    if target:
+        record["semantic_target"] = {**asdict(target), "issue": targets.target_issue(ledger, target, question)}
+    entry = dict(category="semantic", code="INVALID_QUESTION", attempt=json.loads(json.dumps(record)))
+
+    def verify(item):
+        return confirmed_structural_rejection(item, payload, dict(main_question=question), {})
+
+    assert verify(entry)
+    for name in ("observation_check", "question_admission", "question_review", "semantic_target"):
+        changed = deepcopy(entry)
+        changed["attempt"][name] = {"issue": "single_question"}
+        assert not verify(changed)
+    assert not verify(dict(entry, category="memory"))
+    assert not verify(dict(entry, code="INVALID_TERMINAL"))
+
+
+@pytest.mark.parametrize("origin", ["turn", "rejected_in_same_round", "rejected_in_previous_round"])
+def test_equivalencia_del_controlador_exige_el_antecedente_exacto(monkeypatch, origin):
+    from backend.atlas_api.dialogue_sessions import reject_repeated_question
+    from scripts.pgx_publish_reserved_operation import confirmed_structural_rejection
+    from src.tfg_phase0 import dq_iterative_context as context, dq_semantic_targets as targets
+    from src.tfg_phase0.development_dialogue_profile import VERSION
+    from src.tfg_phase0.dq_observation_ledger import ObservationLedger
+
+    monkeypatch.setattr(context, "ObservationLedger", ObservationLedger, raising=False)
+    monkeypatch.setattr(context, "selected_target", targets.selected_target, raising=False)
+    monkeypatch.setattr(context, "target_issue", targets.target_issue, raising=False)
+    old = "¿De qué color es el bordillo que ves?"
+    new = "¿De qué color es el bordillo?"
+    recovery = dict(version=VERSION)
+    earlier = dict(round=1, question=old, clarifications=[], answer="No lo distingo.")
+    turns, binding, rejected = [], {}, []
+    if origin == "turn":
+        turns = [earlier]
+    else:
+        binding["source"] = origin
+        rejected = [old]
+        if origin == "rejected_in_same_round":
+            recovery["rejected_question"] = old
+        else:
+            earlier["round"] = None
+            recovery["previous_rejections"] = rejected
+    ledger = ObservationLedger("Veo una plaza.", turns, rejected)
+    observed, issue = ledger.generative_check(new, bounded_open=True, premise_control=True)
+    assert issue is None
+    payload = dict(original=ledger.original, history=turns, panel=dict(images=[]), question_recovery=recovery)
+    result = dict(main_question=new, clarifications=[], panel_sha256=blocks.digest(payload["panel"]))
+    receipt = dict(terminal_sha256=blocks.digest("DQ"))
+    projection = dict(result, native_terminal_sha256=receipt["terminal_sha256"])
+    record = dict(observation_check={**ledger.evidence(observed), "literal": new, "issue": None,
+                                    "relations": ledger.spatial_evidence(new)})
+    with pytest.raises(StageStopped):
+        reject_repeated_question(record, new, [earlier], round_sha256=blocks.digest(projection), **binding)
+    record["question_admission"] = dict(level="C", reasons=["nonredundant"])
+    entry = dict(category="semantic", code="INVALID_QUESTION", attempt=record)
+    assert confirmed_structural_rejection(entry, payload, result, receipt)
+    for field in ("round_sha256", "prior_literal_sha256", "prior_round", "source"):
+        changed = deepcopy(entry)
+        changed["attempt"]["question_repetition"][field] = "ajeno"
+        assert not confirmed_structural_rejection(changed, payload, result, receipt)
+    assert not confirmed_structural_rejection(entry, payload, result, dict(terminal_sha256=blocks.digest("otra")))
+
+
+@pytest.mark.parametrize("main,reason", [
+    ("¿Qué se ve en la imagen?", "internal_reference"),
+    ("Qué color tiene la puerta?", "incomplete_question"),
+])
+def test_descarte_anterior_al_control_de_observacion(main, reason):
+    from scripts.pgx_publish_reserved_operation import confirmed_structural_rejection
+    from src.tfg_phase0.development_dialogue_profile import VERSION
+    from src.tfg_phase0.dq_recovery_policy import valid_rejected_question
+
+    payload = dict(question_recovery=dict(version=VERSION))
+    review = dict(source="question_structure", status="REJECTED", review_issue=reason)
+    if valid_rejected_question(main):
+        review["rejected_literal"] = main
+    record = dict(question_review=review, question_admission=dict(level="C", reasons=[reason]))
+    entry = dict(category="semantic", code="INVALID_QUESTION", attempt=record)
+    result = dict(main_question=main, clarifications=[])
+    assert confirmed_structural_rejection(entry, payload, result, {})
+    review["review_issue"] = "nonredundant"
+    assert not confirmed_structural_rejection(entry, payload, result, {})

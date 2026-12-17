@@ -1042,7 +1042,7 @@ def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
     from threading import Lock
     from types import SimpleNamespace
     from scripts import pgx_review_producer as producer, pgx_publish_reserved_operation as app
-    from scripts.pgx_development_session import wait_for_issuer
+    from backend.atlas_api.factorial_adapter import check_issuer_veto
     from src.tfg_phase0.factorial_execution import CampaignUnsuccessful
 
     doc, permission = candidate()
@@ -1053,10 +1053,11 @@ def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
     dispatcher = SimpleNamespace(registry=registry, custody_sha256=doc["fixed_inputs"]["custody_receipt"])
     bindings = tmp_path / "bindings"
     bindings.mkdir(mode=0o750)
-    runner = SimpleNamespace(bindings=bindings, publisher_uid=os.geteuid(), authority_sha256=digest(permission))
+    runner = SimpleNamespace(bindings=bindings, publisher_uid=os.geteuid(), session_authorities=None,
+                             authority_for=lambda sid: digest(permission))
     state = {"status": "awaiting_authorization"}
     store = SimpleNamespace(lock=Lock(), load=lambda sid: state)
-    wait_for_issuer(runner, doc["session_id"], store, 0)
+    check_issuer_veto(runner, doc["session_id"], store)
 
     def consume():
         return producer.consume_session(dispatcher, document=doc, permission=permission, work_root=tmp_path,
@@ -1067,12 +1068,12 @@ def test_productor_cierra_tras_veto_validado_sin_otra_espera(tmp_path):
         assert consume() == dict(status="TERMINAL_VETO", slot="qwen-e0", reviews=0)
         app.publish_veto(bindings, doc, permission, "qwen-e0")
         with pytest.raises(CampaignUnsuccessful, match="PGX_TERMINAL_VETO") as closed:
-            wait_for_issuer(runner, doc["session_id"], store, 0)
+            check_issuer_veto(runner, doc["session_id"], store)
         assert closed.value.diagnostic == {"session_id": doc["session_id"], "slot": "qwen-e0"}
     with pytest.raises(Denied):
-        wait_for_issuer(runner, str(uuid4()), store, 0)
+        check_issuer_veto(runner, str(uuid4()), store)
     state["status"] = "text"
-    wait_for_issuer(runner, doc["session_id"], store, 0)
+    check_issuer_veto(runner, doc["session_id"], store)
     path = inbox / "terminal-veto.json"
     original = json.loads(path.read_bytes())
     for k, v in (("slot", "inexistente"), ("permission_sha256", "0"*64), ("session_id", str(uuid4())),

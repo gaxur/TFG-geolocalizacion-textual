@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Prepara H26/E0 visual con presupuesto 512 y semántica congelada."""
 from __future__ import annotations
-import argparse,hashlib,json,shutil,sys
+import argparse,hashlib,json,shutil
 from pathlib import Path
-ROOT_BOOTSTRAP=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT_BOOTSTRAP))
 from scripts.run_dq_dev66_visual_docker import tree_sha
-ROOT=Path(__file__).resolve().parents[1];SEMANTIC=('aliases.json','cache-manifest.json','context.json','decision-schema.json','panel.json')
+ROOT=Path(__file__).resolve().parents[4];SEMANTIC=('aliases.json','cache-manifest.json','context.json','decision-schema.json','panel.json')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def canonical(v):return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 def write(p,d):p.write_bytes(canonical(d)+b'\n')

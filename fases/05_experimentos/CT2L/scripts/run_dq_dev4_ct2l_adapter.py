@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,hashlib,json,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4]
 from research.ct2l_supervisor_v2 import candidate_ids_hash,run_once,sha
 from research.dialogue_transition_runner_dqdev2 import DialogueTransitionError,expected_call,validate_authorization,validate_plan
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic

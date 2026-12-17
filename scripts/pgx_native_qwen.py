@@ -287,7 +287,7 @@ class Adapter:
                 "release_sha256": sha256(receipt.read_bytes()).hexdigest()}
 
 
-def reset_own_cuda_context():
+def reset_own_cuda_context(*, monitor=None, operation_sha256=None):
     """Separar la última carga de la retirada del contexto bajo el mismo monitor."""
     import torch
     from scripts.pgx_cuda_context_close import reset_own_cuda_context as close
@@ -297,7 +297,7 @@ def reset_own_cuda_context():
     torch.cuda.synchronize()
     start = monotonic_ns()
     sleep(1.2)
-    receipt = close()
+    receipt = close(monitor=monitor, operation_sha256=operation_sha256)
     return {**receipt, "synchronized_ns": start}
 
 
@@ -362,7 +362,7 @@ def worker(directory, native_runtime):
     if "cartographic_fidelity" in expected:
         result["format_proof"] = proof["format_proof"]
     if expected.get("explicit_cuda_close"):
-        proof["cuda_close"] = reset_own_cuda_context()
+        proof["cuda_close"] = reset_own_cuda_context(monitor=control/"monitor.jsonl", operation_sha256=key)
     publish_worker(output / "result.json", native_bytes({"operation_sha256": key, "result": result}))
     publish_worker(output / "worker-cuda.json", native_bytes({
         **proof, "operation_sha256": key, "identity": armed, "device": "cuda", "result_sha256": digest(result),

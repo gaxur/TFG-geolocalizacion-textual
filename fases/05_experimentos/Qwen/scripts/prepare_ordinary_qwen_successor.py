@@ -9,8 +9,6 @@ from pathlib import Path
 import sys
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 from scripts import prepare_f53_selector_qualification as preparation
 
 PARENT_SHA = "e0fbf3bf49e6f2bc3a82118ed6d2cf160d7bab0656b514a7c8fd6272a138a1fa"

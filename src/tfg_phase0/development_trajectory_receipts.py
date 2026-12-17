@@ -100,17 +100,31 @@ def account(state):
                 veto=released(entry,"question",index,"INVALID_QUESTION")
                 meta=veto.get("telemetry",{})
                 issue=meta.get("question_issue")
-                require(issue=="internal_or_ambiguous_reference" and veto.get("result")=={}
+                require(veto.get("result")=={}
                         and not meta.get("dq_projection")
                         and entry.get("question_admission")=={"level":"C","reasons":[issue]}
                         and entry.get("question_review")=={"status":"REJECTED","review_issue":issue,
                                                            "source":"question_structure"},"veto de estructura")
                 if veto.get("source")=="simulation" and state.get("source")=="simulation":
-                    require(set(meta)=={"question_issue"},"simulación sin autoridad")
+                    require(issue=="internal_or_ambiguous_reference" and set(meta)=={"question_issue"},
+                            "simulación sin autoridad")
+                elif "pgx_authority_sha256" in meta:
+                    # El puerto protegido entrega el recibo compacto. El cierre
+                    # vuelve a leerlo del supervisor mediante el ticket original.
+                    from .pgx_supervisor_client import verify_terminal
+                    native=meta.get("supervisor_terminal",{})
+                    require(state.get("source")==veto.get("source")=="supervised"
+                            and set(meta)=={"supervisor_terminal","question_issue","pgx_authority_sha256"}
+                            and valid_sha(meta["pgx_authority_sha256"]) and isinstance(native,dict)
+                            and valid_sha(native.get("operation_sha256"))
+                            and native.get("status")=="INVALID_QUESTION"
+                            and native.get("question_issue")==issue,"rechazo protegido de pregunta")
+                    verify_terminal(native,native["operation_sha256"])
                 else:
                     native=meta.get("supervisor_terminal",{})
                     release=native.get("release",{})
-                    require(veto.get("source")=="supervised" and state.get("source")=="supervised"
+                    require(issue=="internal_or_ambiguous_reference"
+                            and veto.get("source")=="supervised" and state.get("source")=="supervised"
                             and native.get("component")=="dq_pilot" and native.get("stage")==f"E{index}"
                             and native.get("status")=="FAILED" and native.get("result") is None
                             and native.get("ground_truth_used") is False

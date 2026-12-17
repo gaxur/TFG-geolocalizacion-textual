@@ -98,13 +98,13 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 464 | Salen 287 programas y 48 enlaces. Quedan 89 entradas de despliegue, 285 con consumidores identificados y 90 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 440 | Salen 297 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 285 con consumidores identificados y 66 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 71 | Once módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 46 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **993** | **775 entradas menos, un 43,8 %**. |
-| `fases` | 238 | 972 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 760 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **969** | **799 entradas menos, un 45,2 %**. |
+| `fases` | 238 | 996 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 784 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -117,6 +117,10 @@ El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinc
 Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas por fase y componente
+
+Los [parches históricos y las pruebas de navegador](../../../docs/EXPERIMENTS.md#parches-históricos-y-pruebas-de-navegador-por-componente) conservan sus bytes y el modo de archivo. El registro (evidencia local) detalla cada ruta y verificación.
+
+[Dos utilidades de MemoryGuard y ocho de experimentos](../../../docs/EXPERIMENTS.md#traslado-de-dos-herramientas-de-infraestructura-y-ocho-de-experimentos) conservan la interfaz de línea de órdenes. El registro del traslado (evidencia local) identifica la huella de cada ayuda y las dos versiones de su fuente.
 
 La [preparación de capas del frontal](../../02_cartografia_osm/Preparacion/README.md#recursos-del-mapa-interactivo) reúne las seis entradas de cuadrícula, teselas, patrimonio, vegetación y ortofotos. Las ayudas funcionan sin descargar imágenes. Las huellas de origen y destino se conservan en el registro local del traslado (evidencia local).
 
@@ -283,7 +287,7 @@ El archivo local (evidencia local) de 900 programas se verificó en dos destinos
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 409 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 433 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu
@@ -393,6 +397,7 @@ Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/
 | 13 | [`063fd236f`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/063fd236ffddc7566db25a1b9638b41d4e20deed) | Reorganizar herramientas de Madrid y experimentos históricos, retirar enlaces redundantes |
 | 14 | [`294257403`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/29425740335e2c2c3993d3c32bb7d30ca95c594f) | Conciliar recibos de las cuatro variantes de diálogo, reabrir recuentos y recuperar plantillas |
 | 15 | [`d9054a9b2`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d9054a9b2a6bd7332d88bdd9165ba8488a26012d) | Acreditar E0 y DQ17, conciliar los rechazos estructurales y recuperar el bloque factorial |
+| 16 | [`ae697ef9a`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ae697ef9a9259c80aa9ea97877abee31189b2760) | Primer intercambio hasta E1, revisión del veto de Q2, cartografía y métricas en sus fases |
 
 Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
 

@@ -8,11 +8,9 @@ import json
 import os
 from pathlib import Path
 import re
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
-from tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
+ROOT = Path(__file__).resolve().parents[4]
+from src.tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
 
 V4 = "atlas-dq56-memory-monitor-v4"
 CPU = "atlas-dq56-cpu-micro-psi-v1"

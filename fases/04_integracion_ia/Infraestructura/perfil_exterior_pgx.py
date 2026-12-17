@@ -34,6 +34,8 @@ CURRENT = (
 )
 SESSION = ("scripts/pgx_development_session.py", "scripts/pgx_materialize_operation_mount.py", "scripts/pgx_review_producer.py", "scripts/pgx_session_supply.py",
            "scripts/pgx_native_qwen.py", "scripts/pgx_native_ct2l.py", "scripts/qwen_vl_gb10_ats_gate.py",
+           "scripts/pgx_native_dq_worker.py", "scripts/pgx_cuda_context_close.py",
+           "src/tfg_phase0/observer_custody_review.py",
            "scripts/prepare_pgx_text_scope.py", "backend/atlas_api/dialogue_pgx.py",
            "src/tfg_phase0/pgx_trajectory_scope.py", "src/tfg_phase0/pgx_operational_registry.py",
            "src/tfg_phase0/pgx_derived_ledger.py")

@@ -13,11 +13,25 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Separar la retirada voluntaria de CUDA del muestreo de ocupación
+
+**PENDIENTE DE VALIDACIÓN.** [Veto en el segundo intento de Q2](EXPERIMENTS.md#coincidencia-del-cierre-cuda-con-una-lectura-de-ocupación) y [comprobación temporal](EXPERIMENTS.md#cierre-voluntario-de-gpu-entre-sondeos). En el perfil de desarrollo desplazar la llamada de liberación al inicio del intervalo entre sondeos, manteniendo el margen de Qwen tras la generación. La duración observada permite ensayar esta separación. Una pausa del proceso o una llamada más lenta aún podrían producir solapamiento. Conservar el veto ante lecturas incoherentes, sin repetirlas ni ocultarlas.
+
+## 2026-12-17 · Alinear la ventana del supervisor con el único lote visual
+
+**PENDIENTE DE VALIDACIÓN.** [Reproducción del rechazo y prueba del relevo](EXPERIMENTS.md#permiso-del-lote-visual-tras-la-entrega-textual). Conservar la igualdad exacta del permiso en el intermediario. En V03, V04, V07 y V08, tras un traspaso liberado y con propuesta visual, vincular al supervisor el permiso del lote con la misma sesión, política y vencimiento. Si cambia un montaje o la vista efectiva difiere, detener el avance. Cuando el filtro omite el modelo, conservar la entrega y los canales originales hasta su retirada.
+
+## 2026-12-17 · Preservar el primer consumo en la continuación de V05
+
+**PENDIENTE DE VALIDACIÓN.** [Prueba de continuidad](EXPERIMENTS.md#continuidad-de-q1-y-admisión-de-q2-sin-despacho). La ventana de desarrollo ya contabiliza una generación. Exigir un permiso de sesión nuevo y una concesión distinta para la misma solicitud de Q1. Comprobar la huella de la solicitud antes de publicar, la respuesta privada original y su liberación. Si cambia la entrada o falta el recibo, detener la continuidad. Se mantienen los tres intentos totales y el vencimiento del presupuesto. Solo pueden quedar dos inferencias nuevas.
+
+Separar el número de entregas del de inferencias. El control habitual sigue exigiendo tres respuestas nuevas. Un cierre con Q1 recuperada solo informa sobre esa modalidad. Acreditar B-11 requiere todavía conciliación independiente y dictamen. No transferir este permiso a otras variantes ni a la campaña.
+
 ## 2026-12-17 · Interpretación del primer intercambio protegido
 
 **PENDIENTE DE VALIDACIÓN.** [E1 y veto de Q2](EXPERIMENTS.md#primer-intercambio-completo-y-control-de-redundancia-de-q2). El permiso de observación de Q1 se consumió. Conservar su recibo y la procedencia de la pregunta como selección de repertorio. Una nueva inferencia de DQ requiere una posición autorizada, el rechazo reproducido desde la entrada y el resultado liberado, y los intentos previos contabilizados. El agotamiento de los intentos debe cerrar la espera de los otros dos procesos sin sustituir el motivo de parada ni autorizar observaciones.
 
-Solo en custodia, `review_included_usage` en el [conciliador](../src/tfg_phase0/observer_custody_review.py) agrega los tokens y las duraciones de tres respuestas nuevas tras contrastar el compromiso completo. Si falta la última lectura, se conserva como desconocida. El saldo es común a la cuenta. Esta sesión parcial no permite emitir ese resumen ni cerrar B-11.
+Solo en custodia, `review_included_usage` en el [conciliador](../src/tfg_phase0/observer_custody_review.py) agrega los tokens y las duraciones tras contrastar el compromiso de las tres respuestas. Si Q1 procede de otra sesión, `previous_first` exige acreditar la misma solicitud, la concesión y el resultado anterior, con liberaciones separadas. Solo se atribuyen a la continuación las dos generaciones nuevas. El control de herencia pasó tres pruebas locales (evidencia local). Si falta la última lectura, se conserva como desconocida. El saldo es común a la cuenta. Esta sesión parcial no permite emitir ese resumen ni cerrar B-11.
 
 ## 2026-12-17 · Conciliar la espera con el veto publicado por el emisor
 
