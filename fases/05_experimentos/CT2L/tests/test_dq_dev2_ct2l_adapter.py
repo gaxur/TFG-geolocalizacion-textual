@@ -20,7 +20,7 @@ def test_adapter_validates_before_subprocess_and_has_no_model_imports():
 
 
 def test_exhaustive_worker_validates_request_before_model_load():
-    source=(ROOT/'scripts/run_dq_dev2_exhaustive_ct2l_worker.py').read_text();assert source.index("request=json.loads")<source.index("CrossText2LocRetriever.load");assert source.index("request DQ-DEV.2 incompatible")<source.index("CrossText2LocRetriever.load");assert "k=253" in source and "candidate_count':253" in source
+    source=(ROOT/'fases/05_experimentos/CT2L/scripts/run_dq_dev2_exhaustive_ct2l_worker.py').read_text();assert source.index("request=json.loads")<source.index("CrossText2LocRetriever.load");assert source.index("request DQ-DEV.2 incompatible")<source.index("CrossText2LocRetriever.load");assert "k=253" in source and "candidate_count':253" in source
 
 
 def test_adapter_publishes_call_named_artifact_for_generic_runner():

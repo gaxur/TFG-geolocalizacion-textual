@@ -38,7 +38,7 @@ def test_model_loaded_entirely_on_single_gpu_in_bf16_sdpa():
 def test_exactly_one_load_zero_inferences_and_no_generation():
     execution = TELEMETRY["execution"]
     assert execution == {"downloads": 0, "generate_called": False, "images_processed": 0, "inferences": 0, "model_loads": 1, "network_used": False, "processor_loaded": False, "queries_processed": 0, "training": False}
-    source = (ROOT / "scripts/dq_pilot9_gpu_load_worker.py").read_text()
+    source = (ROOT / "fases/05_experimentos/DialogueVPR/scripts/dq_pilot9_gpu_load_worker.py").read_text()
     tree = ast.parse(source)
     attributes = [node.func.attr for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
     assert "generate" not in attributes and "forward" not in attributes

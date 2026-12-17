@@ -42,7 +42,7 @@ def test_d1143_builder_contains_no_model_execution_or_network_client():
 
 
 def test_d1143_annotation_validator_has_exact_fixture_gate():
-    source = (ROOT / "scripts/validate_d1143_human_annotation.py").read_text()
+    source = (ROOT / "fases/05_experimentos/VLM/scripts/validate_d1143_human_annotation.py").read_text()
     assert "set(actual) != set(expected_ids)" in source
     assert "annotation_commitment" in source
     assert all(token not in source for token in ("from_pretrained", "torch", "requests", "httpx"))
@@ -96,7 +96,7 @@ def test_d1143_validator_creates_reproducible_commit(tmp_path):
     subprocess.run(
         [
             sys.executable,
-            str(ROOT / "scripts/validate_d1143_human_annotation.py"),
+            str(ROOT / "fases/05_experimentos/VLM/scripts/validate_d1143_human_annotation.py"),
             "--custodial-root",
             str(custodial),
             "--annotation",

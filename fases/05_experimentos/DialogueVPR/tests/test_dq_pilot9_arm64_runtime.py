@@ -59,7 +59,7 @@ def test_chat_template_is_checkpoint_exact():
 
 
 def test_gpu_worker_has_no_generate_call_or_query_image_arguments():
-    source_path = ROOT / "scripts/dq_pilot9_gpu_load_worker.py"
+    source_path = ROOT / "fases/05_experimentos/DialogueVPR/scripts/dq_pilot9_gpu_load_worker.py"
     tree = ast.parse(source_path.read_text())
     called_attributes = [node.func.attr for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
     assert "generate" not in called_attributes
@@ -75,7 +75,7 @@ def test_gpu_request_is_pending_and_strictly_load_only():
     assert AUTH["runtime_sha256"] == sha256(ROOT / "config/dq_pilot9_arm64_runtime.json")
     assert AUTH["checkpoint_manifest_sha256"] == sha256(MODEL / "atlas-checkpoint-manifest.json")
     assert AUTH["cpu_preflight_sha256"] == sha256(CPU)
-    assert AUTH["worker_sha256"] == sha256(ROOT / "scripts/dq_pilot9_gpu_load_worker.py")
+    assert AUTH["worker_sha256"] == sha256(ROOT / "fases/05_experimentos/DialogueVPR/scripts/dq_pilot9_gpu_load_worker.py")
     assert AUTH["model_loads"] == 1 and AUTH["inferences"] == 0
     assert all(AUTH[key] is False for key in ("generate_permitted", "queries_permitted", "images_permitted", "network_permitted", "downloads_permitted", "training_permitted"))
 
@@ -87,7 +87,7 @@ def test_worker_validate_only_finishes_without_gpu_or_outputs(tmp_path):
     result = subprocess.run(
         [
             str(VENV / "bin/python"),
-            str(ROOT / "scripts/dq_pilot9_gpu_load_worker.py"),
+            str(ROOT / "fases/05_experimentos/DialogueVPR/scripts/dq_pilot9_gpu_load_worker.py"),
             "--runtime", str(ROOT / "config/dq_pilot9_arm64_runtime.json"),
             "--model-root", str(MODEL),
             "--authorization", str(ROOT / "config/dq_pilot9_gpu_load_authorization.request.json"),

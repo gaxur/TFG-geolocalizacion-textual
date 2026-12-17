@@ -1,9 +1,11 @@
+from importlib import import_module
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.replay_i20_scene_probe_cpu import replay
+replay_i20_scene_probe_cpu = import_module("fases.05_experimentos.Evaluacion_humana.scripts.replay_i20_scene_probe_cpu")
+replay = replay_i20_scene_probe_cpu.replay
 
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -12,6 +14,7 @@ WORK=ROOT/'results/generated/i01-i20-annotation-workflow-v1'
 ATTEMPT_ROOT=V4/'diagnostics/attempts/scene-scene-pair-sha256-491542572c527bd93789931b88ae736a7c96dd82564605aa41ce7ff1d2b5f8dd/attempt-001'
 
 
+@unittest.skipUnless(V4.exists() or WORK.exists(), "Historial de la escena v4 sin materializar")
 class I20V4CpuReplayTests(unittest.TestCase):
     def test_real_v4_raw_replays_complete_post_generation_pipeline(self):
         result=replay(plan_path=V4/'plan.json',annotation_fixture_path=WORK/'annotation/fixture.json',scene_fixture_path=WORK/'scene-review/fixture.json',attempt_path=ATTEMPT_ROOT/'attempt.json',raw_path=ATTEMPT_ROOT/'raw.json')

@@ -98,7 +98,7 @@ Archivos:
 |---|---|
 | Schema | `schemas/f5_textual_variant_dataset.schema.json` |
 | Identidad y validación | `src/tfg_phase0/f5_textual_variants.py` |
-| Plantilla vacía | `config/madrid_f51_textual_variants_template.json` |
+| Plantilla vacía | `fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json` |
 | CLI | `fases/05_experimentos/Qwen/Analisis/validate_f5_textual_variants.py` |
 | Tests | `fases/05_experimentos/Qwen/tests/test_phase5_textual_variants.py` |
 
@@ -439,7 +439,7 @@ Plantilla actual:
 
 ```bash
 .venv-geo/bin/python -m fases.05_experimentos.Qwen.Analisis.validate_f5_textual_variants \
-  --dataset config/madrid_f51_textual_variants_template.json \
+  --dataset fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json \
   --source-query-dataset config/madrid_f43_query_dataset_draft.json
 ```
 
@@ -571,7 +571,7 @@ procedencia se encuentra en el array `variants` del manifest. Se genera de forma
 determinista con:
 
 ```bash
-python scripts/prepare_description_length_experiments.py \
+python fases/05_experimentos/Qwen/scripts/prepare_description_length_experiments.py \
   --cohort /ruta/al/checkout-experimental/results/generated/dialogue-development-h26-h37-v3/cohort.json \
   --output results/generated/description-length-experiments
 ```

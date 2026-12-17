@@ -101,7 +101,7 @@ class WorkerTests(unittest.TestCase):
 
     def test_observer_manifest_template_is_explicitly_unauthorized(self):
         from jsonschema import Draft202012Validator
-        schema=json.loads((ROOT/'schemas/dialogue_observer_image_manifest.schema.json').read_text());template=json.loads((ROOT/'config/dialogue_observer_image_manifest.template.json').read_text());self.assertEqual(list(Draft202012Validator(schema).iter_errors(template)),[]);self.assertFalse(template['authorized']);self.assertEqual(template['status'],'template_incomplete');self.assertIsNone(template['observer_relation'])
+        schema=json.loads((ROOT/'schemas/dialogue_observer_image_manifest.schema.json').read_text());template=json.loads((ROOT/'fases/04_integracion_ia/Observador/config/dialogue_observer_image_manifest.template.json').read_text());self.assertEqual(list(Draft202012Validator(schema).iter_errors(template)),[]);self.assertFalse(template['authorized']);self.assertEqual(template['status'],'template_incomplete');self.assertIsNone(template['observer_relation'])
 
     def test_supervisor_persists_blocked_preflight_without_starting_worker(self):
         with tempfile.TemporaryDirectory() as t:

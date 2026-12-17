@@ -1,9 +1,14 @@
 """Pruebas aritméticas sobre recibos en memoria, sin despachos."""
+from importlib import import_module
 import pytest
 
-from scripts.audit_development_latency import (
-    check_memory_fallback, check_reserve, eligible_recovery, intervals, observations, summary,
-)
+audit_development_latency = import_module("fases.05_experimentos.Rendimiento.scripts.audit_development_latency")
+check_memory_fallback = audit_development_latency.check_memory_fallback
+check_reserve = audit_development_latency.check_reserve
+eligible_recovery = audit_development_latency.eligible_recovery
+intervals = audit_development_latency.intervals
+observations = audit_development_latency.observations
+summary = audit_development_latency.summary
 
 
 def trace():

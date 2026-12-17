@@ -108,5 +108,5 @@ def test_review_rejects_unsafe_acceptance_and_scored_fallback():
 
 
 def test_existing_runtime_trees_are_not_modified_by_d109():
-    changed = {"fases/05_experimentos/DialogueVPR/config/dialogue_visual_questioner_pilot_d109_v1.json", "research/dialogue_visual_pilot_d109.py", "scripts/prepare_d109_questioner_pilot.py"}
+    changed = {"fases/05_experimentos/DialogueVPR/config/dialogue_visual_questioner_pilot_d109_v1.json", "research/dialogue_visual_pilot_d109.py", "fases/05_experimentos/DialogueVPR/scripts/prepare_d109_questioner_pilot.py"}
     assert not any(path.startswith(("src/tfg_phase0/", "backend/atlas_api/")) for path in changed)

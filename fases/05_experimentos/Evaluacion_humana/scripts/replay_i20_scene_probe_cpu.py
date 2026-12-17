@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.append_jsonl_checkpoint import PlannedJob, finalize_json_atomic, run_resumable
@@ -78,7 +78,7 @@ def replay(*, plan_path: Path, annotation_fixture_path: Path, scene_fixture_path
         validate_scene_proposal_record(record, fixture_row=pair, asset_sha256=assets)
         return {"query_id": None, "candidate_id": "scene", "image_id": pair["pair_id"], "claim_id": expected_cache_id, "proposal": record}
 
-    with tempfile.TemporaryDirectory(prefix="i20-v4-replay-", dir="/tmp/opencode") as temporary:
+    with tempfile.TemporaryDirectory(prefix="i20-v4-replay-") as temporary:
         root = Path(temporary)
         ledger = ImmutableAttemptLedger(root / "diagnostics", plan_id=plan["plan_id"], maximum_attempts=1)
         paths = ledger.begin(kind="scene", target_id=pair["pair_id"], cache_entry_id=expected_cache_id, started_at_utc=source_attempt["started_at_utc"])

@@ -1,3 +1,4 @@
+from importlib import import_module
 import hashlib
 import importlib.util
 import json
@@ -22,7 +23,10 @@ from research.visual_question_telemetry_v1 import (
     write_emergency_error,
     write_json_atomic,
 )
-from scripts.qwen3_vl_visual_question_worker import WorkerTimeout, deadline, profile_identity
+qwen3_vl_visual_question_worker = import_module("fases.05_experimentos.DialogueVPR.scripts.qwen3_vl_visual_question_worker")
+WorkerTimeout = qwen3_vl_visual_question_worker.WorkerTimeout
+deadline = qwen3_vl_visual_question_worker.deadline
+profile_identity = qwen3_vl_visual_question_worker.profile_identity
 
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -86,7 +90,7 @@ def test_d098_exact_sentinel_and_visual_isolation():
 
 
 def test_import_worker_does_not_import_backend_or_torch():
-    code="import sys;import scripts.qwen3_vl_visual_question_worker;print(any(x.startswith('backend.atlas_api') for x in sys.modules), 'torch' in sys.modules, 'transformers' in sys.modules)";result=subprocess.run([sys.executable,'-c',code],cwd=ROOT,check=True,capture_output=True,text=True);assert result.stdout.strip()=='False False False'
+    code="import sys, importlib;importlib.import_module('fases.05_experimentos.DialogueVPR.scripts.qwen3_vl_visual_question_worker');print(any(x.startswith('backend.atlas_api') for x in sys.modules), 'torch' in sys.modules, 'transformers' in sys.modules)";result=subprocess.run([sys.executable,'-c',code],cwd=ROOT,check=True,capture_output=True,text=True);assert result.stdout.strip()=='False False False'
 
 
 def test_non_json_processor_metadata_is_normalized(tmp_path):

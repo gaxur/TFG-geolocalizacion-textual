@@ -45,6 +45,6 @@ def test_output_mount_is_separate_and_writable_only_mount(tmp_path):
  p=paths(tmp_path);command=ct2l_command(mode='validate',request=p/'out/request.json',output=p/'out/ranking.json',resources=p/'resources',clip=p/'clip.pt');rw=[x for x in mounts(command) if x.endswith(':rw')]
  assert rw==[f'{(p/"out").resolve()}:/run-output:rw']
 def test_prospective_supervisor_blocks_execute_and_existing_root():
- source=(ROOT/'scripts/run_dq_dev634_h28_e0_recovery.py').read_text()
+ source=(ROOT/'fases/05_experimentos/DialogueVPR/scripts/run_dq_dev634_h28_e0_recovery.py').read_text()
  assert 'DQ-DEV.6.34 no autoriza inferencias' in source and "if a.output_root.exists()" in source
  assert "approved') is not False" in source and "maximum_calls')!=0" in source

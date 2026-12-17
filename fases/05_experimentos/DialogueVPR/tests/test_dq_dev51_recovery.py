@@ -15,4 +15,4 @@ def test_dry_run_is_cpu_only_and_command_is_frozen():
  assert not (DRY/'attempt.json').exists() and not (DRY/'supervisor.json').exists() and '--network' in value['command'] and 'none' in value['command'] and '/models/ViT-L-14-336px.pt' in value['command']
  if (ROOT/'run').exists():assert (ROOT/'run/attempt.json').is_file() and (ROOT/'run/supervisor.json').is_file() and not (ROOT/'run/ranking.json').exists()
 def test_adapter_does_not_import_model_runtime():
- source=(PROJECT/'scripts/run_dq_dev51_ct2l_adapter.py').read_text();tree=ast.parse(source);imports={(x.module or '') for x in ast.walk(tree) if isinstance(x,ast.ImportFrom)};assert not any(x.startswith(('torch','clip','src.tfg_phase0.crosstext2loc_runtime')) for x in imports)
+ source=(PROJECT/'fases/05_experimentos/CT2L/scripts/run_dq_dev51_ct2l_adapter.py').read_text();tree=ast.parse(source);imports={(x.module or '') for x in ast.walk(tree) if isinstance(x,ast.ImportFrom)};assert not any(x.startswith(('torch','clip','src.tfg_phase0.crosstext2loc_runtime')) for x in imports)

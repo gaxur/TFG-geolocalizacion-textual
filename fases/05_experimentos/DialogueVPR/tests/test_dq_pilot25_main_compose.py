@@ -45,7 +45,7 @@ def test_blocked_main_mode_is_ready_without_loading_models(tmp_path):
         with pytest.raises(DQIterativeConflict):app.state.dq_iterative_service.events("dq-iterative-00000000-0000-0000-0000-000000000000")
 
 def test_external_worker_remains_non_networked_and_two_request_blocked():
-    contract=(ROOT/"config/dq_pilot25_external_worker_contract.json").read_text()
+    contract=(ROOT/"fases/05_experimentos/DialogueVPR/config/dq_pilot25_external_worker_contract.json").read_text()
     assert '"network_endpoint_exposed": false' in contract and '"compose_service_enabled": false' in contract
     assert '"current_maximum_requests": 2' in contract and '"required_future_maximum_requests": 3' in contract
 

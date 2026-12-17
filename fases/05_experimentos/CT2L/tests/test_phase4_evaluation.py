@@ -252,7 +252,7 @@ class Phase4EvaluationTests(unittest.TestCase):
         assignment_25 = assign_reference(candidate_50.latitude, candidate_50.longitude, catalog_25, reported_accuracy_m=0.0)
         self.assertEqual(assignment_50["status"], "assigned")
         self.assertNotEqual(assignment_50.get("candidate_id"), assignment_25.get("candidate_id"))
-        draft = json.loads((ROOT / "config/madrid_f44_query_dataset_25m_draft.json").read_text())
+        draft = json.loads((ROOT / "fases/05_experimentos/CT2L/config/madrid_f44_query_dataset_25m_draft.json").read_text())
         validate_query_dataset(draft, catalog_25)
 
 

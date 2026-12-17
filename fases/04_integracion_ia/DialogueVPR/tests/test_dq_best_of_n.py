@@ -1,10 +1,14 @@
 """Pruebas del estado por fila sin importar modelos ni reservar dispositivos."""
+from importlib import import_module
 from types import SimpleNamespace
 import unittest
 
 import numpy as np
 
-from scripts.dq_best_of_n import _Branches, _Prefix, _identical_chunk
+dq_best_of_n = import_module("fases.04_integracion_ia.DialogueVPR.scripts.dq_best_of_n")
+_Branches = dq_best_of_n._Branches
+_Prefix = dq_best_of_n._Prefix
+_identical_chunk = dq_best_of_n._identical_chunk
 
 
 class Tensor(np.ndarray):

@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,hashlib,json,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from scripts.dq_dev634_docker_runtime import ct2l_command,visual_command
 from scripts.run_dq_dev622_visual_campaign import atomic
 from scripts.run_dq_dev66_visual_docker import gpu_snapshot

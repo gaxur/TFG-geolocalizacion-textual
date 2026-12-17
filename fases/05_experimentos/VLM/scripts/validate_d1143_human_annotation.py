@@ -52,7 +52,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.output_root.exists():
         raise ValueError("output de anotación D114.3 ya existe")
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[4]
     fixture_path = args.custodial_root / "blind-annotation" / "fixture.json"
     sample_path = args.custodial_root / "sample-manifest.json"
     instructions_path = args.custodial_root / "blind-annotation" / "INSTRUCTIONS_ES.md"

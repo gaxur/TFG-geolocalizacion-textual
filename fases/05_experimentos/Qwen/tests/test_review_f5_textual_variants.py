@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 class ReviewF5TextualVariantsTests(unittest.TestCase):
     def fixture(self, root: Path):
-        sidecar = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text())
+        sidecar = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text())
         sidecar["dataset_id"] = "f5-source"
         sidecar["dataset_version"] = "fixture"
         sidecar["observations"] = [{"variants": [
@@ -25,7 +26,7 @@ class ReviewF5TextualVariantsTests(unittest.TestCase):
     def run_review(self, source: Path, decisions: dict, output: Path):
         decision_path = output.parent / "decisions.json"
         decision_path.write_text(json.dumps(decisions))
-        return subprocess.run([str(ROOT / ".venv-geo/bin/python"), '-m', 'fases.05_experimentos.Qwen.scripts.review_f5_textual_variants', "--sidecar", str(source), "--decisions", str(decision_path), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
+        return subprocess.run([sys.executable, '-m', 'fases.05_experimentos.Qwen.scripts.review_f5_textual_variants', "--sidecar", str(source), "--decisions", str(decision_path), "--output", str(output)], cwd=ROOT, capture_output=True, text=True)
 
     def test_review_requires_exact_coverage_and_applies_explicit_decisions(self):
         with tempfile.TemporaryDirectory() as temporary:

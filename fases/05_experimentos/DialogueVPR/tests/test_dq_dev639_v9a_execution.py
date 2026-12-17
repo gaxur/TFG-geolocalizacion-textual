@@ -1,6 +1,6 @@
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-def source():return (ROOT/'scripts/run_dq_dev639_v9a_once.py').read_text()
+def source():return (ROOT/'fases/05_experimentos/DialogueVPR/scripts/run_dq_dev639_v9a_once.py').read_text()
 def test_one_vlm_only_budget():
  s=source();assert "'maximum_calls':1" in s and "'maximum_model_loads':1" in s and "'qwen_text_calls':0" in s and "'ct2l_calls':0" in s and "'qwen3_vl_calls':1" in s
 def test_no_qwen_or_ct2l_command_paths():

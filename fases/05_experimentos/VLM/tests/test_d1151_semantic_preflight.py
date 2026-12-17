@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[4]
-REQUEST = json.loads((ROOT / "config/d1151_semantic_evaluators_gpu.request.json").read_text())
+REQUEST = json.loads((ROOT / "fases/05_experimentos/VLM/config/d1151_semantic_evaluators_gpu.request.json").read_text())
 
 
 def sha(path):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse,hashlib,json,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
 from src.tfg_phase0.crosstext2loc_runtime import CrossText2LocRetriever,load_runtime_config
 

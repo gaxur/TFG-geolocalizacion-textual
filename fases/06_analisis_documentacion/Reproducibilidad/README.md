@@ -98,13 +98,13 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 39 | Se trasladan 443 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 360 | Salen 377 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 247 con consumidores identificados y 24 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 338 | Salen 399 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 225 con consumidores identificados y 24 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
-| `config` | 132 | 76 | 56 archivos de configuración y diseño se ubican en sus componentes. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **764** | **1.004 entradas menos, un 56,8 %**. |
-| `fases` | 238 | 1.201 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 989 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| `config` | 132 | 63 | 69 archivos de configuración y diseño se ubican en sus componentes. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
+| **Seis carpetas** | **1.768** | **729** | **1.039 entradas menos, un 58,8 %**. |
+| `fases` | 238 | 1.236 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 1.024 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -121,6 +121,8 @@ El [lote siguiente](../../../docs/EXPERIMENTS.md#aislamiento-de-las-pruebas-de-d
 El [conjunto de 53 traslados](../../../docs/EXPERIMENTS.md#configuración-y-pruebas-de-los-pilotos-de-desarrollo) mantiene las veinte configuraciones con los bytes de la [revisión de origen](https://github.com/gaxur/TFG-geolocalizacion-textual/tree/324976324ed69ea8151e665484e432231bba56d7/config). Se conserva la fecha y el alcance de las autorizaciones de pilotos anteriores. No sirven para iniciar trabajos nuevos. La [matriz sintética](../../05_experimentos/Evaluacion_factorial/config/factorial_matrix.synthetic.csv) pertenece a la verificación de diseño.
 
 Para recuperar un lanzador histórico junto con su huella, consultar la revisión completa que se usó en el ensayo. En los 18 programas Python y seis guiones de shell trasladados se verificó la referencia a la raíz del proyecto. Las órdenes vigentes se localizan en el [índice de rutas](rutas.csv). Los ajustes activos del puerto 8080, el perfil de AppArmor y las entradas de sistema permanecen en sus ubicaciones de servicio.
+
+En la [siguiente revisión](../../../docs/EXPERIMENTS.md#dependencias-históricas-de-los-trabajadores-y-plantillas) se trasladaron 22 herramientas y trece configuraciones con pruebas propias. Se preservaron las copias anteriores con sus entradas locales. Las solicitudes que fijan el código original deben cotejarse en su revisión histórica. Las pruebas de revisión textual usan el intérprete de la instalación elegida.
 
 #### Pruebas trasladadas por componente
 

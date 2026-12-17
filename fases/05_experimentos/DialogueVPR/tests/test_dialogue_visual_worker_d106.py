@@ -40,12 +40,12 @@ def test_fresh_output_root_rejects_terminal_or_running_artifacts(tmp_path):
  with pytest.raises(D106WorkerError):ensure_fresh_output_root(tmp_path)
 
 def test_worker_is_import_safe_and_stub_removed():
- source=(Path(__file__).resolve().parents[4]/'scripts/qwen3_vl_uncertainty_question_worker_d106.py').read_text();assert 'D106 GPU execution not enabled' not in source;assert 'process_decoded_output' in source;assert 'max_new_tokens=96' in source;assert "deadline(90,'generation')" in source
+ source=(Path(__file__).resolve().parents[4]/'fases/05_experimentos/DialogueVPR/scripts/qwen3_vl_uncertainty_question_worker_d106.py').read_text();assert 'D106 GPU execution not enabled' not in source;assert 'process_decoded_output' in source;assert 'max_new_tokens=96' in source;assert "deadline(90,'generation')" in source
 
 def test_pending_profile_blocks_before_gpu_and_tamper_is_detected_cpu(tmp_path):
  root=Path(__file__).resolve().parents[4];fixture=Path('/tmp/opencode/d106-uncertainty-host-final-v1')
  if not (fixture/'profile.json').is_file():pytest.skip('fixture D106 ausente')
- command=[sys.executable,str(root/'scripts/qwen3_vl_uncertainty_question_worker_d106.py'),'--profile',str(fixture/'profile.json'),'--policy',str(root/'config/dialogue_visual_uncertainty_d106_v1.json'),'--inventory','/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/results/generated/mapillary/d004-buffer100m/inventory.json','--model-root','/home/dataai/models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8','--root',str(fixture),'--authorized-root','/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/data/cache/mapillary','--output-root',str(tmp_path/'blocked'),'--validate-only'];result=subprocess.run(command,cwd=root,check=True,capture_output=True,text=True);assert json.loads(result.stdout)['abstention_reason']=='POLICY_BLOCKED';assert not (tmp_path/'blocked').exists()
+ command=[sys.executable,str(root/'fases/05_experimentos/DialogueVPR/scripts/qwen3_vl_uncertainty_question_worker_d106.py'),'--profile',str(fixture/'profile.json'),'--policy',str(root/'fases/05_experimentos/DialogueVPR/config/dialogue_visual_uncertainty_d106_v1.json'),'--inventory','/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/results/generated/mapillary/d004-buffer100m/inventory.json','--model-root','/home/dataai/models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8','--root',str(fixture),'--authorized-root','/home/dataai/Projects/TFG_Marcos/TFG-geolocalizacion-textual/data/cache/mapillary','--output-root',str(tmp_path/'blocked'),'--validate-only'];result=subprocess.run(command,cwd=root,check=True,capture_output=True,text=True);assert json.loads(result.stdout)['abstention_reason']=='POLICY_BLOCKED';assert not (tmp_path/'blocked').exists()
 
 def test_response_never_contains_invalid_raw(tmp_path):
  ctx,aliases,request,profile,recorder=setup(tmp_path);raw='{"a":"A","q":"secret invalid';

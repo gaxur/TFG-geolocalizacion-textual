@@ -105,7 +105,7 @@ class Phase5TextualVariantTests(unittest.TestCase):
 
     def sidecar(self, source, observations):
         source_raw = json.dumps(source, sort_keys=True).encode()
-        document = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
+        document = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
         document["dataset_version"] = "fixture-f51-v1"
         document["source_query_dataset"] = {"dataset_id": source["dataset_id"], "sha256": hashlib.sha256(source_raw).hexdigest()}
         document["observations"] = observations
@@ -117,7 +117,7 @@ class Phase5TextualVariantTests(unittest.TestCase):
 
     def test_schema_and_empty_template_are_valid_and_have_no_metrics(self):
         jsonschema.Draft202012Validator.check_schema(self.schema)
-        template = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
+        template = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
         jsonschema.validate(template, self.schema)
         source = json.loads((ROOT / "config/madrid_f43_query_dataset_draft.json").read_text(encoding="utf-8"))
         summary = self.validate(template, source, template["source_query_dataset"]["sha256"])
@@ -126,7 +126,7 @@ class Phase5TextualVariantTests(unittest.TestCase):
         self.assertFalse(summary["precision_metrics_available"])
 
     def test_v2_template_adds_en_cartographic_without_reinterpreting_v1(self):
-        legacy = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
+        legacy = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text(encoding="utf-8"))
         current = json.loads((ROOT / "config/madrid_f53b_textual_variants_template.json").read_text(encoding="utf-8"))
         self.assertEqual(legacy["contract_version"], "f5-textual-variant-dataset-v1")
         self.assertEqual(legacy["protocol"]["variant_kinds"], ["es_original", "es_cartographic", "en_conventional", "en_toponym_preserved"])

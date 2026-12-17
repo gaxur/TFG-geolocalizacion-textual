@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,hashlib,json,resource,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from research.automatic_quality_contract_d114 import quality_observation_prompt
 from research.automatic_quality_worker_d114 import process_quality_generation
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes,finalize_json_atomic

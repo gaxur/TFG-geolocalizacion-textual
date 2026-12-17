@@ -26,6 +26,28 @@ def test_planning_separates_model_calls_from_transfers():
     assert arms["V04"] == arms["V08"] == pytest.approx(5 + sum(plan["development_seconds"][k] for k in ("osm", "vlm")))
 
 
+def test_protected_plan_counts_new_exchanges_once_and_keeps_visual_batches():
+    plan = budget.planning()
+    observed = plan["protected_development"]
+    assert not observed["launch_authorized"] and not observed["prefix_equivalence_confirmed"]
+    assert observed["quota_wait_hours"] is None
+    separate = observed["policies"]["separate"]
+    shared = observed["policies"]["both_if_verified"]
+    assert (separate["maximum_new_answers"], shared["maximum_new_answers"]) == (600, 150)
+    own = separate["incremental_seconds_by_arm"]
+    parts = shared["incremental_seconds_by_arm"]
+    assert own["V01"] == parts["V01"] == 154.376477
+    assert own["V05"] == parts["V05"] == pytest.approx(1791.395077 + 11.249031336 - 0.011549914)
+    assert set(own) == set(observed["observed_seconds"]) | set(observed["extrapolated_arms"])
+    for name in ("V03", "V04", "V07", "V08"):
+        assert parts[name] > 5
+    for name, seconds in observed["observed_visual_seconds"].items():
+        assert name in observed["observed_seconds"] and 0 < seconds < parts[name]
+    for policy in (separate, shared):
+        total_s = sum(policy["incremental_seconds_by_arm"].values()) * 50
+        assert policy["total_hours"] == pytest.approx(1.15 * total_s / 3600)
+
+
 def fixture():
     records={}
     for mask in range(8):

@@ -41,7 +41,7 @@ def test_missing_format_fails_closed():
 
 
 def test_policy_config_is_offline_and_never_promotes_to_pass():
-    policy = json.loads((ROOT / "config/d1148_conservative_quality_policy.json").read_text())
+    policy = json.loads((ROOT / "fases/05_experimentos/VLM/config/d1148_conservative_quality_policy.json").read_text())
     assert policy["status"] == "frozen_offline_not_integrated"
     assert policy["safety_invariants"]["fail_to_pass_permitted"] is False
     assert policy["compatibility"]["automatic_promotion"] is False

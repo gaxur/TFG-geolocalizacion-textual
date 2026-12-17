@@ -39,7 +39,7 @@ def test_d1144_wrapper_fails_before_delegating_and_has_no_fallback():
 
 
 def test_d1144_request_is_pending_and_bounded():
-    request = json.loads((ROOT / "config/d1144_quality_gpu_recovery.request.json").read_text())
+    request = json.loads((ROOT / "fases/05_experimentos/VLM/config/d1144_quality_gpu_recovery.request.json").read_text())
     assert request["status"] == "pending_explicit_authorization"
     assert request["approved"] is False and request["gpu_authorized"] is False
     assert request["execution"]["maximum_model_loads"] == 1

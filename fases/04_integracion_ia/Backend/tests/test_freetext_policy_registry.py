@@ -11,7 +11,7 @@ from backend.atlas_api.freetext_policies import FreeTextPolicyError, FreeTextPol
 from backend.atlas_api.freetext_sessions import FreeTextSessionService, FreeTextUnavailable
 
 
-IDENTITY = Path("config/dialogue_freetext_medium_provisional.json")
+IDENTITY = Path("fases/04_integracion_ia/DialogueVPR/config/dialogue_freetext_medium_provisional.json")
 MEDIUM = "dialogue-vpr-freetext-v1-medium-provisional"
 
 

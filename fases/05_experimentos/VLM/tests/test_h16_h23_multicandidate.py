@@ -14,7 +14,7 @@ class H16H23MulticandidateTests(unittest.TestCase):
         if not required.exists():
             self.skipTest("artefactos locales H11-H25 ausentes")
         with tempfile.TemporaryDirectory() as temporary:
-            subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "scripts/prepare_h16_h23_multicandidate.py"), "--output-root", temporary], cwd=ROOT, check=True, capture_output=True, text=True)
+            subprocess.run([str(ROOT / ".venv-geo/bin/python"), str(ROOT / "fases/05_experimentos/VLM/scripts/prepare_h16_h23_multicandidate.py"), "--output-root", temporary], cwd=ROOT, check=True, capture_output=True, text=True)
             fixture = json.loads((Path(temporary) / "fixture.json").read_text())
             plan = json.loads((Path(temporary) / "acquisition-plan.json").read_text())
             self.assertEqual(fixture["policy"]["complete_symmetric_rank_block"], [1, 20])

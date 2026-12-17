@@ -160,7 +160,7 @@ class Phase5TextTransformTests(unittest.TestCase):
         with self.assertRaises(Exception): validate_document(run, "f5_transformation_run")
 
     def test_four_variants_on_both_galleries_without_ground_truth(self):
-        source = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text())
+        source = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text())
         original = sidecar()["observations"][0]
         original["variants"] = [v for v in original["variants"] if v["kind"] != "en_cartographic"]
         source.update(dataset_version="f52-technical-smoke-v1", observations=[original])

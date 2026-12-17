@@ -15,7 +15,7 @@ import signal
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from jsonschema import Draft202012Validator

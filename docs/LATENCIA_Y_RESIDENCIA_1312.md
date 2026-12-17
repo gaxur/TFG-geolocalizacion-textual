@@ -1,5 +1,26 @@
 # Coste del diálogo exterior en GB10 y condiciones de residencia
 
+## Mediciones de desarrollo en PGX
+
+**Corte del 17 de diciembre a las 11:00 CET.** El [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) con `--planning` devuelve `protected_development`. Conserva también los escenarios del día 15 en `scenarios`. La nueva cuenta emplea un cierre protegido por variante observada. La medición de V05 incluye el tiempo desde la autorización hasta el sello.
+
+| Variante | Duración medida en segundos | Observación |
+|---|---:|---|
+| [V01](EXPERIMENTS.md#retirada-de-v01-sin-arranque-y-cierre-del-control-de-texto) | 154,376477 | Texto y recuperación |
+| [V02](EXPERIMENTS.md#cierre-de-v02-y-entorno-del-planificador-visual) | 157,649241 | Incluye OSM |
+| [V05](EXPERIMENTS.md#primera-v05-protegida-completa-con-terra-low) | 1.791,395077 | Q1 recuperada, Q2 y Q3 nuevas |
+
+Se reemplaza el coste de cada respuesta recuperada por el de su intercambio original, incluida la comprobación de cuenta. Para Q1 se midieron 0,011550 s y 11,249031 s respectivamente. Los otros dos intercambios de Terra Low duraron 11,623048 y 10,847918 s. La latencia de generación se [contabiliza aparte](EXPERIMENTS.md#contraste-privado-de-las-tres-respuestas-de-terra-low).
+
+Con tres ramas cerradas, se estiman las otras cinco añadiendo al prefijo 5,140709 s por OSM y 144,160931 s por lote visual cuando corresponde. El caso de reutilización presupone 5 s por transferencia y mantiene 200 verificaciones OSM y 200 lotes visuales. Se suman los ocho costes por descripción, se multiplican por 50 y se añade un 15 % de margen.
+
+| Política | Servicio | Con margen | Respuestas nuevas como máximo |
+|---|---:|---:|---:|
+| Independiente | 116,99 h | **134,54 h** | 600 |
+| Dos prefijos equivalentes, si se acreditan | 35,89 h | **41,28 h** | 150 |
+
+La proyección no incluye esperas de cuota, intervenciones administrativas ni interrupciones largas. Las ocho ramas del bloque de desarrollo comparten una entrada. Una sola escena no permite estimar la variabilidad entre descripciones. La reutilización depende de una equivalencia aún pendiente.
+
 ## Repetibilidad de los rankings ordinarios de desarrollo
 
 El 16 de diciembre se realizó un cotejo retrospectivo (evidencia local) de 33 sesiones de desarrollo del 8080, incluidas las interrupciones. El lector sin despacho (evidencia local) verifica dos índices, las 33 huellas de sesión y, para cada par comparable, la cadena de estados, propuestas y revisiones. No se repitieron inferencias ni se abrió la cohorte oficial.

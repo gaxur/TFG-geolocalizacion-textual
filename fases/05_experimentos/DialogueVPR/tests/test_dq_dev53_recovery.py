@@ -17,4 +17,4 @@ def test_dry_run_keeps_authorization_unconsumed_and_no_real_run():
  assert not (DRY/'attempt.json').exists() and not (DRY/'supervisor.json').exists()
  if (ROOT/'run').exists():assert (ROOT/'run/attempt.json').is_file() and (ROOT/'run/supervisor.json').is_file() and not (ROOT/'run/ranking.json').exists()
 def test_supervisor_v3_and_worker_remain_frozen():
- project=Path(__file__).resolve().parents[4];assert sha(project/'research/ct2l_supervisor_v3.py')=='2ce49779490dd9b4f51d013ccf70afb920a3ad94e92862432d85e0b86deede9c';assert sha(project/'scripts/run_dq_dev2_exhaustive_ct2l_worker.py')=='d331fc3a8992e2948fff4cfcca68f7bd6ba6a540c2c62200d0d6ff549c0c03ce'
+ project=Path(__file__).resolve().parents[4];assert sha(project/'research/ct2l_supervisor_v3.py')=='2ce49779490dd9b4f51d013ccf70afb920a3ad94e92862432d85e0b86deede9c';assert sha(project/'fases/05_experimentos/CT2L/scripts/run_dq_dev2_exhaustive_ct2l_worker.py')=='d331fc3a8992e2948fff4cfcca68f7bd6ba6a540c2c62200d0d6ff549c0c03ce'

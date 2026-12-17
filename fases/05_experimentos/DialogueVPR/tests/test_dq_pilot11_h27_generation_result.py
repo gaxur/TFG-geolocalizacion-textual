@@ -36,7 +36,7 @@ def test_exactly_one_generate_call_and_frozen_input():
     assert execution["images"] == 4 and execution["automatic_retries"] == execution["fallbacks"] == 0
     assert execution["answerer"] is execution["cmpl"] is execution["ct2l_e1"] is False
     assert TELEMETRY["input"] == {"query_id": "H27", "image_order": ["I1", "I2", "I3", "I4"], "images": 4, "input_tokens": 3967, "pixel_values_shape": [14652, 1176], "image_grid_thw": [[1, 54, 74], [1, 54, 74], [1, 54, 74], [1, 36, 74]]}
-    tree = ast.parse((ROOT / "scripts/dq_pilot11_h27_generation_worker.py").read_text())
+    tree = ast.parse((ROOT / "fases/05_experimentos/DialogueVPR/scripts/dq_pilot11_h27_generation_worker.py").read_text())
     attributes = [node.func.attr for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)]
     assert attributes.count("generate") == 1
 

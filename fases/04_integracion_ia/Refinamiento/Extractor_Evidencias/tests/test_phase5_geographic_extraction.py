@@ -55,7 +55,7 @@ def reviewed_variant(variant_id, kind, text, language):
 
 
 def sidecar(texts):
-    document = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text())
+    document = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text())
     original = texts["es_original"]
     start = original.find("Plaza Mayor")
     toponyms = [] if start < 0 else [{"mention": "Plaza Mayor", "span": {"start": start, "end": start + 12}, "entity_type": "square", "name_kind": "proper_name", "aliases": [], "annotation_provenance": "manual", "review_status": "reviewed"}]
@@ -88,7 +88,7 @@ class Phase5GeographicExtractionTests(unittest.TestCase):
         self.assertEqual(document["extraction_set_id"], extraction_set_id(document)); self.assertEqual(len(document["records"]), 4)
 
     def test_ten_originals_cover_relations_negation_and_ambiguity(self):
-        source = json.loads((ROOT / "config/madrid_f51_textual_variants_template.json").read_text())
+        source = json.loads((ROOT / "fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json").read_text())
         source.update(dataset_version="f53-technical-smoke-v1", observations=[])
         outputs = {}
 

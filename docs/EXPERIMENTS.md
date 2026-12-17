@@ -1,5 +1,15 @@
 # Registro de experimentos
 
+## Dependencias históricas de los trabajadores y plantillas
+
+**17 de diciembre, 11:01 CET.** Se trasladaron 22 herramientas y trece configuraciones desde la revisión `5177ee6`. Tres rutas corresponden a integración y 32 a experimentos. Cada una de las 532 referencias halladas en los archivos operativos históricos tenía una copia propia de la dependencia con los mismos bytes. Las trece configuraciones conservan su contenido. Se actualizaron los consumidores de prueba, sin ejecutar lanzadores históricos ni aplicar sus permisos. El [inventario de fases](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) alcanza 1.024 traslados y 729 rutas generales, 728 en la copia pública.
+
+Antes y después del traslado, los mismos 246 casos de CPU dieron 237 correctos, dos omitidos y siete fallos por intérpretes fijos y expedientes ausentes en la copia aislada. Tras usar el intérprete activo y distinguir la ausencia del archivo histórico de una entrada corrupta se obtuvieron **239 correctos, siete omitidos y 16 subpruebas correctas**. Se mantuvieron las comprobaciones de identidad para los expedientes instalados.
+
+La [reproducción en CPU de v4](../fases/05_experimentos/Evaluacion_humana/scripts/replay_i20_scene_probe_cpu.py) fallaba por la dependencia de un directorio temporal local. Se cambió a un directorio privado administrado por la biblioteca estándar. En el repositorio de trabajo pasaron las cinco pruebas de los protocolos históricos y de la reproducción. Se recuperó un único resultado previo sin ejecutar el generador y se rechazó una alteración de la huella.
+
+El [estimador de duración](LATENCIA_Y_RESIDENCIA_1312.md#mediciones-de-desarrollo-en-pgx) pasó 27 pruebas de CPU. Se separó el tiempo de consulta de los recibos del tiempo de los intercambios físicos.
+
 ## Configuración y pruebas de los pilotos de desarrollo
 
 **17 de diciembre, 10:50 CET.** A partir de `3249763` se trasladaron 20 configuraciones, 24 herramientas y nueve archivos de prueba. De las 53 entradas, una corresponde a cartografía, dos a catálogo, 22 a integración y 28 a experimentos. El [inventario de las seis fases](../fases/06_analisis_documentacion/Reproducibilidad/README.md#configuraciones-y-herramientas-de-los-pilotos) contiene **989 traslados y 764 rutas generales**. La copia pública omite la configuración de una sesión personal. Ambas conservan 29 guías con 21 apartados cada una.
@@ -5287,7 +5297,7 @@ validación utilizó:
 
 ```bash
 .venv-geo/bin/python -m fases.05_experimentos.Qwen.Analisis.validate_f5_textual_variants \
-  --dataset config/madrid_f51_textual_variants_template.json \
+  --dataset fases/05_experimentos/Qwen/config/madrid_f51_textual_variants_template.json \
   --source-query-dataset config/madrid_f43_query_dataset_draft.json
 ```
 
@@ -6562,7 +6572,7 @@ ejecutó inferencia, no creó procesos propios y no reintentó. La clasificació
 ajustó a `BLOCKED_BY_MEMORY_POLICY`, ya que la GPU estaba libre y el único fallo
 era el umbral de swap. El gate no se modificó.
 
-La plantilla `config/dialogue_observer_image_manifest.template.json` permanece
+La plantilla `fases/04_integracion_ia/Observador/config/dialogue_observer_image_manifest.template.json` permanece
 `template_incomplete`, `authorized=false` y sin datos inventados; la preparación
 de una fotografía real `observer_view` continúa pendiente e independiente.
 # DialogueVPR v3: `literal_concatenation` frente a `en_cartographic`

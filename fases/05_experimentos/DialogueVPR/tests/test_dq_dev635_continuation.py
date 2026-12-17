@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-def source():return (ROOT/'scripts/run_dq_dev635_h28_e0_continuation.py').read_text()
+def source():return (ROOT/'fases/05_experimentos/DialogueVPR/scripts/run_dq_dev635_h28_e0_continuation.py').read_text()
 def test_no_qwen_command_or_model_path():
  s=source();assert 'base.qwen_command' not in s and 'run_dialogue_freetext_worker.py' not in s and '--qwen-model' not in s and "'qwen_command_present':False" in s
 def test_budget_is_ct2l_one_vlm_one_only():

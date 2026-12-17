@@ -14,7 +14,7 @@ import time
 import warnings
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from research.dq_pilot_zero_shot_v1 import DQPilotHostError, parse_native_output, validate_native_question  # noqa: E402

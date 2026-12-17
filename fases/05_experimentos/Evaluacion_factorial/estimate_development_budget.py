@@ -275,6 +275,42 @@ def interactive_budget(audited):
                 missing_delivery=missing, sequential_50_blocks=forecast)
 
 
+def protected_planning(stage_s):
+    """Proyección del 17 de diciembre a partir de cierres reales de desarrollo en PGX."""
+    # Tiempo de pared hasta el sello. Para V05 se cuenta desde la emisión del permiso.
+    closed = {"V01": 154.376477, "V02": 157.649241, "V05": 1791.395077}
+    # Intercambios físicos Q1 original, Q2 y Q3. Incluyen el coste de comprobación de cuenta.
+    exchanges = (11.249031336, 11.623048096, 10.847917897)
+    # Solo se reemplaza el coste de las consultas recuperadas, nunca su generación histórica.
+    cached = {"V05": (0.011549914,)}
+    baselines = {name: seconds + sum(exchanges[:len(cached.get(name, ()))]) - sum(cached.get(name, ()))
+                 for name, seconds in closed.items()}
+    # El suplemento visual abarca desde el traspaso de texto hasta el cierre final del lote.
+    visual_seconds = {}
+    visual_mean = sum(visual_seconds.values()) / len(visual_seconds) if visual_seconds else stage_s["vlm"]
+    policies = {}
+    for share in (False, True):
+        incremental = {}
+        for mask in range(8):
+            name = f"V{mask + 1:02d}"
+            prefix = "V05" if mask & 4 else "V01"
+            supplement = (stage_s["osm"] if mask & 1 else 0) + (
+                visual_seconds.get(name, visual_mean) if mask & 2 else 0)
+            if share and name != prefix:
+                incremental[name] = 5 + supplement
+            else:
+                incremental[name] = baselines.get(name, baselines[prefix] + supplement)
+        hours = sum(incremental.values()) * 50 / 3600
+        policies["both_if_verified" if share else "separate"] = dict(
+            incremental_seconds_by_arm=incremental, maximum_new_answers=150 if share else 600,
+            service_hours=hours, contingency_hours=hours * .15, total_hours=hours * 1.15)
+    return dict(observed_seconds=closed, observed_visual_seconds=visual_seconds,
+                physical_exchange_seconds=exchanges, cached_exchange_seconds=cached,
+                extrapolated_arms=sorted(set(incremental) - closed.keys()), margin=.15,
+                transfer_seconds=5, policies=policies, prefix_equivalence_confirmed=False,
+                quota_wait_hours=None, launch_authorized=False)
+
+
 def planning():
     """Costes por operación del 15 de diciembre. Solo aritmética, sin leer sesiones."""
     # Agregados de prevision.json. Los tiempos incluyen la preparación y el cierre observados.
@@ -313,7 +349,7 @@ def planning():
                                 transfer_seconds=transfer_s, margin=margin, policies=policies)
     return dict(launch_authorized=False, official_runs=0, protected_blocks=0, included_quota_percent=None,
                 source_sha256="c1243b3b7313d2c74fca61181e92b6a9a62407f85481538634a09c83be827010",
-                development_seconds=stage_s, scenarios=scenarios,
+                development_seconds=stage_s, scenarios=scenarios, protected_development=protected_planning(stage_s),
                 ordinary_session_storage_gib_for_50_blocks=dict(mean=15.92213308918714,
                                                                  by_arm_maximum=20.95184326171875))
 

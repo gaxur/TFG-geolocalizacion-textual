@@ -102,7 +102,7 @@ def test_real_assets_are_six_and_private_context_is_absent():
 
 
 def test_gpu_request_is_zero_budget_and_worker_gates_before_torch(tmp_path):
-    request = json.loads((ROOT / "config/ndev_syn_v1_visual_generation_gpu.request.json").read_text())
+    request = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/ndev_syn_v1_visual_generation_gpu.request.json").read_text())
     assert request["approved"] is False and request["gpu_authorized"] is False
     assert request["effective_authorized_budget"] == {"maximum_model_loads": 0, "maximum_inferences": 0}
     worker = (ROOT / "scripts/qwen3_vl_ndev_syn_description_worker.py").read_text()

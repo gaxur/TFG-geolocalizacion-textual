@@ -15,7 +15,7 @@ def test_d1145_authorizer_preserves_request_and_binds_overlays():
 
 
 def test_d1144_request_remains_pending():
-    request = json.loads((ROOT / "config/d1144_quality_gpu_recovery.request.json").read_text())
+    request = json.loads((ROOT / "fases/05_experimentos/VLM/config/d1144_quality_gpu_recovery.request.json").read_text())
     assert request["status"] == "pending_explicit_authorization"
     assert request["approved"] is False
     assert request["gpu_authorized"] is False

@@ -1935,7 +1935,7 @@ ni modifica D086/D089.
 ### Evidencia
 
 - `docs/PHASE_H16_H23_MULTICANDIDATE_PROMOTION.md`
-- `scripts/prepare_h16_h23_multicandidate.py`
+- `fases/05_experimentos/VLM/scripts/prepare_h16_h23_multicandidate.py`
 - `results/generated/mapillary/h16-h23-multicandidate-top20-v1/` (local)
 
 ## D091 — Qwen3-VL integrado con fallback explícito

@@ -92,4 +92,4 @@ def test_xgrammar_blocks_extra_property_and_accepts_cross_field_tokenization():
 def test_compact_prompt_hash_is_authoritative_in_prepared_request():
  root=Path('/tmp/opencode/d105-compact-questioner-v1')
  if not (root/'request.json').is_file():pytest.skip('paquete D105 aún no materializado')
- request=json.loads((root/'request.json').read_text());import hashlib;assert hashlib.sha256(request['prompt'].encode()).hexdigest()==request['prompt_sha256'];source=(ROOT/'scripts/qwen3_vl_compact_question_worker_d105.py').read_text();assert "request['prompt']" in source;assert 'build_compact_prompt(' not in source
+ request=json.loads((root/'request.json').read_text());import hashlib;assert hashlib.sha256(request['prompt'].encode()).hexdigest()==request['prompt_sha256'];source=(ROOT/'fases/05_experimentos/DialogueVPR/scripts/qwen3_vl_compact_question_worker_d105.py').read_text();assert "request['prompt']" in source;assert 'build_compact_prompt(' not in source

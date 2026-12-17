@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse,hashlib,importlib.metadata,json,platform,signal,sys
 from contextlib import contextmanager
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from jsonschema import Draft202012Validator
 from research.dialogue_visual_generative_v1 import artifact_sha256,file_sha256,fail_closed_stop
 from research.dialogue_visual_worker_d106 import ensure_fresh_output_root,process_decoded_output,publish_failure

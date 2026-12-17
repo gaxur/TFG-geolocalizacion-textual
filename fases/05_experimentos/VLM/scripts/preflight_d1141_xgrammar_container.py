@@ -4,7 +4,7 @@
 from __future__ import annotations
 import argparse,ast,hashlib,importlib.metadata,itertools,json,math,platform,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from jsonschema import Draft202012Validator
 from research.automatic_quality_contract_d114 import DEFECTS,OBSERVABILITY,SEVERITIES,derive_quality_outcome,load_schema,parse_observation,process_raw_observation,quality_observation_prompt
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes,finalize_json_atomic

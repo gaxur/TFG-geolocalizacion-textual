@@ -16,7 +16,7 @@ def test_v9a_source_selection_invariants():
 def test_prompt_has_description_once():
  r=json.loads((SOURCE/'validate-package/request.json').read_text());c=json.loads((SOURCE/'validate-package/context.json').read_text());assert r['prompt'].count(c['description_original'])==1
 def test_supervisor_blocks_execute_and_has_no_qwen_ct2l():
- s=(ROOT/'scripts/run_dq_dev638_v9a_once.py').read_text();assert 'DQ-DEV.6.38 no autoriza inferencias' in s and 'qwen' not in s.casefold().replace('v9a','') and 'ct2l' not in s.casefold()
+ s=(ROOT/'fases/05_experimentos/DialogueVPR/scripts/run_dq_dev638_v9a_once.py').read_text();assert 'DQ-DEV.6.38 no autoriza inferencias' in s and 'qwen' not in s.casefold().replace('v9a','') and 'ct2l' not in s.casefold()
 def test_v8_v10_unchanged():
  import hashlib
  assert hashlib.sha256((ROOT/'research/dialoguevpr_visual_grounding_v8.py').read_bytes()).hexdigest()=='3b259666eb183763b2561290150c566c4607511a0eb128202ed6d024223e4a73';assert hashlib.sha256((ROOT/'scripts/qwen3_vl_visual_question_worker_v10.py').read_bytes()).hexdigest()=='3a255be5d56ed84904c5c8b0f794cee814509233a9d9c60bb7026849c4d95546'

@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from scripts.dq_dev638_visual_runtime import command
 from src.tfg_phase0.atomic_output_runtime import validate_owner_mode
 def main():
