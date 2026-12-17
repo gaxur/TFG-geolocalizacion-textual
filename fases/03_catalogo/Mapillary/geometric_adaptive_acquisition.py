@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib,json
 from typing import Any,Mapping,Sequence
 from .adaptive_visual_acquisition import canonical_bytes,validate_policy
-from .camera_candidate_spatial import annotate_ambiguity,classify_camera_candidate
-from .mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.camera_candidate_spatial import annotate_ambiguity,classify_camera_candidate
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
 
 def plan_geometric_adaptive(candidate_slots:Sequence[Mapping[str,Any]],gallery_candidates:Sequence[Mapping[str,Any]],images:Sequence[Mapping[str,Any]],policy:Mapping[str,Any],*,claims_per_slot=1):
  reject_ground_truth(candidate_slots,path="candidate_slots");reject_ground_truth(gallery_candidates,path="gallery_candidates");reject_ground_truth(images,path="images");validate_policy(policy)

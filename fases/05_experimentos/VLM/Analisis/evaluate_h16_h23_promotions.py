@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -14,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.crs import wgs84_to_epsg25830
-from src.tfg_phase0.topn_promotion import restore_baseline
+
+restore_baseline = import_module("fases.04_integracion_ia.Modulos_comunes.topn_promotion").restore_baseline
 from src.tfg_phase0.visual_reranking import canonical_bytes
 
 

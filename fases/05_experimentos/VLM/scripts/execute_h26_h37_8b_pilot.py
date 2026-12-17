@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Plan físico, inferencia 8B y rankings de calibración H26-H37."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,resource,statistics,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
-from src.tfg_phase0.discriminative_visual_reranking import aggregate_discriminative_evidence,apply_discriminative_reranking,freeze_discriminative_policy
+
+discriminative_visual_reranking = import_module("fases.04_integracion_ia.Refinamiento.VLM.discriminative_visual_reranking")
+aggregate_discriminative_evidence = discriminative_visual_reranking.aggregate_discriminative_evidence
+apply_discriminative_reranking = discriminative_visual_reranking.apply_discriminative_reranking
+freeze_discriminative_policy = discriminative_visual_reranking.freeze_discriminative_policy
 from src.tfg_phase0.selector_e2e import build_physical_plan,execute_physical_plan,project_results
 from src.tfg_phase0.symmetric_visual_reranking import apply_symmetric_reranking,freeze_symmetric_policy
 from src.tfg_phase0.visual_reranking import aggregate_candidate_evidence,parse_verdict_only,verdict_only_prompt,verdict_only_schema
 from src.tfg_phase0.visual_verifier import SUPPORTED_LOCAL_MODELS
-ART=ROOT/"results/generated/mapillary/h26-h37-calibration-v1";MODEL_PATH=Path("/home/dataai/models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8")
+ART=ROOT/"results/generated/mapillary/h26-h37-calibration-v1";MODEL_PATH=Path.home() / "models/hf/Qwen3-VL-8B-Instruct-0c351dd01ed8"
 FILES={"model-00001-of-00004.safetensors":(4902275944,"d5d0aef0eb170fc7453a296c43c0849a56f510555d3588e4fd662bb35490aefa"),"model-00002-of-00004.safetensors":(4915962496,"8be88fb5501e4d5719a6d4cc212e6a13480330e74f3e8c77daa1a68f199106b5"),"model-00003-of-00004.safetensors":(4999831048,"83de00eafe6e0d57ccd009dbcf71c9974d74df2f016c27afb7e95aafd16b2192"),"model-00004-of-00004.safetensors":(2716270024,"0a88b98e9f96270973f567e6a2c103ede6ccdf915ca3075e21c755604d0377a5")}
 BETAS=(0.1,0.2,0.35,0.5)
 def digest(path):

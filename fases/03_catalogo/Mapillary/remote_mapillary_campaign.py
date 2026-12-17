@@ -7,8 +7,8 @@ import json
 import math
 from typing import Any, Mapping, Sequence
 
-from .crs import wgs84_to_epsg25830
-from .mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.crs import wgs84_to_epsg25830
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
 
 
 D004_BBOX = {"north": 40.4200, "south": 40.4120, "east": -3.6990, "west": -3.7090}

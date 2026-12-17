@@ -1,6 +1,8 @@
+from importlib import import_module
 import unittest
-from src.tfg_phase0.adaptive_visual_acquisition import freeze_policy
-from src.tfg_phase0.geometric_adaptive_acquisition import plan_geometric_adaptive
+
+freeze_policy = import_module("fases.03_catalogo.Mapillary.adaptive_visual_acquisition").freeze_policy
+plan_geometric_adaptive = import_module("fases.03_catalogo.Mapillary.geometric_adaptive_acquisition").plan_geometric_adaptive
 
 class GeometricAdaptiveTests(unittest.TestCase):
  def fixture(self):

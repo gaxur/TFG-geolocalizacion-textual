@@ -1,9 +1,19 @@
+from importlib import import_module
 import json,subprocess,sys,tempfile
 from pathlib import Path
 import pytest
 from src.tfg_phase0.crs import epsg25830_to_wgs84,wgs84_to_epsg25830
 from tests.catalogo_sintetico import catalog
-from src.tfg_phase0.three_variants_geographic_evaluation import evaluate_ranking,jaccard_at_k,load_authorized_development_references,numeric_summary,paired_binary,paired_numeric,point_to_square_distance_m,stage_pairs
+
+three_variants_geographic_evaluation = import_module("fases.05_experimentos.Evaluacion_factorial.three_variants_geographic_evaluation")
+evaluate_ranking = three_variants_geographic_evaluation.evaluate_ranking
+jaccard_at_k = three_variants_geographic_evaluation.jaccard_at_k
+load_authorized_development_references = three_variants_geographic_evaluation.load_authorized_development_references
+numeric_summary = three_variants_geographic_evaluation.numeric_summary
+paired_binary = three_variants_geographic_evaluation.paired_binary
+paired_numeric = three_variants_geographic_evaluation.paired_numeric
+point_to_square_distance_m = three_variants_geographic_evaluation.point_to_square_distance_m
+stage_pairs = three_variants_geographic_evaluation.stage_pairs
 
 def ranking(exact_index=0):
  cat=catalog();order=list(range(253));order.remove(exact_index);order.insert(0,exact_index);return{'gallery_id':'madrid-50m','results':[{'rank':rank+1,'candidate_id':cat.candidates[index].candidate_id,'latitude':cat.candidates[index].latitude,'longitude':cat.candidates[index].longitude,'cosine_similarity':1-rank/1000} for rank,index in enumerate(order)]}

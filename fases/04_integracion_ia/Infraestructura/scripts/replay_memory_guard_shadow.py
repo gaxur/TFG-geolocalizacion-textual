@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare archived per-sample DQ56 verdicts without opening live probes."""
 
+from importlib import import_module
 import argparse
 from collections import Counter
 from hashlib import sha256
@@ -8,7 +9,10 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-from src.tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
+memory_guard_candidate = import_module("fases.04_integracion_ia.Infraestructura.memory_guard_candidate")
+RecoveryPolicy = memory_guard_candidate.RecoveryPolicy
+RecoveredMicroPSIGuard = memory_guard_candidate.RecoveredMicroPSIGuard
+VERSION = memory_guard_candidate.VERSION
 
 FIELDS = ("memory_guard", "memory_guard_reason")
 VMSTAT_KEYS = ("pswpin", "pswpout", "oom_kill", "pgscan_direct", "pgsteal_direct", "pgmajfault")

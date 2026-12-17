@@ -395,8 +395,8 @@ altura, cantidad, omisión, negación, incertidumbre y ambigüedad. Para la
 calificación ciega posterior se necesitan escenas inéditas,
 etiquetadas independientemente antes de sellar los casos. Este puerto
 candidato está acotado a E0 offline. La política operativa v2 y el veto
-E0 de Retiro siguen vigentes. [Gramática candidata](../src/tfg_phase0/dialogue_scene_propositions_v3.py) ·
-[Admisión E0](../src/tfg_phase0/dialogue_proposition_history_v3.py) ·
+E0 de Retiro siguen vigentes. [Gramática candidata](../fases/04_integracion_ia/DialogueVPR/dialogue_scene_propositions_v3.py) ·
+[Admisión E0](../fases/04_integracion_ia/DialogueVPR/dialogue_proposition_history_v3.py) ·
 [Regresiones](../fases/05_experimentos/DialogueVPR/tests/test_dialogue_proposition_history_v3.py).
 
 ### Alcance compuesto de Centro hasta el handoff

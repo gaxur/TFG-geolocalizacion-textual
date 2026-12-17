@@ -1,5 +1,11 @@
 # Preparación de la activación operativa Atlas
 
+## Vigencia de las autorizaciones del día 17
+
+La ventana de las 06:00 venció sin ejecución. El primer relevo autorizado a las 09:18 archivó las diez salidas de la noche y se detuvo antes de emitir la primera operación. Se revocó ese permiso. Se comprobó el asiento de retirada y se cerró el proceso que esperaba la emisión. El [expediente de las 09:23](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado) conserva el presupuesto de tres generaciones físicas acumuladas y el vencimiento del día 17 a las 11:18:02 CET. Las órdenes anteriores quedan fuera de uso.
+
+El [preflight del emisor](../scripts/pgx_development_session.py) reconstruye el inventario textual en su montaje antes de aprobar la sesión. El [despacho](../scripts/pgx_publish_reserved_operation.py) lo coteja de nuevo al recibir el plan real. Si la divergencia aparece en la primera entrega sin asientos, se comunica el veto a ambos lectores. Conservar el diagnóstico original y comprobar el libro antes de cualquier intervención.
+
 ## Relevo administrativo del 17 a las 06 horas
 
 La sesión de las 00:41 ha terminado. Se conserva el [veto de telemetría del segundo intento de Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2). Las órdenes anteriores se han consumido. No lanzar otro expediente sobre ellas. El paquete privado de relevo queda fuera de Git. La comprobación sin despacho pasó con el registro actual y el perfil activo `ebcaf90c…`. La activación de `da59139f…` requiere una actuación explícita desde una terminal local del titular. El límite de la intervención nocturna termina a las 06:00 CET.

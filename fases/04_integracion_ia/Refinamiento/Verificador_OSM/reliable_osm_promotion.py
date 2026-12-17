@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from typing import Any, Mapping, Sequence
 
-from .structured_osm_reranking import category_matches, normalize_text, object_names
+from src.tfg_phase0.structured_osm_reranking import category_matches, normalize_text, object_names
 
 
 def catalog_statistics(

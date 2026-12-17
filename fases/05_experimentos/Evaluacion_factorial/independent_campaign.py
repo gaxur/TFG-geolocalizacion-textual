@@ -5,7 +5,7 @@ import hashlib,json,math
 from pathlib import Path
 from typing import Any,Mapping,Sequence
 from jsonschema import Draft202012Validator
-from .f4_evaluation import haversine_m
+from src.tfg_phase0.f4_evaluation import haversine_m
 
 class IndependentCampaignError(ValueError):pass
 def canonical_bytes(v):return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()

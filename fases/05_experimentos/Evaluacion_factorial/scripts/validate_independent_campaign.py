@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+from importlib import import_module
 import argparse,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-from src.tfg_phase0.independent_campaign import canonical_bytes,validate_campaign
+independent_campaign = import_module("fases.05_experimentos.Evaluacion_factorial.independent_campaign")
+canonical_bytes = independent_campaign.canonical_bytes
+validate_campaign = independent_campaign.validate_campaign
 from src.tfg_phase0.h11_h25_independent import historical_rows
 def main():
  p=argparse.ArgumentParser();p.add_argument('--campaign',type=Path,required=True);p.add_argument('--evidence-root',type=Path,required=True);p.add_argument('--schema',type=Path,default=ROOT/'schemas/independent_human_observation.schema.json');p.add_argument('--historical-datasets',nargs='*',type=Path,default=[]);p.add_argument('--output',type=Path,required=True);a=p.parse_args();doc=json.loads(a.campaign.read_text());schema=json.loads(a.schema.read_text());historical=[]

@@ -1,6 +1,9 @@
+from importlib import import_module
 import unittest
 
-from src.tfg_phase0.f5_extraction_diagnostics import diagnose_extraction_sets, diagnostic_report_id
+f5_extraction_diagnostics = import_module("fases.05_experimentos.Extractor_Evidencias.f5_extraction_diagnostics")
+diagnose_extraction_sets = f5_extraction_diagnostics.diagnose_extraction_sets
+diagnostic_report_id = f5_extraction_diagnostics.diagnostic_report_id
 
 
 class F53ExtractionDiagnosticsTests(unittest.TestCase):

@@ -3,7 +3,10 @@ import json
 import sys
 import unittest
 
-from src.tfg_phase0.topn_reserve import TopNReserveError,resolve_top_k,validate_top10_prefix
+topn_reserve = import_module("fases.04_integracion_ia.Modulos_comunes.topn_reserve")
+TopNReserveError = topn_reserve.TopNReserveError
+resolve_top_k = topn_reserve.resolve_top_k
+validate_top10_prefix = topn_reserve.validate_top10_prefix
 
 evaluate_topn_geographic_ceiling = import_module("fases.06_analisis_documentacion.Metricas.scripts.evaluate_topn_geographic_ceiling")
 

@@ -3,10 +3,10 @@ from collections import Counter
 from dataclasses import replace
 from time import monotonic
 
-from .mapillary_visual_pilot import reject_ground_truth
-from .osm_candidate_scoring import EvidenceWeight, ScoringPolicy, score_verification
-from .osm_f53_adapter import ClaimDecision, PreparedEvidence, evidence_context_sha256
-from .osm_geometry_verifier import Claim, OSMSelector
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.osm_candidate_scoring import EvidenceWeight, ScoringPolicy, score_verification
+from src.tfg_phase0.osm_f53_adapter import ClaimDecision, PreparedEvidence, evidence_context_sha256
+from src.tfg_phase0.osm_geometry_verifier import Claim, OSMSelector
 
 
 def manual_evidence(refinement, annotation):

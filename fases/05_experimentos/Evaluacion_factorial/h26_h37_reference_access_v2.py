@@ -3,10 +3,10 @@ from __future__ import annotations
 import json,math,os,uuid
 from pathlib import Path
 from typing import Any,Mapping
-from .crs import wgs84_to_epsg25830
-from .f3_inputs import CatalogInput
-from .f4_evaluation import assign_reference
-from .h26_h37_reference_access import ALLOWED_IDS,DEVELOPMENT_IDS,EXPECTED,read_verified_bytes
+from src.tfg_phase0.crs import wgs84_to_epsg25830
+from src.tfg_phase0.f3_inputs import CatalogInput
+from src.tfg_phase0.f4_evaluation import assign_reference
+from src.tfg_phase0.h26_h37_reference_access import ALLOWED_IDS,DEVELOPMENT_IDS,EXPECTED,read_verified_bytes
 PREDECESSOR_MANIFEST='cd1b8cc4e97a88f34108999446a9905bae6e1334462dd77d702f11c2d9b03f37'
 MATERIALIZATION_MANIFEST='5ec914a459300b98b34048742ece9f9b642224fa4ad92f28861ee235711640ef'
 def validate_authorization_v2(auth:Mapping[str,Any],root:Path)->None:

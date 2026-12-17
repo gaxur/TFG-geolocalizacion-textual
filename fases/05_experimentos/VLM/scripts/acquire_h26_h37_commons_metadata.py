@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Ejecuta el inventario Commons metadata-only autorizado, reanudable por target."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,time
 from urllib.error import HTTPError
 from pathlib import Path
-from src.tfg_phase0.commons_inventory import build_query,fetch_metadata,freeze_inventory
+
+commons_inventory = import_module("fases.03_catalogo.Mapillary.commons_inventory")
+build_query = commons_inventory.build_query
+fetch_metadata = commons_inventory.fetch_metadata
+freeze_inventory = commons_inventory.freeze_inventory
 PLAN_SHA="a2190cb0d6b1fdcd329018f301871dd86d08765bcd90dfce4683dda2499aac0e"
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def key(item):return f"{item['query_id']}|{item['target'].get('wikidata_id') or item['target'].get('label')}"

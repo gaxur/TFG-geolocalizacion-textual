@@ -1,5 +1,33 @@
 # Registro de experimentos
 
+## Relevo con inventario de Qwen verificado
+
+**17 de diciembre, desde las 09:18 CET.** PGX, desarrollo exterior, cuenta incluida de GPT-6.1 Terra Low. Se cotejaron 14 cierres y 11 liberaciones de la noche y se archivaron las diez salidas. Se comprobó la generación previa de Q1, su entrega de caché y el 67 % de cuota primaria restante. El primer permiso se retiró sin emisión, reserva ni consulta al observador por divergencia de los activos declarados. La lectura tras la retirada volvió a dar 67 %.
+
+Se reconstruyeron los 51 archivos textuales. Solo cambió `pgx_cuda_context_close.py`. El resumen del inventario montado pasó a `7c50ee78260ea0a8b7aa421dc04dc66ce1eae9903542795415f2de70473fc15f`. Se cotejaron el código y los destinos reales de los montajes y se probó la carga aislada. El titular autorizó otro permiso a las 09:23 con el mismo límite de tiempo y llamadas. El perfil `c1628afbf5baba912a208cc609b59e1b104602a654a7d808e8fba9a1b5a34bd4` sincroniza el cierre de Qwen y DQ con el monitor.
+
+En Qwen E0 y E1 el reinicio CUDA duró 100,815 y 105,702 ms. La muestra más reciente tenía 9,306 y 8,387 ms al comenzar. Se cotejaron la huella y la operación del monitor contra el cierre, los tiempos del recibo, las muestras posteriores y la liberación. CT2L usó CPU, cuatro hilos y precisión simple. El revisor local usó CPU. En el primer intento de Q2, una discontinuidad de PSI completo impidió iniciar tras 63,079 s. La siguiente comprobación obtuvo una ventana limpia tras 26,283 s. Se conservó una única ejecución de ese intento.
+
+## Recuperación del segundo turno sin sesión privada
+
+**17 de diciembre, 02:06 CET.** Se trasladaron nueve módulos desde `src` y el supervisor V2 de CT2L desde `research`. Siete destinos corresponden a integración, dos a experimentos y uno a cartografía. 552 referencias históricas (evidencia local) conservan una copia propia. La política candidata de memoria se usa para reproducir registros sin conexión. El traslado mantiene los controles de recursos activos.
+
+Los [casos de recuperación](../fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_fork_recovery.py) preparan un fallo local con respuesta pendiente, un checkpoint y una instantánea del diálogo de prueba. Se comprobaron la publicación, la reapertura, los archivos dañados y el rechazo de un destino incompatible. El arranque histórico de CT2L permanece separado y no se ejecutó por falta del expediente. Se leyó la versión histórica de FreeText de `f0666a0a`, verificada con la huella registrada en el [lector](../tests/freetext_historico.py).
+
+Pasaron 115 pruebas y doce subpruebas (evidencia local). El entorno cartográfico (evidencia local) cubrió las dos pendientes de geometría y PMTiles, con 117 pruebas distintas superadas en total. Se confirmaron 33 importaciones (evidencia local) desde las nuevas rutas. Sin consultas al observador ni carga de pesos.
+
+## Módulos de fase con consumidores localizados
+
+**17 de diciembre, 02:01 CET.** Dieciocho módulos de `src/tfg_phase0` pasan físicamente a sus componentes. Uno corresponde a cartografía, seis a catálogo, tres a integración, siete a experimentos y uno a métricas. Se actualizaron veintidós programas, diecinueve ficheros de pruebas y cuatro documentos. Siete módulos conservan sus bytes. Se verificaron 625 referencias históricas (evidencia local) con su propia copia de código y las rutas de las 40 importaciones (evidencia local). Sin enlaces de compatibilidad.
+
+La ejecución aislada (evidencia local) dio 94 pruebas superadas y siete omitidas por ausencia de calendario o esquema de tres variantes. Al simplificar dos importaciones pasaron ocho comprobaciones (evidencia local) de las anteriores con cinco omisiones ya contabilizadas. Se conservaron los contratos de los resultados históricos y los despliegues activos.
+
+## Restauración y respaldo de la pausa del controlador
+
+**17 de diciembre, 01:55 CET.** Restauradas 2.286 rutas, con 639 entradas nuevas o modificadas y 502 retiradas desde el corte anterior. Huella del inventario `b2eea51f5876a9427735e651c4f1ae7df1cb00aeae5ef2428dc398703ec173bf`. Se verificaron 853 traslados y 29 guías de 21 apartados. La selección pública dio 179 pruebas superadas y seis incompatibilidades de NumPy en preparación de geometrías. El entorno de DQ aportaba 2.3.5. Las seis pasaron con 2.5.4 del [entorno de cartografía](../fases/06_analisis_documentacion/Reproducibilidad/cpu.lock.txt). Resultado dirigido (evidencia local) y repetición de seis casos (evidencia local). Balance de 185 pruebas distintas y once subpruebas superadas, 23 omisiones históricas o de montaje. Se mantiene la separación entre entornos.
+
+El [respaldo público](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) incluye 38 traslados y 55 modificaciones. La lectura remota y la descarga de Git confirmaron el padre `d1ed0613e`, las 2.312 rutas y el árbol `d307c61f7953973a4eecbf204b82bcb8f45827e5`. `main` sigue en `76a29c0`. El perfil de la ventana privada de V05 permanece separado de este corte.
+
 ## Pruebas de diálogo sin el expediente visual privado
 
 **17 de diciembre, 01:52 CET.** Se trasladaron catorce programas y se actualizaron quince ficheros de pruebas. Un programa pasó a la fase 3, tres a la 4 y diez a la 5. Seis conservaron sus bytes, incluidos el planificador de la descarga de DQ-Pilot, el validador de traducción y la comprobación de caché Triton. Se verificó la existencia de las copias de programa que usan las 228 referencias históricas. Detalle del movimiento (evidencia local).

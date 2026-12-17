@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -12,7 +13,11 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
-from src.tfg_phase0.topn_promotion import apply_promotion, canonical_bytes, validate_policy
+
+topn_promotion = import_module("fases.04_integracion_ia.Modulos_comunes.topn_promotion")
+apply_promotion = topn_promotion.apply_promotion
+canonical_bytes = topn_promotion.canonical_bytes
+validate_policy = topn_promotion.validate_policy
 from src.tfg_phase0.visual_reranking import aggregate_candidate_evidence
 
 

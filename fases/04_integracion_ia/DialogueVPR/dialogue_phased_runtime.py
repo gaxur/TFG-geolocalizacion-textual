@@ -6,11 +6,11 @@ from typing import Any,Mapping
 
 from jsonschema import Draft202012Validator
 from scripts.run_qwen3_vl_8b_memory_smoke import atomic_write_json,utc_now
-from .interactive_dialogue import InteractiveDialogueError
-from .interactive_dialogue_multiturn import validate_multiturn_session
-from .interactive_dialogue_visual import validate_visual_session
+from src.tfg_phase0.interactive_dialogue import InteractiveDialogueError
+from src.tfg_phase0.interactive_dialogue_multiturn import validate_multiturn_session
+from src.tfg_phase0.interactive_dialogue_visual import validate_visual_session
 
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=Path(__file__).resolve().parents[3]
 STATE_SCHEMA=json.loads((ROOT/'schemas/dialogue_v3_phased_state.schema.json').read_text())
 CHECKPOINT_SCHEMA=json.loads((ROOT/'schemas/dialogue_v3_retrieval_checkpoint.schema.json').read_text())
 FORK_SCHEMA=json.loads((ROOT/'schemas/dialogue_v3_fork_recovery.schema.json').read_text())

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -10,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 from src.tfg_phase0.f4_evaluation import haversine_m
-from src.tfg_phase0.topn_reserve import canonical_bytes
+
+canonical_bytes = import_module("fases.04_integracion_ia.Modulos_comunes.topn_reserve").canonical_bytes
 
 
 REQUESTED_KS = (1, 5, 10, 20, 50, 100, 200, 500)
@@ -18,7 +20,8 @@ THRESHOLDS = (50, 100)
 
 
 from typing import Mapping
-from src.tfg_phase0.topn_promotion import TopNPromotionError
+
+TopNPromotionError = import_module("fases.04_integracion_ia.Modulos_comunes.topn_promotion").TopNPromotionError
 
 
 def evaluate_promotion(document: Mapping, *, reference_latitude: float, reference_longitude: float, reference_candidate_id: str | None=None, threshold_m: float=50) -> dict:

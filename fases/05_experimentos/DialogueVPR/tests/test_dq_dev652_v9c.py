@@ -3,8 +3,9 @@ from pathlib import Path
 from research.dialoguevpr_visual_v9c import formulate_question,known_values,select_comparison,validate_perception
 from tests.freetext_historico import FreeTextDialogueExecutor
 from importlib import import_module
+
 VisualV9cQuestionPolicyAdapter = import_module("fases.05_experimentos.DialogueVPR.adaptadores_v9").VisualV9cQuestionPolicyAdapter
-from src.tfg_phase0.visual_question_runtime_v9c import VisualContextBuilderV9c
+VisualContextBuilderV9c = import_module("fases.05_experimentos.DialogueVPR.visual_question_runtime_v9c").VisualContextBuilderV9c
 
 def perception(alias,family,value,status='OBSERVED',permanent=True,perspective='NONE',confidence='HIGH'):
  return validate_perception({'observations':[{'family':family,'value':value,'status':status,'permanent':permanent,'perspective_dependency':perspective,'confidence':confidence,'visual_basis_es':'La forma de la vía se aprecia directamente'}],'limitations_es':[]},image_alias=alias)

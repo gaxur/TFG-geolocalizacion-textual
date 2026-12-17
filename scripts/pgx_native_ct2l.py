@@ -461,7 +461,8 @@ def retrieve(directory, native_runtime):
             for rank, (key, score) in enumerate(ordered, 1)]
     ranking = {"text_sha256": inp["text_sha256"], "rows": rows, "reserve": rows[:50], "top_k": rows[:10]}
     peak_cuda = torch.cuda.max_memory_allocated()
-    close = reset_own_cuda_context() if inp.get("explicit_cuda_close") else None
+    close = (reset_own_cuda_context(monitor=control / "monitor.jsonl", operation_sha256=operation)
+             if inp.get("explicit_cuda_close") else None)
     publish(output / "ranking.json", native_bytes(ranking))
     publish(output / "receipt.json", native_bytes({
         "operation_sha256": operation, "identity": armed, "ranking_sha256": digest(ranking), "device": device,

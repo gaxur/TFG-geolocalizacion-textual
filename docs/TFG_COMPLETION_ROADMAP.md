@@ -1,6 +1,6 @@
 # Hoja de ruta del TFG de geolocalización textual
 
-**17 de diciembre de 2026 · Pendiente de preparación para campaña.** Objetivo del 21 de diciembre, con margen hasta antes del 23. La fecha depende de la primera ejecución completa y de las evidencias de cámara. La continuación del desarrollo está autorizada hasta las 14:00 CET del 17. El relevo nocturno de PGX tiene su propio límite a las 06:00 CET. La siguiente activación de Atlas requiere la intervención personal del titular y vence a más tardar a las 08:00 CET.
+**17 de diciembre de 2026 · Pendiente de preparación para campaña.** Objetivo del 21 de diciembre, con margen hasta antes del 23. La intervención del día 17 termina a las 12:45 CET. A partir de las 12:15 solo procede el cierre o una pausa segura.
 
 ## Cierre simplificado y orden vigente
 
@@ -11,7 +11,7 @@
 | Ejecutor y observador Terra Low | Funcional pendiente de acreditación | [Recorrido de desarrollo](PGX_ACTIVACION_OPERATIVA.md). [Primer cierre del observador](EXPERIMENTS.md#recuperación-protegida-del-rechazo-estructural-de-q1). Un intercambio completo de tres. [Q1 fue una abstención recuperada sin nueva generación](EXPERIMENTS.md#abstención-de-q1-y-comparación-de-e0-con-e1). B-11 pendiente de cierre y conciliación. Variantes protegidas **0/8**. Falta demostrar el bloque desatendido. |
 | DialogueVPR científico | Pendiente imprescindible | Piloto **1/3**. Conservar Centro-placa y ratificar dos perspectivas independientes. Después completar el [protocolo de doce escenas](#criterios-de-dialoguevpr-para-las-dos-sesiones). |
 | Referencias de calibración | Pendiente imprescindible | **0/6** con posición de cámara, incertidumbre e independencia acreditadas. [Evidencia necesaria](#intervenciones-pendientes-para-congelar). |
-| Repositorio y reproducibilidad | Funcional pendiente de acreditación | [Seis fases](../fases/README.md), 29 guías, [853 traslados](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) y respaldo publicado. Falta cerrar la redistribución, verificar los orígenes activos y probar el candidato integrado. |
+| Repositorio y reproducibilidad | Funcional pendiente de acreditación | [Seis fases](../fases/README.md), 29 guías, [881 traslados](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) y respaldo publicado. Falta cerrar la redistribución, verificar los orígenes activos y probar el candidato integrado. |
 | Congelación y PR 1 | Pendiente imprescindible | Fijar código, datos, modelos, perfiles, exclusiones y política de fallos. Revisar la selección pública y verificar el commit integrado antes de formar la cohorte. |
 | Cohorte y orden de lanzamiento | Pendiente imprescindible | **0/50** expedientes oficiales sellados y **0/400** configuraciones oficiales generadas. Existe una [matriz sintética](../fases/05_experimentos/Evaluacion_factorial/prepare_factorial_matrix.py) para comprobar el diseño. |
 | Reutilización y rendimiento | Mejora opcional | Conservar el recorrido independiente si falta equivalencia. [Los 600 s](LATENCIA_Y_RESIDENCIA_1312.md#decisión-del-titular-al-cierre-del-13-de-diciembre) son una limitación aceptada. |
@@ -19,7 +19,7 @@
 
 ## Próxima tarea recomendada
 
-1. **Reanudar V05 con una autorización nueva.** La [última sesión](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2) recuperó Q1 y superó el rechazo de Q2. El segundo intento terminó con veto de telemetría. Hay 14 cierres, 11 liberaciones, cero reservas y diez salidas conservadas. La [intervención agrupada de las 06:00](PGX_ACTIVACION_OPERATIVA.md#relevo-administrativo-del-17-a-las-06-horas) está preparada y pendiente de la validación privada. No repetir órdenes anteriores.
+1. **Seguir la V05 protegida, sin duplicarla.** [Relevo de las 09:23](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado). A las 09:40 se habían liberado E0 y E1, los tres intentos de Q1 y los dos primeros de Q2. El segundo superó el cierre CUDA del veto nocturno. Queda verificar la admisión de Q2. No repetir permisos anteriores.
 2. **Acreditar tres intercambios en la misma V05.** Generar panel y pregunta, revisar, recibir la respuesta o abstención, añadirla literalmente y repetir Qwen y CT2L hasta E3. El observador solo accede a evidencia perceptible, sin GT, coordenadas, rankings ni identificadores. Registrar autoría, vetos, terminales, Top-10, cuota y liberación.
 3. **Completar un bloque de desarrollo.** Comprobar V01–V08, incluidos OSM y el [lote VLM con su propio permiso](EXPERIMENTS.md#permiso-del-lote-visual-tras-la-entrega-textual) cuando procedan, bajo una orden y sin autenticaciones por variante. Acreditar la [parada tras un veto o una pérdida del controlador](EXPERIMENTS.md#interrupción-entre-el-cierre-y-la-pausa), la reanudación sin duplicados y la [exportación por etapa](EXPERIMENTS.md#primeros-diez-candidatos-por-ronda-y-refinamiento) con datos de desarrollo. Conservar los fallos. Una apertura local o una simulación acredita únicamente su recorrido de software.
 4. **Medir antes de extrapolar.** Registrar duración por variante, operaciones físicas, proyecciones, memoria, espacio y cuota. Los [escenarios provisionales](LATENCIA_Y_RESIDENCIA_1312.md#presupuesto-reproducible-por-variante) son 128,25 h y hasta 600 respuestas independientes, o 39,70 h y hasta 150 respuestas con prefijos equivalentes. [La comparación](EXPERIMENTS.md#contraste-factorial-con-y-sin-reutilización) sigue en desarrollo. Exigir identidad de entradas, políticas, estados, [permiso de origen](EXPERIMENTS.md#permiso-y-terminal-del-prefijo-en-una-reanudación) y ranking para compartir un prefijo. Mantener OSM y VLM independientes.
@@ -66,11 +66,17 @@ Reservar un estudio independiente de **30 descripciones**, 15 de Madrid Centro y
 
 StageLease libre, tres actores terminados, cero procesos visibles del expediente, cero reservas y cero concesiones pendientes visibles. Las diez salidas quedan en custodia. Los cinco servicios de Atlas estaban activos sin ajustes de sesión. El frontend en 8080, su comprobación de salud y las dos de la API respondieron con HTTP 200. Sigue pendiente la validación privada del [relevo de V05](PGX_ACTIVACION_OPERATIVA.md#relevo-administrativo-del-17-a-las-06-horas). La comprobación sin despacho no abre la ventana.
 
-[Respaldo verificado](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d1ed0613e7407f767a216b79d5503a8451db3d17) con 2.312 rutas públicas, [815 traslados y 938 entradas en las seis carpetas generales](EXPERIMENTS.md#programas-de-catálogo-integración-y-experimentos). Se conservan el [historial de respaldos](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-públicas-previas-a-la-campaña) y el [corte local de 2.286 rutas](EXPERIMENTS.md#restauración-y-respaldo-de-la-exportación-por-etapa). El recuento de `.runtime` del 16 de diciembre dio [364.378 entradas visibles](EXPERIMENTS.md#archivo-de-programas-históricos-de-dialoguevpr).
-
 El [primer intercambio](EXPERIMENTS.md#abstención-de-q1-y-comparación-de-e0-con-e1) dio una abstención, una generación y dos entregas de Q1. Saldo primario del 70 % a las 00:56:49 CET. [Veto en Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2) y [duraciones](EXPERIMENTS.md#duración-del-prefijo-de-v05-y-rotación-de-presupuesto). La campaña oficial permanece sin iniciar.
 
-Tras el respaldo se reubicaron [24 programas](EXPERIMENTS.md#programas-con-pruebas-como-únicos-consumidores) y [otros 14](EXPERIMENTS.md#pruebas-de-diálogo-sin-el-expediente-visual-privado). Quedan 900 entradas en las seis carpetas generales.
+### Respaldo del 17 a las 01:55 CET
+
+[Commit verificado](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) con 2.312 rutas públicas. Los dos últimos lotes, [24 programas](EXPERIMENTS.md#programas-con-pruebas-como-únicos-consumidores) y [otros 14](EXPERIMENTS.md#pruebas-de-diálogo-sin-el-expediente-visual-privado), elevan el total a **853 traslados** y dejan 900 entradas generales. [Historial de respaldos](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-públicas-previas-a-la-campaña) y [verificación de la copia pública](EXPERIMENTS.md#restauración-y-respaldo-de-la-pausa-del-controlador). El recuento de `.runtime` del 16 de diciembre dio [364.378 entradas visibles](EXPERIMENTS.md#archivo-de-programas-históricos-de-dialoguevpr).
+
+Desde la última publicación se trasladaron [18 módulos del paquete común](EXPERIMENTS.md#módulos-de-fase-con-consumidores-localizados). [Otros diez](EXPERIMENTS.md#recuperación-del-segundo-turno-sin-sesión-privada) dejan 872 entradas en las seis carpetas generales.
+
+### Intervención del 17 por la mañana
+
+A las 09:18 se retiró una sesión sin emisión por un inventario de Qwen desactualizado. A las 09:23 se activó un [perfil con monitor compartido](PGX_ACTIVACION_OPERATIVA.md#vigencia-de-las-autorizaciones-del-día-17). El lote privado de dos perspectivas y seis calibraciones conserva 18 huellas correctas y no hay devolución nueva en el directorio de custodia. El [respaldo anterior](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) conserva el commit de las 01:25 como antecesor.
 
 ## Cómo consultar los hitos históricos
 

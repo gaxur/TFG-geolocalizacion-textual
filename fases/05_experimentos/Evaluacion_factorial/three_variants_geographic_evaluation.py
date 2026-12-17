@@ -3,9 +3,9 @@ from __future__ import annotations
 import hashlib,json,math,statistics
 from pathlib import Path
 from typing import Any,Mapping,Sequence
-from .crs import wgs84_to_epsg25830
-from .f3_inputs import CatalogInput
-from .f4_evaluation import assign_reference
+from src.tfg_phase0.crs import wgs84_to_epsg25830
+from src.tfg_phase0.f3_inputs import CatalogInput
+from src.tfg_phase0.f4_evaluation import assign_reference
 ALLOWED_QUERY_IDS=('H26','H27','H28','H29','H31','H33','H36','H37');KS=(1,5,10);THRESHOLDS=(25.0,50.0,100.0)
 def sha(path:Path)->str:return hashlib.sha256(path.read_bytes()).hexdigest()
 def _finite(value,name):

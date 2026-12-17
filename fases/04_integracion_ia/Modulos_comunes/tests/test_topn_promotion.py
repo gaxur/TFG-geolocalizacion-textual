@@ -1,7 +1,10 @@
 from importlib import import_module
 import unittest
 
-from src.tfg_phase0.topn_promotion import apply_promotion,freeze_policy,restore_baseline
+topn_promotion = import_module("fases.04_integracion_ia.Modulos_comunes.topn_promotion")
+apply_promotion = topn_promotion.apply_promotion
+freeze_policy = topn_promotion.freeze_policy
+restore_baseline = topn_promotion.restore_baseline
 
 evaluate_promotion = import_module("fases.06_analisis_documentacion.Metricas.scripts.evaluate_topn_geographic_ceiling").evaluate_promotion
 

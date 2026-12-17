@@ -1,9 +1,13 @@
+from importlib import import_module
 from types import SimpleNamespace
 
 import pytest
 
 from src.tfg_phase0.osm_candidate_scoring import score_verification
-from src.tfg_phase0.osm_development_pilot import manual_evidence, run_pilot
+
+osm_development_pilot = import_module("fases.05_experimentos.Verificador_OSM.osm_development_pilot")
+manual_evidence = osm_development_pilot.manual_evidence
+run_pilot = osm_development_pilot.run_pilot
 from src.tfg_phase0.osm_f53_adapter import evidence_context_sha256
 from src.tfg_phase0.osm_geometry_verifier import (
     CandidateVerification, Evidence, RefinementResult, VerificationResult,

@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Congela diagnóstico, confianza, políticas y ablaciones v5 sin ground truth."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,copy,hashlib,json,re
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[3];sys.path.insert(0,str(ROOT))
-from src.tfg_phase0.reliable_osm_promotion import build_reliable_variants,catalog_statistics,classify_description_claims,promotion_confidence,visual_support_index
+reliable_osm_promotion = import_module("fases.04_integracion_ia.Refinamiento.Verificador_OSM.reliable_osm_promotion")
+build_reliable_variants = reliable_osm_promotion.build_reliable_variants
+catalog_statistics = reliable_osm_promotion.catalog_statistics
+classify_description_claims = reliable_osm_promotion.classify_description_claims
+promotion_confidence = reliable_osm_promotion.promotion_confidence
+visual_support_index = reliable_osm_promotion.visual_support_index
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def load_jsonl(path):return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]

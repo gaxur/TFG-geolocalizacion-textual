@@ -1,6 +1,11 @@
+from importlib import import_module
 import json,unittest
 from pathlib import Path
-from src.tfg_phase0.commons_provider import CommonsMetadataError,normalize_commons_record,validate_commons_use
+
+commons_provider = import_module("fases.03_catalogo.Mapillary.commons_provider")
+CommonsMetadataError = commons_provider.CommonsMetadataError
+normalize_commons_record = commons_provider.normalize_commons_record
+validate_commons_use = commons_provider.validate_commons_use
 
 ROOT=Path(__file__).resolve().parents[4]
 class CommonsProviderTests(unittest.TestCase):

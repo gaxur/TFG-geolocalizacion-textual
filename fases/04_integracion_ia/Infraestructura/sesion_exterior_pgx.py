@@ -656,6 +656,10 @@ def prepare(i, update, base, tree, data, home, stop, *, staging=None):
     params = dict(issuer=authority, custody=custody, mounts=data["mounts_sha256"], work=str(work),
                   assets=assets, budget=identity["budget"])
     write(home/"parameters.json", params)
+    inventory = json.loads(update.check_role("qwen", *role(
+        base, tree, data, home, "issuer", [SESSION, home, "--check-qwen"])))
+    i.require(inventory == dict(assets_sha256=i.digest(assets["qwen"]), model_calls=0),
+              "El inventario de Qwen no coincide con el perfil montado")
     output = json.loads(update.check_role("draft", *role(base,tree,data,home,"draft",[SESSION,home,"--draft"])))
     doc = output["candidate"]
     sid, fixed = doc["session_id"], doc["fixed_inputs"]

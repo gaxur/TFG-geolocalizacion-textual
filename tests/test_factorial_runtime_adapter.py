@@ -52,13 +52,13 @@ def test_independent_switches_and_no_launch_on_missing_resume(tmp_path, contract
 
     adapter = FactorialSessionAdapter(Store(), None, campaign_sha="fixed", responses=tmp_path)
     adapter._check_session = lambda *args: None
-    adapter._result = lambda state, modules: modules
+    adapter._result = lambda state, modules, *, job: (modules, job)
     for dialogue, osm, vlm in product((False, True), repeat=3):
         row = job(dialogue, osm, vlm)
         with pytest.raises(CampaignUnsuccessful, match="INTERRUPTED_BEFORE_SESSION"):
             adapter.resume(row, DESCRIPTION)
         switches = dict(dialogue=dialogue, osm=osm, vlm=vlm)
-        assert adapter.execute(row, DESCRIPTION) == switches
+        assert adapter.execute(row, DESCRIPTION) == (switches, row)
         assert calls[-1] == (session_id_for("fixed", row), DESCRIPTION, "witness", switches)
     assert len({call[0] for call in calls}) == 8
 

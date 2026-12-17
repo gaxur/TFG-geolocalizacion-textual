@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Evaluador sucesor que consume exclusivamente references.json."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
@@ -8,8 +9,14 @@ from .evaluate_three_variants_geographic_postfreeze import aggregate, comparison
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.dialogue_freetext_semantic_runtime import atomic_immutable_json,utc
 from src.tfg_phase0.f4_validation import load_verified_f1_50m
-from src.tfg_phase0.three_variants_geographic_evaluation import evaluate_ranking
-from src.tfg_phase0.three_variants_sidecar_evaluation import EXECUTION_SHA,load_authorized_sidecar,sha,validate_authorization,validate_sidecar_files
+
+evaluate_ranking = import_module("fases.05_experimentos.Evaluacion_factorial.three_variants_geographic_evaluation").evaluate_ranking
+three_variants_sidecar_evaluation = import_module("fases.06_analisis_documentacion.Metricas.three_variants_sidecar_evaluation")
+EXECUTION_SHA = three_variants_sidecar_evaluation.EXECUTION_SHA
+load_authorized_sidecar = three_variants_sidecar_evaluation.load_authorized_sidecar
+sha = three_variants_sidecar_evaluation.sha
+validate_authorization = three_variants_sidecar_evaluation.validate_authorization
+validate_sidecar_files = three_variants_sidecar_evaluation.validate_sidecar_files
 def main():
  p=argparse.ArgumentParser();p.add_argument('--mode',choices=('validate-only','execute'),required=True);p.add_argument('--schedule',type=Path,required=True);p.add_argument('--authorization',type=Path,required=True);p.add_argument('--references',type=Path,required=True);p.add_argument('--references-manifest',type=Path,required=True);p.add_argument('--sidecar-schema',type=Path,required=True);p.add_argument('--output-root',type=Path,required=True);p.add_argument('--catalog',type=Path,default=ROOT/'data/processed/catalog/manifest-50m.json');p.add_argument('--region-config',type=Path,default=ROOT/'config/madrid.yaml');a=p.parse_args();schedule,tasks,rankings,semantic,latency=frozen_inputs(a.schedule);sidecar_meta=validate_sidecar_files(references=a.references,manifest=a.references_manifest,schema=a.sidecar_schema);auth=json.loads(a.authorization.read_text())
  if a.mode=='validate-only':

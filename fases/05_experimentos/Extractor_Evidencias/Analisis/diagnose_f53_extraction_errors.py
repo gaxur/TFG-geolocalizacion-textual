@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -13,7 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
-from src.tfg_phase0.f5_extraction_diagnostics import diagnose_extraction_sets
+diagnose_extraction_sets = import_module("fases.05_experimentos.Extractor_Evidencias.f5_extraction_diagnostics").diagnose_extraction_sets
 from src.tfg_phase0.validation import validate_document
 
 

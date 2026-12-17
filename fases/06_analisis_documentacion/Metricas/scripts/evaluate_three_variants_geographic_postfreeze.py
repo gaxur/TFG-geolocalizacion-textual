@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
 """Evaluación post-freeze; validate-only no acepta ni abre rutas GT."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json
 from collections import Counter,defaultdict
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_50m
-from src.tfg_phase0.three_variants_geographic_evaluation import ALLOWED_QUERY_IDS,evaluate_ranking,jaccard_at_k,load_authorized_development_references,numeric_summary,paired_binary,paired_numeric,stage_pairs
+
+three_variants_geographic_evaluation = import_module("fases.05_experimentos.Evaluacion_factorial.three_variants_geographic_evaluation")
+ALLOWED_QUERY_IDS = three_variants_geographic_evaluation.ALLOWED_QUERY_IDS
+evaluate_ranking = three_variants_geographic_evaluation.evaluate_ranking
+jaccard_at_k = three_variants_geographic_evaluation.jaccard_at_k
+load_authorized_development_references = three_variants_geographic_evaluation.load_authorized_development_references
+numeric_summary = three_variants_geographic_evaluation.numeric_summary
+paired_binary = three_variants_geographic_evaluation.paired_binary
+paired_numeric = three_variants_geographic_evaluation.paired_numeric
+stage_pairs = three_variants_geographic_evaluation.stage_pairs
 EXECUTION=ROOT/'results/generated/dialogue-vpr-three-variants-three-lengths-execution-v2';EXPECTED_EXECUTION='17d92b63f76bb361a64317c58f57382e9563583a9f1b31575b0ee06129f62e63';EXPECTED_SCHEDULE='65df6d46901a4929dc7c26abd8bdf5aefa50844205b89cd2fc05f6d4e3cafa72'
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def load(path):return json.loads(path.read_text())

@@ -7,6 +7,7 @@ El archivo y su provenance se publican con nombres nuevos y sin reemplazo.
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 from importlib.metadata import version
@@ -19,16 +20,16 @@ import os
 ROOT = Path(__file__).resolve().parents[4]
 
 from .build_madrid_map_assets import build_map_assets
-from src.tfg_phase0.madrid_osm_cartography import (
-    DEFAULT_MARGIN_METERS,
-    DEFAULT_MAX_ZOOM,
-    DEFAULT_MIN_ZOOM,
-    audit_local_pbf,
-    build_mvt_tiles,
-    validate_pmtiles_archive,
-    vector_layer_metadata,
-    write_pmtiles,
-)
+
+madrid_osm_cartography = import_module("fases.02_cartografia_osm.Preparacion.madrid_osm_cartography")
+DEFAULT_MARGIN_METERS = madrid_osm_cartography.DEFAULT_MARGIN_METERS
+DEFAULT_MAX_ZOOM = madrid_osm_cartography.DEFAULT_MAX_ZOOM
+DEFAULT_MIN_ZOOM = madrid_osm_cartography.DEFAULT_MIN_ZOOM
+audit_local_pbf = madrid_osm_cartography.audit_local_pbf
+build_mvt_tiles = madrid_osm_cartography.build_mvt_tiles
+validate_pmtiles_archive = madrid_osm_cartography.validate_pmtiles_archive
+vector_layer_metadata = madrid_osm_cartography.vector_layer_metadata
+write_pmtiles = madrid_osm_cartography.write_pmtiles
 
 
 def _sha256(path: Path) -> str:
@@ -87,7 +88,7 @@ def build_archive(
         "protobuf": version("protobuf"),
         "pyclipper": version("pyclipper"),
         "generator_script_sha256": _sha256(Path(__file__).resolve()),
-        "cartography_module_sha256": _sha256(ROOT / "src/tfg_phase0/madrid_osm_cartography.py"),
+        "cartography_module_sha256": _sha256(ROOT / "fases/02_cartografia_osm/Preparacion/madrid_osm_cartography.py"),
         "requirements_sha256": _sha256(ROOT / "requirements-cartography.txt"),
     })
     layers = vector_layer_metadata(features, min_zoom=min_zoom, max_zoom=max_zoom)

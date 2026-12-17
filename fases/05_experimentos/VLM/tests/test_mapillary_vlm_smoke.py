@@ -1,13 +1,13 @@
+from importlib import import_module
 import unittest
 
-from src.tfg_phase0.mapillary_vlm_smoke import (
-    VLMSmokeError,
-    compare_human,
-    conservative_verification_prompt,
-    parse_verification,
-    reject_forbidden_input,
-    verification_prompt,
-)
+mapillary_vlm_smoke = import_module("fases.05_experimentos.VLM.mapillary_vlm_smoke")
+VLMSmokeError = mapillary_vlm_smoke.VLMSmokeError
+compare_human = mapillary_vlm_smoke.compare_human
+conservative_verification_prompt = mapillary_vlm_smoke.conservative_verification_prompt
+parse_verification = mapillary_vlm_smoke.parse_verification
+reject_forbidden_input = mapillary_vlm_smoke.reject_forbidden_input
+verification_prompt = mapillary_vlm_smoke.verification_prompt
 
 
 class MapillaryVLMSmokeTests(unittest.TestCase):

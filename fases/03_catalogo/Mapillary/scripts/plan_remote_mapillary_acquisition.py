@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
 
-from src.tfg_phase0.remote_mapillary_campaign import canonical_bytes, validate_selection_plan
+remote_mapillary_campaign = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign")
+canonical_bytes = remote_mapillary_campaign.canonical_bytes
+validate_selection_plan = remote_mapillary_campaign.validate_selection_plan
 
 
 def sha256_file(path: Path) -> str:

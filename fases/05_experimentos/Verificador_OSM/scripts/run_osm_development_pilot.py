@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Ejecuta el piloto geométrico offline y escribe el resultado en stdout."""
+from importlib import import_module
 import argparse
 from dataclasses import asdict
 import json
@@ -8,7 +9,10 @@ import sys
 
 
 from src.tfg_phase0.f3_inputs import load_verified_f3_inputs
-from src.tfg_phase0.osm_development_pilot import manual_evidence, run_pilot
+
+osm_development_pilot = import_module("fases.05_experimentos.Verificador_OSM.osm_development_pilot")
+manual_evidence = osm_development_pilot.manual_evidence
+run_pilot = osm_development_pilot.run_pilot
 from src.tfg_phase0.osm_refinement_adapter import OSMRefinementAdapter, load_cartographic_provenance
 
 

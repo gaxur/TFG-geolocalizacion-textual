@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 from collections import Counter
 import hashlib
@@ -12,7 +13,11 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.mapillary_coverage import canonical_bytes  # noqa: E402
-from src.tfg_phase0.mapillary_vlm_smoke import LEVELS, VLMSmokeError, strict_proxy_level  # noqa: E402
+
+mapillary_vlm_smoke = import_module("fases.05_experimentos.VLM.mapillary_vlm_smoke")
+LEVELS = mapillary_vlm_smoke.LEVELS
+VLMSmokeError = mapillary_vlm_smoke.VLMSmokeError
+strict_proxy_level = mapillary_vlm_smoke.strict_proxy_level
 
 HUMAN = ("useful", "partially_useful", "not_useful", "unverifiable")
 PREDICTED = ("strong_match", "partial_match", "insufficient", "contradiction", "invalid_json")

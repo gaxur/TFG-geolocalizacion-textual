@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Revisión determinista P180↔Wikidata OSM; nunca convierte objeto en cámara."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,collections,hashlib,json
 from pathlib import Path
-from src.tfg_phase0.commons_provider import validate_commons_use
+
+validate_commons_use = import_module("fases.03_catalogo.Mapillary.commons_provider").validate_commons_use
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
  p=argparse.ArgumentParser();p.add_argument("--inventory",type=Path,required=True);p.add_argument("--osm-objects",type=Path,required=True);p.add_argument("--output",type=Path,required=True);a=p.parse_args();inventory=json.load(open(a.inventory));objects={r["osm_ref"]:r for r in map(json.loads,a.osm_objects.read_text().splitlines())};rows=[]

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Audita la vegetación del PBF local y tesela símbolos en las posiciones OSM."""
+from importlib import import_module
 import argparse
 from collections import Counter
 from hashlib import sha256
@@ -143,7 +144,7 @@ def main():
     from pmtiles.tile import Compression, TileType, zxy_to_tileid
     from pmtiles.writer import Writer
     from src.tfg_phase0.crs import wgs84_to_epsg25830
-    from src.tfg_phase0 import madrid_osm_cartography as cart
+    cart = import_module("fases.02_cartografia_osm.Preparacion.madrid_osm_cartography")
 
     output = ROOT / "data/processed/map-assets" / FILENAME
     manifest = output.with_suffix(".json")

@@ -2,8 +2,8 @@
 
 import re
 
-from . import dialogue_scene_propositions as legacy
-from .dialogue_propositions import Proposition
+from src.tfg_phase0 import dialogue_scene_propositions as legacy
+from src.tfg_phase0.dialogue_propositions import Proposition
 
 
 # Las claves identifican tipos, no nombres propios. El léxico es extensible

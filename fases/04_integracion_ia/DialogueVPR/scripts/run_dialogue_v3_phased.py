@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Runtime por fases reanudables para DialogueVPR v3."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
 from jsonschema import Draft202012Validator
@@ -9,7 +10,13 @@ ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from scripts.run_dialogue_v3_visual_worker_smoke import STABLE_SWAP_INTERVAL_SECONDS,STABLE_SWAP_SAMPLES,collect_stable_swap_samples,evaluate_memory_gate,run_supervised
 from scripts.run_interactive_dialogue import load_multiturn_policy
 from scripts.run_qwen3_vl_8b_memory_smoke import atomic_write_json,compute_processes,utc_now
-from src.tfg_phase0.dialogue_phased_runtime import PhasedRunStore,PhasedRuntimeError,ReplayRetriever,RunLock,status_document
+
+dialogue_phased_runtime = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_phased_runtime")
+PhasedRunStore = dialogue_phased_runtime.PhasedRunStore
+PhasedRuntimeError = dialogue_phased_runtime.PhasedRuntimeError
+ReplayRetriever = dialogue_phased_runtime.ReplayRetriever
+RunLock = dialogue_phased_runtime.RunLock
+status_document = dialogue_phased_runtime.status_document
 from src.tfg_phase0.ct2l_isolated_environment import CT2LEnvironmentError,validate_ct2l_environment
 from src.tfg_phase0.dialogue_visual_evidence import RealQwen3VLDialogueEvidenceProvider,VisualEvidencePolicy,load_observer_image_manifest
 from src.tfg_phase0.interactive_dialogue import F3EvidenceIndex

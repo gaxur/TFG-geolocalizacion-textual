@@ -1,7 +1,12 @@
+from importlib import import_module
 import json,tempfile
 from pathlib import Path
 import pytest
-from src.tfg_phase0.h26_h37_isolation import EXPECTED,extract_prefix,isolated_document
+
+h26_h37_isolation = import_module("fases.05_experimentos.Evaluacion_factorial.h26_h37_isolation")
+EXPECTED = h26_h37_isolation.EXPECTED
+extract_prefix = h26_h37_isolation.extract_prefix
+isolated_document = h26_h37_isolation.isolated_document
 def container(path,*,chunk_padding=0):
  document={'schema_version':'1.0','inputs':{'fixture':True},'references':[{'query_id':qid,'partition':'development','value':index} for index,qid in enumerate(EXPECTED)]+[{'query_id':'H38','partition':'test_sealed','trap':'MUST_NOT_PARSE','padding':'x'*chunk_padding},{'query_id':'H61','partition':'test_sealed','trap':'MUST_NOT_PARSE'}]};path.write_text(json.dumps(document,separators=(',',':')))
 def test_streaming_stops_before_heldout_and_eof():

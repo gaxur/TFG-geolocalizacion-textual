@@ -1,5 +1,10 @@
+from importlib import import_module
 import io,json,unittest
-from src.tfg_phase0.commons_inventory import build_query,fetch_metadata,freeze_inventory
+
+commons_inventory = import_module("fases.03_catalogo.Mapillary.commons_inventory")
+build_query = commons_inventory.build_query
+fetch_metadata = commons_inventory.fetch_metadata
+freeze_inventory = commons_inventory.freeze_inventory
 
 class Response:
  def __init__(self,value):self.value=value

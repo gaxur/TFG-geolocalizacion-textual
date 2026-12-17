@@ -1,3 +1,4 @@
+from importlib import import_module
 import hashlib
 import json
 import tempfile
@@ -7,7 +8,7 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from src.tfg_phase0.quality_gated_visual_postprocessor import QualityGatedVisualPostprocessor
+QualityGatedVisualPostprocessor = import_module("fases.04_integracion_ia.Refinamiento.VLM.quality_gated_visual_postprocessor").QualityGatedVisualPostprocessor
 from src.tfg_phase0.visual_quality_gate import ManifestAssetResolver,ScriptedQualityVerifier,VisualQualityError,accepted_associations,freeze_quality_reserves,parse_quality_decision,quality_schema,quality_task_id,run_quality_replacement
 from src.tfg_phase0.visual_quality_gate import PRIMARY_QUALITY_REASONS, validate_generated_quality
 

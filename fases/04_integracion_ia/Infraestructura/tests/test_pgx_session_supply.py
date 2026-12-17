@@ -1213,6 +1213,62 @@ def test_integrated_review_plan_matches_operator_and_public_question(tmp_path,mo
     assert not list(inbox.glob("observer*")) and not (folder/"approval.json").exists()
 
 
+def test_qwen_inventory_is_reconstructed_before_issuing(tmp_path, monkeypatch):
+    from scripts import qwen_gb10_supervised_text as text
+    from scripts.prepare_pgx_text_scope import text_asset_identity
+
+    runtime = {"python": "/runtime/bin/python"}
+    expected = dict(checkpoint="/model", text_independent_runtime=runtime,
+                    text_prefill_mlp_tokens=256, explicit_cuda_close=True, cartographic_fidelity={})
+    files = {"pgx_cuda_context_close.py": digest("original"), "tokenizer.json": digest("tokenizer")}
+    declared = text_asset_identity(expected, files)
+    loaded = {"parameters.json": {"assets": {"qwen": declared}}, "qwen.json": runtime}
+    monkeypatch.setattr(entry, "load", lambda directory, name: loaded[name])
+    monkeypatch.setattr(entry, "os", SimpleNamespace(getuid=lambda: 0, geteuid=lambda: 0))
+    reader = Mock(return_value=files)
+    monkeypatch.setattr(text, "text_assets", reader)
+    assert entry.check_text_assets(tmp_path) == dict(assets_sha256=digest(declared), model_calls=0)
+    reader.assert_called_once_with(expected)
+    files["pgx_cuda_context_close.py"] = digest("changed")
+    with pytest.raises(Denied, match="PGX_DERIVATION_INPUT_DIVERGENT"):
+        entry.check_text_assets(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("reason", ["divergent", "pending", "issued", "other"])
+def test_pre_dispatch_denial_closes_only_unissued_e0(tmp_path, reason):
+    from scripts import pgx_publish_reserved_operation as publisher
+
+    sid = str(uuid4())
+    inbox, bindings = tmp_path / "inbox", tmp_path / "bindings"
+    inbox.mkdir()
+    bindings.mkdir()
+    stage = dict(id="qwen-e0")
+    doc = dict(session_id=sid, stage_order=[stage])
+    grant = dict(session_id=sid, manifest_sha256=digest(doc), approved=True)
+    issued = tmp_path / "qwen-e0.issued.json"
+    if reason == "issued":
+        issued.touch()
+    ledger = SimpleNamespace(document=doc, approval=grant, _files=lambda slot: iter([issued]))
+    error = Denied("PGX_DERIVATION_INPUT_DIVERGENT")
+    if reason == "pending":
+        error = publisher.PendingEvidence()
+    if reason == "other":
+        error = Denied("PGX_MISSING_PARENTS")
+    deliver = Mock(side_effect=error)
+    with pytest.raises(type(error)) as caught:
+        publisher.initial_delivery(deliver, stage, ledger, inbox, bindings)
+    assert caught.value is error
+    deliver.assert_called_once_with(stage, ())
+    if reason == "divergent":
+        marker = dict(status="TERMINAL_VETO", slot=stage["id"], session_id=sid, permission_sha256=digest(grant))
+        assert json.loads((inbox / "terminal-veto.json").read_bytes()) == {**marker, "sha256": digest(marker)}
+        assert (bindings / f"{sid}.terminal-veto.json").read_bytes() == (inbox / "terminal-veto.json").read_bytes()
+        assert not issued.exists()
+    else:
+        assert not list(inbox.iterdir()) and not list(bindings.iterdir())
+
+
 def test_native_catalog_rejects_stale_code_before_another_reservation(tmp_path):
     """Una vista de otra revisión falla aunque tenga los mismos bytes."""
     from importlib import import_module

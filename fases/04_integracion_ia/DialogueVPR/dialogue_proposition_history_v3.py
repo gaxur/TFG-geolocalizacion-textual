@@ -2,9 +2,9 @@
 
 from dataclasses import asdict
 
-from . import dialogue_proposition_history as legacy
+from src.tfg_phase0 import dialogue_proposition_history as legacy
 from . import dialogue_scene_propositions_v3 as scene
-from . import dialogue_text_blocks as blocks
+from src.tfg_phase0 import dialogue_text_blocks as blocks
 
 
 POLICY = "dialogue-proposition-history-v3-candidate-e0"

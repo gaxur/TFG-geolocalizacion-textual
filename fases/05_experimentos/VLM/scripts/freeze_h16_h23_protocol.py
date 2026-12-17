@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -11,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 
 from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
-from src.tfg_phase0.topn_promotion import freeze_policy
+
+freeze_policy = import_module("fases.04_integracion_ia.Modulos_comunes.topn_promotion").freeze_policy
 from src.tfg_phase0.visual_reranking import canonical_bytes, verdict_only_prompt, verdict_only_schema
 from src.tfg_phase0.visual_verifier import SUPPORTED_LOCAL_MODELS
 

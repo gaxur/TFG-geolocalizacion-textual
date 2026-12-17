@@ -22,7 +22,7 @@ from src.tfg_phase0.pgx_observer_dispatch import (
 from src.tfg_phase0.pgx_operational_registry import (
     MOUNT_LIMIT, PendingEvidence, SessionIssuer, protected_directory, publish_reserved,
 )
-from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_session
+from src.tfg_phase0.pgx_supervisor_dispatch import Denied, bounded_file, decode, digest, expiry, must, valid_session
 
 
 def _ledger(config, custodian_uid, materialize=None):
@@ -363,9 +363,23 @@ def private_record(base, name, owner, limit):
         raise PendingEvidence from None
 
 
+def initial_delivery(deliver, stage, ledger, inbox, bindings):
+    """Avisar a ambos lectores si el emisor rechaza E0 antes de crear la primera operación."""
+    try:
+        deliver(stage, ())
+    except Denied as exc:
+        slot = stage["id"]
+        if (str(exc) == "PGX_DERIVATION_INPUT_DIVERGENT" and slot == "qwen-e0"
+                and not any(os.path.lexists(p) for p in ledger._files(slot))):
+            # Los avisos interrumpen la espera. No crean una reserva ni un terminal de modelo.
+            publish_veto(inbox, ledger.document, ledger.approval, slot)
+            publish_veto(bindings, ledger.document, ledger.approval, slot, by_session=True)
+        raise
+
+
 def derive_packet(stage, ledger, runner, supervisor, identity, mounts, inbox, history):
     """Publica solo el plan reconstruido por custodia. El operador materializa su propia copia."""
-    from scripts.prepare_pgx_text_scope import build_retrieval_packet, build_text_packet
+    from scripts.prepare_pgx_text_scope import build_retrieval_packet, build_text_packet, text_asset_identity
     from src.tfg_phase0.pgx_supervisor_dispatch import valid_session, valid_sha
 
     sid, slot, kind = ledger.document["session_id"], stage["id"], stage["kind"]
@@ -391,9 +405,7 @@ def derive_packet(stage, ledger, runner, supervisor, identity, mounts, inbox, hi
     assets = runner["assets"]
     if kind == "qwen":
         packet = build_text_packet(state, request, ledger=ledger)
-        expected = packet["expected"]
-        must(assets["qwen"] == dict(checkpoint=expected["checkpoint"], runtime=digest(expected["text_independent_runtime"]),
-                                    prefill=expected.get("text_prefill_mlp_tokens"), files=digest(packet["plan"]["files"])), code)
+        must(assets["qwen"] == text_asset_identity(packet["expected"], packet["plan"]["files"]), code)
     else:
         previous = ledger._read(next(ledger._files(f"qwen-e{slot[-1]}")))
         key = previous["dispatch"]["approval"]["operation_sha256"]
@@ -690,7 +702,10 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             # para su preflight antes de suministrar el primer paquete.
             prepare_budget(datetime.now(timezone.utc))
         if mounts is not None and ledger.profiles[stage["kind"]][2] is not None:
-            native_delivery(stage, history)
+            if continuous and stage["id"] == "qwen-e0" and not history:
+                initial_delivery(native_delivery, stage, ledger, inbox, Path(config["bindings"]))
+            else:
+                native_delivery(stage, history)
         if continuous and stage["kind"] in ("panel", "handoff", "review"):
             if stage["kind"] == "review":
                 item = flow.review_delivery(stage, history, ledger, runner, inbox)

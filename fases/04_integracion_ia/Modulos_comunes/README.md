@@ -52,6 +52,8 @@ La huella de un documento se obtiene sobre sus bytes canónicos sin el campo que
 
 ## 8. Implementación del TFG
 
+Para compartir una reserva Top-N entre experimentos, [topn_reserve.py](topn_reserve.py) parte del plan textual y conserva la identidad de los candidatos. [topn_promotion.py](topn_promotion.py) aplica la promoción reversible y permite reconstruir el orden inicial. Ambas operaciones se realizan sin referencias geográficas de evaluación.
+
 El paquete importable permanece en [src/tfg_phase0](../../../src/tfg_phase0). El [inventario por responsable](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) identifica sus consumidores y las razones para conservar las rutas.
 
 ## 9. Entradas y salidas

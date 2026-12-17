@@ -2,11 +2,14 @@
 """Compara selector histórico, adaptativo y geométrico sobre inventario congelado."""
 
 from __future__ import annotations
+from importlib import import_module
 import argparse,collections,hashlib,json,statistics,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
-from src.tfg_phase0.adaptive_visual_acquisition import freeze_policy,plan_adaptive
-from src.tfg_phase0.geometric_adaptive_acquisition import plan_geometric_adaptive
+adaptive_visual_acquisition = import_module("fases.03_catalogo.Mapillary.adaptive_visual_acquisition")
+freeze_policy = adaptive_visual_acquisition.freeze_policy
+plan_adaptive = adaptive_visual_acquisition.plan_adaptive
+plan_geometric_adaptive = import_module("fases.03_catalogo.Mapillary.geometric_adaptive_acquisition").plan_geometric_adaptive
 
 def summarize(name,rows,slots):
  by=collections.defaultdict(list)

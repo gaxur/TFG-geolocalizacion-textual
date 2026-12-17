@@ -8,7 +8,10 @@ import unittest
 
 from src.tfg_phase0.catalog import build_catalog
 from src.tfg_phase0.config import load_region_config
-from src.tfg_phase0.madrid_map_assets import MapAssetError, validate_catalog_geometry
+
+madrid_map_assets = import_module("fases.02_cartografia_osm.Preparacion.madrid_map_assets")
+MapAssetError = madrid_map_assets.MapAssetError
+validate_catalog_geometry = madrid_map_assets.validate_catalog_geometry
 
 
 build_map_assets = import_module("fases.02_cartografia_osm.Preparacion.scripts.build_madrid_map_assets").build_map_assets

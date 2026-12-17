@@ -1,9 +1,10 @@
+from importlib import import_module
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from src.tfg_phase0.remote_mapillary_campaign import EXPECTED_DEVELOPMENT_IDS
+EXPECTED_DEVELOPMENT_IDS = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign").EXPECTED_DEVELOPMENT_IDS
 
 
 class RemoteDevelopmentIsolationTests(unittest.TestCase):
@@ -16,7 +17,7 @@ class RemoteDevelopmentIsolationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path=Path(temporary)/"fixture.json";observations=[{"query_id":value} for value in EXPECTED_DEVELOPMENT_IDS]+[{"query_id":"H38"}]
             path.write_text(json.dumps({"partition":"development","query_ids":list(EXPECTED_DEVELOPMENT_IDS),"forbidden_content":["other_partition_records"],"observations":observations}))
-            result=subprocess.run([sys.executable,"fases/05_experimentos/Evaluacion_factorial/scripts/validate_h26_h37_package.py","--fixture",str(path)],capture_output=True,text=True)
+            result=subprocess.run([sys.executable,"-m", "fases.05_experimentos.Evaluacion_factorial.scripts.validate_h26_h37_package","--fixture",str(path)],capture_output=True,text=True)
             self.assertNotEqual(result.returncode,0)
 
 

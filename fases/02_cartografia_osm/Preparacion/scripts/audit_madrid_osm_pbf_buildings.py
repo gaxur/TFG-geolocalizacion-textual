@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[4]
 
 
-from src.tfg_phase0.madrid_osm_cartography import audit_local_pbf
+audit_local_pbf = import_module("fases.02_cartografia_osm.Preparacion.madrid_osm_cartography").audit_local_pbf
 
 
 def run_audit(source_dir: Path, config_path: Path, margin_m: float) -> dict[str, Any]:

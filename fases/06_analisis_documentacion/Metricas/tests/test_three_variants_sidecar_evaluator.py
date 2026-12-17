@@ -1,8 +1,13 @@
+from importlib import import_module
 import hashlib,json,subprocess,sys,tempfile
 from pathlib import Path
 import pytest
-import src.tfg_phase0.three_variants_sidecar_evaluation as module
-from src.tfg_phase0.three_variants_sidecar_evaluation import ALLOWED_IDS,load_authorized_sidecar,validate_authorization,validate_sidecar_files
+
+module = import_module("fases.06_analisis_documentacion.Metricas.three_variants_sidecar_evaluation")
+ALLOWED_IDS = module.ALLOWED_IDS
+load_authorized_sidecar = module.load_authorized_sidecar
+validate_authorization = module.validate_authorization
+validate_sidecar_files = module.validate_sidecar_files
 SCHEMA = Path(__file__).resolve().parents[4] / ('results/generated/dialogue-vpr-three-variants-three-lengths-reference-access-preparation-v1/SIDECAR_SCHEMA.json')
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def sidecar():

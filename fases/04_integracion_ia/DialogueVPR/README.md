@@ -30,6 +30,10 @@ Eliminar atributos ya cubiertos, exigir observabilidad y diversificar propiedade
 
 ## 8. Implementación del TFG
 
+El [almacén por etapas de V3](dialogue_phased_runtime.py) conserva la configuración y las instantáneas de cada turno. En la [prueba de recuperación](tests/test_dialogue_fork_recovery.py) se valida una respuesta pendiente, se comprueba la integridad del origen y se exige que el destino empiece sin intentos ni autorizaciones heredadas. El arranque del segundo turno de CT2L con la sesión histórica necesita el expediente original.
+
+La [admisión de proposiciones de texto](dialogue_proposition_history_v3.py) y su [gramática de escena](dialogue_scene_propositions_v3.py) son candidatas de desarrollo. [Condiciones de calificación](../../../docs/ESCENAS_DESARROLLO_CALIFICACION.md). El cambio de ubicación conserva la versión activa.
+
 La política reconstruye el objetivo tras generar y conserva también intentos rechazados y motivos del respaldo. [dq_semantic_targets.py](../../../src/tfg_phase0/dq_semantic_targets.py) · [dq_observation_ledger.py](../../../src/tfg_phase0/dq_observation_ledger.py) · [personal_dq_fallback.py](../../../scripts/personal_dq_fallback.py).
 
 ## 9. Entradas y salidas

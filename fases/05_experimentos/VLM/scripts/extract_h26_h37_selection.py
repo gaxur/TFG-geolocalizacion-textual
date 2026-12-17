@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
-from src.tfg_phase0.remote_mapillary_campaign import EXPECTED_DEVELOPMENT_IDS, canonical_bytes
+remote_mapillary_campaign = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign")
+EXPECTED_DEVELOPMENT_IDS = remote_mapillary_campaign.EXPECTED_DEVELOPMENT_IDS
+canonical_bytes = remote_mapillary_campaign.canonical_bytes
 
 
 def prefix_metadata(path: Path) -> tuple[dict, list[dict]]:

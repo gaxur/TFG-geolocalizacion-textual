@@ -120,6 +120,12 @@ def reviewed_text_history(checkpoint, request, ledger):
     return history
 
 
+def text_asset_identity(expected, files):
+    """Identidad del inventario de Qwen en el espacio de montaje del emisor."""
+    return dict(checkpoint=expected["checkpoint"], runtime=digest(expected["text_independent_runtime"]),
+                prefill=expected.get("text_prefill_mlp_tokens"), files=digest(files))
+
+
 def build_text_packet(checkpoint, request, *, ledger=None):
     """Reconstruye el paquete de Qwen sin aprobarlo. E1–E3 requieren un libro v3."""
     from backend.atlas_api.dialogue_native import NativeWorkers, independent_runtime, local_path

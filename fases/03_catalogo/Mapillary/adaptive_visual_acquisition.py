@@ -3,8 +3,8 @@
 from __future__ import annotations
 import hashlib,json,math
 from typing import Any,Mapping,Sequence
-from .crs import wgs84_to_epsg25830
-from .mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.crs import wgs84_to_epsg25830
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
 
 class AdaptiveAcquisitionError(ValueError):pass
 def canonical_bytes(v):return json.dumps(v,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()

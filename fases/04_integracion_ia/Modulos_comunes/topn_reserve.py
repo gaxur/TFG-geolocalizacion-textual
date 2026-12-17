@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib,json,math,time
 from typing import Any,Mapping
-from .mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
 
 class TopNReserveError(ValueError): pass
 ALLOWED_TOP_K=(10,20,50,100,200,500)

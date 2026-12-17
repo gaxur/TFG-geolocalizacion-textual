@@ -10,6 +10,7 @@ canónica derivada de `config/madrid.yaml`, dejando clara esa procedencia.
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -20,16 +21,16 @@ ROOT = Path(__file__).resolve().parents[4]
 
 from src.tfg_phase0.catalog import build_catalog
 from src.tfg_phase0.config import load_region_config
-from src.tfg_phase0.madrid_map_assets import (
-    GALLERIES,
-    EXPECTED_CANDIDATE_COUNTS,
-    MAP_ASSETS_CONTRACT,
-    MapAssetError,
-    _file_sha256,
-    _manifest_sha256,
-    catalog_to_geojson,
-    validate_catalog_geometry,
-)
+
+madrid_map_assets = import_module("fases.02_cartografia_osm.Preparacion.madrid_map_assets")
+GALLERIES = madrid_map_assets.GALLERIES
+EXPECTED_CANDIDATE_COUNTS = madrid_map_assets.EXPECTED_CANDIDATE_COUNTS
+MAP_ASSETS_CONTRACT = madrid_map_assets.MAP_ASSETS_CONTRACT
+MapAssetError = madrid_map_assets.MapAssetError
+_file_sha256 = madrid_map_assets._file_sha256
+_manifest_sha256 = madrid_map_assets._manifest_sha256
+catalog_to_geojson = madrid_map_assets.catalog_to_geojson
+validate_catalog_geometry = madrid_map_assets.validate_catalog_geometry
 from src.tfg_phase0.provenance import canonical_json
 from src.tfg_phase0.validation import validate_document
 

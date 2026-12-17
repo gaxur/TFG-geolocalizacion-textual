@@ -231,6 +231,21 @@ def opened(directory, *, binding):
     return root, channels, profile, pool, observer, case, manifest, sid
 
 
+def check_text_assets(directory):
+    """Reconstruye el inventario antes de conceder un permiso, sin cargar los pesos."""
+    from scripts import qwen_gb10_supervised_text as text
+    from scripts.prepare_pgx_text_scope import text_asset_identity
+
+    must(os.getuid() == os.geteuid() == 0, INVALID)
+    declared = load(directory, "parameters.json")["assets"]["qwen"]
+    expected = dict(checkpoint=declared["checkpoint"], text_independent_runtime=load(directory, "qwen.json"),
+                    text_prefill_mlp_tokens=text.TEXT_PREFILL_MLP_TOKENS, explicit_cuda_close=True,
+                    cartographic_fidelity={})
+    actual = text_asset_identity(expected, text.text_assets(expected))
+    must(actual == declared, "PGX_DERIVATION_INPUT_DIVERGENT")
+    return dict(assets_sha256=digest(actual), model_calls=0)
+
+
 def bind(directory):
     from scripts.personal_shared_gpu import probe
     from src.tfg_phase0.pgx_shared_gpu import policy
@@ -417,12 +432,17 @@ def main():
     parser.add_argument("directory", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--draft", action="store_true")
+    mode.add_argument("--check-qwen", action="store_true")
     mode.add_argument("--check-runner", type=Path)
     mode.add_argument("--run", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
-    result = bind(args.directory) if args.draft else run(
-        args.directory, args.run or args.check_runner, check_only=args.check_runner is not None)
+    if args.check_qwen:
+        result = check_text_assets(args.directory)
+    elif args.draft:
+        result = bind(args.directory)
+    else:
+        result = run(args.directory, args.run or args.check_runner, check_only=args.check_runner is not None)
     print(json.dumps(result, sort_keys=True))
 
 

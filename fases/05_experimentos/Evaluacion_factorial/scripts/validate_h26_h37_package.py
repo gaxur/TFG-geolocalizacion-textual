@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -11,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
-from src.tfg_phase0.remote_mapillary_campaign import EXPECTED_DEVELOPMENT_IDS
+EXPECTED_DEVELOPMENT_IDS = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign").EXPECTED_DEVELOPMENT_IDS
 
 
 FORBIDDEN_KEYS = {"ct2l_rankings", "cosine_similarity", "candidate_distances", "evaluation_metrics", "vlm_outputs", "final_top10_candidate_ids"}

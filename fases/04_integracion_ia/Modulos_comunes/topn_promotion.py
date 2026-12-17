@@ -7,7 +7,7 @@ import json
 import math
 from typing import Any, Mapping, Sequence
 
-from .mapillary_visual_pilot import reject_ground_truth
+from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
 
 
 class TopNPromotionError(ValueError):

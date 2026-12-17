@@ -1,5 +1,10 @@
+from importlib import import_module
 import unittest
-from src.tfg_phase0.adaptive_visual_acquisition import AdaptiveAcquisitionError,freeze_policy,plan_adaptive
+
+adaptive_visual_acquisition = import_module("fases.03_catalogo.Mapillary.adaptive_visual_acquisition")
+AdaptiveAcquisitionError = adaptive_visual_acquisition.AdaptiveAcquisitionError
+freeze_policy = adaptive_visual_acquisition.freeze_policy
+plan_adaptive = adaptive_visual_acquisition.plan_adaptive
 
 class AdaptiveVisualTests(unittest.TestCase):
  def candidates(self):return [{"candidate_id":"a","latitude":40.,"longitude":-3.},{"candidate_id":"b","latitude":40.,"longitude":-3.001}]

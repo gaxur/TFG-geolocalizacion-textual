@@ -2,11 +2,15 @@
 """Cobertura metadata-only Mapillary/Panoramax; KartaView/Commons no medibles."""
 
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,math,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.crs import wgs84_to_epsg25830
-from src.tfg_phase0.image_providers import MapillaryMetadataProvider,PanoramaxMetadataProvider
+
+image_providers = import_module("fases.03_catalogo.Mapillary.image_providers")
+MapillaryMetadataProvider = image_providers.MapillaryMetadataProvider
+PanoramaxMetadataProvider = image_providers.PanoramaxMetadataProvider
 
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():

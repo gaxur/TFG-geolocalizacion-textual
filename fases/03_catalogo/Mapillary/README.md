@@ -77,6 +77,8 @@ Para un radio r, calcular la proporción de centros con al menos una imagen a di
 
 ## 8. Implementación del TFG
 
+Para el [inventario de Commons](commons_inventory.py) se valida cada registro con el [proveedor correspondiente](commons_provider.py). Sus condiciones de uso se comprueban por separado. La [planificación remota de Mapillary](remote_mapillary_campaign.py) selecciona ubicaciones por disponibilidad, identidad y separación de imágenes. El [selector adaptativo](adaptive_visual_acquisition.py) y el [geométrico](geometric_adaptive_acquisition.py) se evalúan en los ensayos de fase 5. El [contrato común](image_providers.py) conserva la procedencia de las vistas.
+
 ### Evaluación local
 
 Una vez congelado el inventario:

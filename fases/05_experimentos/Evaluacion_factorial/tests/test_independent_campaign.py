@@ -1,6 +1,10 @@
+from importlib import import_module
 import hashlib,json,tempfile,unittest
 from pathlib import Path
-from src.tfg_phase0.independent_campaign import IndependentCampaignError,validate_campaign
+
+independent_campaign = import_module("fases.05_experimentos.Evaluacion_factorial.independent_campaign")
+IndependentCampaignError = independent_campaign.IndependentCampaignError
+validate_campaign = independent_campaign.validate_campaign
 ROOT=Path(__file__).resolve().parents[4]
 class IndependentCampaignTests(unittest.TestCase):
  def row(self,root,q='H26',partition='development',block='b1'):

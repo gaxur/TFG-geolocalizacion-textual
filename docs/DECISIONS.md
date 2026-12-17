@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Verificar el inventario textual antes de expedir el permiso
+
+**PENDIENTE DE VALIDACIÓN.** [Relevo con inventario de Qwen verificado](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado). Un cambio del auxiliar de cierre altera los archivos declarados por el trabajador. Comparar la identidad del modelo, el entorno, el prellenado y las huellas en la vista efectiva del emisor. Mantener el cotejo completo en el despacho. Si cambia la entrada antes de la primera emisión, avisar al operador y al ejecutor sin crear un terminal de inferencia. Mantener la espera cuando solo falte evidencia.
+
 ## 2026-12-17 · Comparar rondas sin alterar la unidad experimental
 
 **PENDIENTE DE VALIDACIÓN.** [Conservar el Top-10 por etapa](EXPERIMENTS.md#primeros-diez-candidatos-por-ronda-y-refinamiento) en la salida privada. Las puntuaciones intermedias sirven para describir la evolución de cada consulta. Para el factorial sigue habiendo un resultado final por variante y ubicación. Un prefijo proyectado no añade observaciones independientes. Las rondas inexistentes quedan ausentes y los cierres históricos permanecen sin reconstrucciones retrospectivas.
@@ -1736,7 +1740,7 @@ Madrid ni activación del VLM en el MVP.
 
 - `fases/05_experimentos/Evaluacion_humana/INDEPENDENT_H26_COLLECTION_PROTOCOL.md`
 - `schemas/remote_mapillary_observation.schema.json`
-- `src/tfg_phase0/remote_mapillary_campaign.py`
+- `fases/03_catalogo/Mapillary/remote_mapillary_campaign.py`
 - [`build_remote_annotation_package.py`](../fases/05_experimentos/Evaluacion_humana/scripts/build_remote_annotation_package.py)
 
 ## D085 — Resultado geográfico VLM sobre H01-H25

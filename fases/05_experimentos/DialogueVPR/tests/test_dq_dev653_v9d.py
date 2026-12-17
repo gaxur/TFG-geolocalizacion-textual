@@ -1,10 +1,12 @@
+from importlib import import_module
 import hashlib
 from pathlib import Path
 import pytest
 from research.dialoguevpr_visual_v9c import associate_perceptions,validate_perception
 from research.dialoguevpr_visual_v9d import VisualV9dError,build_evidence_catalogue,build_generation_request,materialize_decision,perception_prompt_v9d,perception_schema_v9d,validate_generated_question,validate_perception_v9d
 from tests.freetext_historico import FreeTextDialogueExecutor
-from src.tfg_phase0.question_policy_v9d import VisualV9dQuestionPolicyAdapter
+
+VisualV9dQuestionPolicyAdapter = import_module("fases.05_experimentos.DialogueVPR.question_policy_v9d").VisualV9dQuestionPolicyAdapter
 
 def perception(alias,family,value,status='OBSERVED'):
  return validate_perception({'observations':[{'family':family,'value':value,'status':status,'permanent':True,'perspective_dependency':'NONE','confidence':'HIGH','visual_basis_es':'La geometría se observa de forma directa'}],'limitations_es':[]},image_alias=alias)

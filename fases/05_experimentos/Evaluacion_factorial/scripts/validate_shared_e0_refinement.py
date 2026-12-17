@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compone dos verificadores sobre E0 real y audita sus recibos sin inferencia."""
 
+from importlib import import_module
 import argparse
 from dataclasses import asdict
 from hashlib import sha256
@@ -12,7 +13,8 @@ from src.tfg_phase0.crs import wgs84_to_epsg25830
 from src.tfg_phase0.dialogue_visual_refinement import combine_visual_refinement, prepare_visual_refinement
 from src.tfg_phase0.f3_inputs import load_verified_f3_inputs
 from src.tfg_phase0.osm_candidate_scoring import EvidenceWeight, ScoringPolicy
-from src.tfg_phase0.osm_development_pilot import manual_evidence
+
+manual_evidence = import_module("fases.05_experimentos.Verificador_OSM.osm_development_pilot").manual_evidence
 from src.tfg_phase0.osm_refinement_adapter import OSMRefinementAdapter, load_cartographic_provenance
 from src.tfg_phase0.refinement_pipeline import OptionalStage, RefinementModules, run_refinements
 from src.tfg_phase0.visual_reranking import canonical_bytes, compile_atomic_claims_v2, parse_verdict_only

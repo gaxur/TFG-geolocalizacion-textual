@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exporta cartografía de presentación con atributos del PBF, sin tocar las galerías F1."""
+from importlib import import_module
 import argparse
 from collections import Counter
 import hashlib
@@ -119,7 +120,7 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(args.generator_root.resolve()))
     from src.tfg_phase0.crs import wgs84_to_epsg25830
-    from src.tfg_phase0 import madrid_osm_cartography as cart
+    cart = import_module("fases.02_cartografia_osm.Preparacion.madrid_osm_cartography")
 
     output = ROOT / "data/processed/map-assets" / FILENAME
     provenance = output.with_suffix(".pmtiles.provenance.json")

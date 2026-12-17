@@ -1,7 +1,11 @@
+from importlib import import_module
 import json,subprocess,sys
 from pathlib import Path
 import pytest
-from research.ct2l_supervisor_v2 import candidate_ids_hash,run_once
+
+ct2l_supervisor_v2 = import_module("fases.04_integracion_ia.CT2L.ct2l_supervisor_v2")
+candidate_ids_hash = ct2l_supervisor_v2.candidate_ids_hash
+run_once = ct2l_supervisor_v2.run_once
 from research.dialogue_transition_runner_dqdev2 import DialogueTransitionError
 ROOT=Path(__file__).resolve().parents[4];DOUBLE=ROOT/'tests/fixtures/ct2l_worker_double.py'
 def setup(tmp_path,scenario):

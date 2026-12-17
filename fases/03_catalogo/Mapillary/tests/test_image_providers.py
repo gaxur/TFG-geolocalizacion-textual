@@ -1,6 +1,9 @@
+from importlib import import_module
 import unittest
 
-from src.tfg_phase0.image_providers import MapillaryMetadataProvider,PanoramaxMetadataProvider
+image_providers = import_module("fases.03_catalogo.Mapillary.image_providers")
+MapillaryMetadataProvider = image_providers.MapillaryMetadataProvider
+PanoramaxMetadataProvider = image_providers.PanoramaxMetadataProvider
 
 
 class ImageProviderTests(unittest.TestCase):

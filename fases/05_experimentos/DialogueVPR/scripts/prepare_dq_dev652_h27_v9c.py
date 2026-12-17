@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Materializa piloto H27/V9c CPU-only con dos percepciones independientes."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json
 from pathlib import Path
 from research.dialoguevpr_qwen3_vl_visual_questions_v1 import MODEL_ID,MODEL_REVISION,MODEL_SNAPSHOT_SHA256
 from research.dialoguevpr_visual_v9c import POLICY_ID,POLICY_VERSION,PERCEPTION_PROMPT_VERSION
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
-from src.tfg_phase0.visual_question_runtime_v9c import VisualContextBuilderV9c
+
+VisualContextBuilderV9c = import_module("fases.05_experimentos.DialogueVPR.visual_question_runtime_v9c").VisualContextBuilderV9c
 ROOT=Path(__file__).resolve().parents[4];RANKING_SHA='ef27a1e149d9fec21ba90bf7cf3a65718a4c7970ee7ac9d0b3bd9ecd89d8806f';CONTEXT_SHA='636f22a9650d840362189880369b2dc36889879bc4b86c746d5b4431dd9e6ad9';ALIASES_SHA='afc5093e4b8fd6c07224fbfc4433f46d2e4143345cccb4c43987c00820fbaae8';CACHE_SHA='b9a56f08531b155ea8b50b545b8fd1b61f98bd3b00573597518bb5bb37f7ee9b'
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,doc):finalize_public_json_atomic(output_path=path,document=doc)

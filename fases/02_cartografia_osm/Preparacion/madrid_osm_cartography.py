@@ -94,7 +94,7 @@ def verify_f4_source(source_dir: Path, config_path: Path) -> dict[str, Any]:
             raise FileNotFoundError(f"Falta el input cartográfico {path}")
 
     provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[3]
     committed_provenance_path = project_root / "config/madrid_f4_osm_source_provenance.json"
     committed_provenance = json.loads(committed_provenance_path.read_text(encoding="utf-8"))
     config = load_region_config(config_path)

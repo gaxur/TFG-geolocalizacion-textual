@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -9,7 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 
 from src.tfg_phase0.crs import wgs84_to_epsg25830
-from src.tfg_phase0.remote_mapillary_campaign import canonical_bytes, select_remote_campaign
+
+remote_mapillary_campaign = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign")
+canonical_bytes = remote_mapillary_campaign.canonical_bytes
+select_remote_campaign = remote_mapillary_campaign.select_remote_campaign
 
 
 def sha256_file(path: Path) -> str:

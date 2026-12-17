@@ -10,7 +10,12 @@ resume = run_dialogue_v3_phased.resume
 retrieve = run_dialogue_v3_phased.retrieve
 status = run_dialogue_v3_phased.status
 visual = run_dialogue_v3_phased.visual
-from src.tfg_phase0.dialogue_phased_runtime import PhasedRunStore,PhasedRuntimeError,RunLock,immutable_json,status_document
+dialogue_phased_runtime = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_phased_runtime")
+PhasedRunStore = dialogue_phased_runtime.PhasedRunStore
+PhasedRuntimeError = dialogue_phased_runtime.PhasedRuntimeError
+RunLock = dialogue_phased_runtime.RunLock
+immutable_json = dialogue_phased_runtime.immutable_json
+status_document = dialogue_phased_runtime.status_document
 from src.tfg_phase0.interactive_dialogue import DialoguePolicyConfig,FakeTextDialogueAdapter
 from src.tfg_phase0.interactive_dialogue_multiturn import MultiTurnConfig,MultiTurnDialogueOrchestrator
 from src.tfg_phase0.interactive_dialogue_visual import VisualMultiTurnConfig,VisualMultiTurnDialogueOrchestrator,validate_visual_session

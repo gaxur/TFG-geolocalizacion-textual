@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.f4_evaluation import haversine_m
 from src.tfg_phase0.mapillary_visual_pilot import reject_ground_truth
-from src.tfg_phase0.topn_reserve import canonical_bytes
+
+canonical_bytes = import_module("fases.04_integracion_ia.Modulos_comunes.topn_reserve").canonical_bytes
 RADII=(25,50,100)
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():

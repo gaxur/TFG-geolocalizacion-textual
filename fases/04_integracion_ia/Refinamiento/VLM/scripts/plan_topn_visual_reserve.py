@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[5]
-from src.tfg_phase0.topn_reserve import canonical_bytes
+canonical_bytes = import_module("fases.04_integracion_ia.Modulos_comunes.topn_reserve").canonical_bytes
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  p=argparse.ArgumentParser(description='Planifica reserva visual progresiva sin GT ni descargas');p.add_argument('--rankings',type=Path,required=True);p.add_argument('--coverage',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();rankings=json.loads(a.rankings.read_text());coverage=json.loads(a.coverage.read_text());selected={(r['query_id'],r['kind'],r['gallery_id']):r for r in rankings['rows'] if r['kind']=='en_cartographic' and r['gallery_id']=='madrid-50m'};cov={(r['query_id']):r for r in coverage['per_query']};queries=[]

@@ -1,6 +1,10 @@
+from importlib import import_module
 import unittest
 
-from src.tfg_phase0.reliable_osm_promotion import build_reliable_variants, catalog_statistics, promotion_confidence
+reliable_osm_promotion = import_module("fases.04_integracion_ia.Refinamiento.Verificador_OSM.reliable_osm_promotion")
+build_reliable_variants = reliable_osm_promotion.build_reliable_variants
+catalog_statistics = reliable_osm_promotion.catalog_statistics
+promotion_confidence = reliable_osm_promotion.promotion_confidence
 
 
 class ReliableOsmPromotionTests(unittest.TestCase):

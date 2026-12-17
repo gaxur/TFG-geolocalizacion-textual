@@ -1,10 +1,13 @@
 """Offline behavior checks with the archived DQ56 reference."""
 
+from importlib import import_module
 import copy
 
 import pytest
 
-from src.tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard
+memory_guard_candidate = import_module("fases.04_integracion_ia.Infraestructura.memory_guard_candidate")
+RecoveryPolicy = memory_guard_candidate.RecoveryPolicy
+RecoveredMicroPSIGuard = memory_guard_candidate.RecoveredMicroPSIGuard
 
 
 @pytest.fixture

@@ -150,3 +150,4 @@ fases/03_catalogo/Asociaciones/tests/test_materialize_f3_bundle.py
 fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_phased_runtime.py
 fases/05_experimentos/DialogueVPR/tests/test_dq_pilot3_storage_plan.py
 fases/05_experimentos/DialogueVPR/tests/test_dq_pilot25_translation_validation_runner.py
+fases/04_integracion_ia/DialogueVPR/tests/test_dialogue_fork_recovery.py

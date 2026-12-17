@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read archived DQ56 controls and compare the pinned reference and offline candidate."""
 
+from importlib import import_module
 import argparse
 from collections import Counter
 import hashlib
@@ -10,7 +11,10 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[4]
-from src.tfg_phase0.memory_guard_candidate import RecoveryPolicy, RecoveredMicroPSIGuard, VERSION
+memory_guard_candidate = import_module("fases.04_integracion_ia.Infraestructura.memory_guard_candidate")
+RecoveryPolicy = memory_guard_candidate.RecoveryPolicy
+RecoveredMicroPSIGuard = memory_guard_candidate.RecoveredMicroPSIGuard
+VERSION = memory_guard_candidate.VERSION
 
 V4 = "atlas-dq56-memory-monitor-v4"
 CPU = "atlas-dq56-cpu-micro-psi-v1"

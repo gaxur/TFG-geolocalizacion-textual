@@ -1,13 +1,13 @@
+from importlib import import_module
 import copy
 import unittest
 
-from src.tfg_phase0.remote_mapillary_campaign import (
-    D004_BBOX,
-    RemoteCampaignError,
-    select_remote_campaign,
-    validate_pixel_independence,
-    validate_selection_plan,
-)
+remote_mapillary_campaign = import_module("fases.03_catalogo.Mapillary.remote_mapillary_campaign")
+D004_BBOX = remote_mapillary_campaign.D004_BBOX
+RemoteCampaignError = remote_mapillary_campaign.RemoteCampaignError
+select_remote_campaign = remote_mapillary_campaign.select_remote_campaign
+validate_pixel_independence = remote_mapillary_campaign.validate_pixel_independence
+validate_selection_plan = remote_mapillary_campaign.validate_selection_plan
 
 
 class RemoteCampaignTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class RemoteCampaignTests(unittest.TestCase):
 
     @staticmethod
     def _refresh_id(document):
-        from src.tfg_phase0.remote_mapillary_campaign import canonical_bytes
+        canonical_bytes = remote_mapillary_campaign.canonical_bytes
         import hashlib
 
         payload = {key: value for key, value in document.items() if key != "selection_id"}

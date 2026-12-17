@@ -1,18 +1,18 @@
 from __future__ import annotations
 
+from importlib import import_module
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-from src.tfg_phase0.madrid_osm_cartography import (
-    build_mvt_tiles,
-    build_study_context,
-    parse_explicit_height_m,
-    validate_pmtiles_archive,
-    vector_layer_metadata,
-    write_pmtiles,
-)
+madrid_osm_cartography = import_module("fases.02_cartografia_osm.Preparacion.madrid_osm_cartography")
+build_mvt_tiles = madrid_osm_cartography.build_mvt_tiles
+build_study_context = madrid_osm_cartography.build_study_context
+parse_explicit_height_m = madrid_osm_cartography.parse_explicit_height_m
+validate_pmtiles_archive = madrid_osm_cartography.validate_pmtiles_archive
+vector_layer_metadata = madrid_osm_cartography.vector_layer_metadata
+write_pmtiles = madrid_osm_cartography.write_pmtiles
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]

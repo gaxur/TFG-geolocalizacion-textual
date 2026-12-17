@@ -1,6 +1,10 @@
+from importlib import import_module
 import unittest
 
-from src.tfg_phase0.discriminative_visual_reranking import aggregate_discriminative_evidence, apply_discriminative_reranking, freeze_discriminative_policy
+discriminative_visual_reranking = import_module("fases.04_integracion_ia.Refinamiento.VLM.discriminative_visual_reranking")
+aggregate_discriminative_evidence = discriminative_visual_reranking.aggregate_discriminative_evidence
+apply_discriminative_reranking = discriminative_visual_reranking.apply_discriminative_reranking
+freeze_discriminative_policy = discriminative_visual_reranking.freeze_discriminative_policy
 
 
 def claim(claim_id="k"):

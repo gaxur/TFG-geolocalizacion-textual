@@ -1,10 +1,14 @@
+from importlib import import_module
 import json,subprocess,sys,tempfile
 from pathlib import Path
 import pytest
 from src.tfg_phase0.crs import epsg25830_to_wgs84
 from src.tfg_phase0.f3_inputs import CandidateInput,CatalogInput
 from src.tfg_phase0.h26_h37_reference_access import ALLOWED_IDS,DEVELOPMENT_IDS,EXPECTED
-from src.tfg_phase0.h26_h37_reference_access_v2 import build_sidecar_v2,validate_authorization_v2
+
+h26_h37_reference_access_v2 = import_module("fases.05_experimentos.Evaluacion_factorial.h26_h37_reference_access_v2")
+build_sidecar_v2 = h26_h37_reference_access_v2.build_sidecar_v2
+validate_authorization_v2 = h26_h37_reference_access_v2.validate_authorization_v2
 def catalog():
  rows=[]
  for index in range(253):

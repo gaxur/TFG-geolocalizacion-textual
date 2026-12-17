@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, Mapping, Sequence
 
-from .visual_postprocessor import VisualPostprocessorError, query_identity
-from .visual_quality_gate import run_quality_replacement
+from src.tfg_phase0.visual_postprocessor import VisualPostprocessorError, query_identity
+from src.tfg_phase0.visual_quality_gate import run_quality_replacement
 
 
 class QualityGatedVisualPostprocessor:

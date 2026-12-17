@@ -30,6 +30,8 @@ Para consulta t y fila v, `s = (t·v)/(‖t‖₂ ‖v‖₂)`. Orden descendent
 
 ## 8. Implementación del TFG
 
+El [supervisor V2 de los ensayos de desarrollo](ct2l_supervisor_v2.py) controla una única llamada autorizada. Sus [pruebas locales](tests/test_ct2l_supervisor_v2.py) usan un proceso de prueba y conservan el tratamiento de tiempos de espera y cierres. El despliegue de Atlas sigue su propia revisión registrada.
+
 Se validan linaje de los mapas, normas, identidad de fila, checkpoint y huella de la entrada efectiva. [crosstext2loc_runtime.py](../../../src/tfg_phase0/crosstext2loc_runtime.py) · [ct2l_equivalence.py](../../../src/tfg_phase0/ct2l_equivalence.py) · [dialogue_ct2l_exact.py](../../../backend/atlas_api/dialogue_ct2l_exact.py).
 
 ## 9. Entradas y salidas

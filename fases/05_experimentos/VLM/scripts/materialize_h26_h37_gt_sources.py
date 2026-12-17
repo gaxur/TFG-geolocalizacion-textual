@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Copia tres fuentes como bytes opacos; no deserializa GT."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,os,shutil,uuid
 from datetime import datetime,timezone
 from pathlib import Path
-from src.tfg_phase0.dialogue_phased_runtime import rename_noreplace
+
+rename_noreplace = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_phased_runtime").rename_noreplace
 EXPECTED={
  'selection.json':('results/generated/mapillary/h26-h37-calibration-v1/selection.json','6118ce8b014657eb50c14f631ac34d8df25927e33589ea3a938749707b004f2e'),
  'remote-campaign-annotations.frozen.json':('results/generated/mapillary/h26-h37-calibration-v1/remote-campaign-annotations.frozen.json','da6ffbd65297fe36812fcd4d9826c836124a5d6998ece2f29e2a7091fdb351ed'),

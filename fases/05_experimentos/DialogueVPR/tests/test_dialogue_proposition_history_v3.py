@@ -1,6 +1,7 @@
+from importlib import import_module
 import pytest
 
-from src.tfg_phase0 import dialogue_proposition_history_v3 as candidate
+candidate = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_proposition_history_v3")
 from src.tfg_phase0 import dialogue_text_blocks as blocks
 
 

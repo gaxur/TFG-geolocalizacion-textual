@@ -211,7 +211,8 @@ def worker(packet, runtime, *, mounted=False):
         spec = spec_from_file_location("atlas_vlm_cuda_context_close", CUDA_CLOSE)
         closer = module_from_spec(spec)
         spec.loader.exec_module(closer)
-        origins["cuda_close"] = closer.reset_own_cuda_context()
+        origins["cuda_close"] = closer.reset_own_cuda_context(
+            monitor=control / "monitor.jsonl", operation_sha256=key)
     write_receipt = helper.publish_worker if mounted else publish
     write_receipt(output / "receipt.json", native_bytes({
         "identity": armed, "plan_sha256": digest(plan), "tensors": tensors, "timing": timing, **origins,

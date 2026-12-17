@@ -10,8 +10,8 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from .provenance import canonical_json
-from .validation import validate_document
+from src.tfg_phase0.provenance import canonical_json
+from src.tfg_phase0.validation import validate_document
 
 
 MAP_ASSETS_CONTRACT = "madrid-map-assets-v1"

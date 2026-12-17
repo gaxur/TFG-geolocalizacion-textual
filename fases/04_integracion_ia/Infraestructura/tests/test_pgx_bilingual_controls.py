@@ -1,10 +1,13 @@
+from importlib import import_module
 from hashlib import sha256
 import json
 from pathlib import Path
 
 import pytest
 
-from src.tfg_phase0 import dialogue_proposition_history as v2, dialogue_proposition_history_v3 as v3
+from src.tfg_phase0 import dialogue_proposition_history as v2
+
+v3 = import_module("fases.04_integracion_ia.DialogueVPR.dialogue_proposition_history_v3")
 from src.tfg_phase0 import dialogue_text_blocks as blocks
 
 

@@ -572,7 +572,7 @@ en el alcance de campaña. DQ56 v4 y su replay en sombra siguen vigentes.
 | Perfiles por modelo o límites adaptativos | Mantener los límites de cgroup y watchdog por perfil. La calibración dinámica requeriría observaciones no censuradas de margen, latencias y degradación del host por fase. GB10 UMA dificulta sumar señales independientes como presupuestos. |
 | Espera antes de autorizar y recuperación de sesión | Preferida para reducir fallos recuperables sin suavizar la protección durante un trabajo. Usar permisos, ventanas y checkpoints vigentes como frontera. |
 
-La [candidata v1](../src/tfg_phase0/memory_guard_candidate.py) reutiliza
+La [candidata v1](../fases/04_integracion_ia/Infraestructura/memory_guard_candidate.py) reutiliza
 la clase exacta v4. El [archivo de política](../config/memory_guard_candidate_v1.json)
 fija `enabled: false`, la huella de referencia y recuperación de 10 s
 configurable hacia arriba. Opera sobre muestras archivadas y conserva

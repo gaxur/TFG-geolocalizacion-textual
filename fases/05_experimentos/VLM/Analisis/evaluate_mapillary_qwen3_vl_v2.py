@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -15,11 +16,11 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from src.tfg_phase0.mapillary_coverage import canonical_bytes  # noqa: E402
-from src.tfg_phase0.mapillary_vlm_smoke import (  # noqa: E402
-    VLMSmokeError,
-    conservative_verification_prompt,
-    parse_verification,
-)
+
+mapillary_vlm_smoke = import_module("fases.05_experimentos.VLM.mapillary_vlm_smoke")
+VLMSmokeError = mapillary_vlm_smoke.VLMSmokeError
+conservative_verification_prompt = mapillary_vlm_smoke.conservative_verification_prompt
+parse_verification = mapillary_vlm_smoke.parse_verification
 
 MODEL_ID = "Qwen/Qwen3-VL-2B-Instruct"
 REVISION = "89644892e4d85e24eaac8bacfd4f463576704203"
