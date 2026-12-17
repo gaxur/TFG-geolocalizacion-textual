@@ -239,7 +239,7 @@ la evaluación con los mismos datos. Puede completar un CSV
 truncado por la versión anterior si el informe JSON coincide y
 los bytes ya escritos son un prefijo exacto del CSV. Un conflicto
 de contenido conserva los dos archivos para revisión.
-[Regresión de exportación](../tests/test_factorial_execution.py).
+[Regresión de exportación](../fases/05_experimentos/Evaluacion_factorial/tests/test_factorial_execution.py).
 
 El lanzador emite una sola invocación `codex exec` por contexto nuevo con soporte disponible. Usa sesiones efímeras, herramientas desactivadas, esquema de salida y un tiempo máximo. La implementación no usa la API Data&AI para observar. Se miden los tokens devueltos por Codex. La CLI con el proveedor OpenAI integrado gestiona reconexiones de transporte y su configuración no admite sobreescribir los límites de ese proveedor. El lanzamiento definitivo exige que su autorización cubra explícitamente ese comportamiento con `observer_transport_retries_authorized`. El ejecutor y el observador aplican cero relanzamientos automáticos de inferencias. [Ejecución no interactiva](https://learn.chatgpt.com/docs/non-interactive-mode) · [Configuración de transporte](https://learn.chatgpt.com/docs/config-file/config-reference).
 
@@ -743,6 +743,21 @@ El titular ejecutó el contraste de lectura sobre los libros y las concesiones. 
 
 El [control común](../backend/atlas_api/dialogue_sessions.py) y el [emisor](../scripts/pgx_session_supply.py) cerraron V08 sin afirmación visual admitida. Se cotejaron el motivo, el terminal del traspaso y el Top-10 procedente del orden OSM. Siguen pendientes el dictamen de identidad, aislamiento y custodia, y la aceptación del alcance de las tres respuestas de origen recuperadas en V08. Si el responsable exige tres generaciones propias de V08 o inferencia visual efectiva en esa misma trayectoria, se necesitará otro expediente de desarrollo autorizado que satisfaga esas condiciones. Conservar el límite actual de tres generaciones consumidas.
 
+### Expediente único para el dictamen independiente
+
+**17 de diciembre, 12:26:48 CET. Dictamen pendiente.** El expediente de custodia (evidencia local) reúne los dos contrastes, la relación de pruebas y una hoja de decisión. La comprobación de integridad identifica la copia. La persona revisora debe contrastar los originales en el entorno reservado antes de firmar por canal independiente.
+
+| Objeto | Comprobación técnica | Límite que debe resolver la revisión |
+|---|---|---|
+| Origen y uso | Tres solicitudes distintas de Terra Low, tres abstenciones físicas y tres apuntes de cuota. Para cada intento se encuadró la marca de inicio del servicio entre las marcas de concesión y liberación, antes del vencimiento. | Contrastar reloj, procedencia de las marcas y vigencia efectiva en los registros originales. |
+| Recuperación | Once concesiones únicas, once liberaciones y ocho entregas desde caché. Q1 comprende el origen y dos recuperaciones en la serie de V05. Q2 y Q3 se generaron en V05. V06 y V08 recuperaron las tres cada una. | Los tiempos de ficheros acotan las recuperaciones. No se dispone de ocho marcas independientes de generación. Resolver si las entregas equivalentes bajo permisos nuevos son admisibles para B-11. |
+| Identidad y aislamiento | Coincidencia actual del par Unix, PID principal y usuario de lanzador, supervisor y observador. Se contrastó el espacio de red del observador. | Reconstruir qué identidad tuvo acceso en cada intercambio, las restricciones de montaje y la ausencia de GT, respuestas futuras y canales laterales. El estado actual por sí solo no acredita el histórico. |
+| Integridad y recorrido | Se reconstruyeron tres compromisos de emisor sobre los tríos ordenados de sobre, concesión y recibo. Se contrastaron siete Top-10 y 73 salidas con sus terminales. V08 devolvió el orden OSM al faltar una afirmación visual admitida. | Juzgar el alcance de V08 según el criterio previo. V03 y V04 sí ejecutaron VLM. No atribuirle esas llamadas a V08. |
+
+**Hoja de decisión en blanco.** Identidad y función de quien revisa ____ · fecha y zona horaria ____ · independencia y conflictos declarados ____ · índice y originales examinados ____ · autoridad, tiempo y vigencia ____ · identidad, aislamiento y custodia ____ · equivalencia de las ocho recuperaciones ____ · alcance de V08 ____ · discrepancias y evidencia faltante ____ · decisión motivada (admitir, rechazar o aplazar) ____ · firma o referencia verificable ____.
+
+Ante duda documentar la comprobación que falta. No sustituir la decisión por una nueva generación automática. Mantener fuera del dictamen público las imágenes, los identificadores de sesión, las solicitudes, los valores reservados y las respuestas.
+
 ### Orden del control protegido pendiente
 
 1. **Antes de entrar en cola.** El custodio debe admitir un expediente de desarrollo y anclar su manifiesto por canal independiente. Verificar identidad efectiva de cliente, observador, emisor y publicador, permisos sobre el socket, separación de montajes, cuota, presupuesto y vigencia. El pipeline solo recibe la proyección autorizada. Mantener el GT y los vínculos privados fuera del API, workers, revisor e inferencia. Documentar denegaciones desde cada contexto. El permiso de V04 E0 no cubre B-11.
@@ -756,6 +771,6 @@ Resultados de integración (evidencia local) · [Pruebas de custodia](../fases/0
 
 ### Contrato del canal local comprobado el 13 de diciembre
 
-La [prueba del transporte](../tests/test_observer_transport_privacy.py) añade un proceso con respuestas sintéticas y un socket Unix temporal de modo 0660. Se comprueba la identidad efectiva del interlocutor por el sistema operativo, el rechazo de un UID inesperado en cada extremo, las dos formas del sobre y la abstención. La prueba positiva usa el mismo UID de desarrollo y carece de credenciales, expedientes y derechos operativos. La identidad separada y la política del montaje real se siguen verificando bajo custodia.
+La [prueba del transporte](../fases/04_integracion_ia/Observador/tests/test_observer_transport_privacy.py) añade un proceso con respuestas sintéticas y un socket Unix temporal de modo 0660. Se comprueba la identidad efectiva del interlocutor por el sistema operativo, el rechazo de un UID inesperado en cada extremo, las dos formas del sobre y la abstención. La prueba positiva usa el mismo UID de desarrollo y carece de credenciales, expedientes y derechos operativos. La identidad separada y la política del montaje real se siguen verificando bajo custodia.
 
 El [observador](../src/tfg_phase0/factorial_observer.py) rechaza claves JSON repetidas, magnitudes no finitas, campos fuera de contrato y respuestas sin el vínculo exigido. Los errores que cruzan el socket se reducen a un conjunto cerrado de códigos, incluso ante mensajes privados inesperados. La comprobación se hace en el emisor antes de escribir y en el cliente antes de devolver. El [cliente por sesión](../src/tfg_phase0/pgx_observer_session.py) conserva la vinculación a la operación y la pregunta. La lectura del permiso comprueba el tamaño observado y la interpretación única del JSON. El control anterior (evidencia local) fallaba en 25 de los 31 contrastes nuevos. Después del cambio (evidencia local) pasaron los 31 y otros 136 controles de observación y custodia. Ninguno aporta una concesión real de B-11.

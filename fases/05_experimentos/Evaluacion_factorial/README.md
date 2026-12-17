@@ -157,7 +157,7 @@ La última orden crea JSON, tres CSV y una figura SVG en un destino nuevo. El [r
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho. Para reproducir los ocho brazos con las revisiones fijadas, seguir la secuencia aislada (evidencia local).
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider tests/test_factorial_execution.py tests/test_factorial_evaluation_custody.py tests/test_factorial_runtime_adapter.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/05_experimentos/Evaluacion_factorial/tests/test_factorial_execution.py fases/05_experimentos/Evaluacion_factorial/tests/test_factorial_evaluation_custody.py tests/test_factorial_runtime_adapter.py
 ```
 
 ## 21. Evidencias
@@ -284,6 +284,10 @@ El evaluador científico acepta el manifiesto definitivo de 400 filas.
 [Ejecutor](../../../scripts/run_factorial_runtime.py) · [Observador de sesión](../../../scripts/run_pgx_session_observer.py).
 
 ## Acreditación protegida y alternativas
+
+**Reanudación preparada el 17 de diciembre.** La [orden de desarrollo](../../../docs/PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) empieza por V07. El [ensayo local](../../../docs/EXPERIMENTS.md#ensayo-local-de-la-orden-de-ocho-variantes) cubre el control de flujo. Para acreditarlo en PGX exigir un identificador de ejecución, ocho sesiones y ocho cierres de variante distintos con el mismo perfil. Conciliar las doce entregas por recuperación, cero generaciones nuevas y el cierre de todos los actores y permisos. Los permisos adicionales de lote se contabilizan aparte.
+
+En cada expediente cotejar `progress.json` (etapas, tiempos de intercambio, rondas y recibos), `state/top10.json` (reserva de 50, selección de diez, OSM y retorno visual) y `closure.json` (duración, liberaciones y huellas). Exigir el vínculo de cada entrada con la etapa y su terminal. Contrastar la exportación de las etapas y las métricas operativas con el cierre del [ejecutor factorial](#bloque-protegido-de-desarrollo). Los registros individuales aún no demuestran una exportación conjunta ni la reanudación ante una caída en PGX. La evaluación geográfica queda separada hasta el sellado.
 
 **17 de diciembre, 12:11 CET.** Siete variantes de desarrollo protegidas con Top-10 y [73 liberaciones](../../../docs/EXPERIMENTS.md#liberaciones-del-conjunto-de-siete-variantes). V03 y V04 ejecutaron un lote de cuatro vistas cada una. [V08](../../../docs/EXPERIMENTS.md#v08-con-retorno-al-orden-de-osm) cerró con el orden de OSM por ausencia de una afirmación visual admitida. [V07](../../../docs/PGX_ACTIVACION_OPERATIVA.md#punto-de-reanudación-tras-siete-cierres-protegidos) quedó aplazada por tiempo, sin intento. V08 y V04 se encadenaron con una sola orden. Para acreditar el bloque completo se necesitan las ocho bajo una única orden y perfil, con la recuperación y la exportación verificadas.
 

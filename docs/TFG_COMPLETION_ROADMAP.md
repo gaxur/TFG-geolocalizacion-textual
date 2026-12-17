@@ -1,92 +1,55 @@
 # Hoja de ruta del TFG de geolocalización textual
 
-**17 de diciembre de 2026 · Pendiente de preparación para campaña.** Objetivo del 21 de diciembre, con margen hasta antes del 23. La intervención del día 17 termina a las 12:45 CET. A partir de las 12:15 solo procede el cierre o una pausa segura.
+**17 de diciembre de 2026 · Pendiente de PREPARADO PARA CAMPAÑA OFICIAL.** Hay siete variantes protegidas con cierre, una pendiente sin abrir, tres generaciones de Terra Low y ocho recuperaciones. Se conserva la cuenta anterior. No hay cohortes oficiales selladas ni autorización de lanzamiento.
 
 ## Cierre simplificado y orden vigente
 
-| Resultado | Estado | Evidencia y condición para cerrar |
+| Paso | Estado constatado | Qué permite cerrarlo |
 |---|---|---|
-| Aplicación interactiva | Completado | [Estabilidad ordinaria en desarrollo](#estabilidad-interactiva-en-desarrollo) con las ocho combinaciones. Conservarla durante los cambios. |
-| Qwen y CrossText2Loc en PGX | Completado en desarrollo | [Cuatro parejas E0–E3 y Top-10 de V05](EXPERIMENTS.md#primera-v05-protegida-completa-con-terra-low) con CT2L en CPU y cierre verificado de Qwen y DQ. |
-| Ejecutor y observador Terra Low | Funcional pendiente de acreditación | **7/8 protegidas** con [Top-10 y 73 liberaciones](EXPERIMENTS.md#liberaciones-del-conjunto-de-siete-variantes). V01–V06 y V08. [Tres abstenciones físicas y ocho recuperaciones](FACTORIAL_SIMULATED_OBSERVER.md#contraste-de-las-once-entregas-protegidas-del-17-de-diciembre). Faltan V07, la prueba de las ocho bajo una sola orden y el dictamen independiente de B-11. |
-| DialogueVPR científico | Pendiente imprescindible | Piloto **1/3**. Conservar Centro-placa y ratificar dos perspectivas independientes. Después completar el [protocolo de doce escenas](#criterios-de-dialoguevpr-para-las-dos-sesiones). |
-| Referencias de calibración | Pendiente imprescindible | **0/6** con posición de cámara, incertidumbre e independencia acreditadas. [Evidencia necesaria](#intervenciones-pendientes-para-congelar). |
-| Repositorio y reproducibilidad | Funcional pendiente de acreditación | [Seis fases](../fases/README.md), 29 guías de 21 apartados y [1.047 traslados](EXPERIMENTS.md#programas-de-diálogo-cartografía-y-estabilidad). Quedan 706 rutas generales, un 60,1 % menos que al inicio. Preservar las dependencias de servicio y validar el candidato integrado. |
-| Congelación y PR 1 | Pendiente imprescindible | [Revisión de la solicitud cerrada y las 272 entradas de integración](../fases/06_analisis_documentacion/Reproducibilidad/README.md#revisión-del-respaldo-frente-a-la-solicitud-histórica) y [regresión de 3.754 pruebas](EXPERIMENTS.md#regresión-y-restauración-del-servicio-tras-siete-variantes). Verificar el commit de entrega y fijar código, datos, modelos, perfiles, exclusiones y política de fallos antes de formar la cohorte. |
-| Cohorte y orden de lanzamiento | Pendiente imprescindible | **0/50** expedientes oficiales sellados y **0/400** configuraciones oficiales generadas. Existe una [matriz sintética](../fases/05_experimentos/Evaluacion_factorial/prepare_factorial_matrix.py) para comprobar el diseño. |
-| Reutilización y rendimiento | Mejora opcional | Conservar el recorrido independiente si falta equivalencia. [Los 600 s](LATENCIA_Y_RESIDENCIA_1312.md#decisión-del-titular-al-cierre-del-13-de-diciembre) son una limitación aceptada. |
-| Residencia conjunta y nuevas estrategias | Aplazado para trabajo futuro | Preservar el control R3 y su parada. No condicionan la entrega. |
+| 1. V07 | **7/8** con [Top-10 y 73 liberaciones](EXPERIMENTS.md#liberaciones-del-conjunto-de-siete-variantes). Falta V07. | Cerrar V07 con el [perfil comprobado](PGX_ACTIVACION_OPERATIVA.md#punto-de-reanudación-tras-siete-cierres-protegidos), tres recuperaciones autorizadas, E0–E3, control visual y liberaciones. |
+| 2. B-11 | [Expediente único](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) de once entregas listo para revisión. | Obtener dictamen independiente motivado sobre origen, vigencia efectiva, permisos, aislamiento, custodia, reutilización y alcance de V08. Resolver las salvedades antes de acreditar. |
+| 3. Bloque autónomo | V08 y V04 encadenadas. [Ensayo local de ocho](EXPERIMENTS.md#ensayo-local-de-la-orden-de-ocho-variantes) con servicios simulados. | Demostrar las ocho en PGX bajo una sola orden y perfil. Acreditar actuación ante veto o caída, reanudación sin duplicados, [exportación por etapa y métricas](../fases/05_experimentos/Evaluacion_factorial/README.md#bloque-protegido-de-desarrollo), persistencia y liberación. |
+| 4. Acreditación científica | DialogueVPR **1/3** del piloto, **1/12** del ampliado. Calibración exterior **0/6**. | [Devolución independiente](INTERVENCIONES_ACREDITACION.md#actuaciones-personales-del-titular), dos perspectivas con exclusiones verificadas, piloto válido, protocolo completo y seis cámaras medidas. |
+| 5. Limpieza e integración | [1.052 traslados](EXPERIMENTS.md#pruebas-de-custodia-y-ejecución-en-sus-componentes), 29 guías. Quedan 701 entradas generales, un 60,4 % menos. | Confirmar en el candidato los consumidores, montajes, procedencia, licencias y restauración. Mantener las rutas compartidas justificadas y excluir la custodia. |
+| 6. Regresión final y congelación | Candidato de respaldo con 3.754 pruebas y 317 subpruebas correctas y 43 omisiones. | Repetir sobre la entrega definitiva, explicar omisiones y verificar el servicio. Fijar revisiones, datos, modelos, perfiles, exclusiones, recuperación, presupuesto y reglas de fallo antes de conocer resultados. |
+| 7. PR 1 | [Comparación con la solicitud cerrada y las 272 entradas](../fases/06_analisis_documentacion/Reproducibilidad/README.md#revisión-del-respaldo-frente-a-la-solicitud-histórica). La rama de respaldo es de desarrollo. | Revisar el conjunto definitivo, completar PR 1 y comprobar la revisión integrada. Mantener `main` intacta hasta entonces. |
+| 8. Descripciones oficiales | **0/50** selladas. | Después de congelar e integrar, formar 25 expedientes independientes por región, ocho cortos, nueve medios y ocho largos. Sellar identidad, texto, estrato, procedencia y cámara. |
+| 9. Configuraciones | **0/400** oficiales. El [preparador de matriz](../fases/05_experimentos/Evaluacion_factorial/prepare_factorial_matrix.py) se ha probado con datos sintéticos. | Validar 50 × 8 combinaciones únicas, 200 con diálogo, correspondencia literal, huellas, permisos, recursos y orden de reanudación. Declarar la preparación únicamente con los nueve pasos acreditados. |
 
 ## Próxima tarea recomendada
 
-1. **Reanudar por V07 en una nueva ventana de desarrollo.** Seguir el [punto de reanudación](PGX_ACTIVACION_OPERATIVA.md#punto-de-reanudación-tras-siete-cierres-protegidos). Verificar perfil y registros, nueva vigencia y acceso a las tres respuestas exactas. El presupuesto acumulado está consumido. V07 no llegó a abrirse. Conservar los siete cierres y los cuatro retiros de operaciones previas al arranque.
-2. **Obtener el dictamen de B-11.** Revisar la [conciliación de once concesiones](FACTORIAL_SIMULATED_OBSERVER.md#contraste-de-las-once-entregas-protegidas-del-17-de-diciembre), el momento de uso, la separación de identidades y el alcance de las respuestas recuperadas. [V08](EXPERIMENTS.md#v08-con-retorno-al-orden-de-osm) conserva el orden OSM al faltar una afirmación visual admitida. [V04](EXPERIMENTS.md#v04-con-lote-visual-y-cierre-del-bloque-de-desarrollo) y V03 acreditan inferencia visual efectiva.
-3. **Completar un bloque de desarrollo.** Comprobar V01–V08, incluidos OSM y el [lote VLM con su propio permiso](EXPERIMENTS.md#permiso-del-lote-visual-tras-la-entrega-textual) cuando procedan, bajo una orden y sin autenticaciones por variante. Acreditar la [parada tras un veto o una pérdida del controlador](EXPERIMENTS.md#interrupción-entre-el-cierre-y-la-pausa), la reanudación sin duplicados y la [exportación por etapa](EXPERIMENTS.md#primeros-diez-candidatos-por-ronda-y-refinamiento) con datos de desarrollo. Conservar los fallos. Una apertura local o una simulación acredita únicamente su recorrido de software.
-4. **Presupuestar con ejecución independiente.** Con siete variantes cerradas, la [estimación provisional](LATENCIA_Y_RESIDENCIA_1312.md#mediciones-de-desarrollo-en-pgx) es de 133,68 h y hasta 600 generaciones, o 41,96 h y hasta 150 con prefijos equivalentes, sin esperas por cuota. La [comparación de las salidas](EXPERIMENTS.md#comparación-de-los-cálculos-independientes) conserva diferencias de identidad en las entradas. Exigir permiso de origen, misma política, entradas y estados equivalentes y ranking verificado antes de compartir. Mantener OSM y VLM independientes.
+**Comenzar por V07 en la siguiente ventana expresamente autorizada.** Para cubrir a la vez los pasos 1 y 3, reservar 225 minutos y usar la [orden de bloque](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx). No repetir órdenes de la mañana. El titular verifica las huellas e inicia la orden desde una terminal de PGX. La vigencia anterior venció a las 12:39 CET sin abrir V07. Se requieren una vigencia propia, conciliación y cuota actual. Mantener cero generaciones adicionales para este expediente.
 
-<a id="prioridad-obligatoria-del-14-de-diciembre--estabilidad-interactiva"></a>
+<a id="intervenciones-pendientes-para-congelar"></a>
+<a id="criterios-de-dialoguevpr-para-las-dos-sesiones"></a>
 
-### Estabilidad interactiva en desarrollo
+**En paralelo, coordinar la [lista personal única](INTERVENCIONES_ACREDITACION.md#actuaciones-personales-del-titular).** Ratificar `centro-fachada-cupula` y `retiro-paso-arbolado` con los originales vigentes y el cruce reservado. Conservar Centro-placa y sus tres turnos. Tras admitir las dos vistas, completar sus V05 independientes en 8080 con `dq-preselected-target-v2`, novedad, referente, observabilidad y recuperación. Exigir tres diálogos válidos y nueve pares nativos posteriores a respuesta antes de pasar a las otras nueve escenas.
 
-[En Chromium con v14](EXPERIMENTS.md#validación-de-personal-psi-v14-en-chromium) se completaron V05 hasta E3 con cuatro pares nativos, V01 y V02 sucesivas, recuperación, archivo y mapa. Las ocho variantes acumulan al menos dos entregas cada una entre las revisiones ordinarias. El usuario responde personalmente en 8080. Conservar la implementación común de interpretación, recuperación, diálogo y refinamiento. Reabrir solo por regresión o impedimento comprobado.
+El [protocolo de doce escenas](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md) reserva seis por región. Faltan 16 preguntas propias legítimas de las 33 rondas restantes para el mínimo de 18/36. Los vetos permanecen en el denominador. Separar autoría, selección, respaldo y abstenciones. Para las [seis referencias exteriores](../fases/05_experimentos/Calibraciones/README.md#referencias-exteriores-sin-viaje-del-titular) exigir una por longitud y región, incertidumbre de cámara ≤25 m, separación conservadora ≥100 m, origen autorizado y control independiente. Priorizar originales digitales medidos y delegar las plazas restantes.
 
-### Intervenciones pendientes para congelar
-
-- **Autenticación personal.** El titular activó el relevo de estabilidad y la [ventana agrupada](PGX_ACTIVACION_OPERATIVA.md). Intervenir de nuevo solo si es imprescindible para conciliar o renovar un permiso. La autorización del sistema no acredita B-11. Sin API de pago, recargas ni créditos adicionales.
-- **Perspectiva y cámara.** [Contraste de dos expedientes](INTERVENCIONES_ACREDITACION.md) con ratificación independiente y cruce reservado. Conservar las nueve valoraciones humanas y sus limitaciones. No repetirlas ni transferirlas a otros casos.
-- **Calibración exterior.** Una corta, media y larga por región. Cámara trazable con incertidumbre ≤25 m, separación acreditada ≥100 m, fotos excluidas de la recuperación, procedencia verificable y GT en custodia. Las [alternativas digitales contrastadas](EXPERIMENTS.md#comparación-de-entradas-iniciales-y-cobertura-digital) no bastan. Se admiten originales digitales verificables o [una toma delegada de seis referencias](../fases/05_experimentos/Calibraciones/README.md#referencias-exteriores-sin-viaje-del-titular). No deducir la cámara de la posición del objeto.
-
-### Criterios de DialogueVPR para las dos sesiones
-
-Ratificar `centro-fachada-cupula` y `retiro-paso-arbolado` y revisar exclusiones antes de ejecutar sus V05 independientes en 8080. Mantener `dq-preselected-target-v2` en GB10, validación de novedad, referente y observabilidad, tres intercambios por escena, recuperación de la sesión y seis nuevos pares posteriores a respuesta. Separar preguntas generadas, selección controlada, respaldo, rechazo y abstención.
-
-Tras 3/3 escenas y 9/9 intercambios, completar las nueve escenas adicionales del [protocolo](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md) hasta seis por región. Objetivo de 18 preguntas propias legítimas sobre 36 previstas, incluidos los bloqueos en el denominador. Centro-placa aporta dos. [El análisis retrospectivo](EXPERIMENTS.md#consumo-de-madrid-y-contabilidad-de-preguntas) se mantiene separado.
+**Objetivo del lunes 21.** Calendario condicionado a recibir pruebas independientes y cámaras a tiempo. Reservar el 17 y 18 para el bloque y las devoluciones, el 19 y 20 para acreditar, integrar y congelar, y el 21 para verificar el sellado y la matriz si ya se cumplieron las condiciones anteriores. Sin esas devoluciones el día 21 está en riesgo. La [proyección de 133,68 h](LATENCIA_Y_RESIDENCIA_1312.md#mediciones-de-desarrollo-en-pgx) corresponde a la campaña posterior con recorridos independientes, sin esperas de cuota. La reutilización de prefijos y las optimizaciones de residencia no condicionan la preparación.
 
 ## Condiciones permanentes para PR 1 y congelación
 
-### Organización física obligatoria por fase y componente
+<a id="prioridad-obligatoria-del-14-de-diciembre--estabilidad-interactiva"></a>
+<a id="estabilidad-interactiva-en-desarrollo"></a>
+<a id="organización-física-obligatoria-por-fase-y-componente"></a>
+<a id="invariantes-y-límites-de-actuación"></a>
+<a id="cohorte-y-lanzamiento-posterior"></a>
 
-Mantener [un README de 21 apartados por componente](../fases/README.md) y el [registro de traslados](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv). Implementación en la fase 4 y evaluación en la 5. Documentar las rutas compartidas por su consumidor real. Conservar montajes activos y custodia hasta acreditar equivalencia y restauración. Entregar árbol, recuentos, espacio, consolidaciones, evidencias y dependencias pendientes [en la fase 6](../fases/06_analisis_documentacion/Reproducibilidad/README.md).
+Mantener [8080 operativo](EXPERIMENTS.md#validación-de-personal-psi-v14-en-chromium), MemoryGuard, PSI, StageLease, DQ56, AppArmor y supervisión. Conservar [las fases y sus guías](../fases/README.md), las trazas de error y la última etapa válida ante fallo de Qwen o CT2L. Solo exteriores, Qwen textual y CT2L congelados, galería de 1.671 ubicaciones, fidelidad literal, CLIP sin truncamiento silencioso, β = 0,1, λ = 0, reserva de 50, Top-10 y retorno conservador del VLM. Mantener OSM y VLM independientes.
 
-### Invariantes y límites de actuación
-
-Solo exteriores. Mantener Qwen textual y CrossText2Loc congelados, galería de 1.671 ubicaciones, Top-50, Top-10 y los tres factores independientes. Preservar fidelidad literal, CLIP sin truncamiento silencioso, β = 0,1, λ = 0 y retorno conservador del VLM. Ante fallo de Qwen o CT2L guardar la última etapa válida y parar. Proteger MemoryGuard, PSI, StageLease, DQ56, AppArmor, supervisión y coexistencia. No usar GT para filtrar candidatos. [Condiciones completas de integración y regresión](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/8d003930992a45e786189ef77864670faeb3ad70/docs/TFG_COMPLETION_ROADMAP.md#condiciones-permanentes-para-pr-1-y-congelación).
-
-### Cohorte y lanzamiento posterior
-
-Después de congelar e integrar, formar 50 expedientes exteriores independientes con la [distribución acordada](../fases/05_experimentos/Evaluacion_factorial/README.md#preparación-de-la-campaña-exterior) y semilla 20261129. Centro y Retiro aportan 25 cada uno, con 8 cortas, 9 medias y 8 largas por región. Fijar la dificultad antes de observar resultados. Sellar descripción, región, estrato, procedencia, identidad, fotos, cámara e incertidumbre. Separar GT y material del observador.
-
-Validar ocho combinaciones únicas por cada literal, 400 filas y 200 con diálogo. Documentar una orden de lanzamiento y reanudación. **La campaña requiere autorización posterior.** Evaluar geográficamente solo tras sellar las salidas.
-
-### Evaluación humana posterior a la campaña automática
-
-Reservar un estudio independiente de **30 descripciones**, 15 de Madrid Centro y 15 de Madrid No Centro. Estudiar si la familiaridad con una zona reconocible influye en la capacidad de geolocalización humana. Definir después la delimitación de ambas zonas, la selección y participación, cómo medir la familiaridad, los tiempos, las métricas y el tratamiento de las respuestas. No identificar automáticamente Madrid No Centro con Retiro. Después del estudio, analizar los resultados y completar la memoria.
-
-### Cierre del 17 de diciembre a las 01:25 CET
-
-StageLease libre, tres actores terminados, cero procesos visibles del expediente, cero reservas y cero concesiones pendientes visibles. Las diez salidas quedan en custodia. Los cinco servicios de Atlas estaban activos sin ajustes de sesión. El frontend en 8080, su comprobación de salud y las dos de la API respondieron con HTTP 200. Sigue pendiente la validación privada del [relevo de V05](PGX_ACTIVACION_OPERATIVA.md#relevo-administrativo-del-17-a-las-06-horas). La comprobación sin despacho no abre la ventana.
-
-El [primer intercambio](EXPERIMENTS.md#abstención-de-q1-y-comparación-de-e0-con-e1) dio una abstención, una generación y dos entregas de Q1. Saldo primario del 70 % a las 00:56:49 CET. [Veto en Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2) y [duraciones](EXPERIMENTS.md#duración-del-prefijo-de-v05-y-rotación-de-presupuesto). La campaña oficial permanece sin iniciar.
-
-### Respaldo del 17 a las 01:55 CET
-
-[Commit verificado](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) con 2.312 rutas públicas. Los dos últimos lotes, [24 programas](EXPERIMENTS.md#programas-con-pruebas-como-únicos-consumidores) y [otros 14](EXPERIMENTS.md#pruebas-de-diálogo-sin-el-expediente-visual-privado), elevan el total a **853 traslados** y dejan 900 entradas generales. [Historial de respaldos](../fases/06_analisis_documentacion/Reproducibilidad/README.md#copias-públicas-previas-a-la-campaña) y [verificación de la copia pública](EXPERIMENTS.md#restauración-y-respaldo-de-la-pausa-del-controlador). El recuento de `.runtime` del 16 de diciembre dio [364.378 entradas visibles](EXPERIMENTS.md#archivo-de-programas-históricos-de-dialoguevpr).
-
-Desde la última publicación se trasladaron [18 módulos del paquete común](EXPERIMENTS.md#módulos-de-fase-con-consumidores-localizados). [Otros diez](EXPERIMENTS.md#recuperación-del-segundo-turno-sin-sesión-privada) dejan 872 entradas en las seis carpetas generales.
-
-### Intervención del 17 por la mañana
-
-A las 09:18 se retiró una sesión sin emisión por un inventario de Qwen desactualizado. A las 09:23 se activó un [perfil con monitor compartido](PGX_ACTIVACION_OPERATIVA.md#vigencia-de-las-autorizaciones-del-día-17). El lote privado de dos perspectivas y seis calibraciones conserva 18 huellas correctas y no hay devolución nueva en el directorio de custodia. El [respaldo anterior](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) conserva el commit de las 01:25 como antecesor.
-
-A las 11:09, [V06](EXPERIMENTS.md#v06-con-osm-y-tres-entregas-recuperadas) cerró con 21 liberaciones y el bloque quedó sin reserva antes del relevo. Se verificó el [respaldo de 1.024 traslados](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b85279d6d3465c1f7d049861d09eb46f98f30bad). La [regresión ampliada](EXPERIMENTS.md#regresión-ampliada-tras-el-cierre-de-v06) incorpora ocho módulos tras los dieciséis traslados siguientes.
-
-### Cierre del 17 por la mañana
-
-A las 12:11 CET finalizó la orden que encadenó V08 y V04. Se comprobaron los [cierres y la restauración de los servicios](EXPERIMENTS.md#regresión-y-restauración-del-servicio-tras-siete-variantes). StageLease libre, cinco servicios activos, las cuatro comprobaciones de 8080 correctas y saldo primario del 63 %. La [corrección del plazo visual](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/82010fb08785dfb89b3b44488ffda4fa9221e37d) figura en el respaldo. Se verificaron los ocho avances desde el corte de las 01:55. El último commit de cierre se identifica mediante la rama de respaldo.
-
-V07 fue aplazada por falta de margen. Conservar el último estado válido y pedir autorización para la siguiente ventana. No repetir órdenes de la mañana. El piloto continúa en 1/3 y la calibración en 0/6. Sigue pendiente la [devolución de custodia](INTERVENCIONES_ACREDITACION.md). El material oficial permanece sin formar y la evaluación humana posterior aún no se ha iniciado.
+Usar la [distribución acordada de Centro y Retiro](../fases/05_experimentos/Evaluacion_factorial/README.md#preparación-de-la-campaña-exterior) y semilla 20261129. Fijar la dificultad antes de observar resultados. Mantener GT y fotografías de referencia en custodia, fuera de la selección de candidatos. **Lanzar requiere una autorización posterior.** La evaluación geográfica solo procede tras sellar las salidas.
 
 ## Cómo consultar los hitos históricos
+
+<a id="evaluación-humana-posterior-a-la-campaña-automática"></a>
+<a id="cierre-del-17-de-diciembre-a-las-0125-cet"></a>
+<a id="respaldo-del-17-a-las-0155-cet"></a>
+<a id="intervención-del-17-por-la-mañana"></a>
+<a id="cierre-del-17-por-la-mañana"></a>
+
+[Estado al cierre de las 12:17 del 17 de diciembre](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/1b7024793550d08ed3f514d7450055d5c70e8d58/docs/TFG_COMPLETION_ROADMAP.md#cierre-del-17-por-la-mañana) y [trabajo posterior a la campaña](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/1b7024793550d08ed3f514d7450055d5c70e8d58/docs/TFG_COMPLETION_ROADMAP.md#evaluación-humana-posterior-a-la-campaña-automática). La última intervención añadió [el contraste de custodia y la comprobación de continuidad](EXPERIMENTS.md#ensayo-local-de-la-orden-de-ocho-variantes) sin abrir nuevas sesiones protegidas. A las 12:44 CET se comprobó StageLease libre, ausencia de reservas propias, cinco servicios activos y cuatro respuestas HTTP 200 en 8080.
 
 [Registro de experimentos](EXPERIMENTS.md) · [Decisiones](DECISIONS.md) · [Hoja de ruta íntegra hasta las 20:42](https://github.com/gaxur/TFG-geolocalizacion-textual/blob/8d003930992a45e786189ef77864670faeb3ad70/docs/TFG_COMPLETION_ROADMAP.md) · [Respaldo verificado del 17 de diciembre](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/a00c096f8a56896c55152f046d90c54788f8e367).
 

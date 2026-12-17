@@ -93,7 +93,7 @@ La simulación anterior recuperó tres intercambios, ocho cierres y 22 posicione
 Desde la raíz de una copia limpia, con el entorno CPU del [perfil de desarrollo](../../../docs/PERFIL_EXTERIOR_1312.md), ejecutar el control de contrato. El comando usa datos de prueba y carece de autoridad de despacho.
 
 ```bash
-PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider tests/test_observer_transport_privacy.py tests/test_observer_private_recovery.py tests/test_factorial_observer_receipts.py
+PYTHONPATH=.:src:backend:scripts:tests python -B -m pytest -q -p no:cacheprovider fases/04_integracion_ia/Observador/tests/test_observer_transport_privacy.py tests/test_observer_private_recovery.py tests/test_factorial_observer_receipts.py
 ```
 
 La prueba con un doble del CLI cubre Q1–Q3, reapertura entre rondas, abstención, aislamiento de los nombres privados y rechazo de herramientas o consumo inválido. La [regresión dirigida del 16 de diciembre](../../../docs/EXPERIMENTS.md#integración-de-atlas-del-16-de-diciembre) incluye el cotejo de recibos entre identidades. Una nueva promoción exige actualizar las huellas del servicio, del código, de la sonda y del prompt que hayan cambiado. Conservar la intención y el recibo de la prueba técnica ya ejecutada.

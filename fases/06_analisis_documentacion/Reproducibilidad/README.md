@@ -97,14 +97,14 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 23 | Se trasladan 459 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 18 | Se trasladan 464 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 331 | Salen 406 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 218 con consumidores identificados y 24 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 63 | 69 archivos de configuración y diseño se ubican en sus componentes. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **706** | **1.062 entradas menos, un 60,1 %**. |
-| `fases` | 238 | 1.259 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 1.047 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **701** | **1.067 entradas menos, un 60,4 %**. |
+| `fases` | 238 | 1.264 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 1.052 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -130,7 +130,9 @@ El 17 de diciembre se movieron trece pruebas a los componentes de la fase 4. Los
 
 El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinco a la 3, 23 a la 4 y 82 a la 5. El [inventario de rutas](rutas.csv) traduce las invocaciones anteriores a `python -m pytest`. Se actualizaron el [conjunto de CPU](regresion_cpu.txt), las referencias al directorio del proyecto y las importaciones de casos auxiliares. La [comparación de recogida](../../../docs/EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) conserva las limitaciones de los expedientes históricos.
 
-Quedan 23 entradas en `tests/`. Se conservan quince módulos de prueba, tres utilidades compartidas y cinco archivos de entrada de la copia factorial, la revisión de fidelidad de Qwen y el protocolo de texto libre. Los módulos de prueba incluyen el punto de entrada de Fase 0, los controles de 8080 y los que usa la preparación de una copia de desarrollo. Los [dieciséis archivos para las pruebas de las fases 2 a 5](../../../docs/EXPERIMENTS.md#entradas-de-prueba-cartográficas-y-de-los-trabajadores) mantienen los bytes de la revisión `b85279d`. El grupo F3 completo se conserva en Asociaciones. La versión histórica del ejecutor de texto libre se recupera mediante su objeto Git.
+Los [cinco módulos de ejecución y custodia](../../../docs/EXPERIMENTS.md#pruebas-de-custodia-y-ejecución-en-sus-componentes) mantienen sus nombres al exportar el perfil de simulación. Para las órdenes históricas que usan rutas antiguas, consultar el [corte previo](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/1b7024793550d08ed3f514d7450055d5c70e8d58).
+
+Quedan 18 entradas en `tests/`. Se conservan diez módulos de prueba, tres utilidades compartidas y cinco archivos de entrada de la copia factorial, la revisión de fidelidad de Qwen y el protocolo de texto libre. Los módulos de prueba incluyen el punto de entrada de Fase 0, los controles de 8080 y los que usa la preparación de una copia de desarrollo. Los [dieciséis archivos para las pruebas de las fases 2 a 5](../../../docs/EXPERIMENTS.md#entradas-de-prueba-cartográficas-y-de-los-trabajadores) mantienen los bytes de la revisión `b85279d`. El grupo F3 completo se conserva en Asociaciones. La versión histórica del ejecutor de texto libre se recupera mediante su objeto Git.
 
 Los [43 traslados anteriores](../../../docs/EXPERIMENTS.md#regresión-de-las-pruebas-históricas-en-las-fases-3-a-5) se pueden revertir usando el árbol `09685e2`. Se retiraron cinco búsquedas en un repositorio hermano. Los contratos ya están en este árbol.
 
@@ -458,6 +460,8 @@ El 17 de diciembre se comparó el [respaldo 09685e2](https://github.com/gaxur/TF
 La [instalación aislada](../../../docs/EXPERIMENTS.md#regresión-del-respaldo-y-contraste-de-la-solicitud-cartográfica) ejercitó el cliente y el mapa. El contraste global de espacios con `git diff --check 76a29c0 09685e2` señala siete líneas vacías finales y 32 líneas de contexto de parches. Mantener el espacio de formato de los parches. Conservar las huellas de los programas desplegados hasta recalificar sus consumidores. Antes de integrar, volver a comprobar la selección final, licencias, referencias históricas, exclusiones y la ejecución desde el commit propuesto. Este cotejo no abre ni fusiona solicitudes.
 
 **Cambios entre `09685e2` y `82010fb`.** Las dos revisiones conservan 2.312 rutas. Se cotejaron las 427 rutas con cambios de nombre, modo o contenido. Dentro de las 52 de la solicitud cartográfica solo se actualizaron las guías general y de MVP y el registro de decisiones. Las tres ya diferían de la solicitud histórica. Las cifras de correspondencia se mantienen. Del inventario de 272 entradas, diez pasaron de su ruta directa a un componente. Quedan 157 directas, 56 por traslado, cuatro por relación anterior, 52 documentos históricos y tres bajas. Se conservaron el frontend, los datos, las dependencias externas, la memoria y `BASELINE.md` entre estos dos cortes.
+
+**Tras las cinco pruebas del 17 de diciembre.** Se cotejaron las 272 entradas con el índice de rutas actualizado. Ahora 156 se encuentran en su ruta directa, 57 mediante traslado y cuatro por relación anterior. Se conservan 52 referencias documentales históricas y tres bajas. Los cinco módulos trasladados coinciden por contenido y modo con los de `1b70247`. En el conjunto de pruebas de la solicitud, `test_factorial_execution.py` pasa a Evaluación factorial. El cotejo de rutas no sustituye la regresión del candidato definitivo.
 
 ### Artefactos y secuencia de PR 1
 

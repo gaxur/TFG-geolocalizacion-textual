@@ -56,7 +56,7 @@ principales, las tres interacciones dobles y la interacción triple para
 Recall@1/5/10 y GeoRecall@1/5/10 en cada umbral. El informe sellado
 `evaluation.json` conserva esos valores en `factorial_effects`.
 [Evaluador](../../src/tfg_phase0/factorial_execution.py) ·
-[Comprobación sintética](../../tests/test_factorial_execution.py).
+[Comprobación sintética](Evaluacion_factorial/tests/test_factorial_execution.py).
 
 En cada ubicación se codifica OFF como −1 y ON como +1. El contraste
 es la media de los cuatro resultados con signo positivo menos la media

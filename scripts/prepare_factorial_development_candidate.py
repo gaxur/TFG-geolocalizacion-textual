@@ -195,6 +195,17 @@ def main():"""))
         publisher.write_text(code)
         # La matriz histórica conserva sus pruebas originales. Solo la copia
         # nueva exige el contrato completo del revisor y el escritor acotado.
+        # Mantener la distribución histórica dentro de la copia de desarrollo.
+        # El origen en este repositorio se organiza por componente.
+        simulation_tests = ROOT / "fases/05_experimentos/Evaluacion_factorial/tests"
+        observer_tests = ROOT / "fases/04_integracion_ia/Observador/tests"
+        sources = {
+            "test_factorial_evaluation_custody.py": simulation_tests,
+            "test_factorial_execution.py": simulation_tests,
+            "test_observer_transport_privacy.py": observer_tests,
+            "test_pgx_observer_session.py": observer_tests,
+            "test_review_dimensions.py": observer_tests,
+        }
         for test in ("test_factorial_runtime_adapter.py", "test_personal_question_review.py", "test_review_dimensions.py",
                      "test_observer_private_recovery.py", "test_observer_transport_privacy.py",
                      "test_factorial_observer_receipts.py",
@@ -202,13 +213,12 @@ def main():"""))
                      "test_pgx_observer_session.py", "fixtures/factorial_c3_development.json"):
             destination = staging / "tests" / test
             destination.parent.mkdir(exist_ok=True)
-            shutil.copyfile(ROOT / "tests" / test, destination)
+            shutil.copyfile(sources.get(test, ROOT / "tests") / test, destination)
         # El test de la copia padre dependía de un directorio de sesión
         # externo. Mismo recorrido largo, autocontenido en la copia nueva.
-        tests = ROOT / "fases/05_experimentos/Evaluacion_factorial/tests"
         for name in ("factorial_custody_integration.py", "factorial_exterior_simulation.py"):
-            shutil.copyfile(tests/name, staging/"tests"/name)
-        shutil.copyfile(tests/"factorial_long_recovery.py", staging/"tests/test_perfil_integrado.py")
+            shutil.copyfile(simulation_tests/name, staging/"tests"/name)
+        shutil.copyfile(simulation_tests/"factorial_long_recovery.py", staging/"tests/test_perfil_integrado.py")
         # Análisis local de los dos recorridos. No se monta en los trabajadores.
         analysis = Path("fases/06_analisis_documentacion/latencia_factorial.py")
         (staging/analysis).parent.mkdir(parents=True, exist_ok=True)
