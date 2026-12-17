@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import json
 import sys
@@ -11,7 +12,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
-from research.mapillary_evidence_review_d111 import canonical_bytes, simulate, validate_phase1_review, validate_phase2_review
+mapillary_evidence_review_d111 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_review_d111")
+canonical_bytes = mapillary_evidence_review_d111.canonical_bytes
+simulate = mapillary_evidence_review_d111.simulate
+validate_phase1_review = mapillary_evidence_review_d111.validate_phase1_review
+validate_phase2_review = mapillary_evidence_review_d111.validate_phase2_review
 
 
 def load(path): return json.loads(path.read_text(encoding="utf-8"))

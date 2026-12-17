@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Congela el shortlist Mapillary I01-I20 desde inventario local y H01-H37 seguros."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-from src.tfg_phase0.i20_remote_acquisition import safe_prior_index,select_shortlist,validate_shortlist
+i20_remote_acquisition = import_module("fases.05_experimentos.Evaluacion_humana.i20_remote_acquisition")
+safe_prior_index = i20_remote_acquisition.safe_prior_index
+select_shortlist = i20_remote_acquisition.select_shortlist
+validate_shortlist = i20_remote_acquisition.validate_shortlist
 from src.tfg_phase0.mapillary_coverage import canonical_bytes
 def load(path):return json.loads(path.read_text(encoding="utf-8"))
 def main():

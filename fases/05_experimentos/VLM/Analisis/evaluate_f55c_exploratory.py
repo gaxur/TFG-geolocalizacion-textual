@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Calcula métricas synthetic_osm provisionales y manifiesto reproducible."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,subprocess
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[4]; sys.path.insert(0,str(ROOT))
-from src.tfg_phase0.f55c_experimental_evaluation import canonical_bytes,evaluate,render_html
+f55c_experimental_evaluation = import_module("fases.05_experimentos.Evaluacion_humana.f55c_experimental_evaluation")
+canonical_bytes = f55c_experimental_evaluation.canonical_bytes
+evaluate = f55c_experimental_evaluation.evaluate
+render_html = f55c_experimental_evaluation.render_html
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
  p=argparse.ArgumentParser(description=__doc__); p.add_argument("--benchmark",required=True,type=Path); p.add_argument("--variants",required=True,type=Path); p.add_argument("--rankings",required=True,type=Path); p.add_argument("--benchmark-audit",required=True,type=Path); p.add_argument("--variant-audit",required=True,type=Path); p.add_argument("--transformation-run",required=True,type=Path); p.add_argument("--review-template",required=True,type=Path); p.add_argument("--output-root",required=True,type=Path); a=p.parse_args(); report=evaluate(json.loads(a.benchmark.read_text()),json.loads(a.rankings.read_text()),benchmark_sha256=digest(a.benchmark),variants_sha256=digest(a.variants),rankings_sha256=digest(a.rankings)); a.output_root.mkdir(parents=True,exist_ok=True); evaluation=a.output_root/"evaluation.json"; html=a.output_root/"report.html"; evaluation.write_bytes(canonical_bytes(report)+b"\n"); render_html(report,html)

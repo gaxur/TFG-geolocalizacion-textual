@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import html
@@ -16,7 +17,12 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 from research.dialogue_visual_generative_v1 import load_cache_manifest
-from research.mapillary_evidence_review_d111 import canonical_bytes, digest, file_sha256, simulate
+
+mapillary_evidence_review_d111 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_review_d111")
+canonical_bytes = mapillary_evidence_review_d111.canonical_bytes
+digest = mapillary_evidence_review_d111.digest
+file_sha256 = mapillary_evidence_review_d111.file_sha256
+simulate = mapillary_evidence_review_d111.simulate
 from src.tfg_phase0.camera_candidate_spatial import annotate_ambiguity, classify_camera_candidate
 
 

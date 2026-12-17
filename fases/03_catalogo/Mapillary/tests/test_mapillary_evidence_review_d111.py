@@ -1,12 +1,17 @@
 import copy
+from importlib import import_module
 import json
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
 
-from research.mapillary_evidence_review_d111 import D111ReviewError, phase1_commitment, simulate, validate_phase1_review, validate_phase2_review
-from importlib import import_module
+mapillary_evidence_review_d111 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_review_d111")
+D111ReviewError = mapillary_evidence_review_d111.D111ReviewError
+phase1_commitment = mapillary_evidence_review_d111.phase1_commitment
+simulate = mapillary_evidence_review_d111.simulate
+validate_phase1_review = mapillary_evidence_review_d111.validate_phase1_review
+validate_phase2_review = mapillary_evidence_review_d111.validate_phase2_review
 
 validate_d111_mapillary_review = import_module("fases.05_experimentos.VLM.scripts.validate_d111_mapillary_review")
 validate_package = validate_d111_mapillary_review.validate_package

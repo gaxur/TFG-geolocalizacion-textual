@@ -2,6 +2,7 @@
 """Materializa estado D115 CPU sobre D111; relevance/representativeness fail-closed."""
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -9,7 +10,8 @@ from pathlib import Path
 
 
 from ..research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
-from research.mapillary_evidence_selector_v2 import digest
+
+digest = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2").digest
 from ..research.mapillary_visual_signals_d115 import association_representativeness_prediction, metadata_relevance_prediction, run_s2a_offline
 
 

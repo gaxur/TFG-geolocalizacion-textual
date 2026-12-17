@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import json
 from pathlib import Path
@@ -11,7 +12,10 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[4]
 
-from research.mapillary_evidence_review_d111 import file_sha256, validate_phase1_review, validate_phase2_review
+mapillary_evidence_review_d111 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_review_d111")
+file_sha256 = mapillary_evidence_review_d111.file_sha256
+validate_phase1_review = mapillary_evidence_review_d111.validate_phase1_review
+validate_phase2_review = mapillary_evidence_review_d111.validate_phase2_review
 
 
 SENSITIVE_TERMS = ("candidate_id", "image_id", "query_id", "ct2l", "quality_score", "latitude", "longitude", "sequence_id", "surface_distance", "center_distance", "classification", "ambiguity", "d109_original", '"role"')

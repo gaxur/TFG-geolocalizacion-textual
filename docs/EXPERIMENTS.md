@@ -1,5 +1,30 @@
 # Registro de experimentos
 
+## Primera V05 protegida completa con Terra Low
+
+**17 de diciembre, 09:23:57–09:53:48 CET.** Se cerró una trayectoria de desarrollo sobre una escena exterior. Perfil `c1628afbf5baba912a208cc609b59e1b104602a654a7d808e8fba9a1b5a34bd4`. Los tres procesos terminaron con código cero y 28 asientos cerrados. No quedó ninguna reserva. El emisor comprobó que el Top-10 reproduce en orden los diez primeros de la reserva de 50 de E3. Se conservaron los originales en el expediente protegido, sin exportar textos, imágenes, posiciones, candidatos ni recibos individuales.
+
+| Tramo | Resultado físico | Contabilidad del observador |
+|---|---|---|
+| E0 → Q1 | Tres intentos de DQ, dos revisiones y una pregunta admitida | Se recuperó la abstención original en 0,011550 s. Generación inicial de 6,053887 s, ya contabilizada |
+| E1 → Q2 | Tres intentos de DQ, una revisión y una pregunta admitida | Generación de 5,685329 s. Intercambio de 11,623048 s |
+| E2 → Q3 | Tres intentos de DQ, una revisión y una pregunta admitida | Generación de 5,593447 s. Intercambio de 10,847918 s |
+| E3 y traspaso | Cuarta pareja Qwen y CT2L, parada `MAX_ROUNDS`, entrega verificada | Tres respuestas en esta sesión. El archivo acumuló tres generaciones, dos recuperaciones y cinco entregas |
+
+El intervalo desde el permiso hasta la última lectura de progreso fue 1.786,693 s. Hasta el sello de cierre transcurrieron 1.791,395 s. La cuota primaria de la cuenta pasó del 67 % al 66 %. El agente de desarrollo también usa la cuenta. El redondeo del saldo impide asignar ese punto porcentual al experimento. El compromiso del emisor queda en custodia para el [contraste de B-11](FACTORIAL_SIMULATED_OBSERVER.md#compromiso-para-la-revisión-privada).
+
+Los cuatro cierres de Qwen y los nueve de DQ acreditaron 13 reinicios CUDA con retorno cero. Ninguno se solapó con los sondeos. En todas las operaciones se verificó la operación del recibo, la huella del monitor, una muestra previa reciente, la primera posterior y la final en estado `OK`, sin avisos durante la inferencia. Las muestras previas tenían entre 2,668 y 45,379 ms. Los reinicios duraron entre 100,237 y 107,515 ms. La [espera por PSI antes de DQ](#relevo-con-inventario-de-qwen-verificado) se registró por separado. Estas mediciones no garantizan la duración de reinicios futuros.
+
+La entrega no mide precisión geográfica ni resuelve la independencia de la cohorte. Se comprobó StageLease libre, cinco servicios activos, retirada de ambos ajustes de sesión y cuatro respuestas HTTP 200 del frontend con el índice intacto.
+
+## Aislamiento de las pruebas de desarrollo visual
+
+**17 de diciembre, 09:51 CET.** Se trasladaron doce módulos y se ajustaron 51 consumidores tras cotejar los usos vigentes, los montajes de Atlas y los nombres fijados en los experimentos. Dos módulos de selección y revisión de imágenes pasan a Mapillary. Los otros diez corresponden a evaluación humana, VLM, DialogueVPR y métricas. El [inventario de fases](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) conserva 893 traslados y 860 entradas en las seis carpetas generales. Se verificaron 29 guías de 21 apartados. La copia pública excluye una configuración de sesión.
+
+La [prueba de v9a](../fases/05_experimentos/DialogueVPR/tests/test_dq_dev637_v9a.py) carga sus entradas históricas solo al pedirlas. En una copia aislada se ejecutaron dos selecciones de CPU con 47 y 12 comprobaciones correctas, 4 y 25 omitidas por falta de artefactos, y seis casos históricos fuera de selección. Para leer el ejecutor archivado se usaron los objetos originales de Git. Se conservaron las aserciones de aislamiento y se comprobó también la importación dinámica del selector.
+
+La batería de supervisión, sesión, observación y recuperación sobre `28b0023` dio 339 correctas. Las diez pruebas de geometría omitidas en esa copia pasaron después con los activos locales de Madrid. Se utilizó un entorno de CPU, máscara 0077 y directorio temporal corto para sockets Unix. Se corrigió el doble de prueba del adaptador para comprobar también el trabajo entregado al formatear el resultado. No se generaron casos oficiales.
+
 ## Relevo con inventario de Qwen verificado
 
 **17 de diciembre, desde las 09:18 CET.** PGX, desarrollo exterior, cuenta incluida de GPT-6.1 Terra Low. Se cotejaron 14 cierres y 11 liberaciones de la noche y se archivaron las diez salidas. Se comprobó la generación previa de Q1, su entrega de caché y el 67 % de cuota primaria restante. El primer permiso se retiró sin emisión, reserva ni consulta al observador por divergencia de los activos declarados. La lectura tras la retirada volvió a dar 67 %.

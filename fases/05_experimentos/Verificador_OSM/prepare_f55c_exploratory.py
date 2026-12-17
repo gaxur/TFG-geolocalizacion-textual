@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Audita F5.5c y prepara inputs sin referencias para Qwen/CrossText2Loc."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[3]; sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_catalog
-from src.tfg_phase0.f55c_experimental_evaluation import audit_benchmark,canonical_bytes,human_review_template,prepare_variant_inputs
+
+f55c_experimental_evaluation = import_module("fases.05_experimentos.Evaluacion_humana.f55c_experimental_evaluation")
+audit_benchmark = f55c_experimental_evaluation.audit_benchmark
+canonical_bytes = f55c_experimental_evaluation.canonical_bytes
+human_review_template = f55c_experimental_evaluation.human_review_template
+prepare_variant_inputs = f55c_experimental_evaluation.prepare_variant_inputs
 from src.tfg_phase0.f5_synthetic_osm_benchmark import validate_benchmark_against_f3
 from src.tfg_phase0.f5_textual_variants import validate_textual_variant_dataset
 from src.tfg_phase0.validation import validate_document

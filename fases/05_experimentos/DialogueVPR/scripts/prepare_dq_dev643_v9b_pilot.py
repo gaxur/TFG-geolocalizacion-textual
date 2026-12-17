@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Materializa un package V9b pendiente desde material NDEV nuevo; cero modelos."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
@@ -8,7 +9,8 @@ from research.dialoguevpr_qwen3_vl_visual_questions_v1 import MODEL_ID,MODEL_REV
 from research.dialoguevpr_visual_v9b import POLICY_ID,POLICY_VERSION,PROMPT_VERSION
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 from src.tfg_phase0.question_policy import canonical
-from src.tfg_phase0.visual_question_runtime_v9b import VisualContextBuilderV9b
+
+VisualContextBuilderV9b = import_module("fases.05_experimentos.DialogueVPR.visual_question_runtime_v9b").VisualContextBuilderV9b
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,doc):finalize_public_json_atomic(output_path=path,document=doc)
 def main():

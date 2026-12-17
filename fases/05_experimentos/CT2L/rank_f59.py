@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Reproduce el ranking exhaustivo de una de las dos series F5.9."""
+from importlib import import_module
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +9,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from src.tfg_phase0 import f59_human_streetview, f59_oriented_extension
+f59_human_streetview = import_module("fases.05_experimentos.Evaluacion_humana.f59_human_streetview")
+f59_oriented_extension = import_module("fases.05_experimentos.Evaluacion_humana.f59_oriented_extension")
 from src.tfg_phase0.crosstext2loc_runtime import CrossText2LocRetriever, load_runtime_config
 
 SERIES = {"exploratory": f59_human_streetview, "h03_h10": f59_oriented_extension}

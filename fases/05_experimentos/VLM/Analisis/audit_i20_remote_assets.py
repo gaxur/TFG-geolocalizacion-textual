@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Audita assets I20, aplica reservas congeladas y prepara paquetes separados."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,math,shutil
 from datetime import datetime,timezone
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.i20_preparation import build_empty_annotation_package,build_empty_gt_package,canonical_bytes,content_id
-from src.tfg_phase0.i20_remote_acquisition import dhash,hamming,projected_distance,validate_shortlist
+
+i20_remote_acquisition = import_module("fases.05_experimentos.Evaluacion_humana.i20_remote_acquisition")
+dhash = i20_remote_acquisition.dhash
+hamming = i20_remote_acquisition.hamming
+projected_distance = i20_remote_acquisition.projected_distance
+validate_shortlist = i20_remote_acquisition.validate_shortlist
 def load(path):return json.loads(path.read_text(encoding='utf-8'))
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def now():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')

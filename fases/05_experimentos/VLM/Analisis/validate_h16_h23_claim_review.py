@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import json
 from pathlib import Path
@@ -9,7 +10,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
-from src.tfg_phase0.h16_h23_claim_review import sha256_file, validate_review
+h16_h23_claim_review = import_module("fases.05_experimentos.VLM.h16_h23_claim_review")
+sha256_file = h16_h23_claim_review.sha256_file
+validate_review = h16_h23_claim_review.validate_review
 
 
 def main() -> int:

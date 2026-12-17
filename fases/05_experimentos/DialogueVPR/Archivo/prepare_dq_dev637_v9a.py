@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Materializa auditoría, panel adaptativo y validate-only V9a sin modelos."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,os,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 from research.dialoguevpr_visual_contract_v6 import schema_v6
 from research.dialoguevpr_visual_v9a import POLICY_ID,POLICY_VERSION,PROMPT_VERSION,build_prompt_v9a
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
-from src.tfg_phase0.visual_evidence_v9a import audit_coverage,select_adaptive_v9a
+
+visual_evidence_v9a = import_module("fases.05_experimentos.DialogueVPR.visual_evidence_v9a")
+audit_coverage = visual_evidence_v9a.audit_coverage
+select_adaptive_v9a = visual_evidence_v9a.select_adaptive_v9a
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,doc):finalize_public_json_atomic(output_path=path,document=doc)
 def main():

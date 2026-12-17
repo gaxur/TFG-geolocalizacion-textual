@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
 
 
-from src.tfg_phase0.h16_h23_claim_review import canonical_bytes, import_complete_review, sha256_file
+h16_h23_claim_review = import_module("fases.05_experimentos.VLM.h16_h23_claim_review")
+canonical_bytes = h16_h23_claim_review.canonical_bytes
+import_complete_review = h16_h23_claim_review.import_complete_review
+sha256_file = h16_h23_claim_review.sha256_file
 
 
 def main() -> int:

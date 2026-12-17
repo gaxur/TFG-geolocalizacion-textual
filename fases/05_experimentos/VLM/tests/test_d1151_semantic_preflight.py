@@ -49,3 +49,4 @@ def test_worker_and_wrapper_are_fail_closed_and_isolated():
     tree = ast.parse(worker)
     imports = {(node.module or "") for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
     assert not any(name.startswith(("backend", "research.mapillary_evidence_selector_v2")) for name in imports)
+    assert not any(isinstance(n, ast.Constant) and n.value in ('fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2',) for n in ast.walk(tree))

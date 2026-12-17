@@ -96,15 +96,15 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
-| `src` | 233 | 204 | Salen 29 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
+| `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 91 | Se trasladan 391 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 384 | Salen 353 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 247 con consumidores identificados y 48 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
-| `research` | 82 | 70 | Doce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 45 con dependencias de investigación. |
+| `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **872** | **896 entradas menos, un 50,7 %**. |
-| `fases` | 238 | 1.093 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 881 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **860** | **908 entradas menos, un 51,4 %**. |
+| `fases` | 238 | 1.105 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 893 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -113,6 +113,8 @@ Los [nueve módulos de investigación y cuatro plantillas históricas](../../../
 Se trasladaron [18 módulos del paquete común](../../../docs/EXPERIMENTS.md#módulos-de-fase-con-consumidores-localizados) después de localizar los puntos de uso. Se mantienen los imports relativos entre archivos del mismo componente. Las carpetas numeradas se importan con `importlib.import_module` desde la raíz. Rutas antiguas, huellas y consumidores (evidencia local).
 
 La [recuperación del segundo turno](../../../docs/EXPERIMENTS.md#recuperación-del-segundo-turno-sin-sesión-privada) se prueba sin el expediente de origen. Se conserva el historial de Git para los ensayos de preguntas V9c y V9d. El registro (evidencia local) reúne los siguientes diez traslados.
+
+El [lote siguiente](../../../docs/EXPERIMENTS.md#aislamiento-de-las-pruebas-de-desarrollo-visual) reúne doce módulos de selección de imágenes, experimentos y métricas. Se cotejaron los consumidores y se conservó el acceso a la revisión histórica de texto mediante Git. La carga de los tres archivos de la prueba visual v9a queda limitada a los casos que los necesitan.
 
 #### Pruebas trasladadas por componente
 

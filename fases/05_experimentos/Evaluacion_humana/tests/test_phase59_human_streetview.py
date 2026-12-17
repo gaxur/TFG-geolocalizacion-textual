@@ -1,9 +1,15 @@
+from importlib import import_module
 import copy,json
 from pathlib import Path
 import unittest
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_catalog
-from src.tfg_phase0.f59_human_streetview import F59Error,build_dataset,evaluate,ranking_id
+
+f59_human_streetview = import_module("fases.05_experimentos.Evaluacion_humana.f59_human_streetview")
+F59Error = f59_human_streetview.F59Error
+build_dataset = f59_human_streetview.build_dataset
+evaluate = f59_human_streetview.evaluate
+ranking_id = f59_human_streetview.ranking_id
 
 ROOT=Path(__file__).resolve().parents[4]
 

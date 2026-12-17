@@ -11,7 +11,7 @@ from pathlib import Path
 import statistics
 from typing import Any, Mapping, Sequence
 
-from .f4_evaluation import haversine_m
+from src.tfg_phase0.f4_evaluation import haversine_m
 
 
 KINDS = ("es_original", "es_cartographic", "en_conventional", "en_toponym_preserved", "en_cartographic")

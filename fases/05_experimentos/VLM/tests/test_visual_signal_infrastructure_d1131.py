@@ -153,6 +153,7 @@ def test_core_has_no_model_network_backend_d112_or_runtime_imports():
   if isinstance(node,ast.Import):imports.update(alias.name for alias in node.names)
   elif isinstance(node,ast.ImportFrom):imports.add(node.module or '')
  assert not any(name.startswith(('torch','transformers','requests','urllib','backend','research.mapillary_evidence_selector_v2','src.tfg_phase0.crosstext2loc_runtime')) for name in imports)
+ assert not any(isinstance(n, ast.Constant) and n.value in ('fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2',) for n in ast.walk(tree))
 
 
 def test_no_gt_rank_score_or_query_fields_in_predictions_bundles_or_cache():

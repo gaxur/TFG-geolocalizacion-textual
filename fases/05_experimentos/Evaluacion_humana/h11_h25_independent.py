@@ -1,16 +1,20 @@
 """Campaña independiente H11-H25: español frente a Qwen en_cartographic."""
 from __future__ import annotations
+from importlib import import_module
 from collections import Counter
 import hashlib,json,math,re,statistics,time
 from html import escape
 from pathlib import Path
 from typing import Any,Mapping,Sequence
-from .f4_evaluation import assign_reference,haversine_m,normalize_description,token_jaccard
-from .f5_text_transform import GenerationConfig,prepare_prompt,transformation_elements,validate_transformation
-from .f57_experimental_evaluation import COORD_RE,INTERNAL_RE,canonical_bytes
+from src.tfg_phase0.f4_evaluation import assign_reference,haversine_m,normalize_description,token_jaccard
+from src.tfg_phase0.f5_text_transform import GenerationConfig,prepare_prompt,transformation_elements,validate_transformation
+from src.tfg_phase0.f57_experimental_evaluation import COORD_RE,INTERNAL_RE,canonical_bytes
 from .f59_human_streetview import _validate_results
 from .f59_oriented_extension import _relations
-from .f510_metric_consolidation import _rate,_summary
+
+f510_metric_consolidation = import_module("fases.06_analisis_documentacion.Metricas.f510_metric_consolidation")
+_rate = f510_metric_consolidation._rate
+_summary = f510_metric_consolidation._summary
 
 GALLERIES=("madrid-25m","madrid-50m"); KINDS=("es_original","en_cartographic")
 DATASET_PREFIX="h11-h25-dataset-sha256-"; RUN_PREFIX="h11-h25-qwen-sha256-"; RANK_PREFIX="h11-h25-rankings-sha256-"; EVAL_PREFIX="h11-h25-evaluation-sha256-"

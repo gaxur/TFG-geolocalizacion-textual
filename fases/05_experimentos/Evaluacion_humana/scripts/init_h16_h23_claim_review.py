@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 from pathlib import Path
 
 
 import json
-from src.tfg_phase0.h16_h23_claim_review import canonical_bytes, pending_review, sha256_file, validate_review
+
+h16_h23_claim_review = import_module("fases.05_experimentos.VLM.h16_h23_claim_review")
+canonical_bytes = h16_h23_claim_review.canonical_bytes
+pending_review = h16_h23_claim_review.pending_review
+sha256_file = h16_h23_claim_review.sha256_file
+validate_review = h16_h23_claim_review.validate_review
 
 
 def main() -> int:

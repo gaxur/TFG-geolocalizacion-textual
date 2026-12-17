@@ -12,9 +12,9 @@ import statistics
 import time
 from typing import Any, Mapping, Sequence
 
-from .f4_evaluation import assign_reference, haversine_m, query_dataset_id
-from .f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
-from .f57_experimental_evaluation import COORD_RE, INTERNAL_RE, RELATIONS, canonical_bytes, audit_variants
+from src.tfg_phase0.f4_evaluation import assign_reference, haversine_m, query_dataset_id
+from src.tfg_phase0.f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
+from src.tfg_phase0.f57_experimental_evaluation import COORD_RE, INTERNAL_RE, RELATIONS, canonical_bytes, audit_variants
 
 
 KINDS = ("es_original", "en_human_control", "es_cartographic", "en_conventional", "en_toponym_preserved", "en_cartographic")
@@ -99,7 +99,7 @@ def prepare_variant_inputs(dataset: Mapping[str, Any], catalog50: Any) -> tuple[
     query_dataset["dataset_id"] = query_dataset_id(query_dataset)
     query_by = {row["query_id"]: row for row in queries}
     for row in observations: row["source_input_sha256"] = source_query_input_sha256(query_by[row["source_query_id"]])
-    sidecar = json.loads((Path(__file__).resolve().parents[2] / "config/madrid_f53b_textual_variants_template.json").read_text())
+    sidecar = json.loads((Path(__file__).resolve().parents[3] / "config/madrid_f53b_textual_variants_template.json").read_text())
     sidecar["dataset_version"] = "f59-human-streetview-provisional-v1"; raw = canonical_bytes(query_dataset) + b"\n"
     sidecar["source_query_dataset"] = {"dataset_id": query_dataset["dataset_id"], "sha256": hashlib.sha256(raw).hexdigest()}; sidecar["observations"] = observations; sidecar["dataset_id"] = textual_variant_dataset_id(sidecar)
     return query_dataset, sidecar

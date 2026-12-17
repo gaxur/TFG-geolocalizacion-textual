@@ -1,7 +1,13 @@
+from importlib import import_module
 import copy,json
 from pathlib import Path
 import unittest
-from src.tfg_phase0.f510_metric_consolidation import F510Error,_consolidate_rows,audit_overlaps,verify_manifest
+
+f510_metric_consolidation = import_module("fases.06_analisis_documentacion.Metricas.f510_metric_consolidation")
+F510Error = f510_metric_consolidation.F510Error
+_consolidate_rows = f510_metric_consolidation._consolidate_rows
+audit_overlaps = f510_metric_consolidation.audit_overlaps
+verify_manifest = f510_metric_consolidation.verify_manifest
 
 ROOT=Path(__file__).resolve().parents[4]
 

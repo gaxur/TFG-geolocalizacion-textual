@@ -1,10 +1,20 @@
+from importlib import import_module
 import copy,json,tempfile
 from pathlib import Path
 import unittest
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_catalog
 from src.tfg_phase0.f5_text_transform import GenerationConfig,TransformResult,TransformerMetadata
-from src.tfg_phase0.h11_h25_independent import H11H25Error,build_dataset,build_plan,evaluate,historical_rows,render_html,run_rankings,transform_dataset
+
+h11_h25_independent = import_module("fases.05_experimentos.Evaluacion_humana.h11_h25_independent")
+H11H25Error = h11_h25_independent.H11H25Error
+build_dataset = h11_h25_independent.build_dataset
+build_plan = h11_h25_independent.build_plan
+evaluate = h11_h25_independent.evaluate
+historical_rows = h11_h25_independent.historical_rows
+render_html = h11_h25_independent.render_html
+run_rankings = h11_h25_independent.run_rankings
+transform_dataset = h11_h25_independent.transform_dataset
 ROOT=Path(__file__).resolve().parents[4]
 class Transformer:
  metadata=TransformerMetadata("fake","Qwen/Qwen3-8B","b968826d9c46dd6066d109eabc6255188de91218","Qwen/Qwen3-8B","r","a"*64,True)

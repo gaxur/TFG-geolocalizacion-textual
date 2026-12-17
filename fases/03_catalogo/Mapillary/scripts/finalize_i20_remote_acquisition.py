@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Cierra el lineage remoto I20 sin declarar independencia ni anotación humana."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,uuid
 from datetime import datetime,timezone
 from pathlib import Path
 from src.tfg_phase0.i20_preparation import canonical_bytes
-from src.tfg_phase0.i20_remote_acquisition import projected_distance,validate_observation_states,validate_shortlist
+
+i20_remote_acquisition = import_module("fases.05_experimentos.Evaluacion_humana.i20_remote_acquisition")
+projected_distance = i20_remote_acquisition.projected_distance
+validate_observation_states = i20_remote_acquisition.validate_observation_states
+validate_shortlist = i20_remote_acquisition.validate_shortlist
 def load(path):return json.loads(path.read_text(encoding='utf-8'))
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def write(path,doc):path.write_bytes(canonical_bytes(doc)+b'\n')

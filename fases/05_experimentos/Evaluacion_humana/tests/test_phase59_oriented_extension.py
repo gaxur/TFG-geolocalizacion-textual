@@ -1,9 +1,13 @@
+from importlib import import_module
 import copy,json
 from pathlib import Path
 import unittest
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f4_validation import load_verified_f1_catalog
-from src.tfg_phase0.f59_oriented_extension import F59ExtensionError,build_dataset
+
+f59_oriented_extension = import_module("fases.05_experimentos.Evaluacion_humana.f59_oriented_extension")
+F59ExtensionError = f59_oriented_extension.F59ExtensionError
+build_dataset = f59_oriented_extension.build_dataset
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -31,7 +35,8 @@ def test_shared_retrieval_keeps_distinct_series_and_rejects_drift():
     from unittest.mock import Mock
 
     import pytest
-    from src.tfg_phase0 import f59_human_streetview as first, f59_oriented_extension as second
+    first = import_module("fases.05_experimentos.Evaluacion_humana.f59_human_streetview")
+    second = import_module("fases.05_experimentos.Evaluacion_humana.f59_oriented_extension")
 
     plan = {"controls": [dict(control_id=f"H{i:02d}-{kind}", source_query_id=f"H{i:02d}", kind=kind,
                               text="árbol", language="es", text_sha256="b"*64, source="fixture")

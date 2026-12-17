@@ -2,11 +2,12 @@
 """Evalúa D115.2 post-commit y simula S2-A offline sin modificar D112."""
 from __future__ import annotations
 
+from importlib import import_module
 import argparse,hashlib,json,math,statistics
 from collections import Counter
 from pathlib import Path
 
-from research.mapillary_evidence_selector_v2 import digest
+digest = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2").digest
 from ..research.mapillary_visual_signals_d115 import run_s2a_offline
 from ..research.conservative_quality_policy_d1148 import apply_conservative_quality_policy
 

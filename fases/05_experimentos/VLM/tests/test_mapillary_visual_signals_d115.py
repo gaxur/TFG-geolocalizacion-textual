@@ -1,12 +1,12 @@
 import copy
+from importlib import import_module
 import json
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
 
-from research.mapillary_evidence_selector_v2 import digest
-from importlib import import_module
+digest = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2").digest
 
 mapillary_visual_signals_d115 = import_module("fases.05_experimentos.VLM.research.mapillary_visual_signals_d115")
 D115SignalError = mapillary_visual_signals_d115.D115SignalError

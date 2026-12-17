@@ -1,3 +1,4 @@
+from importlib import import_module
 import hashlib
 import json
 import tempfile
@@ -7,7 +8,14 @@ from pathlib import Path
 import jsonschema
 
 from src.tfg_phase0.i20_assisted_annotation import annotation_evidence_draft_schema_v10,annotation_prompt_v10,content_id,materialize_annotation_evidence_draft
-from src.tfg_phase0.i20_v11_experiment import DEVELOPMENT_TARGETS,annotation_prompt_v11,build_semantic_sidecar,select_blind_development_targets,semantic_sidecar_schema,validate_v11_ocr_policy
+
+i20_v11_experiment = import_module("fases.05_experimentos.VLM.i20_v11_experiment")
+DEVELOPMENT_TARGETS = i20_v11_experiment.DEVELOPMENT_TARGETS
+annotation_prompt_v11 = i20_v11_experiment.annotation_prompt_v11
+build_semantic_sidecar = i20_v11_experiment.build_semantic_sidecar
+select_blind_development_targets = i20_v11_experiment.select_blind_development_targets
+semantic_sidecar_schema = i20_v11_experiment.semantic_sidecar_schema
+validate_v11_ocr_policy = i20_v11_experiment.validate_v11_ocr_policy
 
 
 ROOT=Path(__file__).resolve().parents[4]

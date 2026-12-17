@@ -11,9 +11,9 @@ import re
 import statistics
 from typing import Any, Mapping, Sequence
 
-from .f4_evaluation import assign_reference, haversine_m, query_dataset_id
-from .f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
-from .f57_experimental_evaluation import COORD_RE, INTERNAL_RE, RELATIONS, audit_variants, canonical_bytes
+from src.tfg_phase0.f4_evaluation import assign_reference, haversine_m, query_dataset_id
+from src.tfg_phase0.f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
+from src.tfg_phase0.f57_experimental_evaluation import COORD_RE, INTERNAL_RE, RELATIONS, audit_variants, canonical_bytes
 from .f59_human_streetview import GALLERIES, _collect_rankings, _dataset_id, _ranking_id
 
 
@@ -82,7 +82,7 @@ def prepare_variant_inputs(dataset: Mapping[str, Any], catalog50: Any) -> tuple[
     queries_doc = {"schema_version": "1.0", "contract_version": "f4-query-dataset-v1", "dataset_id": "", "dataset_version": "f59-oriented-provisional-v1", "region": {"region_id": catalog50.region_id, "bbox_wgs84": dict(catalog50.region_bbox_wgs84)}, "catalog": {"manifest_id": catalog50.manifest_id, "manifest_sha256": catalog50.sha256, "candidate_count": len(catalog50.candidates), "assignment_policy": "projected_cell_interior_boundary_ambiguous_v1"}, "partition_policy": {"version": "location-and-derivation-group-v1", "group_by": ["location_id", "derivation_group_id"], "evaluation_frozen": False, "evaluation_use_restriction": "no_parameter_prompt_checkpoint_or_pipeline_selection", "near_duplicate_token_jaccard_threshold": 0.8}, "queries": queries}
     queries_doc["dataset_id"] = query_dataset_id(queries_doc); query_by = {row["query_id"]: row for row in queries}
     for row in observations: row["source_input_sha256"] = source_query_input_sha256(query_by[row["source_query_id"]])
-    sidecar = json.loads((Path(__file__).resolve().parents[2] / "config/madrid_f53b_textual_variants_template.json").read_text()); sidecar["dataset_version"] = "f59-oriented-provisional-v1"; raw = canonical_bytes(queries_doc) + b"\n"; sidecar["source_query_dataset"] = {"dataset_id": queries_doc["dataset_id"], "sha256": hashlib.sha256(raw).hexdigest()}; sidecar["observations"] = observations; sidecar["dataset_id"] = textual_variant_dataset_id(sidecar)
+    sidecar = json.loads((Path(__file__).resolve().parents[3] / "config/madrid_f53b_textual_variants_template.json").read_text()); sidecar["dataset_version"] = "f59-oriented-provisional-v1"; raw = canonical_bytes(queries_doc) + b"\n"; sidecar["source_query_dataset"] = {"dataset_id": queries_doc["dataset_id"], "sha256": hashlib.sha256(raw).hexdigest()}; sidecar["observations"] = observations; sidecar["dataset_id"] = textual_variant_dataset_id(sidecar)
     return queries_doc, sidecar
 
 

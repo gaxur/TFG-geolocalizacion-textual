@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Adquiere el lote Mapillary I20 congelado, sin selección adaptativa ni modelos."""
 from __future__ import annotations
+from importlib import import_module
 import argparse,hashlib,json,os,shutil,time
 from datetime import datetime,timezone
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
-from src.tfg_phase0.i20_remote_acquisition import dhash,validate_shortlist
+i20_remote_acquisition = import_module("fases.05_experimentos.Evaluacion_humana.i20_remote_acquisition")
+dhash = i20_remote_acquisition.dhash
+validate_shortlist = i20_remote_acquisition.validate_shortlist
 from src.tfg_phase0.mapillary_cache import cache_from_env
 from src.tfg_phase0.mapillary_coverage import MapillaryClient,MapillaryClientConfig,canonical_bytes
 from src.tfg_phase0.mapillary_visual_pilot import image_dimensions

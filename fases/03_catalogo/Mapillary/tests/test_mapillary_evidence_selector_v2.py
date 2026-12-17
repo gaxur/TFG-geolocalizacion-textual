@@ -1,3 +1,4 @@
+from importlib import import_module
 import copy
 import ast
 import json
@@ -5,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from research.mapillary_evidence_selector_v2 import MapillaryEvidenceSelectorV2Error,digest,select_mapillary_evidence_v2,validate_policy
+mapillary_evidence_selector_v2 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2")
+MapillaryEvidenceSelectorV2Error = mapillary_evidence_selector_v2.MapillaryEvidenceSelectorV2Error
+digest = mapillary_evidence_selector_v2.digest
+select_mapillary_evidence_v2 = mapillary_evidence_selector_v2.select_mapillary_evidence_v2
+validate_policy = mapillary_evidence_selector_v2.validate_policy
 
 
 ROOT=Path(__file__).resolve().parents[4]
@@ -87,7 +92,7 @@ def test_real_d111_result_reproduces_s2_coverage_and_expected_candidates():
 
 
 def test_core_has_no_model_pixel_network_backend_or_runtime_imports():
- path=ROOT/'research/mapillary_evidence_selector_v2.py';tree=ast.parse(path.read_text());imports=set()
+ path=ROOT/'fases/03_catalogo/Mapillary/mapillary_evidence_selector_v2.py';tree=ast.parse(path.read_text());imports=set()
  for node in ast.walk(tree):
   if isinstance(node,ast.Import):imports.update(alias.name for alias in node.names)
   elif isinstance(node,ast.ImportFrom):imports.add(node.module or '')

@@ -1,12 +1,16 @@
 """Señales CPU D115 y orquestación S2-A aditiva sobre D112 inmutable."""
 from __future__ import annotations
 
+from importlib import import_module
 import hashlib
 import json
 from collections import Counter, defaultdict
 from typing import Any, Mapping, Sequence
 
-from research.mapillary_evidence_selector_v2 import digest, reject_forbidden, select_mapillary_evidence_v2
+mapillary_evidence_selector_v2 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2")
+digest = mapillary_evidence_selector_v2.digest
+reject_forbidden = mapillary_evidence_selector_v2.reject_forbidden
+select_mapillary_evidence_v2 = mapillary_evidence_selector_v2.select_mapillary_evidence_v2
 
 
 DECISIONS = {"PASS", "FAIL", "ABSTAIN", "ERROR", "NOT_IMPLEMENTED"}

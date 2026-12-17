@@ -15,6 +15,7 @@ def test_worker_has_no_human_reference_or_selector_imports():
  for node in ast.walk(tree):
   if isinstance(node,ast.ImportFrom):imports.add(node.module or '')
  assert not any(name.startswith(('research.mapillary_evidence_review_d111','research.mapillary_evidence_selector_v2','backend')) for name in imports)
+ assert not any(isinstance(n, ast.Constant) and n.value in ('fases.03_catalogo.Mapillary.mapillary_evidence_review_d111', 'fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2') for n in ast.walk(tree))
  text=(ROOT/'fases/05_experimentos/VLM/scripts/run_d1132_qwen_quality_worker.py').read_text();assert 'phase1' not in text and 'phase2' not in text and 'maximum_inferences' in text
  assert "any(fixture['privacy'].values())" in text
 def test_evaluator_mapping_is_fail_closed():

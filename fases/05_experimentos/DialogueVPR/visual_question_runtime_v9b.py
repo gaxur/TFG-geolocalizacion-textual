@@ -1,13 +1,15 @@
 """Builder V9b por ranking: selección adaptativa, sin inferencia ni ranking mutation."""
 from __future__ import annotations
 
+from importlib import import_module
 import hashlib
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from research.dialoguevpr_visual_v9b import POLICY_ID, build_prompt_v9b, schema_v9b
 from src.tfg_phase0.question_policy import canonical
-from src.tfg_phase0.visual_evidence_v9a import select_adaptive_v9a
+
+select_adaptive_v9a = import_module("fases.05_experimentos.DialogueVPR.visual_evidence_v9a").select_adaptive_v9a
 from src.tfg_phase0.visual_question_runtime_v8 import sha, validate_ranking
 
 

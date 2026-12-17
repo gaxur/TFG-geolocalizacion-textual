@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
@@ -13,8 +14,14 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[4]
 
-from research.mapillary_evidence_review_d111 import canonical_bytes, validate_phase1_review, validate_phase2_review
-from research.mapillary_evidence_selector_v2 import digest, select_mapillary_evidence_v2, validate_policy
+mapillary_evidence_review_d111 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_review_d111")
+canonical_bytes = mapillary_evidence_review_d111.canonical_bytes
+validate_phase1_review = mapillary_evidence_review_d111.validate_phase1_review
+validate_phase2_review = mapillary_evidence_review_d111.validate_phase2_review
+mapillary_evidence_selector_v2 = import_module("fases.03_catalogo.Mapillary.mapillary_evidence_selector_v2")
+digest = mapillary_evidence_selector_v2.digest
+select_mapillary_evidence_v2 = mapillary_evidence_selector_v2.select_mapillary_evidence_v2
+validate_policy = mapillary_evidence_selector_v2.validate_policy
 
 
 def load(path): return json.loads(path.read_text(encoding="utf-8"))

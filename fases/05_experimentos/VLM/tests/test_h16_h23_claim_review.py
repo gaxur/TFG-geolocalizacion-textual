@@ -1,10 +1,16 @@
+from importlib import import_module
 import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from src.tfg_phase0.h16_h23_claim_review import ClaimReviewError, import_complete_review, pending_review, sha256_file, validate_review
+h16_h23_claim_review = import_module("fases.05_experimentos.VLM.h16_h23_claim_review")
+ClaimReviewError = h16_h23_claim_review.ClaimReviewError
+import_complete_review = h16_h23_claim_review.import_complete_review
+pending_review = h16_h23_claim_review.pending_review
+sha256_file = h16_h23_claim_review.sha256_file
+validate_review = h16_h23_claim_review.validate_review
 
 
 ROOT = Path(__file__).resolve().parents[4]

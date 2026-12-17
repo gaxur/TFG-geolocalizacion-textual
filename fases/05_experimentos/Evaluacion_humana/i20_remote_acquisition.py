@@ -9,8 +9,8 @@ import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .crs import wgs84_to_epsg25830
-from .i20_preparation import EXPECTED_IDS, canonical_bytes
+from src.tfg_phase0.crs import wgs84_to_epsg25830
+from src.tfg_phase0.i20_preparation import EXPECTED_IDS, canonical_bytes
 
 
 class I20RemoteError(ValueError):

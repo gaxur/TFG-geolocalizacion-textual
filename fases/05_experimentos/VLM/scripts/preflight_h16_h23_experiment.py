@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
 
-from src.tfg_phase0.h16_h23_claim_review import ClaimReviewError, validate_review
+h16_h23_claim_review = import_module("fases.05_experimentos.VLM.h16_h23_claim_review")
+ClaimReviewError = h16_h23_claim_review.ClaimReviewError
+validate_review = h16_h23_claim_review.validate_review
 
 
 def digest(path: Path) -> str:

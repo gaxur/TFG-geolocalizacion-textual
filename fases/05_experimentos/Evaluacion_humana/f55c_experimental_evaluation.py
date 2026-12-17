@@ -13,10 +13,10 @@ import statistics
 import time
 from typing import Any, Mapping, Sequence
 
-from .f4_evaluation import haversine_m, query_dataset_id
-from .f5_synthetic_osm_benchmark import build_description, validate_synthetic_benchmark
-from .f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
-from .f57_experimental_evaluation import COORD_RE, INTERNAL_RE, canonical_bytes
+from src.tfg_phase0.f4_evaluation import haversine_m, query_dataset_id
+from src.tfg_phase0.f5_synthetic_osm_benchmark import build_description, validate_synthetic_benchmark
+from src.tfg_phase0.f5_textual_variants import source_query_input_sha256, textual_variant_dataset_id
+from src.tfg_phase0.f57_experimental_evaluation import COORD_RE, INTERNAL_RE, canonical_bytes
 
 
 KINDS = ("es_original", "es_cartographic", "en_conventional", "en_toponym_preserved", "en_cartographic")
@@ -122,7 +122,7 @@ def prepare_variant_inputs(benchmark: Mapping[str, Any], catalog50: Any, audit: 
     dataset["dataset_id"] = query_dataset_id(dataset)
     query_by = {row["query_id"]: row for row in queries}
     for row in observations: row["source_input_sha256"] = source_query_input_sha256(query_by[row["source_query_id"]])
-    template = json.loads((Path(__file__).resolve().parents[2] / "config/madrid_f53b_textual_variants_template.json").read_text(encoding="utf-8"))
+    template = json.loads((Path(__file__).resolve().parents[3] / "config/madrid_f53b_textual_variants_template.json").read_text(encoding="utf-8"))
     template["dataset_version"] = "f55c-synthetic-exploratory-v1"
     raw = canonical_bytes(dataset) + b"\n"
     template["source_query_dataset"] = {"dataset_id": dataset["dataset_id"], "sha256": hashlib.sha256(raw).hexdigest()}

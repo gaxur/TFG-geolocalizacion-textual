@@ -1,7 +1,13 @@
+from importlib import import_module
 import copy,hashlib,json
 from pathlib import Path
 import unittest
-from src.tfg_phase0.f55c_experimental_evaluation import audit_benchmark,audit_variants,evaluate,ranking_id
+
+f55c_experimental_evaluation = import_module("fases.05_experimentos.Evaluacion_humana.f55c_experimental_evaluation")
+audit_benchmark = f55c_experimental_evaluation.audit_benchmark
+audit_variants = f55c_experimental_evaluation.audit_variants
+evaluate = f55c_experimental_evaluation.evaluate
+ranking_id = f55c_experimental_evaluation.ranking_id
 
 ROOT=Path(__file__).resolve().parents[4]
 BENCH=ROOT/"results/generated/f5/f55c-final/f55c-synthetic-osm-sha256-bf7aea13116cda8e027343535f0a6d2de3bd6582aa09c6a65d1f14e9b24873c2/benchmark.json"

@@ -1,10 +1,16 @@
+from importlib import import_module
 import json
 import unittest
 from pathlib import Path
 
 import jsonschema
 
-from src.tfg_phase0.i20_remote_acquisition import dhash,hamming,select_shortlist,validate_observation_states,validate_shortlist
+i20_remote_acquisition = import_module("fases.05_experimentos.Evaluacion_humana.i20_remote_acquisition")
+dhash = i20_remote_acquisition.dhash
+hamming = i20_remote_acquisition.hamming
+select_shortlist = i20_remote_acquisition.select_shortlist
+validate_observation_states = i20_remote_acquisition.validate_observation_states
+validate_shortlist = i20_remote_acquisition.validate_shortlist
 
 ROOT=Path(__file__).resolve().parents[4]
 

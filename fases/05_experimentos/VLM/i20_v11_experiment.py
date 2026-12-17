@@ -6,8 +6,8 @@ import hashlib
 import json
 from typing import Any, Mapping, Sequence
 
-from .i20_assisted_annotation import I20AssistedError, content_id
-from .i20_preparation import canonical_bytes
+from src.tfg_phase0.i20_assisted_annotation import I20AssistedError, content_id
+from src.tfg_phase0.i20_preparation import canonical_bytes
 
 
 DEVELOPMENT_TARGETS = ("I10", "I12", "I16")

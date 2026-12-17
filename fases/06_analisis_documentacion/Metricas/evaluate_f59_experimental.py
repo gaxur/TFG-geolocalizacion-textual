@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 import argparse
 from hashlib import sha256
 import json
@@ -12,7 +13,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from src.tfg_phase0.f59_human_streetview import canonical_bytes, evaluate, render_html
+f59_human_streetview = import_module("fases.05_experimentos.Evaluacion_humana.f59_human_streetview")
+canonical_bytes = f59_human_streetview.canonical_bytes
+evaluate = f59_human_streetview.evaluate
+render_html = f59_human_streetview.render_html
 
 
 def digest(path):
