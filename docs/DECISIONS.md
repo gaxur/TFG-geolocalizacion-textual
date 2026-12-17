@@ -13,6 +13,14 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Conservar las dos entregas previas de Q1 y separar los vetos por sesión
+
+**PENDIENTE DE VALIDACIÓN.** La [conciliación del veto de Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2) conserva la generación original y el segundo recibo de caché. Se exigen las dos liberaciones, las autorizaciones distintas y el mismo resultado. La recuperación futura requiere otra autorización y la misma solicitud. El presupuesto acumulado conserva el intento inicial. Los permisos vencidos se comprueban exclusivamente como evidencia histórica.
+
+En el bloque factorial el [ejecutor](../backend/atlas_api/factorial_adapter.py) debe comprobar el aviso del emisor para la sesión y la autorización exactas antes de continuar una espera. Un veto de otra variante no cierra esta sesión. El formato anterior con un aviso común solo es admisible en el directorio de una sesión individual.
+
+Si el adaptador devuelve un [veto terminal o una liberación sin acreditar](EXPERIMENTS.md#parada-del-bloque-entre-variantes), conservar la fila como fallo técnico y cortar la ventana de despacho del bloque. El custodio puede distinguir ese caso de una espera recuperable por transporte. Se conservan el denominador, las recuperaciones permitidas dentro de la sesión y la política de cobertura.
+
 ## 2026-12-17 · Separar la retirada voluntaria de CUDA del muestreo de ocupación
 
 **PENDIENTE DE VALIDACIÓN.** [Veto en el segundo intento de Q2](EXPERIMENTS.md#coincidencia-del-cierre-cuda-con-una-lectura-de-ocupación) y [comprobación temporal](EXPERIMENTS.md#cierre-voluntario-de-gpu-entre-sondeos). En el perfil de desarrollo desplazar la llamada de liberación al inicio del intervalo entre sondeos, manteniendo el margen de Qwen tras la generación. La duración observada permite ensayar esta separación. Una pausa del proceso o una llamada más lenta aún podrían producir solapamiento. Conservar el veto ante lecturas incoherentes, sin repetirlas ni ocultarlas.

@@ -20,7 +20,7 @@ from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
 from src.tfg_phase0.pgx_trajectory_scope import REFINEMENT_CONTRACT, refinement_scope
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 class OperationalRegistrationTest(unittest.TestCase):

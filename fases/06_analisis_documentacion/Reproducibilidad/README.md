@@ -97,14 +97,14 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 | Área | Antes | Después | Cambio y motivo |
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
-| `tests` | 482 | 104 | Se trasladan 378 archivos, se integra una prueba y se añade un lector compartido de historiales. |
+| `tests` | 482 | 91 | Se trasladan 391 archivos, se integra una prueba y se añade un lector compartido de historiales. |
 | `scripts` | 799 | 440 | Salen 297 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 285 con consumidores identificados y 66 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 71 | Once módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 46 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **969** | **799 entradas menos, un 45,2 %**. |
-| `fases` | 238 | 996 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 784 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **956** | **812 entradas menos, un 45,9 %**. |
+| `fases` | 238 | 1.009 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 797 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -112,9 +112,11 @@ Los [nueve módulos de investigación y cuatro plantillas históricas](../../../
 
 #### Pruebas trasladadas por componente
 
+El 17 de diciembre se movieron trece pruebas a los componentes de la fase 4. Los originales con sus rutas anteriores están en el [corte a00c096](https://github.com/gaxur/TFG-geolocalizacion-textual/tree/a00c096f8a56896c55152f046d90c54788f8e367/tests). Los programas históricos que reconstruyen ese corte conservan los nombres de entonces. Para la copia vigente, usar [la selección CPU](regresion_cpu.txt) y [las rutas actuales](rutas.csv).
+
 El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinco a la 3, 23 a la 4 y 82 a la 5. El [inventario de rutas](rutas.csv) traduce las invocaciones anteriores a `python -m pytest`. Se actualizaron el [conjunto de CPU](regresion_cpu.txt), las referencias al directorio del proyecto y las importaciones de casos auxiliares. La [comparación de recogida](../../../docs/EXPERIMENTS.md#traslado-de-pruebas-y-procedencia-de-respuestas) conserva las limitaciones de los expedientes históricos.
 
-Las 104 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 32 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
+Las 91 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 19 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas por fase y componente
 

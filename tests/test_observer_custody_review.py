@@ -150,9 +150,10 @@ def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
                           {k:v for k,v in result.items() if k != "cached"})))
     for p in archive.cache.glob("*.json"):
         p.chmod(0o600)
-    def audit(previous=None):
+    def audit(previous=None, intervening=None):
         expected = digest(dict(observer_sha256=manifest["sha256"], variant=VARIANT, exchanges=rows))
-        return review_included_usage(archive, manifest, rows, variant=VARIANT, expected_sha256=expected, previous_first=previous)
+        return review_included_usage(archive, manifest, rows, variant=VARIANT, expected_sha256=expected,
+                                     previous_first=previous, previous_cached_first=intervening)
 
     before = {p.name:p.read_bytes() for p in archive.cache.glob("*.json")}
     report = audit()
@@ -191,6 +192,31 @@ def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
     assert reopened["inherited_responses"] == 1 and reopened["new_responses"] == 2
     assert reopened["input_tokens"] == 519 and reopened["new_input_tokens"] == 346
     assert reopened["new_output_tokens"] == 46 and reopened["measured_after"] == 3
+    # Tras un veto en Q2 puede existir otra entrega de Q1 sin consumo.
+    middle = deepcopy(current)
+    envelope = middle["envelope"]
+    envelope.update(session_id=str(uuid4()), authorization_sha256=digest("permiso de recuperación"),
+                    question_terminal_sha256=digest("terminal de recuperación"))
+    key = session.operation_sha256(envelope)
+    replay = middle["receipt"]
+    replay.update(session_id=envelope["session_id"], pgx_envelope_sha256=digest(envelope))
+    replay["result"].update(session_id=envelope["session_id"], operation_sha256=key)
+    seal(replay)
+    middle["grant"]["operation_sha256"] = key
+    seal(middle["grant"])
+    with pytest.raises(ValueError, match="consumo"):
+        audit(previous, middle)
+    recovered = archive.cache / (key + ".released.json")
+    private_write(recovered, dict(operation_sha256=key, observer_sha256=manifest["sha256"],
+                  response_sha256=digest({k:v for k,v in replay["result"].items() if k != "cached"})))
+    recovered.chmod(0o600)
+    assert audit(previous, middle) == dict(reopened, previous_cached_deliveries=1)
+    for origin, duplicate in ((None, middle), (previous, previous), (previous, current), (previous, rows[1])):
+        with pytest.raises(ValueError, match="consumo"):
+            audit(origin, duplicate)
+    private_write(archive.cache / (key + ".quota.json"), {"operation_sha256":key})
+    with pytest.raises(ValueError, match="consumo"):
+        audit(previous, middle)
     with pytest.raises(ValueError, match="consumo"):
         audit(rows[1])
     reseal(quota, after=None, status="unverified")

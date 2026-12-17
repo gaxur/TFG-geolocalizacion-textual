@@ -1,5 +1,18 @@
 # Preparación de la activación operativa Atlas
 
+## Relevo administrativo del 17 a las 06 horas
+
+La sesión de las 00:41 ha terminado. Se conserva el [veto de telemetría del segundo intento de Q2](EXPERIMENTS.md#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2). Las órdenes anteriores se han consumido. No lanzar otro expediente sobre ellas. El paquete privado de relevo queda fuera de Git. La comprobación sin despacho pasó con el registro actual y el perfil activo `ebcaf90c…`. La activación de `da59139f…` requiere una actuación explícita desde una terminal local del titular. El límite de la intervención nocturna termina a las 06:00 CET.
+
+| Momento | Comprobación o acción |
+|---|---|
+| Antes de cambiar el despliegue | Verificar de nuevo registro, recibos y reservas, exclusión de StageLease, servicios y perfil. Comprobar el libro privado de ambas entregas de Q1, permisos distintos, mismo resultado y ausencia de gasto en la recuperación. |
+| Nueva autorización del titular | Entre las 06:00 y antes de las 07:15 CET del día 17. El cierre máximo es a las 08:00 CET. Acreditar cuota incluida, cuenta verificada y saldo positivo. Conservar el presupuesto vencido. El límite acumulado es tres generaciones, de las que ya se utilizó una. |
+| Única sesión nueva de desarrollo | Archivar las diez salidas sin sobrescribirlas. Conceder otra identidad y otro permiso. Exigir la misma solicitud de Q1. La recuperación no autoriza a repetir la generación. El veto de recursos impide reabrir el trabajador anterior. |
+| Cierre | Cotejar el Top-10 contra la reserva de E3, los tres recibos y todas las liberaciones. Si se completan las dos generaciones nuevas quedarán tres intentos y cinco entregas acumuladas. Conservar el compromiso del emisor para [revisión independiente de B-11](FACTORIAL_SIMULATED_OBSERVER.md#orden-del-control-protegido-pendiente). |
+
+El permiso de V05 excluye el bloque de ocho variantes y la campaña. Si cambia un sello, existe otra reserva o falta margen, conservar el estado y detener la intervención. No repetir el paquete tras una activación parcial.
+
 ## Traspaso al primer refinador
 
 El [primer ensayo de apertura](EXPERIMENTS.md#apertura-y-traspaso-de-las-ocho-variantes) contemplaba una solicitud de F5.3 para cada variante OSM. El [perfil literal revisado](EXPERIMENTS.md#geometría-literal-y-preparación-del-lote-visual) conserva el testimonio y ejecuta el cálculo regional por reglas. Solo una operación que requiera un modelo necesita su permiso nativo. El orquestador administrativo de la ventana V05 sigue limitado a esa variante.

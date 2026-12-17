@@ -49,7 +49,7 @@ tests/test_calibration_receipts.py
 tests/test_calibration_review.py
 tests/test_observer_custody_review.py
 fases/04_integracion_ia/Qwen/tests/test_qwen_cartographic_normalization.py
-tests/test_app_compose.py
+fases/04_integracion_ia/Infraestructura/tests/test_app_compose.py
 fases/05_experimentos/DialogueVPR/Archivo/tests/test_dialogue_question_formulation_study.py
 fases/05_experimentos/DialogueVPR/Archivo/tests/test_dq_dev663_holistic.py
 fases/05_experimentos/DialogueVPR/Archivo/tests/test_dq_pilot25_external_spool.py
@@ -62,9 +62,9 @@ fases/04_integracion_ia/Backend/tests/test_dialogue_panel.py
 fases/04_integracion_ia/Infraestructura/tests/test_dq_host_gpu_lease.py
 fases/05_experimentos/DialogueVPR/tests/test_dq_pilot56_host.py
 tests/test_dq56_host_close.py
-tests/test_pgx_trajectory_scope.py
-tests/test_pgx_supervisor_dispatch.py
-tests/test_pgx_supervisor_client.py
+fases/04_integracion_ia/Infraestructura/tests/test_pgx_trajectory_scope.py
+fases/04_integracion_ia/Infraestructura/tests/test_pgx_supervisor_dispatch.py
+fases/04_integracion_ia/Infraestructura/tests/test_pgx_supervisor_client.py
 fases/05_experimentos/Calibraciones/tests/test_separacion_calibracion.py
 fases/05_experimentos/Calibraciones/tests/test_custody_description_discovery.py
 fases/06_analisis_documentacion/Metricas/tests/test_latencia_factorial.py
@@ -80,8 +80,8 @@ tests/test_hybrid_osm_extraction.py
 fases/04_integracion_ia/Refinamiento/Verificador_OSM/tests/test_structured_osm_reranking.py
 fases/02_cartografia_osm/Preparacion/tests/test_madrid_building_audit.py
 fases/04_integracion_ia/Infraestructura/tests/test_pgx_bilingual_controls.py
-tests/test_pgx_native_f53.py
-tests/test_pgx_operational_registration.py
+fases/04_integracion_ia/Refinamiento/Extractor_Evidencias/tests/test_pgx_native_f53.py
+fases/04_integracion_ia/Infraestructura/tests/test_pgx_operational_registration.py
 tests/test_pgx_operational_transport.py
 tests/test_pgx_released_projection.py
 tests/test_pgx_reviewed_trajectory.py

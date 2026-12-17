@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_application_compose_is_loopback_internal_and_fail_closed():

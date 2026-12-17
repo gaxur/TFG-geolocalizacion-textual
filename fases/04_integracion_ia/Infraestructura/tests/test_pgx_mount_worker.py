@@ -10,7 +10,7 @@ import pytest
 from scripts import pgx_mount_worker as mount
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 ISOLATION = ROOT / "research/dq_pilot56_isolation.py"
 
 

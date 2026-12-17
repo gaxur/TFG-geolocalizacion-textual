@@ -84,11 +84,13 @@ def review_in_custody(archive, manifest, entries, *, variant, expected_sha256):
                 authenticates_grant_time=False, certifies_custody=False, certifies_b11=False)
 
 
-def review_included_usage(archive, manifest, entries, *, variant, expected_sha256, previous_first=None):
+def review_included_usage(archive, manifest, entries, *, variant, expected_sha256, previous_first=None,
+                          previous_cached_first=None):
     """Coste de tres respuestas bajo custodia sin consultar la cuenta.
 
     Si se reabrió Q1, el custodio aporta el intercambio de origen. Se contrastan
-    ambas liberaciones y la cuota de la generación original una sola vez.
+    las liberaciones y la cuota de la generación original una sola vez.
+    La entrega intermedia, si la hubo, necesita su concesión y su propio recibo.
 
     El recibo público vincula los tokens del resultado privado. Las lecturas de
     saldo son observaciones de la cuenta entera y no se atribuyen a una llamada.
@@ -124,6 +126,7 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
     generation = exchange = 0.0
     first = last = None
     try:
+        _check(previous_cached_first is None or previous_first is not None)
         for n, item in enumerate(entries):
             receipt = item["receipt"]
             result = receipt["result"]
@@ -140,6 +143,18 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
                 _verify_grant_projection(grant, key, manifest)
                 _check(origin["result"] == dict(result, session_id=old["session_id"], operation_sha256=key, cached=False)
                        and not os.path.lexists(archive.cache / (result["operation_sha256"] + ".quota.json")))
+                if previous_cached_first is not None:
+                    fields(previous_cached_first, {"envelope", "grant", "receipt"})
+                    middle = previous_cached_first["envelope"]
+                    replay = previous_cached_first["receipt"]
+                    _check(middle["request"] == old["request"] and all(
+                        len({old[field], middle[field], item["envelope"][field]}) == 3
+                        for field in ("session_id", "authorization_sha256")))
+                    cached_key = verify_persisted(replay, middle, manifest, origin_variant=variant, answer=result["answer"])
+                    _verify_grant_projection(previous_cached_first["grant"], cached_key, manifest)
+                    _check(replay["result"] == dict(result, session_id=middle["session_id"], operation_sha256=cached_key)
+                           and not os.path.lexists(archive.cache / (cached_key + ".quota.json")))
+                    verify_release(replay["result"])
                 result = origin["result"]
                 verify_release(result)
             else:
@@ -173,6 +188,7 @@ def review_included_usage(archive, manifest, entries, *, variant, expected_sha25
         raise ValueError("No se pudo conciliar el consumo del observador") from None
     cached = int(previous_first is not None)
     return dict(**audit, new_responses=3-cached, inherited_responses=cached,
+                previous_cached_deliveries=int(previous_cached_first is not None),
                 input_tokens=tokens_in, output_tokens=tokens_out,
                 new_input_tokens=tokens_in-original_in, new_output_tokens=tokens_out-original_out,
                 new_generation_seconds=generation-original_seconds,

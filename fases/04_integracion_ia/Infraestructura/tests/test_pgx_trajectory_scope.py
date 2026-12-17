@@ -14,7 +14,7 @@ from src.tfg_phase0.pgx_observer_dispatch import authorize_question
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
 
 
-PLAN = Path(__file__).resolve().parents[1] / "config/development_centre_trajectory_scope_v2.json"
+PLAN = Path(__file__).resolve().parents[4] / "config/development_centre_trajectory_scope_v2.json"
 SESSION = "399bc7e7-9b29-4205-b469-f60241b8d61a"
 
 

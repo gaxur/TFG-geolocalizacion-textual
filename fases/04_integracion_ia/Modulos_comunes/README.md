@@ -10,7 +10,7 @@ mientras las unidades instaladas dependan de sus rutas.
 
 | Componente | Entradas y salidas | Integración y comprobación |
 |---|---|---|
-| Admisión y procedencia | Literal, contexto, identificadores, huellas y presupuesto. Devuelve un resultado admitido o un estado de rechazo o espera. | Los adaptadores verifican los mismos contratos al recuperar terminales. [Pruebas](../../../tests/test_pgx_supervisor_dispatch.py). |
+| Admisión y procedencia | Literal, contexto, identificadores, huellas y presupuesto. Devuelve un resultado admitido o un estado de rechazo o espera. | Los adaptadores verifican los mismos contratos al recuperar terminales. [Pruebas](../../../fases/04_integracion_ia/Infraestructura/tests/test_pgx_supervisor_dispatch.py). |
 | Perfiles y catálogos | Configuración, regiones, catálogo y manifiestos de recursos. Devuelve la vista validada de los candidatos y sus identidades. | CPU. CT2L, adquisición fotográfica, refinamiento y factorial usan la misma identidad. [Implementación](../../../src/tfg_phase0/expansion_profile.py). |
 | Persistencia | Registros JSON canónicos con SHA-256, un escritor por checkpoint y publicación atómica. | La reanudación reutiliza identidades y datos persistidos. [Implementación](../../../src/tfg_phase0/append_jsonl_checkpoint.py) · [Pruebas](tests/test_append_jsonl_checkpoint.py). |
 | Aislamiento y transporte | Registros y montajes por operación, UID del interlocutor, autoridad y recibos de liberación. | UNIX IPC, StageLease, MemoryGuard y DQ56. [Infraestructura](../Infraestructura/README.md) · [Activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). |

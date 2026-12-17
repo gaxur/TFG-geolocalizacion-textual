@@ -759,3 +759,58 @@ def test_cierre_continuidad_q2_solo_recupera_primera_respuesta(tmp_path, round_c
     result = dict(reservations=[], closed=["handoff"], actors=dict(issuer=0,operator=0,runner=0), runner_metrics=counts)
     with pytest.raises(ValueError, match=f"Q{round_changed}"):
         session.check_dialogue_close(installer, tmp_path, result, dict(attempt=3, quota=3, released=4), prior={})
+
+
+def test_cuota_tras_dos_entregas_q1_sin_repetir_generacion():
+    proof = {k:installer.digest(k) for k in ("operation","request","result","release","output",
+                                               "cached_operation","cached_release")}
+    before = dict(lectura(), attempt=1, quota=1, released=2)
+    after = dict(lectura(), attempt=3, quota=3, released=5)
+    session.check_quota(installer, before, before=True, prior=proof)
+    session.check_quota(installer, after, before=False, prior=proof)
+    for change in (dict(released=1), dict(released=3), dict(quota=2), dict(attempt=2)):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, dict(before, **change), before=True, prior=proof)
+    for bad in (dict(proof, cached_operation=proof["operation"]), dict(proof, cached_release=proof["release"]),
+                {k:v for k,v in proof.items() if k != "cached_release"}):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, before, before=True, prior=bad)
+    for change in (dict(released=6), dict(released=3), dict(quota=2), dict(attempt=4)):
+        with pytest.raises(ValueError):
+            session.check_quota(installer, dict(after, **change), before=False, prior=proof)
+
+
+@pytest.mark.parametrize("change", ["", "acuso", "intervalo", "ajena", "huella", "psi", "recibo", "motivo"])
+def test_cierre_q2_tras_veto_de_telemetria(tmp_path, change):
+    api = SimpleNamespace(require=installer.require, protected=lambda p,uid:p.stat())
+    execution = tmp_path / "execution"
+    control = tmp_path / "dq56-control"
+    execution.mkdir()
+    control.mkdir()
+    native = installer.digest("dq")
+    stage = dict(native=native, slot="dq-a2-q2")
+    monitor = control / "monitor.jsonl"
+    row = dict(memory_guard="OK", operation_sha256=native)
+    rows = [dict(row, monotonic_ns=i) for i in range(24)]
+    rows.append(dict(row, monotonic_ns=25, memory_guard="WARNING", memory_guard_reason="isolated_host_psi_stall_pending",
+                     memory_deltas=dict(host_psi_us=dict(some=2 if change=="psi" else 1, full=0)), blocking_vmstat_deltas={}))
+    rows.append(dict(row, monotonic_ns=30, memory_guard="STOP", memory_guard_reason="memory_telemetry_unavailable",
+                     memory_telemetry_error="ValueError", memory_telemetry_detail=(
+                         "otro" if change=="motivo" else "Ocupación de GB10 no acreditada")))
+    if change == "ajena":
+        rows[0]["operation_sha256"] = installer.digest("otra")
+    monitor.write_bytes(b"".join(session.encoded(x) for x in rows))
+    cuda = execution / "cuda-close.json"
+    cuda.write_bytes(session.encoded(dict(device_reset_return_code=0, before_ns=28, after_ns=29 if change=="intervalo" else 31)))
+    exit_file = execution / "worker-exited.json"
+    exit_file.write_bytes(session.encoded(dict(exit_code=int(change=="recibo"), monotonic_ns=32)))
+    stage.update({p.name:installer.file_hash(p) for p in (monitor, cuda, exit_file)})
+    if change == "huella":
+        stage["monitor.jsonl"] = "0"*64
+    if change == "acuso":
+        (control / "close-ack.json").touch()
+    if change:
+        with pytest.raises(ValueError):
+            session.verify_gpu_stop(api,stage,monitor,rows)
+    else:
+        session.verify_gpu_stop(api,stage,monitor,rows)

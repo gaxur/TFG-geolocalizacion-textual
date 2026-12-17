@@ -79,6 +79,9 @@ def test_dq_projection_preserves_the_question_and_binds_the_panel(projection):
     ("question", "SUCCEEDED", "REJECTED_AND_RELEASED"),
     ("question", "INVALID_QUESTION", "REJECTED_AND_RELEASED"),
     ("question", "STOPPED_MEMORY", "TERMINAL_VETO"),
+    ("question", "FAILED", "TERMINAL_VETO"),
+    ("question", "TIMED_OUT", "TERMINAL_VETO"),
+    ("question", "CANCELLED", "TERMINAL_VETO"),
     ("text", "STOPPED_MEMORY", "TERMINAL_VETO"),
     ("retrieval", "FAILED", "TERMINAL_VETO"),
 ])

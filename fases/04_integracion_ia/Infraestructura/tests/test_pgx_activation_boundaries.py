@@ -14,7 +14,7 @@ from src.tfg_phase0.pgx_derived_ledger import DerivedLedger, GPU_FIELDS, PROFILE
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
 
 
-PROPOSAL = Path(__file__).resolve().parents[1] / "config/development_centre_trajectory_scope_v2.json"
+PROPOSAL = Path(__file__).resolve().parents[4] / "config/development_centre_trajectory_scope_v2.json"
 NOW = datetime(2026, 12, 2, 9, tzinfo=timezone.utc)
 
 
