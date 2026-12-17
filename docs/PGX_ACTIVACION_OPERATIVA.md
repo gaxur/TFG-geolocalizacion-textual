@@ -1,5 +1,14 @@
 # Preparación de la activación operativa Atlas
 
+## Punto de reanudación tras siete cierres protegidos
+
+**17 de diciembre, 12:11 CET.** El controlador terminó tras [V08](EXPERIMENTS.md#v08-con-retorno-al-orden-de-osm) y [V04](EXPERIMENTS.md#v04-con-lote-visual-y-cierre-del-bloque-de-desarrollo). Se restauró el servicio ordinario. Las órdenes administrativas del día 17 se conservan solo como evidencia. La vigencia restante del presupuesto hasta las 12:39 CET no habilita una ejecución adicional. El último perfil de desarrollo utilizado fue `3d018f8869445d74907b5736c1a200baa5bd64a1a3358edaa4f10b2b48f5c962`.
+
+1. Conservar los siete cierres, los intentos fallidos y las once entregas. Reanudar en **V07** con el mismo expediente de desarrollo, diálogo y control visual tras E3, sin OSM. No consta apertura previa de V07 en el bloque. Mantener el cálculo independiente. Para acreditar las ocho ramas bajo una orden quedará una prueba de bloque completa con el mismo perfil.
+2. En la siguiente ventana autorizada, verificar la identidad del perfil instalado, el inventario de operaciones, los compromisos de custodia y la conciliación de los libros. Verificar servicios ordinarios, StageLease, coexistencia y cuota actual. El último control del observador dio tres generaciones físicas, once entregas y 63 % restante. Un sucesor necesita una vigencia propia después del vencimiento y de la conciliación. Mantener el límite acumulado de tres generaciones para el expediente.
+3. Preparar una sesión y permisos nuevos con el [ejecutor exterior](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py). Obtener la habilitación administrativa del titular para la ventana. Cada entrega necesita una concesión nueva y equivalencia completa con la solicitud original. Ante una diferencia, detener y conservar el estado. No usar ninguna orden anterior ni repetir por defecto las siete sesiones cerradas.
+4. Si el control visual solicita inferencia, exigir la propuesta ligada a E3, el permiso de lote y la estabilidad antes de StageLease. Si procede el retorno sin inferencia, verificar el motivo y el orden exacto del Top-10. Cotejar permisos, cierres y consumo y restituir los canales. El [dictamen independiente de B-11](FACTORIAL_SIMULATED_OBSERVER.md#contraste-de-las-once-entregas-protegidas-del-17-de-diciembre) y el permiso para una campaña son decisiones separadas.
+
 ## Relevo tras la reclamación de V04
 
 El [trabajador visual de V03](EXPERIMENTS.md#primer-lote-vlm-protegido-con-v03) cerró con cuatro vistas. En la primera V04 se produjo una [cancelación antes del arranque](EXPERIMENTS.md#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque) del lote. Conservar su acta, la marca de revocación y el enlace archivado del titular de StageLease. El permiso ya está consumido. No volver a presentar ese expediente.

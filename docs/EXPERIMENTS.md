@@ -1,5 +1,51 @@
 # Registro de experimentos
 
+## Regresión y restauración del servicio tras siete variantes
+
+**17 de diciembre, 12:11–12:13 CET.** El candidato de respaldo con la estimación actualizada pasó la [selección de CPU](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt) en el entorno aislado, sin red ni GPU. Resultado en 81,55 s con **3.754 pruebas y 317 subpruebas correctas, 43 omisiones y cero fallos**. Se cotejaron nombre, clase y motivo de cada omisión con la [ejecución anterior](#regresión-ampliada-tras-el-cierre-de-v06). Coinciden las 43, incluidas las quince ya comprobadas aparte con recursos locales. Se verificaron los costes visuales por variante, el suplemento extrapolado y la sensibilidad al retorno de V08.
+
+El [inventario de reproducibilidad](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) dio 1.801 registros locales y 1.800 públicos, 1.047 traslados en ambos y 29 componentes con 21 apartados. La copia pública omite la configuración personal. El [contraste de cambios de PR 1](../fases/06_analisis_documentacion/Reproducibilidad/README.md#revisión-del-respaldo-frente-a-la-solicitud-histórica) mantiene las correspondencias de las 52 rutas de la solicitud cartográfica.
+
+Sin titular de StageLease, sin reservas pendientes en los cierres y sin procesos visibles asociados a los trece expedientes cotejados. Los cinco servicios de Atlas figuraban activos sin ajustes de sesión en lanzador ni supervisor. La unidad personal siguió activa. A las 12:12:57 se comprobó el índice de 8080, `/healthz`, `/api/v1/health/live` y `/api/v1/health/ready`. Los cuatro devolvieron HTTP 200. Los dos recursos estáticos, de 1.286.223 bytes en total, coincidieron con la compilación servida.
+
+## V04 con lote visual y cierre del bloque de desarrollo
+
+**17 de diciembre, 12:05–12:11 CET.** La orden que cerró V08 abrió otra sesión de V04 sin intervención entre ambas. Qwen y CT2L completaron E0. OSM funcionó en CPU con el literal admitido. A las 12:09:12,901 quedó reservada la operación visual. El preflight de estabilidad terminó limpio con 34,499 s de espera. Según las marcas de los archivos, la intención se escribió 57,845 s después de la reserva y la identidad de ejecución a los 61,563 s. Quedaba margen para los 480 s exigidos dentro de la ventana de 600 s. Así se ejercitó el [límite corregido](#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque) con el supervisor real.
+
+El lote de **cuatro vistas** se aplicó sin retorno al orden anterior. Transcurrieron 156,429262 s desde el traspaso de texto hasta el cierre final y **338,335001 s** desde el inicio. La entrega conservó la misma consulta y reserva de 50, un Top-10 procedente de ella y tres liberaciones. La orden terminó a las 12:11 con los permisos de observación conciliados. El último saldo primario medido fue **63 % a las 12:11:35 CET**. Se mantuvieron las tres generaciones físicas y once entregas. La cuenta incluye al agente de desarrollo. [Coste y supuestos](LATENCIA_Y_RESIDENCIA_1312.md#mediciones-de-desarrollo-en-pgx).
+
+### Liberaciones del conjunto de siete variantes
+
+Se cotejaron siete sesiones, nueve permisos de trayectoria y 73 operaciones distintas de trabajadores. Las 96 entradas de los libros principales y las dos visuales incluyen también publicaciones y entregas. Los terminales de los trabajadores se enlazaron con sus decisiones, comprobaciones posteriores y liberaciones de StageLease. Los grupos de control constan retirados.
+
+| Componente | Operaciones | Edad previa al reinicio en ms | Reinicio de CUDA en ms |
+|---|---:|---:|---:|
+| Qwen textual | 16 | 2,963–160,305 | 98,976–107,515 |
+| DQ-Pilot | 27 | 1,687–45,379 | 97,810–106,226 |
+| Qwen3-VL final | 2 | 5,594–14,424 | 102,624–105,498 |
+| CrossText2Loc | 16 | CPU, FP32 y cuatro hilos | CUDA sin inicializar |
+| Revisor | 12 | CPU | Sin PID CUDA al cierre |
+
+Los 45 reinicios devolvieron cero. Se cotejó cada monitor con el sello de la decisión y cada operación con su permiso. En todos los casos se verificaron la última muestra previa, la primera posterior y la final. No hubo lecturas solapadas con el reinicio. El [aviso aislado de E2](#v08-con-retorno-al-orden-de-osm) queda registrado. La pérdida de telemetría de DQ de la madrugada permanece como veto histórico. La coincidencia temporal con el reinicio justificó coordinar la última muestra en los tres componentes que usan CUDA. Estos resultados no prueban una causa única ni descartan nuevos fallos.
+
+Se contrastaron por separado las actas de revocación del primer permiso de V05 de la mañana, del Qwen inicial de V01 y de los lotes fallidos de V03 y V04. La [reclamación archivada de V04](#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque) coincide con el enlace retirado y con la intención original. Los cuatro retiros precedieron al arranque de la operación afectada. No se contabilizan como ejecuciones correctas de esos trabajadores.
+
+### Comparación de los cálculos independientes
+
+Se cotejaron las huellas canónicas de planes, entradas, terminales y resultados por etapa. Se enlazó cada recuperación con el terminal de Qwen correspondiente y cada intento de DQ con el terminal de CT2L del mismo estado. En los siete E0 coincidieron el texto de Qwen, la consulta admitida de CT2L, las 1.671 filas con puntuación y orden, la reserva de cincuenta y sus diez primeras posiciones. Los mismos campos coincidieron por separado en E1, E2 y E3 de V05, V06 y V08. El contraste se limita a este expediente de desarrollo y a la clasificación anterior a OSM y VLM.
+
+Al comparar los mismos estados variaron la solicitud, el estado y la huella de sesión de la entrada de Qwen. En CT2L variaron la huella de la interpretación y la del terminal de Qwen. En las nueve posiciones correspondientes de DQ coincidieron panel, pregunta y salida, con identificadores de consulta, solicitud y sesión distintos. Hay cuatro perfiles de diálogo entre las siete sesiones. Mantener el cálculo independiente y exigir una autorización que vincule explícitamente el origen si se quisiera compartir un prefijo. La identidad de las tres solicitudes al observador sí se verificó en custodia.
+
+## V08 con retorno al orden de OSM
+
+**17 de diciembre, 11:37–12:05 CET.** La consulta de desarrollo de Centro completó V08 en **1.708,172880 s**. Se verificaron E0–E3 con cuatro parejas Qwen y CT2L, tres paneles, nueve intentos de DQ-Pilot, cuatro revisiones y las tres entregas de Terra Low. Los tres intercambios recuperados duraron en conjunto 0,035361 s. El cierre incluye 28 asientos principales y 21 liberaciones de trabajadores. El emisor, el operador y el ejecutor terminaron sin reservas.
+
+Tras OSM, el control visual devolvió `no_admitted_visual_claim`. El emisor reprodujo la decisión y comprobó el orden de los cincuenta candidatos. El [contraste privado](FACTORIAL_SIMULATED_OBSERVER.md#contraste-de-las-once-entregas-protegidas-del-17-de-diciembre) de las 12:10 verificó el sello del traspaso y que los diez resultados son los primeros del orden OSM. Cero vistas, lotes o inferencias del VLM final en V08. Esta rama acredita el retorno conservador. La [V03](#primer-lote-vlm-protegido-con-v03) acredita un lote con inferencia.
+
+En Qwen E2, la muestra 9 de 22 registró 1 µs de PSI parcial del host. La presión completa del host y las dos del grupo fueron cero. No hubo eventos OOM, recuperación directa del grupo ni deltas bloqueantes de memoria virtual. La muestra siguiente confirmó el carácter aislado del aviso. Las trece lecturas posteriores fueron válidas. La última muestra antes del reinicio tenía 3,586 ms de antigüedad y el reinicio duró 99,437 ms. Se conservaron las observaciones siguientes y la liberación. El aviso y la pérdida de telemetría de la noche son incidencias distintas.
+
+El cotejo de los libros ejecutado por el titular encontró once entregas vinculadas a concesiones únicas, tres solicitudes distintas y tres generaciones acumuladas. No se repitió ninguna generación. El dictamen de B-11 sigue abierto. A las 12:05:53 el controlador descartó V07 por falta de los 38 minutos reservados y abrió V04 en un expediente nuevo.
+
 ## Reserva visual de V04 fuera de plazo antes del arranque
 
 **17 de diciembre, 11:23–11:37 CET.** V04 completó Qwen, CT2L, la geometría literal y el traspaso. El monitor de Qwen acreditó una muestra previa de 5,003 ms, un reinicio de 102,030 ms y lecturas posteriores válidas. A las 11:26:09,645 el emisor reservó el lote VLM. El límite de 600 s exige que todavía quepan 480 s del trabajador al presentarlo. La primera espera se detuvo a los 63,003 s por PSI y actividad de memoria virtual. En la segunda, 39,696 s de espera y 10,914 s de comprobación nativa produjeron una muestra limpia. La intención quedó persistida **124,582 s** después de la reserva. El intermediario rechazó el lanzamiento con `PGX_TRAJECTORY_WINDOW_EXPIRED`.

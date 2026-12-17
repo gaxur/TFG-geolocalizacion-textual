@@ -433,6 +433,14 @@ Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/
 | 18 | [`8cbc2a28a`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/8cbc2a28a29b5cb3932201cffc0fbaa4f76df979) | Conciliación de las dos entregas de Q1, veto de telemetría de Q2 y trece pruebas por componente |
 | 19 | [`d1ed0613e`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d1ed0613e7407f767a216b79d5503a8451db3d17) | Parada entre variantes, órdenes por ronda y traslado de dieciocho programas |
 | 20 | [`7fba09f04`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/7fba09f04028b84c3db77eda3746294dc5072078) | Permiso del prefijo, pausa del controlador y 38 traslados por componente |
+| 21 | [`28b0023d2`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/28b0023d25255404ec5c5ad9facf8cfa0069c79d) | Inventario de Qwen, sincronización del cierre CUDA y traslado de 28 módulos |
+| 22 | [`09685e26e`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/09685e26ec6097d755b2ef3da1823f132cd45075) | V05 protegida hasta E3 y Top-10 y doce módulos de pruebas |
+| 23 | [`df538a562`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/df538a562c877a55479cb51cb367145fba52721b) | Contraste de Terra Low, V01 y V02, decodificador visual y 43 pruebas |
+| 24 | [`324976324`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/324976324ed69ea8151e665484e432231bba56d7) | Espera del operador visual y diez metadatos de lectura en el supervisor |
+| 25 | [`5177ee647`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/5177ee647b5fc644789910c3928df33acd92a1af) | Traslado de 53 configuraciones, programas y pruebas a las fases 2 a 5 |
+| 26 | [`b85279d6d`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/b85279d6d3465c1f7d049861d09eb46f98f30bad) | 35 dependencias históricas y costes de V01, V02 y V05 en PGX |
+| 27 | [`8527a5887`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/8527a58870e9b0efc5ecf9f1582e3330b3570cd6) | V06 con OSM y dieciséis entradas de prueba en sus componentes |
+| 28 | [`82010fb08`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/82010fb08785dfb89b3b44488ffda4fa9221e37d) | Plazo del lote antes de StageLease y V03 con cuatro vistas |
 
 Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
 
@@ -448,6 +456,8 @@ El 17 de diciembre se comparó el [respaldo 09685e2](https://github.com/gaxur/TF
 | Árbol de entrega posible | 2.312 entradas en el respaldo y 2.394 en `main`. Las cinco capturas son traslados exactos. El único cambio bajo `data` afecta a su guía. Sin diferencias en la memoria, `BASELINE.md`, `external` o las dependencias de terceros. |
 
 La [instalación aislada](../../../docs/EXPERIMENTS.md#regresión-del-respaldo-y-contraste-de-la-solicitud-cartográfica) ejercitó el cliente y el mapa. El contraste global de espacios con `git diff --check 76a29c0 09685e2` señala siete líneas vacías finales y 32 líneas de contexto de parches. Mantener el espacio de formato de los parches. Conservar las huellas de los programas desplegados hasta recalificar sus consumidores. Antes de integrar, volver a comprobar la selección final, licencias, referencias históricas, exclusiones y la ejecución desde el commit propuesto. Este cotejo no abre ni fusiona solicitudes.
+
+**Cambios entre `09685e2` y `82010fb`.** Las dos revisiones conservan 2.312 rutas. Se cotejaron las 427 rutas con cambios de nombre, modo o contenido. Dentro de las 52 de la solicitud cartográfica solo se actualizaron las guías general y de MVP y el registro de decisiones. Las tres ya diferían de la solicitud histórica. Las cifras de correspondencia se mantienen. Del inventario de 272 entradas, diez pasaron de su ruta directa a un componente. Quedan 157 directas, 56 por traslado, cuatro por relación anterior, 52 documentos históricos y tres bajas. Se conservaron el frontend, los datos, las dependencias externas, la memoria y `BASELINE.md` entre estos dos cortes.
 
 ### Artefactos y secuencia de PR 1
 

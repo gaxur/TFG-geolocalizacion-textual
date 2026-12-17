@@ -2,6 +2,28 @@
 
 ## Mediciones de desarrollo en PGX
 
+**Cierre del 17 de diciembre a las 12:11 CET.** El [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) se ejecuta con `--planning`. La sección `protected_development` separa los siete tiempos medidos de los costes de planificación. Cada tiempo corresponde a un único cierre en la misma consulta de desarrollo. Los vetos previos, la renovación de permisos y los intervalos entre sesiones quedan fuera. Las ocho ramas por descripción se ejecutan en serie.
+
+| Variante | Segundos hasta el cierre | Observación |
+|---|---:|---|
+| V01 | 154,376477 | E0 |
+| V02 | 157,649241 | E0 y OSM |
+| V03 | 307,696003 | Lote físico de cuatro vistas |
+| [V04](EXPERIMENTS.md#v04-con-lote-visual-y-cierre-del-bloque-de-desarrollo) | 338,335001 | OSM y lote físico de cuatro vistas |
+| V05 | 1.791,395077 | Una respuesta recuperada, dos nuevas |
+| V06 | 1.721,276282 | Tres respuestas recuperadas y OSM |
+| V07 | Sin cierre | Extrapolación de V05 y un lote visual |
+| [V08](EXPERIMENTS.md#v08-con-retorno-al-orden-de-osm) | 1.708,172880 | Tres respuestas recuperadas, OSM y retorno conservador sin inferencia visual |
+
+El coste de las entregas de caché se sustituye por el de los intercambios originales. El lote visual medio de V03 y V04 ocupa **154,840375 s** desde el traspaso hasta el sello. Para presupuestar 200 lotes se añade ese tiempo una vez a V08, que cerró sin lote. Se usa también como suplemento para V07. En la política compartida se mantienen dos prefijos, seis transferencias de 5 s por descripción y todos los pasos OSM y visuales. Los dos escenarios mantienen el 15 % de margen sobre las 50 descripciones.
+
+| Política | Servicio con 200 lotes | Con margen | Si las 50 V08 vuelven a omitir el lote, con margen | Máximo de generaciones del observador |
+|---|---:|---:|---:|---:|
+| Independiente | 116,25 h | **133,68 h** | 131,21 h | 600 |
+| Dos prefijos con equivalencia y permiso acreditados | 36,49 h | **41,96 h** | 39,48 h | 150 |
+
+Los 128,25 y 39,70 h del día 15 quedan como referencia histórica. La repetición del mismo retorno de V08 ilustra sensibilidad, sin estimar la frecuencia que tendrá en la campaña. [La comparación de las siete sesiones](EXPERIMENTS.md#comparación-de-los-cálculos-independientes) conserva diferencias en las entradas. Planificar con ejecución independiente. La espera por cuota es desconocida. Los porcentajes de la cuenta incluyen el trabajo de desarrollo y no permiten inferir el coste de una respuesta.
+
 **Actualización con cinco cierres a las 11:37 CET.** [V06](EXPERIMENTS.md#v06-con-osm-y-tres-entregas-recuperadas) duró 1.721,276282 s. La recuperación de las tres respuestas ocupó 0,031871 s en total. [V03](EXPERIMENTS.md#primer-lote-vlm-protegido-con-v03) duró 307,696003 s. Se emplean sus 153,251487 s desde el traspaso hasta el sello como coste provisional de los otros lotes visuales. Se excluye la primera V04, que no llegó a lanzar su lote. Con el ajuste por los intercambios frescos y las hipótesis del corte anterior, el caso independiente ocupa 116,76 h y **134,28 h** con margen. Con equivalencia acreditada serían 36,40 h y **41,86 h** respectivamente. V04, V07 y V08 siguen extrapoladas.
 
 **Corte del 17 de diciembre a las 11:00 CET.** El [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) con `--planning` devuelve `protected_development`. Conserva también los escenarios del día 15 en `scenarios`. La nueva cuenta emplea un cierre protegido por variante observada. La medición de V05 incluye el tiempo desde la autorización hasta el sello.

@@ -282,8 +282,10 @@ def protected_planning(stage_s):
         "V01": 154.376477,
         "V02": 157.649241,
         "V03": 307.696003,
+        "V04": 338.335001,
         "V05": 1791.395077,
         "V06": 1721.276282,
+        "V08": 1708.17288,
     }
     # Intercambios físicos Q1 original, Q2 y Q3. Incluyen el coste de comprobación de cuenta.
     exchanges = (11.249031336, 11.623048096, 10.847917897)
@@ -291,14 +293,21 @@ def protected_planning(stage_s):
     cached = {
         "V05": (0.011549914,),
         "V06": (0.010709611, 0.00576364, 0.015398246),
+        "V08": (0.012164891, 0.010948252, 0.012248235),
     }
     baselines = {name: seconds + sum(exchanges[:len(cached.get(name, ()))]) - sum(cached.get(name, ()))
                  for name, seconds in closed.items()}
     # El suplemento visual abarca desde el traspaso de texto hasta el cierre final del lote.
     visual_seconds = {
         "V03": 153.251487,
+        "V04": 156.429262,
     }
     visual_mean = sum(visual_seconds.values()) / len(visual_seconds) if visual_seconds else stage_s["vlm"]
+    # V08 conservó el orden de OSM sin lanzar el lote. Para presupuestar las
+    # 200 ramas visuales con inferencia se añade una sola vez el lote medio.
+    without_batch = ("V08",)
+    check(all(name in closed and name not in visual_seconds for name in without_batch),
+          "Cierre sin lote incompatible con las mediciones")
     policies = {}
     for share in (False, True):
         incremental = {}
@@ -309,13 +318,19 @@ def protected_planning(stage_s):
                 visual_seconds.get(name, visual_mean) if mask & 2 else 0)
             if share and name != prefix:
                 incremental[name] = 5 + supplement
+            elif name in without_batch:
+                incremental[name] = baselines[name] + visual_mean
             else:
                 incremental[name] = baselines.get(name, baselines[prefix] + supplement)
         hours = sum(incremental.values()) * 50 / 3600
+        # Sensibilidad al repetir el mismo retorno en las 50 V08. No es una tasa estimada.
+        avoided_hours = len(without_batch) * visual_mean * 50 / 3600
         policies["both_if_verified" if share else "separate"] = dict(
             incremental_seconds_by_arm=incremental, maximum_new_answers=150 if share else 600,
-            service_hours=hours, contingency_hours=hours * .15, total_hours=hours * 1.15)
+            service_hours=hours, contingency_hours=hours * .15, total_hours=hours * 1.15,
+            total_hours_if_observed_fallback_repeats=(hours - avoided_hours) * 1.15)
     return dict(observed_seconds=closed, observed_visual_seconds=visual_seconds,
+                observed_without_batch=list(without_batch), assumed_visual_batches=200,
                 physical_exchange_seconds=exchanges, cached_exchange_seconds=cached,
                 extrapolated_arms=sorted(set(incremental) - closed.keys()), margin=.15,
                 transfer_seconds=5, policies=policies, prefix_equivalence_confirmed=False,
