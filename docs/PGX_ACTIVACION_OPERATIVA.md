@@ -1,5 +1,11 @@
 # Preparación de la activación operativa Atlas
 
+## Relevo tras la reclamación de V04
+
+El [trabajador visual de V03](EXPERIMENTS.md#primer-lote-vlm-protegido-con-v03) cerró con cuatro vistas. En la primera V04 se produjo una [cancelación antes del arranque](EXPERIMENTS.md#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque) del lote. Conservar su acta, la marca de revocación y el enlace archivado del titular de StageLease. El permiso ya está consumido. No volver a presentar ese expediente.
+
+El relevo conserva los cinco cierres previos y comienza con V08 por el alcance de B-11. Se exigen 38 minutos disponibles para abrir una rama con diálogo y lote visual y trece para un control con lote visual. Esta reserva de tiempo corresponde a la intervención del día 17. El permiso vence a las 12:39 CET y se impiden nuevas aperturas desde las 12:15.
+
 ## Alcance del bloque del 17 de diciembre
 
 Las sesiones cerradas de V05, V01 y V02 se conservan. Se retiró la [reserva visual sin lanzamiento de V03](EXPERIMENTS.md#traspaso-de-v03-y-retirada-sin-lanzamiento-visual). Su marca de revocación impide presentar de nuevo la operación. Verificar los dos libros, el registro de operaciones, las liberaciones y las salidas antes de cambiar de sesión. El traspaso de E0 o E3 puede preceder a una autorización distinta para un único lote.
@@ -1735,7 +1741,7 @@ huella de una operación propia y valida sus recibos `claim` y
 se leen como agregados. El informe indica un veto o una lectura
 indisponible cuando falla la comprobación correspondiente. Los
 recibos anteriores conservan su formato para el análisis histórico.
-[Sonda local](../scripts/audit_h26_stable_swap.py) ·
+[Sonda local](../fases/05_experimentos/Rendimiento/scripts/audit_h26_stable_swap.py) ·
 Pruebas de ámbito (evidencia local) ·
 Ventana local de 31 muestras (evidencia local).
 

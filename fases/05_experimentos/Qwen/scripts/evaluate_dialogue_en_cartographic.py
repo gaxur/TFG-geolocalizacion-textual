@@ -4,7 +4,7 @@
 from __future__ import annotations
 import argparse,json,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.append_jsonl_checkpoint import finalize_json_atomic
 from src.tfg_phase0.dialogue_en_cartographic import evaluate_e_vs_r,validate_exhaustive_ranking
 

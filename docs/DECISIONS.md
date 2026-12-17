@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Reservar margen para admitir el lote visual antes de StageLease
+
+**PENDIENTE DE VALIDACIÓN.** [Veto previo al lanzamiento de V04](EXPERIMENTS.md#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque). Para el lote visual de PGX limitar la espera al menor plazo entre el vencimiento del permiso y el final de la ventana de 600 s desde la reserva, descontando el límite de ejecución y 15 s para persistir la intención y presentar el trabajo. Mantener el veto por estabilidad y la comprobación temporal del lanzador. Una intención sin identidad de ejecución requiere conciliación administrativa específica y evidencia de ausencia de arranque. No crear un terminal de trabajador si no se ejecutó.
+
 ## 2026-12-17 · Separar el aviso de texto del permiso visual
 
 **PENDIENTE DE VALIDACIÓN.** [Interrupción de V03](EXPERIMENTS.md#traspaso-de-v03-y-retirada-sin-lanzamiento-visual). El operador de refinamiento finaliza cuando publica el montaje de su propia ranura. Conserva los controles de sesión, derivación, vencimiento y revocación. El supervisor debe reconstruir el mismo plan de lectura que verificó el emisor. Proyectar los diez metadatos del modelo durante el lote y retirar esa vista al concluir. Mantener el rechazo ante divergencia y exigir un terminal con liberación para aceptar cualquier salida visual.

@@ -6,7 +6,12 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from scripts.audit_h26_stable_swap import evaluate_extended_window, observe_pipeline, owned_cgroups
+from importlib import import_module
+
+audit = import_module("fases.05_experimentos.Rendimiento.scripts.audit_h26_stable_swap")
+evaluate_extended_window = audit.evaluate_extended_window
+observe_pipeline = audit.observe_pipeline
+owned_cgroups = audit.owned_cgroups
 from scripts.run_dialogue_v3_visual_worker_smoke import MINIMUM_RAM_BYTES
 def row(index=1):
  return {'index':index,'system':{'ram_available_bytes':MINIMUM_RAM_BYTES+2**30,'swap_total_bytes':100,'swap_free_bytes':0,'swap_used_bytes':100},'memory_pressure':{'status':'VERIFIED','some':{'avg10':0.0},'full':{'avg10':0.0}},'vmstat':{'pswpin':1,'pswpout':2,'pgmajfault':3,'pgscan_direct':4,'pgsteal_direct':5,'oom_kill':0},'extra_vmstat':{'pgscan_kswapd':6,'pgsteal_kswapd':7},'compute_processes':[],'ollama_status':'no_model_resident'}
@@ -64,7 +69,7 @@ class ScopedWindowTests(unittest.TestCase):
             (lease / f"{operation}.claim.json").write_text(json.dumps(claim))
             receipt = lease / f"{operation}.execution.json"
             receipt.write_text(json.dumps(execution))
-            with patch("scripts.audit_h26_stable_swap.DockerInventory.pipeline_absent", return_value=True) as inventory:
+            with patch.object(audit.DockerInventory, "pipeline_absent", return_value=True) as inventory:
                 scope = owned_cgroups([operation], lease, cgroups)
                 self.assertEqual(observe_pipeline(lease, scope), {
                     "lease_free": True, "registered_cgroups": {operation: False},

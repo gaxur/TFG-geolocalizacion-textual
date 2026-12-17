@@ -2,7 +2,7 @@
 """Enlace Qwen textual con StageLease único y vista PGX por operación."""
 
 from contextlib import nullcontext
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from importlib.metadata import version
 import json
@@ -33,6 +33,30 @@ from src.tfg_phase0.pgx_supervisor_dispatch import Denied, bounded_file, decode,
 host, isolation = original.host, original.isolation
 require, read, publish = original.require, original.read, original.publish
 digest, native_bytes = original.digest, original.native_bytes
+
+
+def visual_preflight_deadline(key, record, *, settings_path):
+    """Acotar la sonda antes de reclamar StageLease, sin modificar la reserva."""
+    from src.tfg_phase0.pgx_operational_registry import LAUNCH_RECORD_LIMIT
+    from src.tfg_phase0.pgx_trajectory_scope import REFINEMENT_WINDOW_SECONDS
+
+    reject = "PGX_DERIVATION_RESERVATION_DIVERGENT"
+    settings = decode(bounded_file(settings_path, 0))
+    scope = record["scope"]
+    must(key == digest(scope) and scope["profile"] == "vlm-batch"
+         and record["approval"]["authority_sha256"] == settings["derivation_authority_sha256"], reject)
+    path = Path(settings["derived_operations"]) / (key + ".launch.json")
+    bundle = decode(bounded_file(path, 0, limit=LAUNCH_RECORD_LIMIT))
+    issued, reservation = bundle["issued"], bundle["reservation"]
+    must(issued["dispatch"] == record and reservation["issued_sha256"] == issued["sha256"]
+         and all(row["sha256"] == digest({k: v for k, v in row.items() if k != "sha256"})
+                 for row in (issued, reservation)), reject)
+    start = datetime.fromisoformat(reservation["reserved_at"])
+    end = min(start + timedelta(seconds=REFINEMENT_WINDOW_SECONDS),
+              datetime.fromisoformat(record["approval"]["expires_at"]))
+    # Margen entre la última muestra, la intención durable y el intermediario.
+    # El lanzador vuelve a comprobar la ventana completa con su reloj.
+    return end - timedelta(seconds=scope["timeout_seconds"] + 15)
 
 
 def mounted_argv(document, fingerprint):
@@ -231,8 +255,13 @@ class Adapter:
 
             # Una ruptura durante la sonda puede dejar la segunda espera sin
             # 60 s continuos. Solo se repite la observación antes del claim.
+            deadline = None
+            if record.get("scope", {}).get("profile") == "vlm-batch":
+                must(len(argv) == 3 and argv[1] == "--config", "PGX_INVALID_CONFIG")
+                deadline = visual_preflight_deadline(key, record, settings_path=Path(argv[2]))
+                must(datetime.now(timezone.utc) < deadline, "PGX_TRAJECTORY_WINDOW_EXPIRED")
             stability = handoff_preflight(self.stability_monitor, supervisor, plan, approval["authorization"],
-                                          cancelled, port.output.parent, window_attempts=3)
+                                          cancelled, port.output.parent, window_attempts=3, wait_until=deadline)
         with stability:
             try:
                 terminal = supervisor.run(expected, plan, authorization=approval["authorization"],

@@ -278,15 +278,26 @@ def interactive_budget(audited):
 def protected_planning(stage_s):
     """Proyección del 17 de diciembre a partir de cierres reales de desarrollo en PGX."""
     # Tiempo de pared hasta el sello. Para V05 se cuenta desde la emisión del permiso.
-    closed = {"V01": 154.376477, "V02": 157.649241, "V05": 1791.395077}
+    closed = {
+        "V01": 154.376477,
+        "V02": 157.649241,
+        "V03": 307.696003,
+        "V05": 1791.395077,
+        "V06": 1721.276282,
+    }
     # Intercambios físicos Q1 original, Q2 y Q3. Incluyen el coste de comprobación de cuenta.
     exchanges = (11.249031336, 11.623048096, 10.847917897)
     # Solo se reemplaza el coste de las consultas recuperadas, nunca su generación histórica.
-    cached = {"V05": (0.011549914,)}
+    cached = {
+        "V05": (0.011549914,),
+        "V06": (0.010709611, 0.00576364, 0.015398246),
+    }
     baselines = {name: seconds + sum(exchanges[:len(cached.get(name, ()))]) - sum(cached.get(name, ()))
                  for name, seconds in closed.items()}
     # El suplemento visual abarca desde el traspaso de texto hasta el cierre final del lote.
-    visual_seconds = {}
+    visual_seconds = {
+        "V03": 153.251487,
+    }
     visual_mean = sum(visual_seconds.values()) / len(visual_seconds) if visual_seconds else stage_s["vlm"]
     policies = {}
     for share in (False, True):

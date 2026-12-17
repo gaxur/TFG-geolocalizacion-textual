@@ -38,6 +38,15 @@ def test_protected_plan_counts_new_exchanges_once_and_keeps_visual_batches():
     parts = shared["incremental_seconds_by_arm"]
     assert own["V01"] == parts["V01"] == 154.376477
     assert own["V05"] == parts["V05"] == pytest.approx(1791.395077 + 11.249031336 - 0.011549914)
+    cost = sum(observed["physical_exchange_seconds"])
+    for arm, cached in observed["cached_exchange_seconds"].items():
+        if arm != "V05":
+            assert len(cached) == 3
+            assert own[arm] == pytest.approx(observed["observed_seconds"][arm] + cost - sum(cached))
+    assert own["V03"] == pytest.approx(307.696003)
+    assert parts["V03"] == pytest.approx(5 + 153.251487)
+    assert own["V06"] == pytest.approx(1721.276282 + cost - 0.031871497)
+    assert parts["V06"] == pytest.approx(5 + plan["development_seconds"]["osm"])
     assert set(own) == set(observed["observed_seconds"]) | set(observed["extrapolated_arms"])
     for name in ("V03", "V04", "V07", "V08"):
         assert parts[name] > 5

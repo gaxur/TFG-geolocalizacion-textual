@@ -1,5 +1,34 @@
 # Registro de experimentos
 
+## Reserva visual de V04 fuera de plazo antes del arranque
+
+**17 de diciembre, 11:23–11:37 CET.** V04 completó Qwen, CT2L, la geometría literal y el traspaso. El monitor de Qwen acreditó una muestra previa de 5,003 ms, un reinicio de 102,030 ms y lecturas posteriores válidas. A las 11:26:09,645 el emisor reservó el lote VLM. El límite de 600 s exige que todavía quepan 480 s del trabajador al presentarlo. La primera espera se detuvo a los 63,003 s por PSI y actividad de memoria virtual. En la segunda, 39,696 s de espera y 10,914 s de comprobación nativa produjeron una muestra limpia. La intención quedó persistida **124,582 s** después de la reserva. El intermediario rechazó el lanzamiento con `PGX_TRAJECTORY_WINDOW_EXPIRED`.
+
+La reclamación de StageLease y la intención estaban presentes. Faltaban la identidad de ejecución, unidad, cgroup, montaje, archivos de salida y terminal visual. La observación de GB10 coincidió con el único contexto de 170 MiB de la política de coexistencia autorizada, sin contextos adicionales. Con los bloqueos del supervisor y de StageLease, el emisor revocó el permiso. Se comprobó la marca antes de archivar el enlace al titular y conservar la reclamación. A las **11:37:15,858** se selló `CANCELLED_BEFORE_START`. El fallo, la reserva histórica y el acta se conservan. Se cotejaron y archivaron las dos salidas de E0. No se contabiliza un modelo visual, liberación de un trabajador visual ni Top-10 de ese expediente.
+
+El [adaptador común](../scripts/pgx_native_qwen.py) obtiene el plazo visual de la reserva del emisor. Contrasta los sellos, la operación y la autoridad. La comprobación de estabilidad debe terminar 15 s antes del último instante de lanzamiento. El intermediario mantiene su comprobación independiente. En la reserva fallida el nuevo corte habría precedido a la intención en 19,582 s. Se verificaron tres límites de vigencia y el rechazo de una alteración de la fecha.
+
+El titular activó el perfil `3d018f8869445d74907b5736c1a200baa5bd64a1a3358edaa4f10b2b48f5c962`. El contraste de cuenta confirmó 64 %, tres generaciones y ocho entregas. V08 abrió a las 11:37 CET con reserva para el cierre, sin nuevas llamadas al observador generativo. La selección de estabilidad, supervisor y traslados dio **196 casos y seis subpruebas correctos** con diez omisiones cartográficas en 9,44 s.
+
+## Primer lote VLM protegido con V03
+
+**17 de diciembre, 11:18–11:23 CET.** El relevo automático esperó al vencimiento del permiso anterior. Se midió un 64 % de cuota primaria restante, con tres generaciones autorizadas y consumidas y ocho entregas. Se activó una ventana hasta las 12:39 CET, sin nuevas generaciones disponibles. El expediente nuevo de V03 se abrió después de comprobar el cierre y la revocación anteriores.
+
+V03 entregó el Top-10 sobre una reserva de cincuenta en **307,696003 s**. Incluye la inferencia física de Qwen, CT2L en CPU y un único lote VLM de **cuatro vistas**, sin retorno al orden anterior. El emisor validó la reconstrucción de la clasificación, el terminal y la liberación. La fase posterior al traspaso de texto duró 153,251487 s hasta el sello. Se cotejaron dos permisos vinculados a la misma sesión, tres cierres principales y uno visual. Los tres trabajadores disponen de liberación y grupo de control retirado.
+
+| Trabajador | Edad de muestra válida antes del reinicio | Duración del reinicio de CUDA | Resultado |
+|---|---:|---:|---|
+| Qwen textual | 3,916 ms | 100,672 ms | Muestra posterior y final válidas |
+| Qwen3-VL | 5,594 ms | 102,624 ms | Muestra posterior y final válidas |
+
+Se comprobaron los monitores contra la huella de su cierre, sin avisos ni muestras solapadas con el reinicio. El perfil del supervisor vio los diez metadatos de lectura y el operador esperó la publicación del lote. La misma orden que inició V06 abrió V03 y pasó a V04 sin otro sudo.
+
+## Programas de diálogo, cartografía y estabilidad
+
+**17 de diciembre, 11:26 CET.** Siete herramientas históricas pasan a la fase 5. Qwen recibe la preparación, continuación y evaluación cartográficas. CT2L recibe el recuperador correspondiente. DialogueVPR conserva dos programas del piloto visual 6.21 y Rendimiento la comprobación de intercambio de memoria. Las 76 menciones halladas en los scripts históricos de ejecución disponían de copias propias con los mismos bytes. Se mantuvieron las rutas que usan las instalaciones de custodia y los contenedores actuales.
+
+La prueba de rechazo de la autorización v1 reveló una importación adicional en el subproceso. Una vez actualizada, pasaron los mismos **47 casos y seis subpruebas** en 0,81 s antes del traslado y 0,67 s después. La comprobación de la campaña histórica se limitó a su código y sus condiciones de parada, sin abrir consultas. El [inventario](../fases/06_analisis_documentacion/Reproducibilidad/README.md#rutas-propias-antes-y-después) reúne 1.047 traslados, 706 entradas generales en local y 705 en el respaldo. El procedimiento de instalación sigue usando las rutas fijadas de los servicios activos.
+
 ## Regresión ampliada tras el cierre de V06
 
 **17 de diciembre, 11:10–11:13 CET.** Durante la pausa del controlador se ejecutó la [regresión ampliada](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt) en la copia pública con Git y los dieciséis traslados. Las 161 entradas dieron **3.751 casos y 317 subpruebas correctos, 43 omisiones y cero fallos** en 80,19 s. Se usó el [mismo entorno de CPU](EXPERIMENTS.md#regresión-del-respaldo-y-contraste-de-la-solicitud-cartográfica) sin red ni GPU. Se conservaron las versiones de las dependencias.

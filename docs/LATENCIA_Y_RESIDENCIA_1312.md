@@ -2,6 +2,8 @@
 
 ## Mediciones de desarrollo en PGX
 
+**Actualización con cinco cierres a las 11:37 CET.** [V06](EXPERIMENTS.md#v06-con-osm-y-tres-entregas-recuperadas) duró 1.721,276282 s. La recuperación de las tres respuestas ocupó 0,031871 s en total. [V03](EXPERIMENTS.md#primer-lote-vlm-protegido-con-v03) duró 307,696003 s. Se emplean sus 153,251487 s desde el traspaso hasta el sello como coste provisional de los otros lotes visuales. Se excluye la primera V04, que no llegó a lanzar su lote. Con el ajuste por los intercambios frescos y las hipótesis del corte anterior, el caso independiente ocupa 116,76 h y **134,28 h** con margen. Con equivalencia acreditada serían 36,40 h y **41,86 h** respectivamente. V04, V07 y V08 siguen extrapoladas.
+
 **Corte del 17 de diciembre a las 11:00 CET.** El [estimador](../fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py) con `--planning` devuelve `protected_development`. Conserva también los escenarios del día 15 en `scenarios`. La nueva cuenta emplea un cierre protegido por variante observada. La medición de V05 incluye el tiempo desde la autorización hasta el sello.
 
 | Variante | Duración medida en segundos | Observación |

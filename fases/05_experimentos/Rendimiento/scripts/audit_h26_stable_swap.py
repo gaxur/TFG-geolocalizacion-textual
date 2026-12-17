@@ -16,7 +16,7 @@ import stat
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from scripts.run_dialogue_v3_visual_worker_smoke import (

@@ -238,12 +238,16 @@ class DialogueEnCartographicTests(unittest.TestCase):
 
     def test_import_and_help_do_not_import_heavy_modules(self):
         code="import sys;import src.tfg_phase0.dialogue_en_cartographic;print(int(any(x in sys.modules for x in ('torch','transformers','clip'))))";result=subprocess.run([sys.executable,"-I","-c",f"import sys;sys.path.insert(0,{str(ROOT)!r});{code}"],capture_output=True,text=True,check=True);self.assertEqual(result.stdout.strip(),"0")
-        for script in ("materialize_dialogue_en_cartographic.py","run_dialogue_en_cartographic_ct2l.py","evaluate_dialogue_en_cartographic.py"):
-            result=subprocess.run([sys.executable,str(ROOT/"scripts"/script),"--help"],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr)
+        for script in (
+            "fases/05_experimentos/Qwen/scripts/materialize_dialogue_en_cartographic.py",
+            "fases/05_experimentos/CT2L/scripts/run_dialogue_en_cartographic_ct2l.py",
+            "fases/05_experimentos/Qwen/scripts/evaluate_dialogue_en_cartographic.py",
+        ):
+            result=subprocess.run([sys.executable,str(ROOT / script),"--help"],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr)
 
     def test_prepare_cli_does_not_load_models_and_is_reproducible(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
-            output=Path(tmp)/"prepared";result=subprocess.run([sys.executable,str(ROOT/"scripts/materialize_dialogue_en_cartographic.py"),"--plan-root",str(PLAN),"--output-root",str(output),"--mode","prepare"],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);preflight=json.loads((output/"preflight.json").read_text());queries=json.loads((output/"queries.json").read_text());self.assertFalse(preflight["models_loaded"]);self.assertFalse(preflight["real_model_inference"]);self.assertEqual(queries["status"],"PREPARED_NO_INFERENCE");self.assertTrue(all(row["output_text"] is None for row in queries["rounds"]))
+            output=Path(tmp)/"prepared";result=subprocess.run([sys.executable,str(ROOT/"fases/05_experimentos/Qwen/scripts/materialize_dialogue_en_cartographic.py"),"--plan-root",str(PLAN),"--output-root",str(output),"--mode","prepare"],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr);preflight=json.loads((output/"preflight.json").read_text());queries=json.loads((output/"queries.json").read_text());self.assertFalse(preflight["models_loaded"]);self.assertFalse(preflight["real_model_inference"]);self.assertEqual(queries["status"],"PREPARED_NO_INFERENCE");self.assertTrue(all(row["output_text"] is None for row in queries["rounds"]))
 
     def test_continuation_prepares_only_e1_e3_with_lineage(self):
         value=prepare_continuation_bundle(PLAN,PARENT,E0_REVIEW);self.assertEqual([x["round"] for x in value["rounds"]],["E1","E2","E3"]);self.assertFalse(value["parent"]["regenerate_historical_rounds"]);self.assertEqual(value["parent"]["historical_E0_output_sha256"],"3d97a4a1966f36ece2755059f47fc2d946efcbbbbc620420d9b107820627aa11");self.assertEqual(value["parent"]["human_review"]["decision"],"APPROVED_WITHOUT_CHANGES")
@@ -282,12 +286,12 @@ class DialogueEnCartographicTests(unittest.TestCase):
 
     def test_continuation_cli_rejects_v1_authorization_before_model_load(self):
         with tempfile.TemporaryDirectory() as tmp:
-            authorization=Path(tmp)/"authorization.json";preflight=Path(tmp)/"preflight.json";authorization.write_text(json.dumps({"contract_version":"dialogue-v3-en-cartographic-qwen-authorization-v1"}));preflight.write_text(json.dumps({"status":"PASS","policy":"stable-swap-v1","gate":{"passed":True}}));code=f"from pathlib import Path;import scripts.continue_dialogue_en_cartographic as c;c._authorization(Path({str(authorization)!r}),Path({str(PLAN)!r}),Path({str(PARENT)!r}),Path({str(E0_REVIEW)!r}),Path({str(preflight)!r}),Path('/tmp/new-output'),Path('/nonexistent-model'))"
+            authorization=Path(tmp)/"authorization.json";preflight=Path(tmp)/"preflight.json";authorization.write_text(json.dumps({"contract_version":"dialogue-v3-en-cartographic-qwen-authorization-v1"}));preflight.write_text(json.dumps({"status":"PASS","policy":"stable-swap-v1","gate":{"passed":True}}));code=f"from pathlib import Path;from importlib import import_module;c=import_module('fases.05_experimentos.Qwen.scripts.continue_dialogue_en_cartographic');c._authorization(Path({str(authorization)!r}),Path({str(PLAN)!r}),Path({str(PARENT)!r}),Path({str(E0_REVIEW)!r}),Path({str(preflight)!r}),Path('/tmp/new-output'),Path('/nonexistent-model'))"
             result=subprocess.run([sys.executable,"-c",code],cwd=ROOT,capture_output=True,text=True);self.assertNotEqual(result.returncode,0);self.assertIn("autorización de continuación incompatible",result.stderr)
 
     def test_continuation_prepare_cli_and_existing_output_guard(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
-            output=Path(tmp)/"continuation";command=[sys.executable,str(ROOT/"scripts/continue_dialogue_en_cartographic.py"),"prepare","--plan-root",str(PLAN),"--parent-root",str(PARENT),"--e0-review",str(E0_REVIEW),"--output-root",str(output)];first=subprocess.run(command,capture_output=True,text=True);self.assertEqual(first.returncode,0,first.stderr);second=subprocess.run(command,capture_output=True,text=True);self.assertNotEqual(second.returncode,0);self.assertIn("output-root ya existe",second.stderr)
+            output=Path(tmp)/"continuation";command=[sys.executable,str(ROOT/"fases/05_experimentos/Qwen/scripts/continue_dialogue_en_cartographic.py"),"prepare","--plan-root",str(PLAN),"--parent-root",str(PARENT),"--e0-review",str(E0_REVIEW),"--output-root",str(output)];first=subprocess.run(command,capture_output=True,text=True);self.assertEqual(first.returncode,0,first.stderr);second=subprocess.run(command,capture_output=True,text=True);self.assertNotEqual(second.returncode,0);self.assertIn("output-root ya existe",second.stderr)
 
     def test_review_composed_bundle_requires_linked_blind_reviews(self):
         prepared=prepare_continuation_bundle(PLAN,PARENT,E0_REVIEW);continuation=materialize_continuation(prepared,Transformer({"E1":VALID["E1"],"E2":VALID["E2"],"E3":VALID["E3"]},start=1),synthetic_fixture=True)

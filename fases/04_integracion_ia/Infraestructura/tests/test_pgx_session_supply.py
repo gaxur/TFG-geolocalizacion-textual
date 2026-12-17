@@ -17,6 +17,36 @@ from src.tfg_phase0.factorial_observer import ObserverFailure
 from src.tfg_phase0.pgx_supervisor_dispatch import Denied, digest
 
 
+@pytest.mark.parametrize("seconds", [600, 540, 3600])
+def test_visual_preflight_ends_before_launch_margin(tmp_path, monkeypatch, seconds):
+    from scripts import pgx_native_qwen as qwen
+
+    start = datetime(2026, 12, 17, 10, 26, 9, tzinfo=timezone.utc)
+    scope = {"profile": "vlm-batch", "timeout_seconds": 480}
+    key = digest(scope)
+    record = {"scope": scope, "approval": {"authority_sha256": "a" * 64,
+              "expires_at": (start + timedelta(seconds=seconds)).isoformat()}}
+    issued = {"dispatch": record}
+    issued["sha256"] = digest(issued)
+    reservation = {"reserved_at": start.isoformat(), "issued_sha256": issued["sha256"]}
+    reservation["sha256"] = digest(reservation)
+    files = {tmp_path / "settings.json": {"derived_operations": str(tmp_path),
+             "derivation_authority_sha256": "a" * 64},
+             tmp_path / (key + ".launch.json"): {"issued": issued, "reservation": reservation}}
+
+    def read(path, uid, **kwargs):
+        assert uid == 0
+        return json.dumps(files[path]).encode()
+
+    monkeypatch.setattr(qwen, "bounded_file", read)
+    settings = tmp_path / "settings.json"
+    deadline = qwen.visual_preflight_deadline(key, record, settings_path=settings)
+    assert deadline == start + timedelta(seconds=min(600, seconds) - 480 - 15)
+    reservation["reserved_at"] = (start + timedelta(seconds=30)).isoformat()
+    with pytest.raises(Denied, match="PGX_DERIVATION_RESERVATION_DIVERGENT"):
+        qwen.visual_preflight_deadline(key, record, settings_path=settings)
+
+
 @pytest.mark.parametrize("event", ["stable", "always_blocked", "claim", "cancel", "different_error"])
 def test_pgx_stability_reobserves_only_before_claim(tmp_path, event):
     from threading import Event

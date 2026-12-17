@@ -4,7 +4,7 @@
 from __future__ import annotations
 import argparse,json,os,shutil,subprocess,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.dialogue_en_cartographic import DialogueEnCartographicError,compose_query_bundle,materialize_continuation,prepare_continuation_bundle,sha256_file
 from src.tfg_phase0.f5_text_transform import TransformResult,hash_tree_manifest
 
