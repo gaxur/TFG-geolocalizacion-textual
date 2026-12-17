@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse,hashlib,json,subprocess,sys
 from datetime import datetime,timezone
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from scripts.dq_dev640_visual_runtime import command
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 from src.tfg_phase0.visual_authorization_v9a import CONTRACT,authorization_id,validate_authorization_v9a

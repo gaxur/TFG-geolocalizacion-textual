@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,html,json,shutil,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes
 from src.tfg_phase0.dialogue_development import make_turn_package
 def main():

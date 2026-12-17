@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse,hashlib,json,sys
 from datetime import datetime,timezone
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.public_json_artifact import finalize_public_json_atomic
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def now():return datetime.now(timezone.utc).isoformat().replace('+00:00','Z')

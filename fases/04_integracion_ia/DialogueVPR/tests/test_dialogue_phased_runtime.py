@@ -3,7 +3,13 @@ from argparse import Namespace
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.run_dialogue_v3_phased import resume,retrieve,status,visual
+from importlib import import_module
+
+run_dialogue_v3_phased = import_module("fases.04_integracion_ia.DialogueVPR.scripts.run_dialogue_v3_phased")
+resume = run_dialogue_v3_phased.resume
+retrieve = run_dialogue_v3_phased.retrieve
+status = run_dialogue_v3_phased.status
+visual = run_dialogue_v3_phased.visual
 from src.tfg_phase0.dialogue_phased_runtime import PhasedRunStore,PhasedRuntimeError,RunLock,immutable_json,status_document
 from src.tfg_phase0.interactive_dialogue import DialoguePolicyConfig,FakeTextDialogueAdapter
 from src.tfg_phase0.interactive_dialogue_multiturn import MultiTurnConfig,MultiTurnDialogueOrchestrator
@@ -15,7 +21,15 @@ from tests.test_interactive_dialogue_visual import image
 ROOT=Path(__file__).resolve().parents[4]
 
 def configuration():
-    value=json.loads((ROOT/'config/dialogue_v3_real_session_madrid_prueba_visual_01.json').read_text());value['gallery_id']='fake-adaptive';return value
+    return {
+        "session_id": v2_session()["session_id"],
+        "session_label": "phase-test",
+        "initial_description": "Una plaza",
+        "gallery_id": AdaptiveRetriever.gallery_id,
+        "ct2l_isolated_runtime": "config/ct2l_isolated_runtime_cvgtext.json",
+    }
+
+
 def v2_session():
     policy=DialoguePolicyConfig(reserve_size=6,cluster_radius_m=75,maximum_supported_fraction=.75);engine=MultiTurnDialogueOrchestrator(retriever=AdaptiveRetriever(),evidence=adaptive_evidence(),config=MultiTurnConfig(max_questions=3,policy=policy),text_adapter=FakeTextDialogueAdapter());return engine.start(session_label='phase-test',description='Una plaza')
 def checkpoint(store,session=None,intent='square'):
@@ -56,7 +70,7 @@ class PhasedRuntimeTests(unittest.TestCase):
                 (root/'result.json').write_text(json.dumps(document));return {'returncode':0,'timed_out':False}
             auth=authorization(Path(t),store.configuration()['session_id'])
             environment={'python_entrypoint':'/validated/bin/python'}
-            with patch('scripts.run_dialogue_v3_phased.validate_ct2l_environment',return_value=environment) as validate_env,patch('scripts.run_dialogue_v3_phased.run_supervised',side_effect=supervised),patch('scripts.run_dialogue_v3_phased.compute_processes',return_value=[]),patch('scripts.run_dialogue_v3_phased.collect_stable_swap_samples',return_value=[{'system':{'ram_available_bytes':50*1024**3,'swap_total_bytes':100,'swap_used_bytes':99},'memory_pressure':{'status':'VERIFIED','some':{'avg10':0},'full':{'avg10':0}},'vmstat':{'pswpin':0,'pswpout':0,'pgmajfault':0,'pgscan_direct':0,'pgsteal_direct':0,'oom_kill':0},'compute_processes':[]}]*5),patch('scripts.run_dialogue_v3_phased.subprocess.run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=10,child_command=None,authorization=auth))
+            with patch.object(run_dialogue_v3_phased, 'validate_ct2l_environment',return_value=environment) as validate_env,patch.object(run_dialogue_v3_phased, 'run_supervised',side_effect=supervised),patch.object(run_dialogue_v3_phased, 'compute_processes',return_value=[]),patch.object(run_dialogue_v3_phased, 'collect_stable_swap_samples',return_value=[{'system':{'ram_available_bytes':50*1024**3,'swap_total_bytes':100,'swap_used_bytes':99},'memory_pressure':{'status':'VERIFIED','some':{'avg10':0},'full':{'avg10':0}},'vmstat':{'pswpin':0,'pswpout':0,'pgmajfault':0,'pgscan_direct':0,'pgsteal_direct':0,'oom_kill':0},'compute_processes':[]}]*5),patch.object(run_dialogue_v3_phased.subprocess, 'run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=10,child_command=None,authorization=auth))
             self.assertIsNotNone(validate_env.call_args.kwargs['session_config'])
             self.assertEqual(result,0);self.assertEqual(commands[0][0],'/validated/bin/python');state=store.load_state();self.assertEqual(state['phase'],'retrieved');self.assertIsNone(state['session_snapshot']);self.assertIsNotNone(state['retrieval_checkpoint'])
     def test_foreign_gpu_after_child_blocks_transition(self):
@@ -65,18 +79,18 @@ class PhasedRuntimeTests(unittest.TestCase):
             def supervised(command,timeout,root):(root/'result.json').write_text(json.dumps(document));return {'returncode':0,'timed_out':False}
             auth=authorization(Path(t),store.configuration()['session_id'])
             safe=[{'system':{'ram_available_bytes':50*1024**3,'swap_total_bytes':100,'swap_used_bytes':99},'memory_pressure':{'status':'VERIFIED','some':{'avg10':0},'full':{'avg10':0}},'vmstat':{'pswpin':0,'pswpout':0,'pgmajfault':0,'pgscan_direct':0,'pgsteal_direct':0,'oom_kill':0},'compute_processes':[]}]*5
-            with patch('scripts.run_dialogue_v3_phased.validate_ct2l_environment',return_value={'python_entrypoint':'/validated/bin/python'}),patch('scripts.run_dialogue_v3_phased.run_supervised',side_effect=supervised),patch('scripts.run_dialogue_v3_phased.compute_processes',side_effect=[[],[{'pid':999}]]),patch('scripts.run_dialogue_v3_phased.collect_stable_swap_samples',return_value=safe),patch('scripts.run_dialogue_v3_phased.subprocess.run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=10,child_command=['fake-child'],authorization=auth))
+            with patch.object(run_dialogue_v3_phased, 'validate_ct2l_environment',return_value={'python_entrypoint':'/validated/bin/python'}),patch.object(run_dialogue_v3_phased, 'run_supervised',side_effect=supervised),patch.object(run_dialogue_v3_phased, 'compute_processes',side_effect=[[],[{'pid':999}]]),patch.object(run_dialogue_v3_phased, 'collect_stable_swap_samples',return_value=safe),patch.object(run_dialogue_v3_phased.subprocess, 'run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=10,child_command=['fake-child'],authorization=auth))
             self.assertEqual(result,2);self.assertEqual(store.load_state()['phase'],'retrieval_uncertain')
     def test_ct2l_child_that_does_not_terminate_is_uncertain(self):
         with tempfile.TemporaryDirectory() as t:
             store=self.store(Path(t)/'run')
             auth=authorization(Path(t),store.configuration()['session_id']);safe=[{'system':{'ram_available_bytes':50*1024**3,'swap_total_bytes':100,'swap_used_bytes':99},'memory_pressure':{'status':'VERIFIED','some':{'avg10':0},'full':{'avg10':0}},'vmstat':{'pswpin':0,'pswpout':0,'pgmajfault':0,'pgscan_direct':0,'pgsteal_direct':0,'oom_kill':0},'compute_processes':[]}]*5
-            with patch('scripts.run_dialogue_v3_phased.validate_ct2l_environment',return_value={'python_entrypoint':'/validated/bin/python'}),patch('scripts.run_dialogue_v3_phased.run_supervised',return_value={'returncode':-15,'timed_out':True}),patch('scripts.run_dialogue_v3_phased.compute_processes',return_value=[]),patch('scripts.run_dialogue_v3_phased.collect_stable_swap_samples',return_value=safe),patch('scripts.run_dialogue_v3_phased.subprocess.run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=1,child_command=['fake-child'],authorization=auth))
+            with patch.object(run_dialogue_v3_phased, 'validate_ct2l_environment',return_value={'python_entrypoint':'/validated/bin/python'}),patch.object(run_dialogue_v3_phased, 'run_supervised',return_value={'returncode':-15,'timed_out':True}),patch.object(run_dialogue_v3_phased, 'compute_processes',return_value=[]),patch.object(run_dialogue_v3_phased, 'collect_stable_swap_samples',return_value=safe),patch.object(run_dialogue_v3_phased.subprocess, 'run',return_value=Namespace(returncode=0,stdout='NAME\n')):result=retrieve(Namespace(run_root=store.root,timeout=1,child_command=['fake-child'],authorization=auth))
             self.assertEqual(result,2);self.assertEqual(store.load_state()['phase'],'retrieval_uncertain')
     def test_environment_failure_happens_before_reservation(self):
         with tempfile.TemporaryDirectory() as t:
             store=self.store(Path(t)/'run');auth=authorization(Path(t),store.configuration()['session_id'])
-            with patch('scripts.run_dialogue_v3_phased.validate_ct2l_environment',side_effect=RuntimeError('clip missing')):
+            with patch.object(run_dialogue_v3_phased, 'validate_ct2l_environment',side_effect=RuntimeError('clip missing')):
                 with self.assertRaises(RuntimeError):retrieve(Namespace(run_root=store.root,timeout=10,child_command=['fake'],authorization=auth))
             self.assertEqual(store.load_state()['phase'],'prepared');self.assertFalse(any((store.root/'attempts').iterdir()))
     def test_explicit_retrieval_failure_is_terminal(self):
@@ -87,7 +101,17 @@ class PhasedRuntimeTests(unittest.TestCase):
             store=self.store(Path(t)/'run');relative,_=checkpoint(store);snap=store.snapshot(v2_session());store.transition(expected={'prepared'},phase='retrieved',next_action='resume',retrieval_checkpoint=relative,session_snapshot=snap);self.assertEqual(store.load_snapshot(snap)['status'],'awaiting_answer')
     def test_intent_mismatch_routes_to_answer_without_visual(self):
         with tempfile.TemporaryDirectory() as t:
-            root=Path(t);store=self.store(root/'run');relative,doc=checkpoint(store,intent='church');store.transition(expected={'prepared'},phase='retrieved',next_action='resume',retrieval_checkpoint=relative);manifest,ref=__import__('src.tfg_phase0.dialogue_visual_evidence',fromlist=['load_observer_image_manifest']).load_observer_image_manifest(ROOT/configuration()['observer_manifest'],ROOT/'schemas/dialogue_observer_image_manifest.schema.json');provider=FakeVisualEvidenceProvider(images={'square':ref});policy=DialoguePolicyConfig(reserve_size=6,cluster_radius_m=75,maximum_supported_fraction=.75);engine=VisualMultiTurnDialogueOrchestrator(retriever=AdaptiveRetriever(),evidence=adaptive_evidence(),config=VisualMultiTurnConfig(MultiTurnConfig(max_questions=3,policy=policy),VisualEvidencePolicy(enabled=True,maximum_calls=1)),text_adapter=FakeTextDialogueAdapter(),visual_provider=provider);session=engine.from_base_session(doc['session_v2']);self.assertNotEqual(session['turns'][-1]['question']['feature'],'square');self.assertEqual(session['visual_evidence'],[])
+            root=Path(t)
+            store=self.store(root/'run')
+            relative,doc=checkpoint(store,intent='church')
+            store.transition(expected={'prepared'},phase='retrieved',next_action='resume',retrieval_checkpoint=relative)
+            ref=image(root)
+            provider=FakeVisualEvidenceProvider(images={'square':ref})
+            policy=DialoguePolicyConfig(reserve_size=6,cluster_radius_m=75,maximum_supported_fraction=.75)
+            engine=VisualMultiTurnDialogueOrchestrator(retriever=AdaptiveRetriever(),evidence=adaptive_evidence(),config=VisualMultiTurnConfig(MultiTurnConfig(max_questions=3,policy=policy),VisualEvidencePolicy(enabled=True,maximum_calls=1)),text_adapter=FakeTextDialogueAdapter(),visual_provider=provider)
+            session=engine.from_base_session(doc['session_v2'])
+            self.assertNotEqual(session['turns'][-1]['question']['feature'],'square')
+            self.assertEqual(session['visual_evidence'],[])
     def test_pending_human_answer_is_not_invented(self):
         with tempfile.TemporaryDirectory() as t:
             store=self.store(Path(t)/'run');relative,_=checkpoint(store);snap=store.snapshot(v2_session());store.transition(expected={'prepared'},phase='awaiting_answer',next_action='answer',retrieval_checkpoint=relative,session_snapshot=snap);self.assertIsNone(store.load_state()['pending_answer'])
@@ -115,6 +139,6 @@ class PhasedRuntimeTests(unittest.TestCase):
             root=Path(t);ref=image(root);provider=FakeVisualEvidenceProvider(images={'monument':ref},scenarios={'monument':{'state':'supported','observed_evidence':'visible'}});policy=DialoguePolicyConfig(reserve_size=6,cluster_radius_m=75,maximum_supported_fraction=.75);engine=VisualMultiTurnDialogueOrchestrator(retriever=AdaptiveRetriever(),evidence=adaptive_evidence(),config=VisualMultiTurnConfig(MultiTurnConfig(max_questions=1,policy=policy),VisualEvidencePolicy(enabled=True)),text_adapter=FakeTextDialogueAdapter(),visual_provider=provider);session=engine.start(session_label='fake',description='Una calle');validate_visual_session(session);self.assertEqual(len(session['visual_evidence']),1)
     def test_status_cli_is_cpu_only(self):
         with tempfile.TemporaryDirectory() as t:
-            store=self.store(Path(t)/'run');completed=subprocess.run([sys.executable,str(ROOT/'scripts/run_dialogue_v3_phased.py'),'status','--run-root',str(store.root)],capture_output=True,text=True);self.assertEqual(completed.returncode,0);self.assertEqual(json.loads(completed.stdout)['status'],'prepared')
+            store=self.store(Path(t)/'run');completed=subprocess.run([sys.executable,str(ROOT/'fases/04_integracion_ia/DialogueVPR/scripts/run_dialogue_v3_phased.py'),'status','--run-root',str(store.root)],capture_output=True,text=True);self.assertEqual(completed.returncode,0);self.assertEqual(json.loads(completed.stdout)['status'],'prepared')
 
 if __name__=='__main__':unittest.main()

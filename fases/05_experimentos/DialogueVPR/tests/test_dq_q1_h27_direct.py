@@ -11,7 +11,9 @@ from research.dq_pilot_runtime_manifest_v2 import load_runtime_manifest
 from research.dq_pilot_supervised_visual_v1 import ContractError, digest, file_digest, native_bytes
 from scripts import prepare_dq_pilot53_worker as packetizer
 from scripts import run_dq_pilot17_generic_worker as worker
-from scripts import run_dq_q1_diagnostic as diagnostic
+from importlib import import_module
+
+diagnostic = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_q1_diagnostic")
 from tests.test_dq_pilot53_supervisor import operation
 
 

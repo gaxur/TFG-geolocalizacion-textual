@@ -376,11 +376,23 @@ class FactorialSessionAdapter:
             self.store.enqueue(session)
         return True
 
+    def _verify_dispatches(self, base):
+        # El UUID de sesión se calcula antes de firmar cada permiso del lote.
+        from .dialogue_pgx import PGXWorkerPort
+
+        port = getattr(self.store.workers, "ports", {}).get("text")
+        if isinstance(port, PGXWorkerPort) and port.session_authorities is not None:
+            for row in base["workers"]:
+                if row["operation"]["stage"] in {"text", "retrieval", "question"}:
+                    port.verify_prefix_terminal(row["operation"], row["terminal"])
+
     def _verify_prefix(self, state, job):
         prefix = state.get("prefix_reuse")
         if prefix is None:
             if any(row["operation"]["session_id"] != state["id"] for row in state.get("workers", ())):
                 raise ValueError("Falta el recibo de los expedientes de origen")
+            if self.reuse_prefixes and state.get("status") == "completed":
+                self._verify_dispatches(state)
             return frozenset()
         modules = state["interactive_modules"]
         if (job is None or not self.reuse_prefixes or not (modules["osm"] or modules["vlm"])
@@ -408,6 +420,7 @@ class FactorialSessionAdapter:
                 or origins.keys() != prefix["origins"].keys()):
             raise ValueError("Los recibos reutilizados divergen de sus expedientes de origen")
 
+        self._verify_dispatches(base)
         expected = list(completed_workers(base["workers"]))
         if base.get("prefix_reuse") or any(row["operation"]["session_id"] != base["id"] for row in expected):
             raise ValueError("El expediente de origen no es la trayectoria base")

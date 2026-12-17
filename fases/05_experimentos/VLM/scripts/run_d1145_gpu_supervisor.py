@@ -48,7 +48,7 @@ def main() -> int:
     durable_probe(args.runtime_output_parent)
     if "torch" in sys.modules or "xgrammar" in sys.modules:
         raise SystemExit("probe de output importó Torch/XGrammar")
-    wrapper = Path(__file__).with_name("run_d1144_xgrammar_quality_gpu_worker.py")
+    wrapper = Path(__file__).resolve().parents[4] / "scripts/run_d1144_xgrammar_quality_gpu_worker.py"
     if authorization["components"]["wrapper_sha256"] != sha(wrapper):
         raise SystemExit("wrapper D114.4 no coincide con autorización D114.5")
     sys.argv = [str(wrapper), *remaining]

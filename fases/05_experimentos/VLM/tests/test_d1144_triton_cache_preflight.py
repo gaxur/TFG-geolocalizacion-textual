@@ -16,7 +16,7 @@ def test_d1144_policy_is_isolated_and_gpu_disabled():
 
 
 def test_d1144_preflight_never_imports_torch_or_loads_models():
-    source = (ROOT / "scripts/preflight_d1144_triton_cache.py").read_text()
+    source = (ROOT / "fases/05_experimentos/VLM/scripts/preflight_d1144_triton_cache.py").read_text()
     assert "import torch" not in source
     assert "from_pretrained" not in source
     assert "nvidia" not in source.casefold()

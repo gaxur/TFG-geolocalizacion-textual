@@ -536,9 +536,11 @@ def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory
             if read(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
                 raise ValueError("Permiso o manifiesto sustituido durante la ventana")
             verify_authorization(args.verified_approval, manifest, args.verified_config)
-            delta = started() - scope["initial"]
+            previous = started()
+            delta = previous - scope["initial"]
             if delta < 0 or (args.maximum_new is not None and delta > args.maximum_new):
                 raise ValueError("Altas incompatibles con la ventana de recuperación")
+            open_row = previous > 0 and not _paths(args.directory, previous - 1)[1].exists()
             before = kills()
             code = invoke(None if args.maximum_new is None else args.maximum_new - delta)
             if code in (0, PAUSED_EXIT):
@@ -547,6 +549,14 @@ def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory
             # o el agotamiento del cupo no relanzan el proceso.
             if code not in (-signal.SIGKILL, os.EX_TEMPFAIL) or kills() != before or count >= limit:
                 raise RuntimeError(f"Controlador detenido sin reinicio autorizado ({code})")
+            # El hijo pudo perderse entre sellar el veto y devolver PAUSED_EXIT.
+            # Un terminal anterior a esta invocación ya tuvo su oportunidad de pausa.
+            current = started()
+            if 0 < current < total and (current > previous or (current == previous and open_row)):
+                terminal = _paths(args.directory, current - 1)[1]
+                if terminal.exists() and (verify(read(terminal))["error"] or {}).get("dispatch_stopped") is True:
+                    return report_run(dict(finished=current, new=current - scope["initial"],
+                                           pending={"status": "pgx_dispatch_stopped"}), total)
             if not window.admits_stage():
                 break
             count += 1

@@ -16,3 +16,38 @@ def calendario_tres_variantes():
     if not path.exists():
         pytest.skip("Falta el calendario histórico de tres variantes")
     return path
+
+
+@pytest.fixture(scope="session")
+def archivo_dq():
+    """Abrir solo el lote histórico que solicita la comprobación."""
+    import os
+    from tempfile import gettempdir
+
+    configured = os.environ.get("TFG_DQ_ARCHIVE")
+    root = Path(configured) if configured else Path(gettempdir()) / "opencode"
+
+    def folder(name):
+        target = root / name
+        if not configured and not os.path.lexists(target):
+            pytest.skip(f"Falta el lote histórico de desarrollo {name}")
+        if not target.is_dir() or target.is_symlink():
+            pytest.fail(f"Directorio histórico de desarrollo incorrecto para {name}")
+        return target
+
+    return folder
+
+
+@pytest.fixture(scope="session")
+def salida_visual_dq(archivo_dq):
+    """Metadatos y ruta del trabajador del mismo piloto histórico."""
+    import json
+
+    def load(version):
+        pilot = archivo_dq(f"dq-dev{version}-h26-visual-pilot-v1")
+        worker = archivo_dq(f"dq-dev{version}-h26-visual-run-v1") / "worker"
+        aliases = json.loads((pilot / "aliases.json").read_text(encoding="utf-8"))
+        schema = json.loads((pilot / "decision-schema.json").read_text(encoding="utf-8"))
+        return worker, aliases, schema
+
+    return load

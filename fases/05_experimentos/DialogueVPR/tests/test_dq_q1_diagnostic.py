@@ -9,7 +9,9 @@ from backend.atlas_api.dq_supervised_sessions import SupervisedSessions
 from research.dq_pilot53_supervisor import VisualSupervisor, launch_plan
 from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_visual_v1 import ContractError, digest, file_digest, native_bytes
-from scripts import run_dq_q1_diagnostic as diagnostic
+from importlib import import_module
+
+diagnostic = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_q1_diagnostic")
 from tests.test_dq_pilot53_supervisor import binding, operation, snapshot, write_output
 from tests.test_dq_q1_gpu_failure_cpu import sample
 

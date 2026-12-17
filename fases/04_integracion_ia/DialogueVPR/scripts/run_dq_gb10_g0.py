@@ -19,7 +19,7 @@ from scripts.prepare_dq_pilot52_visual import digest, native_bytes, publish, rea
 from scripts.prepare_dq_pilot53_worker import RUNTIME
 
 CODE = Path(__file__).resolve()
-WORKER = CODE.with_name('dq_gb10_g0_worker.py')
+WORKER = host.ROOT / 'scripts/dq_gb10_g0_worker.py'
 REFERENCE = '5f7e67faffe789266822439598da1feb2fbb7850bf23ef8181f1dfc9130608d6'
 IDENTIFIER = '47daed8a-b22d-4ffd-b399-88c31b46b317'
 STAGE = 'G0_SYNTHETIC_SM121_BF16_SDPA'

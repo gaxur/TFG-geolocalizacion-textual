@@ -13,7 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 from research import dq_pilot53_supervisor as visual, dq_pilot56_isolation as isolation

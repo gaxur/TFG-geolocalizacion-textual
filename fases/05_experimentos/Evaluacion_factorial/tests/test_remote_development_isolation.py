@@ -16,7 +16,7 @@ class RemoteDevelopmentIsolationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path=Path(temporary)/"fixture.json";observations=[{"query_id":value} for value in EXPECTED_DEVELOPMENT_IDS]+[{"query_id":"H38"}]
             path.write_text(json.dumps({"partition":"development","query_ids":list(EXPECTED_DEVELOPMENT_IDS),"forbidden_content":["other_partition_records"],"observations":observations}))
-            result=subprocess.run([sys.executable,"scripts/validate_h26_h37_package.py","--fixture",str(path)],capture_output=True,text=True)
+            result=subprocess.run([sys.executable,"fases/05_experimentos/Evaluacion_factorial/scripts/validate_h26_h37_package.py","--fixture",str(path)],capture_output=True,text=True)
             self.assertNotEqual(result.returncode,0)
 
 

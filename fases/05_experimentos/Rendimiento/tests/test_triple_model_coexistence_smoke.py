@@ -3,14 +3,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.run_triple_model_coexistence_smoke import (
-    MAXIMUM_SWAP_GROWTH_BEFORE_VLM_BYTES,
-    MINIMUM_RAM_BEFORE_VLM_BYTES,
-    own_processes_only,
-    phase,
-    refresh_manifest,
-)
+from importlib import import_module
+
 from scripts.run_qwen3_vl_8b_memory_smoke import atomic_write_json
+
+run_triple_model_coexistence_smoke = import_module("fases.05_experimentos.Rendimiento.scripts.run_triple_model_coexistence_smoke")
+MAXIMUM_SWAP_GROWTH_BEFORE_VLM_BYTES = run_triple_model_coexistence_smoke.MAXIMUM_SWAP_GROWTH_BEFORE_VLM_BYTES
+MINIMUM_RAM_BEFORE_VLM_BYTES = run_triple_model_coexistence_smoke.MINIMUM_RAM_BEFORE_VLM_BYTES
+own_processes_only = run_triple_model_coexistence_smoke.own_processes_only
+phase = run_triple_model_coexistence_smoke.phase
+refresh_manifest = run_triple_model_coexistence_smoke.refresh_manifest
 
 
 class TripleCoexistenceRunnerTests(unittest.TestCase):

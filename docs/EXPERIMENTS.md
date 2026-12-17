@@ -1,5 +1,35 @@
 # Registro de experimentos
 
+## Pruebas de diálogo sin el expediente visual privado
+
+**17 de diciembre, 01:52 CET.** Se trasladaron catorce programas y se actualizaron quince ficheros de pruebas. Un programa pasó a la fase 3, tres a la 4 y diez a la 5. Seis conservaron sus bytes, incluidos el planificador de la descarga de DQ-Pilot, el validador de traducción y la comprobación de caché Triton. Se verificó la existencia de las copias de programa que usan las 228 referencias históricas. Detalle del movimiento (evidencia local).
+
+El primer pase en copia aislada dio 117 pruebas superadas y tres fallos. El segundo pase de asociaciones y diálogo (evidencia local) dio 39 de 39 y once subpruebas. Se aportó el commit de Git y se sustituyó el expediente privado del caso unitario por el ejemplo ya utilizado por la misma prueba visual. El caso H27 (evidencia local) pasó con PyTorch 2.11.0 y Transformers 5.9.0. El balance entre ambos entornos es de 120 pruebas distintas superadas, once subpruebas y nueve omisiones por tres montajes opcionales y seis pruebas de archivos históricos. Sin descargas, modelos cargados ni permisos nuevos.
+
+## Interrupción entre el cierre y la pausa
+
+**17 de diciembre, 01:46 CET.** El ensayo sin despacho (evidencia local) reprodujo dos fallos. Un envío de resultado desconocido (`PGX_SUBMISSION_OUTCOME_UNKNOWN`) abrió ocho filas de desarrollo. Una salida temporal del hijo justo después del veto consumió el reinicio automático y permitió abrir la siguiente fila. El segundo supuesto se probó con el código de salida 75.
+
+El [ejecutor](../src/tfg_phase0/factorial_execution.py) conserva la decisión de parada en el error del terminal protegido. El [controlador](../scripts/run_factorial_runtime.py) consulta ese terminal antes de relanzar el proceso. Siete comprobaciones (evidencia local) superadas. La reapertura autorizada conserva el primer cierre y permite pasar a la siguiente fila. El fallo sigue contado una sola vez. No se accedió a PGX ni se invocaron modelos.
+
+## Permiso y terminal del prefijo en una reanudación
+
+**17 de diciembre, 01:42 CET.** Al proponer sesiones se fija el UUID antes de firmar el permiso. Se reprodujo una aceptación indebida (evidencia local) al presentar un terminal de texto con el permiso de otra fila. El adaptador coteja ahora las operaciones de texto, recuperación y preguntas de la trayectoria base contra el permiso propio y el recibo de cierre liberado. Usa el documento ya publicado por el emisor tanto al proyectar como al reabrir. No solicita otra operación.
+
+Se superaron cuatro comprobaciones dirigidas (evidencia local), incluido el rechazo de un recibo resellado de otra operación. Solo se usaron datos de prueba. Sigue pendiente comparar dos recorridos nativos equivalentes antes de reutilizar en campaña. Se conserva el corte anterior de 2.286 rutas con 621 cambios y 488 orígenes retirados, verificado por restauración a la 01:40 CET.
+
+## Programas con pruebas como únicos consumidores
+
+**17 de diciembre, 01:34 CET.** Se trasladaron 24 programas, uno de asociaciones del catálogo, dos de integración y 21 de experimentos. Se actualizaron 23 ficheros de pruebas. Los 196 usos históricos conservan un programa propio de la misma revisión. Seis programas conservan sus bytes y en los otros 18 solo cambió la profundidad de la ruta a la raíz. El [índice de movimientos](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) identifica las rutas.
+
+El contraste dirigido (evidencia local) dio 59 pruebas superadas y 14 omitidas por ausencia de siete lotes históricos. Se usaron nombres de prueba en DQ-DEV 6.7. La comprobación de Qwen de DQ-Pilot 28 se invocó como módulo desde la raíz. Sin inferencias, sesiones ni acceso a fotografías. [Condiciones de reproducción](../fases/05_experimentos/DialogueVPR/README.md#reproducción-por-actividad).
+
+## Abstención de Q1 y comparación de E0 con E1
+
+**17 de diciembre, 01:23 CET.** Se cotejaron las huellas de las dos entradas de desarrollo entregadas a DQ para el primer intento de Q2. El historial admitido de cada una contiene la misma respuesta literal de Q1. Ambas coinciden íntegramente con la abstención prevista por el [observador](../src/tfg_phase0/factorial_observer.py). El primer intercambio consumió una generación y el segundo recuperó su resultado. Una abstención generada por el modelo se contabiliza como llamada física en su origen. Se conserva el turno sin atribuirle nueva evidencia perceptiva.
+
+En el expediente de las 00:41 las dos proyecciones de CT2L coinciden con las huellas de salida de sus terminales. Con CPU, precisión FP32 y cuatro hilos se obtuvo la misma huella de texto para la recuperación, los mismos 1.671 registros ordenados con sus puntuaciones, la misma reserva de 50 y el mismo Top-10. E1 acredita el tratamiento de la abstención. La comparación no permite inferir precisión geográfica ni sustituye el Top-10 de E3. La [conciliación privada](FACTORIAL_SIMULATED_OBSERVER.md#contabilidad-de-q1-después-del-veto-de-q2) de B-11 sigue pendiente.
+
 ## Duración del prefijo de V05 y rotación de presupuesto
 
 **17 de diciembre, 01:14–01:16 CET.** Dos lecturas del observador delimitan 933,648 s de la [sesión que terminó en Q2](#conciliación-de-las-dos-entregas-de-q1-y-del-veto-de-q2). Las nueve reservas del supervisor se cotejaron con las huellas de los terminales. Se mide desde `reserved_at` hasta la fecha de escritura del recibo terminal. Las dos revisiones usan las fechas de escritura de la intención del trabajador y del terminal. Son duraciones observadas del trámite completo de cada operación. Incluyen esperas, carga y liberación. El tiempo de inferencia puro no se puede deducir de estos intervalos.
@@ -15,6 +45,10 @@
 DQ acumuló 438,429 s en los cinco intentos, incluido el veto. Los 0,008571 s del intercambio recuperado no se añaden al tiempo de generación original para estimar una generación nueva. La consulta está incompleta. No se extrapola a la campaña.
 
 En un directorio temporal con recibos de prueba se cotejó la sustitución de un presupuesto vencido conservando las dos entregas de Q1. Se rechazaron los cinco cambios ensayados por solapamiento temporal, gasto adicional, incremento del máximo, sustitución de la prueba de cuenta o copia previa divergente. El presupuesto instalado quedó intacto. La [activación](PGX_ACTIVACION_OPERATIVA.md#relevo-administrativo-del-17-a-las-06-horas) exige una lectura nueva bajo la identidad del observador.
+
+## Restauración y respaldo de la exportación por etapa
+
+**17 de diciembre, 01:21–01:24 CET.** La restauración del incremento conservó las 2.286 rutas propias. El inventario dio `b8110cef3838b0bed3c995647a6da6f816d23092c83e6600e604cfd1c3559ce4`. La [copia adicional](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d1ed0613e7407f767a216b79d5503a8451db3d17) parte del [respaldo de la conciliación](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/8cbc2a28a29b5cb3932201cffc0fbaa4f76df979). El árbol descargado `6a2e25237f285dd1f984660274ca4d3f4909d8fd` coincide con las 2.312 rutas públicas previstas. Se revisaron 16 modificaciones y 18 traslados. Pasaron 19 comprobaciones dirigidas desde la selección pública. Se mantuvo `main` sin cambios.
 
 ## Primeros diez candidatos por ronda y refinamiento
 
@@ -5691,12 +5725,12 @@ uno visible cuya durabilidad no ha podido confirmarse. Los comandos de
 verificación conservados son:
 
 ```bash
-.venv-geo/bin/python -B scripts/materialize_f3_bundle.py \
+.venv-geo/bin/python -B fases/03_catalogo/Asociaciones/scripts/materialize_f3_bundle.py \
   --manifest data/processed/catalog/manifest-50m.json \
   --snapshot-dir data/raw/osm/snapshots/osm-madrid-pilot-osmxml-sha256-f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141 \
   --report-json results/generated/f3/madrid-50m-cache-hit.json
 
-.venv-geo/bin/python -B scripts/materialize_f3_bundle.py \
+.venv-geo/bin/python -B fases/03_catalogo/Asociaciones/scripts/materialize_f3_bundle.py \
   --manifest data/processed/catalog/manifest-25m.json \
   --snapshot-dir data/raw/osm/snapshots/osm-madrid-pilot-osmxml-sha256-f2152555c742ab5fbe54b02fe7145c144757d00ed3941695856db9a52b983141 \
   --report-json results/generated/f3/madrid-25m-cache-hit.json

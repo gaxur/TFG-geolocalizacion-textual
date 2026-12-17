@@ -34,14 +34,14 @@ El [montaje](../scripts/pgx_mount_worker.py) aplica el perfil mediante `aa-exec`
 
 **Resultado de las sondas.** La [prueba del namespace](../fases/04_integracion_ia/Infraestructura/tests/test_pgx_mount_worker.py) y el montaje completo sin pesos (evidencia local) acreditaron escritura y relectura en un hilo propio. Se denegaron ambos nombres del líder, los dos ajustes de OOM, memoria, atributos, planificación y borrado de referencias. Sin el perfil también se denegó el cambio del hilo. Se probaron tuberías y salida de unidad de usuario, PID, mapas de UID, DQ56, capacidades nulas, testigo excluido y retirada del montaje. Este resultado corresponde al operador de desarrollo. No acredita todavía el lanzador de sistema de Atlas ni `torch.cuda.init()`.
 
-1. Conservar el alcance exclusivo actualizado (evidencia local) y contrastar el inventario del intérprete con el de la futura entrega. La [sonda supervisada](../scripts/run_pgx_cuda_driver_probe.py) admite `--prepare` con un archivo privado nuevo. Verifica 22.172 archivos, incluidos los dos sellos de Python antes y después de la actualización de Ubuntu. Un cambio de fuentes exige preparar otro alcance.
+1. Conservar el alcance exclusivo actualizado (evidencia local) y contrastar el inventario del intérprete con el de la futura entrega. La [sonda supervisada](../fases/04_integracion_ia/Infraestructura/scripts/run_pgx_cuda_driver_probe.py) admite `--prepare` con un archivo privado nuevo. Verifica 22.172 archivos, incluidos los dos sellos de Python antes y después de la actualización de Ubuntu. Un cambio de fuentes exige preparar otro alcance.
 2. Solo para la alternativa exclusiva, en una ventana libre de contextos CUDA externos, comprobar StageLease, exclusión del pipeline y ausencia de modelos en Ollama. El operador autorizado puede ejecutar el bloque inferior exclusivamente para la sonda sin pesos. Vuelve a verificar los montajes y el preflight antes de emitir la autorización nativa de cinco minutos. Un paquete existente impide repetir el lanzamiento. Ante un fallo conservar el paquete y conciliar el estado antes de seguir.
 3. Exigir inicialización única, GB10, BF16, ATS, cierre y liberación verificados. Recalificar el montaje y las fuentes con custodia y el intermediario de sistema. Solo entonces emitir un E0 nuevo de desarrollo por la vía autorizada. Verificar texto antes de CT2L. No repetir designación, publicación, continuación ni consumo de V04. R3 permanece aparte.
 
 ```bash
 PYTHONPATH=.:src:backend:scripts:tests \
   .runtime/mvp-general-development/ventana-1400-1312/entorno/bin/python -B \
-  scripts/run_pgx_cuda_driver_probe.py .runtime/atlas-pgx-1512/exclusiva.json \
+  fases/04_integracion_ia/Infraestructura/scripts/run_pgx_cuda_driver_probe.py .runtime/atlas-pgx-1512/exclusiva.json \
   --run-approved-sha256 3641a5ee06a7f87a2f42bd34e89aa10eb06de330cf2ea1bb3243f1517b467571
 ```
 

@@ -454,7 +454,7 @@ def main() -> int:
     if not 0 <= args.max_gpu_utilization_percent <= 100:
         parser.error("la utilizacion GPU maxima debe estar entre 0 y 100")
 
-    project_root = Path(__file__).resolve().parent.parent
+    project_root = Path(__file__).resolve().parents[4]
     cvg_text_root = project_root / "external/CVG-Text"
     python = project_root / ".venv-cvgtext/bin/python"
     checkpoint = cvg_text_root / "checkpoints/CLIP-L_14@336" / CHECKPOINT_NAME

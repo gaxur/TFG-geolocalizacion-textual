@@ -11,18 +11,19 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.materialize_f3_bundle import (
-    ENTRYPOINT_PATH,
-    F3ReportError,
-    ROOT,
-    _git_state,
-    _link_fd_noreplace,
-    _prepare_report_destination,
-    _publish_report,
-    _sha256,
-    build_parser,
-    materialize,
-)
+from importlib import import_module
+
+materialize_f3_bundle = import_module("fases.03_catalogo.Asociaciones.scripts.materialize_f3_bundle")
+ENTRYPOINT_PATH = materialize_f3_bundle.ENTRYPOINT_PATH
+F3ReportError = materialize_f3_bundle.F3ReportError
+ROOT = materialize_f3_bundle.ROOT
+_git_state = materialize_f3_bundle._git_state
+_link_fd_noreplace = materialize_f3_bundle._link_fd_noreplace
+_prepare_report_destination = materialize_f3_bundle._prepare_report_destination
+_publish_report = materialize_f3_bundle._publish_report
+_sha256 = materialize_f3_bundle._sha256
+build_parser = materialize_f3_bundle.build_parser
+materialize = materialize_f3_bundle.materialize
 from src.tfg_phase0.catalog import build_catalog, write_manifest
 from src.tfg_phase0.config import load_region_config
 from src.tfg_phase0.f3_bundle import F3BundleConflictError
@@ -64,8 +65,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
         )
         self.output = self.root / "processed"
         self.report_root = self.root / "reports"
-        self.report_root_patcher = patch(
-            "scripts.materialize_f3_bundle.REPORT_ROOT", self.report_root
+        self.report_root_patcher = patch.object(
+            materialize_f3_bundle, "REPORT_ROOT", self.report_root
         )
         self.report_root_patcher.start()
         self.report_root.mkdir(parents=True)
@@ -123,7 +124,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
         self.assertEqual(report["validation_status"], "PASS")
         self.assertEqual(report["manifest"]["candidate_count"], 253)
         self.assertEqual(set(report["file_sha256"]), set(F3_BUNDLE_FILES))
-        self.assertEqual(report["entrypoint"]["logical_path"], "scripts/materialize_f3_bundle.py")
+        self.assertEqual(report["entrypoint"]["logical_path"], "fases/03_catalogo/Asociaciones/scripts/materialize_f3_bundle.py")
         self.assertEqual(report["entrypoint"]["sha256"], _sha256(ENTRYPOINT_PATH))
         self.assertEqual(report["traceability_captured_at"], "start")
         self.assertIsInstance(report["git_dirty"], bool)
@@ -220,14 +221,14 @@ class MaterializeF3BundleTests(unittest.TestCase):
         directory.mkdir()
         self.assert_report_rejected_without_publication(directory, FileExistsError)
 
-        with patch("scripts.materialize_f3_bundle.os.access", return_value=False):
+        with patch.object(materialize_f3_bundle.os, "access", return_value=False):
             self.assert_report_rejected_without_publication(
                 self.report_root / "denied.json", PermissionError
             )
 
     def test_report_failure_after_publication_is_explicit(self):
-        with patch(
-            "scripts.materialize_f3_bundle._publish_report",
+        with patch.object(
+            materialize_f3_bundle, "_publish_report",
             side_effect=OSError("report write failed"),
         ):
             with self.assertRaises(F3ReportError) as captured:
@@ -256,7 +257,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
 
         failed = self.report_root / "failed.json"
         destination = _prepare_report_destination(self.args(report_json=failed))
-        with patch("scripts.materialize_f3_bundle._link_fd_noreplace", side_effect=OSError("link failed")):
+        with patch.object(materialize_f3_bundle, "_link_fd_noreplace", side_effect=OSError("link failed")):
             try:
                 with self.assertRaisesRegex(Exception, "link failed") as captured:
                     _publish_report(destination, report)
@@ -278,8 +279,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
         real_parent.mkdir()
         symlink_parent = self.root / "symlink-parent"
         symlink_parent.symlink_to(real_parent, target_is_directory=True)
-        with patch(
-            "scripts.materialize_f3_bundle.REPORT_ROOT", symlink_parent / "f3"
+        with patch.object(
+            materialize_f3_bundle, "REPORT_ROOT", symlink_parent / "f3"
         ):
             self.assert_report_rejected_without_publication(
                 symlink_parent / "f3" / "report.json", OSError
@@ -311,8 +312,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
     def test_fsync_failure_after_link_reports_visible_unknown_durability(self):
         destination = _prepare_report_destination(self.args())
         try:
-            with patch(
-                "scripts.materialize_f3_bundle._fsync_report_directory",
+            with patch.object(
+                materialize_f3_bundle, "_fsync_report_directory",
                 side_effect=OSError("fsync failed"),
             ):
                 with self.assertRaisesRegex(Exception, "durabilidad no confirmada") as captured:
@@ -324,8 +325,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
             destination.close()
 
     def test_materialize_exposes_visible_report_with_unknown_durability(self):
-        with patch(
-            "scripts.materialize_f3_bundle._fsync_report_directory",
+        with patch.object(
+            materialize_f3_bundle, "_fsync_report_directory",
             side_effect=OSError("fsync failed"),
         ):
             with self.assertRaises(F3ReportError) as captured:
@@ -340,8 +341,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
     def test_primary_report_error_survives_cleanup_failure(self):
         destination = _prepare_report_destination(self.args())
         try:
-            with patch("scripts.materialize_f3_bundle._link_fd_noreplace", side_effect=OSError("primary")), patch(
-                "scripts.materialize_f3_bundle._close_report_fd", side_effect=OSError("cleanup failed")
+            with patch.object(materialize_f3_bundle, "_link_fd_noreplace", side_effect=OSError("primary")), patch.object(
+                materialize_f3_bundle, "_close_report_fd", side_effect=OSError("cleanup failed")
             ):
                 with self.assertRaisesRegex(Exception, "primary") as captured:
                     _publish_report(destination, {"status": "PASS"})
@@ -362,7 +363,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
                     raise OSError("cleanup failed")
                 return original_close(descriptor)
 
-            with patch("scripts.materialize_f3_bundle._close_report_fd", side_effect=fail_once):
+            with patch.object(materialize_f3_bundle, "_close_report_fd", side_effect=fail_once):
                 with self.assertRaisesRegex(Exception, "cleanup failed") as captured:
                     _publish_report(destination, {"status": "PASS"})
             self.assertTrue(captured.exception.report_published)
@@ -372,11 +373,11 @@ class MaterializeF3BundleTests(unittest.TestCase):
             destination.close()
 
     def test_directory_close_failure_preserves_primary_or_reports_published_state(self):
-        with patch(
-            "scripts.materialize_f3_bundle._publish_report",
+        with patch.object(
+            materialize_f3_bundle, "_publish_report",
             side_effect=OSError("primary"),
         ), patch.object(
-            __import__("scripts.materialize_f3_bundle", fromlist=["ReportDestination"]).ReportDestination,
+            materialize_f3_bundle.ReportDestination,
             "close",
             side_effect=OSError("close failed"),
         ):
@@ -384,9 +385,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
                 materialize(self.args())
         self.assertIn("close failed", " ".join(captured.exception.__notes__))
 
-        original_close = __import__(
-            "scripts.materialize_f3_bundle", fromlist=["ReportDestination"]
-        ).ReportDestination.close
+        original_close = materialize_f3_bundle.ReportDestination.close
         calls = 0
 
         def close_after_real(destination):
@@ -397,7 +396,7 @@ class MaterializeF3BundleTests(unittest.TestCase):
 
         second_report = self.report_root / "close-failure.json"
         with patch.object(
-            __import__("scripts.materialize_f3_bundle", fromlist=["ReportDestination"]).ReportDestination,
+            materialize_f3_bundle.ReportDestination,
             "close",
             new=close_after_real,
         ):
@@ -411,8 +410,8 @@ class MaterializeF3BundleTests(unittest.TestCase):
     def test_traceability_is_captured_before_pipeline(self):
         states = iter(({"commit": "start", "dirty": False}, {"commit": "end", "dirty": True}))
         hashes = iter(("start-hash", "end-hash"))
-        with patch("scripts.materialize_f3_bundle._git_state", side_effect=lambda: next(states)), patch(
-            "scripts.materialize_f3_bundle._sha256",
+        with patch.object(materialize_f3_bundle, "_git_state", side_effect=lambda: next(states)), patch.object(
+            materialize_f3_bundle, "_sha256",
             side_effect=lambda path: next(hashes) if path == ENTRYPOINT_PATH else "file-hash",
         ):
             report = materialize(self.args())
@@ -444,13 +443,13 @@ class MaterializeF3BundleTests(unittest.TestCase):
             second.close()
 
     def test_git_state_reports_clean_and_dirty(self):
-        with patch(
-            "scripts.materialize_f3_bundle.subprocess.check_output",
+        with patch.object(
+            materialize_f3_bundle.subprocess, "check_output",
             side_effect=["abc123\n", ""],
         ):
             self.assertEqual(_git_state(), {"commit": "abc123", "dirty": False})
-        with patch(
-            "scripts.materialize_f3_bundle.subprocess.check_output",
+        with patch.object(
+            materialize_f3_bundle.subprocess, "check_output",
             side_effect=["abc123\n", " M file\n"],
         ):
             self.assertEqual(_git_state(), {"commit": "abc123", "dirty": True})

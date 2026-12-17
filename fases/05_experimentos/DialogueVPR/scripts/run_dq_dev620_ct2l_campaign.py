@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,subprocess,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[4]
 def main():
  p=argparse.ArgumentParser();p.add_argument('--campaign-root',type=Path,required=True);p.add_argument('--resource-preflight',type=Path,required=True);p.add_argument('--resource-root',type=Path,required=True);p.add_argument('--clip-weights',type=Path,required=True);a=p.parse_args();derived=json.loads((a.campaign_root/'derived-authorizations.json').read_text())
  if derived['status']!='AUTHORIZED_NOT_CONSUMED' or derived['maximum_calls']!=6 or derived['automatic_retries']!=0:raise SystemExit('derived authorizations incompatible')

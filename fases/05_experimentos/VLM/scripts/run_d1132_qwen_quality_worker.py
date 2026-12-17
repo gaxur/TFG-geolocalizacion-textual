@@ -4,7 +4,7 @@
 from __future__ import annotations
 import argparse,hashlib,json,resource,sys,time
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes,finalize_json_atomic
 from src.tfg_phase0.qwen_visual_quality_verifier import LocalQwenVisualQualityVerifier
 from src.tfg_phase0.visual_quality_gate import quality_prompt,quality_schema

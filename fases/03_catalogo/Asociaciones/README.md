@@ -227,7 +227,7 @@ actores externos.
 
 #### F3.8: generación real
 
-Está implementada mediante `scripts/materialize_f3_bundle.py`, que recibe un
+Está implementada mediante `fases/03_catalogo/Asociaciones/scripts/materialize_f3_bundle.py`, que recibe un
 manifest F1 explícito y el snapshot F2 local, ejecuta el pipeline F3.2-F3.6 y
 una validación integral posterior, apoyándose en la campaña F3.7 previamente
 superada. Registra fuera del bundle tiempos, tamaños, hashes, pico RSS, commit,

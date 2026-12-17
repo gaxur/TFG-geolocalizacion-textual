@@ -816,6 +816,26 @@ def test_factorial_proposal_binds_one_permission_per_row_without_dispatch(tmp_pa
             with pytest.raises(dialogue_pgx.StageStopped):
                 worker._ticket(op)
 
+    # La propuesta conserva el UUID cuando cambia el permiso de una misma fila.
+    from backend.atlas_api.factorial_adapter import FactorialSessionAdapter
+
+    store = SimpleNamespace(workers=SimpleNamespace(ports={"text": worker}))
+    adapter = FactorialSessionAdapter(store, profile, campaign_sha=approved["sha256"],
+                                      responses=tmp_path, reuse_prefixes=True)
+    job = approved["jobs"][0]
+    receipt = fixture_receipt(ticket["operation_sha256"])
+    telemetry = dict(supervisor_terminal=receipt, pgx_authority_sha256=pins[first])
+    terminal = dict(**op, status="SUCCEEDED", released=True, telemetry=telemetry)
+    record = dict(operation=op, status="SUCCEEDED", terminal=terminal)
+    base = dict(id=first, workers=[record], status="completed")
+    assert not adapter._verify_prefix(base, job)
+    telemetry["pgx_authority_sha256"] = pins[other]
+    with pytest.raises(ValueError, match="permiso"):
+        adapter._verify_prefix(base, job)
+    telemetry.update(pgx_authority_sha256=pins[first], supervisor_terminal=fixture_receipt("d" * 64))
+    with pytest.raises(ValueError, match="PGX_TERMINAL_DIVERGENT"):
+        adapter._verify_prefix(base, job)
+
 
 def test_human_dialogue_config_keeps_protected_dispatch_without_an_observer(tmp_path, monkeypatch):
     config = {

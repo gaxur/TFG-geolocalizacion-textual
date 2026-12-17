@@ -11,7 +11,13 @@ import pytest
 from research.dq_pilot53_supervisor import VisualSupervisor, launch_plan
 from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_v1 import ContractError, Terminal
-from scripts.run_dq_pilot58_historical import HISTORICAL, HistoricalSupervisor, make_expected, open_package
+from importlib import import_module
+
+run_dq_pilot58_historical = import_module("fases.05_experimentos.DialogueVPR.scripts.run_dq_pilot58_historical")
+HISTORICAL = run_dq_pilot58_historical.HISTORICAL
+HistoricalSupervisor = run_dq_pilot58_historical.HistoricalSupervisor
+make_expected = run_dq_pilot58_historical.make_expected
+open_package = run_dq_pilot58_historical.open_package
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes
 from tests.test_dq_pilot53_supervisor import snapshot, write_output
 

@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 REPORT_ROOT = ROOT / "results/generated/f3"
 REPORT_FORMAT_VERSION = "f3-materialization-report-v1"
 ENTRYPOINT_PATH = Path(__file__).resolve()

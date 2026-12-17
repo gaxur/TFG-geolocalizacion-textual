@@ -98,13 +98,13 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 231 | Dos análisis de frecuencia y observación salen del paquete. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 91 | Se trasladan 391 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 422 | Salen 315 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 285 con consumidores identificados y 48 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 384 | Salen 353 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 247 con consumidores identificados y 48 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
 | `research` | 82 | 71 | Once módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 46 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
 | `config` | 132 | 96 | 36 plantillas o protocolos se vinculan a sus evaluaciones. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **938** | **830 entradas menos, un 46,9 %**. |
-| `fases` | 238 | 1.027 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 815 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| **Seis carpetas** | **1.768** | **900** | **868 entradas menos, un 49,1 %**. |
+| `fases` | 238 | 1.065 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 853 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
 Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
 
@@ -119,6 +119,10 @@ El lote de las 21:03 añade 112 movimientos. Dos pruebas pasan a la fase 2, cinc
 Las 91 entradas de `tests/` se reparten entre 47 con consumidores, 21 archivos de prueba compartidos, un lector común, dos puntos de entrada de navegador, la prueba de Fase 0 referenciada en la guía de agentes y 19 rutas que aún figuran en programas históricos locales. Estas últimas pueden trasladarse una vez comprobados sus invocadores o su recuperación desde la revisión correspondiente.
 
 #### Programas por fase y componente
+
+Los [14 programas de preparación, diálogo y evaluación](../../../docs/EXPERIMENTS.md#pruebas-de-diálogo-sin-el-expediente-visual-privado) se trasladaron con sus pruebas. Los [saldos históricos de espacio](../../05_experimentos/DialogueVPR/tests/test_dq_pilot3_storage_plan.py) se reproducen en una carpeta temporal vacía. Rutas y huellas (evidencia local).
+
+Los [24 programas de catálogo, integración y ensayos](../../../docs/EXPERIMENTS.md#programas-con-pruebas-como-únicos-consumidores) conservan sus huellas y dependencias de prueba (evidencia local). Las copias históricas de estos programas que documentan ejecuciones anteriores permanecen con su revisión de origen.
 
 Las [18 herramientas de catálogo, integración y experimentos](../../../docs/EXPERIMENTS.md#programas-de-catálogo-integración-y-experimentos) se invocan como módulos desde la raíz. El [inventario](rutas.csv) identifica el destino de cada programa. Para obtener el nombre del módulo se quita la extensión `.py` y se cambia cada barra por un punto. Las ayudas que enumeran escenas de un archivo histórico siguen necesitando ese archivo.
 
@@ -291,7 +295,7 @@ El archivo local (evidencia local) de 900 programas se verificó en dos destinos
 
 #### Recuperación de los cambios posteriores a la reorganización
 
-La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 464 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
+La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 502 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.
 
 ```bash
 set -eu
@@ -331,6 +335,8 @@ Reservar una ruta corta, vacía y exclusiva para `--basetemp`. Pytest vacía el 
 [Resultados y alcance](../../../docs/EXPERIMENTS.md#redistribución-física-y-reanudación-de-e0) · [Condiciones de cierre](../../../docs/TFG_COMPLETION_ROADMAP.md#organización-física-obligatoria-por-fase-y-componente). Las pruebas de software y el ensayo de las ocho configuraciones con respuestas locales son independientes de las acreditaciones físicas.
 
 #### Comprobación independiente de las pruebas trasladadas
+
+La lista de CPU incluye el [paquete de asociaciones](../../03_catalogo/Asociaciones/tests/test_materialize_f3_bundle.py), el [diálogo por fases](../../04_integracion_ia/DialogueVPR/tests/test_dialogue_phased_runtime.py), la reserva de espacio y la validación del plan de traducción. La primera prueba consulta el commit de Git. La [comprobación de la selección de dispositivo en H27](../../05_experimentos/DialogueVPR/tests/test_dq_q1_h27_direct.py) requiere además PyTorch y Transformers. Sustituye la carga de pesos y el acceso a CUDA por dobles de prueba.
 
 Los casos de CT2L usan las 253 identidades del [catálogo sintético](../../../tests/catalogo_sintetico.py) al validar contratos de orden, empates y reanudación. La prueba de H26 sigue necesitando los identificadores originales y la huella de su estado. Las pruebas de comparación de tres variantes comparten un [lector del calendario congelado](../../conftest.py). El calendario y el esquema ausentes dejan sus casos marcados como omitidos. Los insumos presentes con huella incompatible producen un fallo.
 
@@ -404,6 +410,7 @@ Cada fila añade un cambio al [respaldo de desarrollo](https://github.com/gaxur/
 | 16 | [`ae697ef9a`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/ae697ef9a9259c80aa9ea97877abee31189b2760) | Primer intercambio hasta E1, revisión del veto de Q2, cartografía y métricas en sus fases |
 | 17 | [`a00c096f8`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/a00c096f8a56896c55152f046d90c54788f8e367) | Recuperación de Q1, veto en Q2, relevo del VLM y 24 traslados |
 | 18 | [`8cbc2a28a`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/8cbc2a28a29b5cb3932201cffc0fbaa4f76df979) | Conciliación de las dos entregas de Q1, veto de telemetría de Q2 y trece pruebas por componente |
+| 19 | [`d1ed0613e`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/d1ed0613e7407f767a216b79d5503a8451db3d17) | Parada entre variantes, órdenes por ronda y traslado de dieciocho programas |
 
 Los paquetes locales de intervención, credenciales, sesiones, fotografías, datos bajo custodia, pesos, entornos, cachés y resultados voluminosos quedan fuera de estas copias. La restauración del [incremento local](#recuperación-de-los-cambios-posteriores-a-la-reorganización) conserva el estado de trabajo por separado. La revisión que se use para la evaluación se fijará tras acreditar el recorrido y cerrar las referencias científicas.
 

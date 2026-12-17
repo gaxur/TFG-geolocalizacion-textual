@@ -23,7 +23,7 @@ def test_supervised_launchers_use_same_checkout_independent_root(tmp_path):
     root = common.resolve().parent/'.runtime'/'stagelease'
     body = '''
 from research.dq_supervised_qwen_cpu import StageLease as qwen
-from scripts.run_dq_supervised_ct2l import StageLease as ct2l
+from importlib import import_module\nct2l = import_module('fases.05_experimentos.CT2L.scripts.run_dq_supervised_ct2l').StageLease
 from scripts.run_dq_pilot56_host import StageLease as dialogue
 print(*(cls.for_host().root for cls in (qwen, ct2l, dialogue)), sep='\\n')
 '''

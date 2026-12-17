@@ -849,11 +849,13 @@ La aplicación ordinaria contiene repeticiones y sesiones interrumpidas. El pilo
 
 ### Reproducción por actividad
 
+Para contrastar los resultados visuales de DQ-DEV 6.8 a 6.11, `TFG_DQ_ARCHIVE` apunta al directorio padre de los lotes históricos de piloto y ejecución. El [lector de pruebas](../../conftest.py) busca por defecto en `opencode` bajo el directorio temporal. Omite las comprobaciones sin lote predeterminado y falla si falta un lote solicitado de forma explícita. DQ-DEV 6.7 admite nombres de archivo de prueba con `TFG_DIALOGUE_TEST_DATA=synthetic` para comprobar el contrato sin fotografías. Esta opción carece de valor como evidencia de inferencia.
+
 [Análisis](Analisis/) reúne los contrastes de recuperación, fundamentación y respuestas. [Configuración](config/) conserva los protocolos de la cohorte correspondiente. La [implementación](../../04_integracion_ia/DialogueVPR/README.md) define cómo se formula cada pregunta y se valida su respuesta.
 
 Las [pruebas del componente](tests/) se distinguen de los [antecedentes de DQ-DEV y DQ-Pilot](Archivo/tests/). Estos últimos conservan el `conftest.py`, referencias a expedientes de la instalación original y condiciones sobre contenedores ya retirados. La lista de CPU selecciona solo casos reproducibles o con ausencia documentada de insumos. Para consultar la interfaz de validación desde la raíz se usa `python3 -m fases.05_experimentos.DialogueVPR.Analisis.validate_d1071_grounding_review --help`. Los preparadores archivados conservan su cohorte y sus límites de uso.
 
-Los [programas históricos de este componente](scripts) se invocan desde la raíz. Para consultar los parámetros de [`build_dialogue_development_cohort.py`](scripts/build_dialogue_development_cohort.py) ejecutar `python -B -m fases.05_experimentos.DialogueVPR.scripts.build_dialogue_development_cohort --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
+Los [programas de ensayo](scripts/) y [validadores históricos](Archivo/) se invocan desde la raíz. Para consultar los parámetros de [`build_dialogue_development_cohort.py`](scripts/build_dialogue_development_cohort.py) ejecutar `python -B -m fases.05_experimentos.DialogueVPR.scripts.build_dialogue_development_cohort --help`. El [índice de movimientos](../../06_analisis_documentacion/Reproducibilidad/rutas.csv) conserva las rutas de las revisiones anteriores.
 
 ## 21. Evidencias
 

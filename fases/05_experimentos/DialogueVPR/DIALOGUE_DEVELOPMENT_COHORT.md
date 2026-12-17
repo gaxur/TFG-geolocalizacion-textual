@@ -40,7 +40,7 @@ rankings. No equivale a la posición exacta de una persona.
 
 ## Recogida secuencial
 
-[`scripts/render_dialogue_development_turn.py`](../../../scripts/render_dialogue_development_turn.py)
+[`fases/05_experimentos/DialogueVPR/scripts/render_dialogue_development_turn.py`](scripts/render_dialogue_development_turn.py)
 genera un paquete HTML para un único turno. Presenta:
 
 - imagen con identidad y hash conservados en `turn.json`;

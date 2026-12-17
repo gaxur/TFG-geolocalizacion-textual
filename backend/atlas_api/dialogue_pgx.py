@@ -159,6 +159,21 @@ class PGXWorkerPort:
             raise StageStopped("PGX_OPERATION_DIVERGENT")
         return ticket
 
+    def verify_prefix_terminal(self, operation, terminal):
+        """Contrastar el permiso y el cierre de origen sin solicitar otro despacho."""
+        try:
+            ticket = self._ticket(operation)
+        except (StagePending, StageStopped) as error:
+            raise ValueError("Falta el permiso original del prefijo de PGX") from error
+        telemetry = terminal.get("telemetry", {})
+        if telemetry.get("pgx_authority_sha256") != ticket["authority_sha256"]:
+            raise ValueError("El terminal del prefijo corresponde a otro permiso de PGX")
+        receipt = telemetry.get("supervisor_terminal")
+        verify_terminal(receipt, ticket["operation_sha256"])
+        if (terminal.get("released") is not True or terminal.get("status") != "SUCCEEDED"
+                or receipt["status"] != "SUCCEEDED" or "output_sha256" not in receipt):
+            raise ValueError("El prefijo de PGX requiere una salida admitida y liberada")
+
     def _recover_reserved(self, key):
         # Si la conexión se perdió tras la reserva, el supervisor puede
         # seguir ejecutando esa operación. El lock protege su único despacho.

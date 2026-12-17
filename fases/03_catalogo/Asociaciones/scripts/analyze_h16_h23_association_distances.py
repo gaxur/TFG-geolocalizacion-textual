@@ -4,7 +4,7 @@
 from __future__ import annotations
 import argparse,collections,hashlib,json,math,sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from src.tfg_phase0.crs import wgs84_to_epsg25830
 
 BANDS=((0,25,"0-25"),(25,50,"25-50"),(50,100,"50-100"),(100,150,"100-150"),(150,float("inf"),">150"))

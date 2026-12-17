@@ -96,7 +96,7 @@ class DialogueDevelopmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
             root = Path(temporary); cohort_path = root / "cohort.json"; session_path = root / "session.json"; output = root / "turn"
             cohort_path.write_text(json.dumps(self.cohort, ensure_ascii=False)); session_path.write_text(json.dumps(session, ensure_ascii=False))
-            result = subprocess.run([sys.executable, str(ROOT / "scripts/render_dialogue_development_turn.py"), "--cohort", str(cohort_path), "--session", str(session_path), "--output-root", str(output)], capture_output=True, text=True)
+            result = subprocess.run([sys.executable, str(ROOT / "fases/05_experimentos/DialogueVPR/scripts/render_dialogue_development_turn.py"), "--cohort", str(cohort_path), "--session", str(session_path), "--output-root", str(output)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             page = (output / "respond.html").read_text(); self.assertEqual(page.count("<h2>Pregunta</h2>"), 1); self.assertNotIn("preguntas futuras", page.split("<script")[0].casefold().replace("no incluye preguntas futuras", ""))
             scripts = re.findall(r"<script(?:[^>]*)>(.*?)</script>", page, re.S); code = "\n".join(value for value in scripts if not value.lstrip().startswith("{")); js = root / "turn.js"; js.write_text(code)

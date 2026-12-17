@@ -21,7 +21,7 @@ def main() -> int:
     if not a.runtime_output_parent.is_dir() or a.runtime_output_parent.is_symlink():raise SystemExit('parent output D115.2 inválido')
     probe(a.runtime_output_parent)
     if 'torch' in sys.modules or 'xgrammar' in sys.modules:raise SystemExit('probe output importó runtime de modelo')
-    wrapper=self_path.with_name('run_d1151_xgrammar_semantic_gpu_worker.py')
+    wrapper=self_path.resolve().parents[4] / 'scripts/run_d1151_xgrammar_semantic_gpu_worker.py'
     if auth['components']['wrapper_sha256']!=sha(wrapper):raise SystemExit('wrapper D115.2 incompatible')
     sys.argv=[str(wrapper),*remaining];runpy.run_path(str(wrapper),run_name='__main__');return 0
 if __name__=='__main__':raise SystemExit(main())

@@ -6,7 +6,13 @@ from research.dq_pilot_stage_lease_v1 import StageLease
 from research.dq_pilot_supervised_visual_v1 import ContractError
 from scripts.dq_gb10_g0_worker import SHAPE, require_gate
 from scripts.prepare_dq_pilot52_visual import digest, file_digest, native_bytes, publish
-from scripts.run_dq_gb10_g0 import G0Supervisor, REFERENCE, build, expected_operation
+from importlib import import_module
+
+run_dq_gb10_g0 = import_module("fases.04_integracion_ia.DialogueVPR.scripts.run_dq_gb10_g0")
+G0Supervisor = run_dq_gb10_g0.G0Supervisor
+REFERENCE = run_dq_gb10_g0.REFERENCE
+build = run_dq_gb10_g0.build
+expected_operation = run_dq_gb10_g0.expected_operation
 
 NOW = datetime(2026, 11, 24, 19, tzinfo=timezone.utc)
 

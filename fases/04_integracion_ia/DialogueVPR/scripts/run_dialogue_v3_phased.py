@@ -5,7 +5,7 @@ import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
 from jsonschema import Draft202012Validator
 
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from scripts.run_dialogue_v3_visual_worker_smoke import STABLE_SWAP_INTERVAL_SECONDS,STABLE_SWAP_SAMPLES,collect_stable_swap_samples,evaluate_memory_gate,run_supervised
 from scripts.run_interactive_dialogue import load_multiturn_policy
 from scripts.run_qwen3_vl_8b_memory_smoke import atomic_write_json,compute_processes,utc_now

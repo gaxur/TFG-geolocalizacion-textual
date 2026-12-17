@@ -5,7 +5,12 @@ import stat
 
 import pytest
 
-from scripts.observe_dq56_memory import MAX_PIDS, observe, sample
+from importlib import import_module
+
+observe_dq56_memory = import_module("fases.04_integracion_ia.Infraestructura.scripts.observe_dq56_memory")
+MAX_PIDS = observe_dq56_memory.MAX_PIDS
+observe = observe_dq56_memory.observe
+sample = observe_dq56_memory.sample
 
 PSI = '\n'.join(f'{kind} avg10=0.00 avg60=0.00 avg300=0.00 total=201' for kind in ('some','full'))
 

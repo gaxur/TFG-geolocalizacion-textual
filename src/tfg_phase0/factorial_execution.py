@@ -32,7 +32,7 @@ DEVELOPMENT_BLOCK = "factorial-development-block/v1"
 VALID_STATES = {"succeeded", "valid_without_refinement", PARTIAL_OUTCOME}
 TERMINAL_STATES = VALID_STATES | {"coverage_missing", "failed"}
 DISPATCH_STOPS = frozenset({
-    "PGX_TERMINAL_VETO", "PGX_RELEASE_UNVERIFIED", "RELEASE_UNVERIFIED", "STOPPED_MEMORY",
+    "RELEASE_UNVERIFIED", "STOPPED_MEMORY",
     "INVALID_TERMINAL", "PREFLIGHT_FAILED", "NIGHT_WINDOW_EXPIRED_IN_STAGE", "WORKER_INTERRUPTED",
 })
 FACTOR_NAMES = ("dialogue", "osm", "vlm")
@@ -373,15 +373,17 @@ def run_campaign(directory: Path, *, cohort, catalog, runtime, execute: Callable
                     return {"finished": len(terminal_hashes), "new": new, "planned": len(manifest["jobs"]),
                             "pending": {"location_id": job["location_id"], "variant": job["variant"], **pause.detail}}
                 except CampaignUnsuccessful as error:
-                    stop_dispatch = protected and error.code in DISPATCH_STOPS
+                    stop_dispatch = protected and (error.code in DISPATCH_STOPS or str(error.code).startswith("PGX_"))
                     record = _terminal(terminal_path, start, elapsed=error.diagnostic.get("elapsed_seconds"),
                                        status=error.status, diagnostic=error.diagnostic,
                                        error={"type": type(error).__name__, "message": str(error),
-                                              **({"code": error.code} if continuity else {})})
+                                              **({"code": error.code} if continuity else {}),
+                                              **({"dispatch_stopped": True} if stop_dispatch else {})})
                 except Exception as error:
                     stop_dispatch = protected
                     record = _terminal(terminal_path, start, elapsed=monotonic() - before,
-                                       error={"type": type(error).__name__, "message": str(error)})
+                                       error={"type": type(error).__name__, "message": str(error),
+                                              **({"dispatch_stopped": True} if stop_dispatch else {})})
                 else:
                     metadata = result.get("runtime", {})
                     record = _terminal(terminal_path, start, result=result,

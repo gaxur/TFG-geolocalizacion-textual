@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse,hashlib,json,re,sys
 from pathlib import Path
 from jsonschema import Draft202012Validator
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
+ROOT=Path(__file__).resolve().parents[4];sys.path.insert(0,str(ROOT))
 from research.dialoguevpr_visual_grounding_v3 import validate_and_adapt_v3
 from research.dialoguevpr_visual_materialization_v4 import validate_text_integrity
 from research.dialoguevpr_visual_semantic_v2 import VisualSemanticValidationError,validate_natural_language_fields

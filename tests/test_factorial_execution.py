@@ -233,7 +233,9 @@ def test_manifest_binds_description_and_rejects_reference_in_adapter(tmp_path):
         run_campaign(tmp_path, cohort=changed, **options)
 
 
-@pytest.mark.parametrize("reason", ["PGX_TERMINAL_VETO", "STOPPED_MEMORY", "RELEASE_UNVERIFIED", "unexpected"])
+@pytest.mark.parametrize("reason", [
+    "PGX_TERMINAL_VETO", "PGX_SUBMISSION_OUTCOME_UNKNOWN", "STOPPED_MEMORY", "RELEASE_UNVERIFIED", "unexpected",
+])
 def test_protected_dispatch_stops_before_next_variant(tmp_path, capsys, reason):
     import json
     from scripts.run_factorial_runtime import PAUSED_EXIT, report_run
@@ -267,6 +269,45 @@ def test_protected_dispatch_stops_before_next_variant(tmp_path, capsys, reason):
 
     assert run_campaign(tmp_path, **options, execute=advance, maximum_new=1) == {"finished": 2, "planned": 8, "new": 1}
     assert len(opened) == 2 and read(tmp_path / "runs/000/terminal.json") == terminal
+
+
+def test_exit_after_sealing_dispatch_stop_cannot_advance_by_restart(tmp_path, capsys):
+    import json
+    import os
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from backend.atlas_api.factorial_adapter import ExecutionWindow
+    from scripts import run_factorial_runtime as runtime
+    from src.tfg_phase0.factorial_execution import CampaignUnsuccessful, plan_campaign
+
+    cohort, catalog = examples.fixture()
+    window = ExecutionWindow(datetime.now(timezone.utc) + timedelta(hours=1), 120)
+    identity = dict(protocol_sha256="b"*64, observer_sha256="d"*64, pgx_runtime_config_sha256="a"*64)
+    inputs = dict(cohort=[{**cohort[0], "location_id": "H31"}], catalog=catalog, runtime=identity, development=True)
+    manifest, _ = plan_campaign(**inputs)
+    approval = dict(runner_restart_limit=1, approved=True, maximum_rows=8, automatic_retries=0,
+                    contract="atlas-factorial-development-authorization/v1", scope="development_factorial_block",
+                    manifest_sha256=manifest["sha256"], protocol_sha256="b"*64, observer_sha256="d"*64,
+                    observer_transport_retries_authorized=True, development_runtime_authorized=True,
+                    vlm_worker="separate", authority="prueba", expires_at=window.stop_at.isoformat())
+    args = SimpleNamespace(verified_approval=approval, verified_config={"vlm_worker": "separate"},
+                           directory=tmp_path, maximum_new=None, approval=tmp_path / "approval.json")
+    args.approval.write_text(json.dumps(approval))
+    runtime.finalize_json_atomic(output_path=tmp_path / "manifest.json", document=manifest)
+    opened = []
+
+    def interrupted(job, text):
+        opened.append(job["variant"])
+        raise CampaignUnsuccessful("failed", "PGX_TERMINAL_VETO", {})
+
+    def invoke(remaining):
+        run_campaign(tmp_path, **inputs, execute=interrupted, maximum_new=remaining)
+        return os.EX_TEMPFAIL  # El proceso se pierde antes de poder comunicar la pausa.
+
+    code = runtime.supervise_window(args, manifest, window, invoke, wait=lambda _: None, kills=lambda: 0)
+    assert code == runtime.PAUSED_EXIT and len(opened) == 1
+    assert json.loads(capsys.readouterr().out)["reason"] == "pgx_dispatch_stopped"
+    assert not list((tmp_path / "controller").glob("*/restart-*.json"))
 
 
 def test_runtime_pause_preserves_start_and_records_coverage_on_resume(tmp_path):

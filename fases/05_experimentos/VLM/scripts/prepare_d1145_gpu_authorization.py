@@ -33,7 +33,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("autorización D114.5 ya existe")
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[4]
     request = json.loads(args.request.read_text())
     fixture = json.loads(args.fixture.read_text())
     preflight = json.loads(args.cache_preflight.read_text())

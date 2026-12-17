@@ -5,7 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from scripts import development_ct2l_e1 as e1
+from importlib import import_module
+
+e1 = import_module("fases.04_integracion_ia.CT2L.scripts.development_ct2l_e1")
 from scripts import pgx_native_ct2l as ct
 from src.tfg_phase0.dialogue_text_blocks import digest, text_digest
 from tests.test_development_ct2l_peak import simulated, line

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).parents[4] / "scripts" / "wait_and_run_cross_text2loc.py"
+SCRIPT = Path(__file__).parents[4] / "fases/05_experimentos/CT2L/scripts/wait_and_run_cross_text2loc.py"
 SPEC = importlib.util.spec_from_file_location("wait_and_run_cross_text2loc", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)

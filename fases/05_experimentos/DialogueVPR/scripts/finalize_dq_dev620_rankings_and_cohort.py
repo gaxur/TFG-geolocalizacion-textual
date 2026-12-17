@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,hashlib,json
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[4]
 import sys;sys.path.insert(0,str(ROOT))
 from research.ct2l_supervisor_v3 import validate_ranking
 from research.dialogue_visual_generative_v1 import build_cached_visual_context

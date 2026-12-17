@@ -1,6 +1,8 @@
 import unittest
 
-from scripts.analyze_h16_h23_association_distances import band
+from importlib import import_module
+
+band = import_module("fases.03_catalogo.Asociaciones.scripts.analyze_h16_h23_association_distances").band
 
 
 class AssociationDistanceTests(unittest.TestCase):

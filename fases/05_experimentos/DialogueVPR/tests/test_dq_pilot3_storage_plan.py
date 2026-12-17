@@ -1,10 +1,14 @@
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
 
-from scripts.download_dq_pilot_shards import FINAL_RESERVE_BYTES, SHARDS, verify_shard
+from importlib import import_module
+
+download_dq_pilot_shards = import_module("fases.05_experimentos.DialogueVPR.scripts.download_dq_pilot_shards")
+FINAL_RESERVE_BYTES = download_dq_pilot_shards.FINAL_RESERVE_BYTES
+SHARDS = download_dq_pilot_shards.SHARDS
+verify_shard = download_dq_pilot_shards.verify_shard
 
 ROOT = Path(__file__).resolve().parents[4]
 AUDIT = json.loads((ROOT / "fases/05_experimentos/DialogueVPR/config/dq_pilot3_storage_audit.json").read_text())
@@ -47,24 +51,14 @@ def test_download_authorization_is_pending_and_exact():
     assert AUTH["minimum_final_reserve_bytes"] == FINAL_RESERVE_BYTES
 
 
-def test_current_destination_preflight_blocks_without_network():
-    env = dict(os.environ)
-    env["https_proxy"] = "http://127.0.0.1:9"
-    result = subprocess.run(
-        [
-            sys.executable,
-            str(ROOT / "scripts/download_dq_pilot_shards.py"),
-            "--destination",
-            "/home/dataai/models/hf/DQ-Pilot-cf5c7b8a79ce",
-            "--preflight-only",
-        ],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    report = json.loads(result.stdout)
-    assert result.returncode == 2
+def test_insufficient_space_preflight_blocks_without_network(tmp_path, monkeypatch, capsys):
+    # Reproducir la disponibilidad de la auditoría sin abrir el almacén real de modelos.
+    free = AUDIT["persistent_filesystems"][0]["available_bytes"]
+    monkeypatch.setattr(download_dq_pilot_shards, "available_bytes", lambda directory: free)
+    monkeypatch.setattr(sys, "argv", ["preflight", "--destination", str(tmp_path), "--preflight-only"])
+    assert download_dq_pilot_shards.main() == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report["free_bytes"] == free
     assert report["status"] == "BLOCKED_INSUFFICIENT_SPACE"
     assert report["network_opened"] is False
     assert not any(report["verified_shards"].values())
@@ -76,7 +70,7 @@ def test_execute_cannot_start_without_approved_authorization(tmp_path):
     result = subprocess.run(
         [
             sys.executable,
-            str(ROOT / "scripts/download_dq_pilot_shards.py"),
+            str(ROOT / "fases/05_experimentos/DialogueVPR/scripts/download_dq_pilot_shards.py"),
             "--destination",
             str(destination),
             "--authorization",

@@ -2,7 +2,7 @@ import ast
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 def supervisor():return (ROOT/'scripts/run_dq_dev641_v9a_once.py').read_text()
-def authorizer():return (ROOT/'scripts/authorize_dq_dev641_v9a.py').read_text()
+def authorizer():return (ROOT/'fases/05_experimentos/DialogueVPR/scripts/authorize_dq_dev641_v9a.py').read_text()
 def test_supervisor_has_one_vlm_and_no_qwen_ct2l():
  s=supervisor();assert "'qwen_text_calls':0" in s and "'ct2l_calls':0" in s and "'qwen3_vl_calls':1" in s;assert 'qwen_command' not in s and 'ct2l_command' not in s
 def test_shared_gate_precedes_attempt_and_subprocess():

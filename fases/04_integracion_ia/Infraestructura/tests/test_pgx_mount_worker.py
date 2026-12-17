@@ -172,7 +172,8 @@ def test_cuda_stdio_refuses_unrelated_or_shared_logs(tmp_path, monkeypatch):
 
 
 def test_driver_probe_rejects_altered_identifiers_before_assembly():
-    from scripts import run_pgx_cuda_driver_probe as probe
+    from importlib import import_module
+    probe = import_module("fases.04_integracion_ia.Infraestructura.scripts.run_pgx_cuda_driver_probe")
     from src.tfg_phase0.pgx_supervisor_dispatch import Denied
 
     with pytest.raises(Denied, match="Alcance"):

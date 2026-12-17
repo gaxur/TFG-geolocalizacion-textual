@@ -11,11 +11,11 @@ def test_quality_prompt_has_no_query_candidate_geometry_rank_score_or_gt():
 def test_quality_schema_is_compact_and_strict():
  schema=quality_schema();assert schema['additionalProperties'] is False and set(schema['required'])=={'decision','reason_codes'};assert set(schema['properties']['decision']['enum'])=={'ACCEPT','REVIEW','REJECT'}
 def test_worker_has_no_human_reference_or_selector_imports():
- tree=ast.parse((ROOT/'scripts/run_d1132_qwen_quality_worker.py').read_text());imports=set()
+ tree=ast.parse((ROOT/'fases/05_experimentos/VLM/scripts/run_d1132_qwen_quality_worker.py').read_text());imports=set()
  for node in ast.walk(tree):
   if isinstance(node,ast.ImportFrom):imports.add(node.module or '')
  assert not any(name.startswith(('research.mapillary_evidence_review_d111','research.mapillary_evidence_selector_v2','backend')) for name in imports)
- text=(ROOT/'scripts/run_d1132_qwen_quality_worker.py').read_text();assert 'phase1' not in text and 'phase2' not in text and 'maximum_inferences' in text
+ text=(ROOT/'fases/05_experimentos/VLM/scripts/run_d1132_qwen_quality_worker.py').read_text();assert 'phase1' not in text and 'phase2' not in text and 'maximum_inferences' in text
  assert "any(fixture['privacy'].values())" in text
 def test_evaluator_mapping_is_fail_closed():
  text=(ROOT/'fases/05_experimentos/VLM/scripts/evaluate_d1132_qwen_quality.py').read_text();assert "{'ACCEPT':'PASS','REJECT':'FAIL','REVIEW':'ABSTAIN'}" in text;assert "status']=='error'" in text and "decision='ERROR'" in text

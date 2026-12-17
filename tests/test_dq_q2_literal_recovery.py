@@ -3,7 +3,9 @@ from copy import deepcopy
 import pytest
 
 from research.dq_pilot_supervised_visual_v1 import QUESTION_CHECKS, ContractError, digest, digest_text
-from scripts import recover_dq_q2_literal as recovery
+from importlib import import_module
+
+recovery = import_module("fases.05_experimentos.DialogueVPR.scripts.recover_dq_q2_literal")
 from test_dq_native_es import Snapshot
 
 
