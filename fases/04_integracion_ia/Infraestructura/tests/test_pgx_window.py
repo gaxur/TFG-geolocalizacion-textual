@@ -734,3 +734,47 @@ def test_visual_batch_needs_its_own_scope_without_extending_the_window(tmp_path)
     assert settings["development_gpu_window"] == dict(window, scope_sha256=digest(lot))
     assert port(settings).native_profile == "vlm-batch"
     assert previous["derivation_authority_sha256"] == digest(grant)
+
+
+@pytest.mark.parametrize("slot", ["vlm-e0", "vlm-e3"])
+def test_visual_operator_waits_for_its_mount_after_text_handoff(tmp_path, monkeypatch, slot):
+    from uuid import uuid4
+
+    from scripts import pgx_materialize_operation_mount as native, pgx_review_producer as producer
+    from src.tfg_phase0 import pgx_trajectory_scope as scope
+    from src.tfg_phase0.pgx_supervisor_dispatch import digest
+
+    sid = str(uuid4())
+    fixed = {name: digest(name) for name in scope.REFINEMENT_PARENTS}
+    stage = dict(id=slot, kind="vlm", requires=scope.REFINEMENT_PARENTS)
+    doc = dict(contract=scope.REFINEMENT_CONTRACT, status="SEALED_FOR_APPROVAL", session_id=sid,
+               stage_order=[stage], fixed_inputs=fixed, limits=scope.REFINEMENT_LIMITS,
+               operation_types={"vlm": scope.refinement_specification()})
+    grant = dict(session_id=sid, approved=True, manifest_sha256=digest(doc),
+                 authority_sha256=digest("issuer"), expires_at=permission()["expires_at"])
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    inbox.chmod(0o2750)
+    (inbox / "handoff.ready.json").touch()
+    registry = SimpleNamespace(publisher_uid=os.geteuid(), root=tmp_path)
+    dispatcher = SimpleNamespace(registry=registry, custody_sha256=fixed["custody_receipt"])
+    events = []
+
+    def wait(seconds):
+        assert not events and 0 < seconds <= 2
+        events.append("wait")
+        (inbox / f"{slot}.mount.json").touch()
+
+    def accept(mounts, source, requested, **kw):
+        assert source == inbox and requested == stage
+        assert kw["session"] == sid and kw["permission"] == digest(grant)
+        events.append("mount")
+
+    monkeypatch.setattr(native, "receive_native_order", accept)
+    args = dict(document=doc, permission=grant, inbox=inbox, work_root=tmp_path, worker=None,
+                outbox=tmp_path, wait=wait, mounts=object())
+    assert producer.consume_session(dispatcher, **args) == dict(status="MOUNT_PUBLISHED", reviews=0)
+    (tmp_path / f"{digest(grant)}.revoked").touch()
+    with pytest.raises(Denied, match="PGX_PERMISSION_REVOKED"):
+        producer.consume_session(dispatcher, **args)
+    assert events == ["wait", "mount"]

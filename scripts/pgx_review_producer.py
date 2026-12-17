@@ -194,7 +194,9 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
             if result["status"] != "SUCCEEDED":
                 return {"reviews": completed, "status": result["status"]}
             rounds.add(slot[-1])
-        if os.path.lexists(source / "handoff.ready.json"):
+        # El lote visual comparte el buzón con el traspaso de texto ya cerrado.
+        # Solo puede concluir al recibir su propia orden de montaje autenticada.
+        if not refinement and os.path.lexists(source / "handoff.ready.json"):
             marker = decode(bounded_file(source / "handoff.ready.json", registry.publisher_uid))
             final = decode(bounded_file(source / "handoff.input.json", registry.publisher_uid))
             must(final["slot"] == "handoff" and final["permission_sha256"] == authority

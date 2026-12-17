@@ -1,5 +1,17 @@
 # Registro de experimentos
 
+## Traspaso de V03 y retirada sin lanzamiento visual
+
+**17 de diciembre, 10:27–10:41 CET.** El permiso de texto de V03 cerró Qwen, CT2L y el traspaso de E0. La primera espera de estabilidad de Qwen se interrumpió por una lectura de memoria virtual, con 63,043 s hasta el veto. La siguiente permitió el arranque. La última muestra anterior al reinicio de CUDA tenía 91,634 ms de antigüedad y el reinicio duró 100,853 ms. La muestra posterior y la final fueron válidas. Las dos salidas se cotejaron con las liberaciones y se archivaron.
+
+El [operador del lote](../scripts/pgx_review_producer.py) encontró el aviso de traspaso de texto en el buzón compartido antes de recibir su montaje. Rechazó el permiso distinto y terminó con código uno. La corrección limita la lectura de ese aviso a la trayectoria que lo emitió. El reemplazo del operador publicó una única vez el montaje. Se conservaron el emisor y el ejecutor iniciales, los dos permisos y el fallo.
+
+A las 10:36:44 el emisor registró el lote. El supervisor rechazó el plan antes de su propia reserva. La inspección de la vista del proceso confirmó la ausencia de **diez metadatos** del modelo visual. Tras vencer el margen de lanzamiento, a las 10:41:05 se revocó la autorización por el emisor. El acta y la marca del registro coinciden. No hubo intención nativa, propietario de StageLease, inferencia visual ni terminal del lote. El cierre de E0 queda conservado como evidencia parcial. No se contabiliza un Top-10 de esta sesión.
+
+La modificación del [montaje](../fases/04_integracion_ia/Infraestructura/sesion_exterior_pgx.py) aporta esos diez archivos en lectura solo durante la fase visual. Se confrontaron los 194 archivos del plan con la vista prevista del supervisor y la del trabajador, sin diferencias de contenido. Los cuatro fragmentos de pesos pertenecen al trabajador. El perfil `b8f06f961768c61a44f530797ba978fd0d9e873f9a1f58fadae4bc2731755eb0` conserva el código del perfil anterior salvo el operador y su manifiesto. V06 se abrió a las 10:41 CET con identidad y permiso propios.
+
+Se probaron la espera de montaje en E0 y E3 aun con el aviso textual anterior, el veto por revocación y la restauración de los montajes ante fallo. La selección de trayectoria, suministro y ventana dio **170 correctas** en 13,73 s en el candidato aislado. Las diez pruebas de geometría omitidas en esa copia pasaron con los XML locales en 53,89 s y sin inferencia.
+
 ## Cierre de V02 y entorno del planificador visual
 
 **17 de diciembre, 10:20–10:25 CET.** Con el perfil `344bc1c8`, V02 completó Qwen, CT2L, verificación literal OSM y Top-10 en **157,649241 s**, incluidos los dos cierres nativos. Se comprobó el terminal de geometría, sin llamadas a modelos de extracción. Los tres actores terminaron con código cero. Los 3,27 s de diferencia respecto a V01 incluyen la variación de esperas y ejecuciones independientes.

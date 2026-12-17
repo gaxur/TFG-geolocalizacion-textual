@@ -517,6 +517,11 @@ def visual_supervisor(i, supervisor, grant, permission):
 def supervisor_mount(base, tree, data, home, *, visual):
     source = (home/"visual" if visual else home)/"supervisor.json"
     mounts = [safe(source)+":"+safe(base/"pgx/supervisor.json"), *bindings(base,tree,data,"supervisor")[6:]]
+    if visual:
+        # El supervisor reconstruye el plan antes de consumir el permiso nativo.
+        # Solo el worker necesita los cuatro fragmentos de pesos del VLM.
+        checkpoint = Path(data["vlm_assets"]["checkpoint"])
+        mounts.extend(safe(checkpoint/name) for name in VISUAL_CONFIG)
     return ("[Service]\n"+"".join("BindReadOnlyPaths="+row+"\n" for row in mounts)).encode()
 
 

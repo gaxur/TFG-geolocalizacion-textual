@@ -24,11 +24,11 @@ python3 -B fases/03_catalogo/verificar_activos_madrid.py --local
 
 La [guía del frontend](fases/04_integracion_ia/Frontend/README.md) explica cómo probar la aplicación en una copia desechable y consultar el mapa de [8080](http://127.0.0.1:8080/#dialogue). Para reproducir las pruebas de CPU se necesitan las dependencias y los datos descritos en el procedimiento local (evidencia local). Los datos privados, pesos, permisos y entornos viven fuera de Git.
 
-## Situación del 16 de diciembre de 2026
+## Situación del 17 de diciembre de 2026
 
 La [estabilidad ordinaria de desarrollo](docs/EXPERIMENTS.md#validación-de-personal-psi-v14-en-chromium) está cerrada para las condiciones observadas. Con v14 se completaron V05, V01 y V02 en Chromium, con avisos de cobertura, Top-10 y liberación verificada. Las ocho variantes tienen entregas reales en el historial ordinario.
 
-**Automatización experimental en desarrollo.** El [observador de Atlas](docs/PGX_ACTIVACION_OPERATIVA.md#activación-del-observador-en-pgx) funciona en PGX con ChatGPT Pro y Terra Low. [Una prueba visual](docs/EXPERIMENTS.md#activación-de-terra-en-pgx) confirmó la respuesta esperada y una abstención parcial. El [perfil de Madrid](fases/03_catalogo/README.md#galería-activa-de-centro-y-retiro) conserva los 1.671 candidatos. Tras conciliar las reservas y corregir el aislamiento, [Qwen E0 obtuvo admisión](docs/EXPERIMENTS.md#recuperación-de-e0-tras-el-cierre-de-qwen). CrossText2Loc ejecutó una recuperación en CPU. El veto de telemetría impidió admitir ese ranking. Ambos recursos se liberaron.
+**Automatización experimental en desarrollo.** El [observador de Atlas](docs/PGX_ACTIVACION_OPERATIVA.md#alcance-del-bloque-del-17-de-diciembre) funciona en PGX con ChatGPT Pro y Terra Low. Se comprobaron los controles [V01 con texto](docs/EXPERIMENTS.md#retirada-de-v01-sin-arranque-y-cierre-del-control-de-texto) y [V02 con verificación literal OSM](docs/EXPERIMENTS.md#cierre-de-v02-y-entorno-del-planificador-visual) sobre la [galería de Madrid](fases/03_catalogo/README.md#galería-activa-de-centro-y-retiro).
 
 La [V05 protegida](docs/EXPERIMENTS.md#primera-v05-protegida-completa-con-terra-low) completó tres turnos y cuatro rankings en desarrollo. B-11 requiere dictamen independiente. Siguen pendientes dos escenas del piloto y seis calibraciones. No se ha sellado la cohorte ni se han iniciado las 400 ejecuciones oficiales. [Estado y siguientes pasos](docs/TFG_COMPLETION_ROADMAP.md).
 

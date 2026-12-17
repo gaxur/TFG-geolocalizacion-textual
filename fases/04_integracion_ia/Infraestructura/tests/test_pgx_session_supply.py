@@ -1505,6 +1505,8 @@ def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp
     assert restart.call_count == 4 and not any(p.exists() for p in paths.values())
     # El VLM conserva el lanzador. Solo puede cambiar el perfil del supervisor con el lease libre.
     assets["variant"] = "V08"
+    checkpoint = tmp_path / "visual-model"
+    assets["vlm_assets"] = {"checkpoint": str(checkpoint)}
     (home/"visual/state").mkdir(parents=True)
     restart.reset_mock(side_effect=True)
     session.service_window(*args, enable=True, retired=retired)
@@ -1522,7 +1524,10 @@ def test_session_mounts_require_retirement_and_restore_after_restart_failure(tmp
     os.link(future, mounted)
     session.activate_visual(*args)
     assert paths["launcher"].read_bytes() == launcher
-    assert paths["supervisor"].read_bytes() == initial.replace(b"/case/supervisor", b"/case/visual/supervisor")
+    assert str(checkpoint).encode() not in initial
+    metadata = b"".join(f"BindReadOnlyPaths={checkpoint/name}\n".encode() for name in session.VISUAL_CONFIG)
+    assert len(session.VISUAL_CONFIG) == 10 and b".safetensors\n" not in metadata
+    assert paths["supervisor"].read_bytes() == initial.replace(b"/case/supervisor", b"/case/visual/supervisor") + metadata
     restart.assert_called_with(installer, base, supervisor_only=True)
     session.service_window(*args, enable=False)
     assert restart.call_count == 5 and not any(p.exists() for p in paths.values())

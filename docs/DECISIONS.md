@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-17 · Separar el aviso de texto del permiso visual
+
+**PENDIENTE DE VALIDACIÓN.** [Interrupción de V03](EXPERIMENTS.md#traspaso-de-v03-y-retirada-sin-lanzamiento-visual). El operador de refinamiento finaliza cuando publica el montaje de su propia ranura. Conserva los controles de sesión, derivación, vencimiento y revocación. El supervisor debe reconstruir el mismo plan de lectura que verificó el emisor. Proyectar los diez metadatos del modelo durante el lote y retirar esa vista al concluir. Mantener el rechazo ante divergencia y exigir un terminal con liberación para aceptar cualquier salida visual.
+
 ## 2026-12-17 · Conservar los vetos de estabilidad previos al arranque
 
 **PENDIENTE DE VALIDACIÓN.** [Veto de V01](EXPERIMENTS.md#dos-vetos-de-estabilidad-antes-de-iniciar-qwen-en-v01). Utilizar el límite de tres observaciones del adaptador PGX con el [control pasivo existente](../backend/atlas_api/dialogue_passive_window.py). Solo cabe esperar otra ventana tras agotarse el tiempo de observación o invalidarse la anterior sin adquirir recursos. Mantener el veto ante cancelación, permiso vencido, propietario activo, adquisición, ejecución o liberación previa. Conservar los recibos aunque la observación siguiente admita el trabajo. Separar el tiempo de admisión de la duración del modelo.

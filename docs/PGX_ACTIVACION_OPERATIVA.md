@@ -1,5 +1,11 @@
 # Preparación de la activación operativa Atlas
 
+## Alcance del bloque del 17 de diciembre
+
+Las sesiones cerradas de V05, V01 y V02 se conservan. Se retiró la [reserva visual sin lanzamiento de V03](EXPERIMENTS.md#traspaso-de-v03-y-retirada-sin-lanzamiento-visual). Su marca de revocación impide presentar de nuevo la operación. Verificar los dos libros, el registro de operaciones, las liberaciones y las salidas antes de cambiar de sesión. El traspaso de E0 o E3 puede preceder a una autorización distinta para un único lote.
+
+El bloque de desarrollo autorizado a las 10:41 CET empieza por V06. La autorización del observador sigue limitada a tres generaciones acumuladas, ya realizadas. Cada recuperación necesita una petición idéntica y una concesión nueva. La primera ventana termina a las 11:18:02 CET. La orden del titular permite emitir un sucesor solo después del vencimiento y de la conciliación sin reservas, hasta las 12:39 CET, sin abrir variantes desde las 12:15. Las órdenes administrativas contienen vinculaciones privadas y se excluyen del respaldo.
+
 ## Vigencia de las autorizaciones del día 17
 
 La ventana de las 06:00 venció sin ejecución. El primer relevo autorizado a las 09:18 archivó las diez salidas de la noche y se detuvo antes de emitir la primera operación. Se revocó ese permiso. Se comprobó el asiento de retirada y se cerró el proceso que esperaba la emisión. El [expediente de las 09:23](EXPERIMENTS.md#relevo-con-inventario-de-qwen-verificado) conserva el presupuesto de tres generaciones físicas acumuladas y el vencimiento del día 17 a las 11:18:02 CET. Las órdenes anteriores quedan fuera de uso.
