@@ -1,12 +1,15 @@
 """Prueba exclusivamente sintética de la comparación privada y pública."""
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from hashlib import sha256
 from uuid import uuid4
 
+import os
+
 import pytest
 
 from src.tfg_phase0 import pgx_observer_session as session
-from src.tfg_phase0.factorial_observer import PROTOCOL, UNKNOWN, digest
+from src.tfg_phase0.factorial_observer import PROTOCOL, UNKNOWN, ObserverFailure, digest, private_write
 from src.tfg_phase0.observer_custody_review import review_in_custody
 from tests.test_observer_private_recovery import fixture, continuation, reseal
 
@@ -226,3 +229,43 @@ def test_coste_incluido_solo_tras_conciliar_las_tres_respuestas(tmp_path):
     with pytest.raises(ValueError, match="consumo"):
         audit(previous)
     assert len(calls) == 3
+
+
+@pytest.mark.parametrize("event", ["valid", "missing", "expired", "revoked", "foreign"])
+def test_cached_turns_require_independent_grants(tmp_path, monkeypatch, event):
+    # La caché ya contiene las tres respuestas. Cambian sesión, permiso y terminal.
+    archive, _, rows, calls = example(tmp_path)
+    assert len(calls) == 3
+    before = {p.name: p.read_bytes() for p in archive.cache.glob("*.json")}
+    grants = tmp_path / "grants"
+    grants.mkdir(mode=0o750)
+    publisher = os.geteuid()
+    # Separar los roles del constructor solo en la prueba local sin cambiar permisos del sistema.
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "geteuid", lambda: publisher + 2)
+        patch.setitem(archive.config, "runner_uid", publisher + 1)
+        service = session.SessionBoundArchive(archive, grants, publisher, custody_only=False)
+
+    sid = str(uuid4())
+    permission = digest(["nueva sesión", sid])
+    if event == "revoked":
+        (grants / (permission + ".revoked")).touch()
+    for turn, row in enumerate(rows, 1):
+        envelope = dict(row["envelope"], session_id=sid, authorization_sha256=permission,
+                        question_terminal_sha256=digest([sid, turn]))
+        operation = session.operation_sha256(envelope)
+        original = row["receipt"]["result"]
+        assert operation != original["operation_sha256"]
+        if event != "missing":
+            deadline = datetime.now(timezone.utc) + timedelta(minutes=-5 if event == "expired" else 5)
+            private_write(grants / (operation + ".json"), dict(
+                operation_sha256=original["operation_sha256"] if event == "foreign" else operation,
+                observer_sha256=service.manifest["sha256"], expires_at=deadline.isoformat()))
+        if event == "valid":
+            assert service.answer(envelope) == dict(original, cached=True, session_id=sid,
+                operation_sha256=operation, observer_sha256=service.manifest["sha256"])
+        else:
+            with pytest.raises(ObserverFailure, match="OBSERVER_SESSION_NOT_AUTHORIZED"):
+                service.answer(envelope)
+    assert len(calls) == 3
+    assert before == {p.name: p.read_bytes() for p in archive.cache.glob("*.json")}

@@ -1,5 +1,11 @@
 # Registro de experimentos
 
+## Recuperación de tres turnos con autorización independiente
+
+**17 de diciembre, 12:47 CET.** Se añadió a la [prueba de custodia](../fases/04_integracion_ia/Observador/tests/test_observer_custody_review.py) una sesión sintética con tres respuestas existentes y otros identificadores de sesión, autorización y terminal. Las tres recuperaciones autorizadas conservaron la respuesta y la huella de origen. Se rechazó cada turno ante concesión ausente, caducada, revocada o ligada a una operación anterior. En los cinco casos, la caché original permaneció idéntica y el generador de prueba no recibió nuevas peticiones. El módulo dio **56 pruebas correctas**. [Alcance del contraste de B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente).
+
+En el candidato aislado posterior a [5a143b8](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/5a143b8f6377633e6bb840befa96f62e4b3cd5fc) la misma selección de CPU dio **3.759 pruebas y 317 subpruebas correctas, 43 omisiones y cero fallos** en 80,33 s. Tras restaurar el expediente de revisión en un directorio temporal se verificaron las seis huellas internas. A las 12:47:35 CET se volvieron a validar las ocho configuraciones de desarrollo sin despacho. V07 seguía sin abrir y al principio del orden previsto.
+
 ## Ensayo local de la orden de ocho variantes
 
 **17 de diciembre, 12:26–12:42 CET. Solo desarrollo.** El [diagnóstico de custodia](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) cotejó tres inicios de servicio con la vigencia, once liberaciones, tres compromisos de emisor y 73 salidas contra terminales. Se comprobó el par de cada socket y la identidad de proceso actual de los tres servicios implicados. Se conservan las once entregas para su dictamen. No se emitieron concesiones nuevas. El saldo primario era del 63 %.
