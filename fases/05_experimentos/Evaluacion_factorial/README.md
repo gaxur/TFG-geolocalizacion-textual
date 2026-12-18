@@ -114,6 +114,24 @@ Conservar el [marco y las reservas](../PHASE5_GEOGRAPHIC_EVALUATION.md#admisión
 | Retiro | 8 | 9 | 8 | 25 | 200 |
 | Total | 16 | 18 | 16 | 50 | 400 |
 
+#### Comprobación de las descripciones y la matriz independiente
+
+Después de congelar e integrar, ejecutar el [mismo preparador](prepare_factorial_matrix.py) con el intérprete aislado de CT2L. Recibe solo la proyección de inferencia, un JSON de 50 filas con `location_id`, `region`, `description_length` y `description`. Usa `centro` y `retiro`, con ocho `short`, nueve `medium` y ocho `long` por región. Comprueba el literal sin reescribirlo, las palabras separadas por espacios y las 300 posiciones de CLIP con inicio y fin, sin truncar ni cargar pesos. Los textos cartográficos de cada etapa se comprueban de nuevo cuando existan.
+
+```bash
+control="fases/05_experimentos/Evaluacion_factorial/prepare_factorial_matrix.py"
+"$PYTHON_CT2L" -IB "$control" --cohorte "$COHORT"
+```
+
+Tras `propose-sessions`, el enlace de los permisos y `prepare`, ejecutar el cotejo de ambos manifiestos desde la identidad de inferencia. El orden de V02 y V03 en el producto cartesiano difiere de su número en pantalla. El control coteja cada clave, sus factores, su posición y la huella literal. Rechaza la reutilización de prefijos en esta vía y exige un máximo local de 600 intercambios para cubrir las 200 trayectorias con tres rondas. El saldo efectivo se comprueba por separado.
+
+```bash
+"$PYTHON_CT2L" -IB "$control" --cohorte "$COHORT" \
+  --observador "$MANIFEST" --manifiesto "$CAMPAIGN/manifest.json"
+```
+
+Estos dos usos son de lectura. El CSV sintético de `--output` sigue separado. El [ejecutor](../../../scripts/run_factorial_runtime.py) mantiene la responsabilidad sobre catálogo, identidad de sesiones, canales y permisos. La [orden de lanzamiento y continuación](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#ejecución-prolongada) queda condicionada al [alcance del revisor](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#alcance-del-revisor-y-de-la-campaña).
+
 **Dificultad prevista, propuesta para fijar antes de seleccionar.** En las imágenes saneadas, con el relato y sin consultar el sistema, contar los rasgos distintivos con soporte visual. Contar una sola vez cada rótulo específico legible, elemento singular identificable o relación espacial explícita entre al menos dos elementos fijos. Un mismo indicio formulado de dos maneras cuenta una sola vez. Registrar el motivo y la vista de soporte en custodia. Etiquetar dificultad alta si no hay ninguno, media si hay uno y baja si hay dos o más. Es una descripción de las pistas disponibles, independiente de la longitud y del resultado posterior. Comprobar la representación de los niveles por región antes del sellado. Si falta variedad, registrar la limitación y revisar el diseño antes de congelarlo. No sustituir casos para favorecer un resultado.
 
 1. Verificar exterior, posición efectiva de cámara y radio acreditado de hasta 25 m, independencia, separación mínima de 100 m, series y duplicados, derechos, fechas, fotos y enunciados. Mantener el GT y los activos de observación fuera del montaje de recuperación. Reservar aparte la evaluación humana posterior de 15 casos de Centro y 15 de Madrid fuera de Centro.
@@ -282,6 +300,17 @@ bloque mediante su bloqueo de escritor, sin iniciar modelos, acceder al
 observador o abrir referencias geográficas.
 El evaluador científico acepta el manifiesto definitivo de 400 filas.
 [Ejecutor](../../../scripts/run_factorial_runtime.py) · [Observador de sesión](../../../scripts/run_pgx_session_observer.py).
+
+### Tiempo de servicio del bloque de ocho
+
+Después de la exportación protegida, usar el `continuidad-1712.json` de la serie en su carpeta original, bajo una identidad que pueda leer los cierres de desarrollo. Mantener las rutas de cada sesión y el resumen conjunto de V08. El [estimador](estimate_development_budget.py) comprueba las huellas, la orden única, las ocho identidades, el perfil común, las 28 etapas, los recuentos de liberación y las doce recuperaciones distintas. La prueba de autoridad y la doble relectura de las salidas privadas corresponden al supervisor.
+
+```bash
+python3 -IB fases/05_experimentos/Evaluacion_factorial/estimate_development_budget.py \
+  --protected-block "$CONTINUIDAD"
+```
+
+La suma de los ocho `elapsed_s` mide servicio dentro de cada variante. Cronometrar también la orden completa para distinguir preparación, rotaciones y pausas. Para la proyección independiente se restan los doce `exchange_s` de caché y se suman cuatro veces los tres intercambios físicos históricos. Se muestran las horas de 50 bloques con la mezcla observada y un escenario con todos los lotes visuales, sustituyendo cada lote omitido por la media histórica de V03 y V04 e incluyendo 15 % de margen. No se deduce el consumo de cuota de esos segundos. Una orden incompleta o dividida no genera la nueva previsión.
 
 ## Acreditación protegida y alternativas
 

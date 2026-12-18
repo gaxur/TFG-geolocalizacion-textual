@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
+import re
 from uuid import UUID
 
 
@@ -337,6 +338,95 @@ def protected_planning(stage_s):
                 quota_wait_hours=None, launch_authorized=False)
 
 
+def protected_block(checkpoint):
+    """Recalcula el coste independiente desde los cierres de la orden protegida del 18."""
+    def sealed(path, expected=None):
+        check(path.is_file() and not path.is_symlink() and path.stat().st_size <= 8_000_000,
+              "Archivo de desarrollo inesperado")
+        raw = path.read_bytes()
+        if expected is not None:
+            check(sha256(raw).hexdigest() == expected, "Cambió un archivo de la serie")
+        doc = json.loads(raw)
+        if expected is None or path.name == "closure.json":
+            check(doc.pop("sha256") == signature(doc), "Sello de desarrollo divergente")
+        return doc
+
+    cp = sealed(checkpoint)
+    order = ("V07", "V01", "V02", "V03", "V04", "V05", "V06", "V08")
+    check(cp["pending"] is None and cp["attempts"] == 3 and cp["released"] == 23
+          and tuple(r["v"] for r in cp["closed"]) == order
+          and len({r["run"] for r in cp["closed"]}) == 1
+          and re.fullmatch("[0-9a-f]{32}", cp["closed"][0]["run"]), "Falta una orden completa")
+    baseline = planning()["protected_development"]
+    fresh = baseline["physical_exchange_seconds"]
+    times, cached, rows = {}, [], []
+    receipts, sessions, profiles = set(), set(), set()
+    releases = missing = 0
+    for row in cp["closed"]:
+        variant = row["v"]
+        mask = int(variant[1:]) - 1
+        directory = checkpoint.parent.parent / row["name"]
+        check(re.fullmatch(variant.lower() + "-[0-9a-f]{32}", row["name"])
+              and not directory.is_symlink(), "Ruta de sesión divergente")
+        scope, permission, progress, close = (
+            sealed(directory / k, row[k]) for k in ("scope.json", "permission.json", "progress.json", "closure.json")
+        )
+        sid = scope["session_id"]
+        # La trayectoria de diálogo v3 sin refinadores identifica V05 de forma implícita.
+        implicit = scope.get("contract") == "atlas-development-reviewed-trajectory/v3" and (
+            "refinement_modules" not in scope["fixed_inputs"])
+        check(sid == permission["session_id"] and sid not in sessions
+              and scope.get("variant", "V05" if implicit else None) == variant
+              and scope["development_only"] is True
+              and scope["campaign_authorized"] is False and permission["manifest_sha256"] == signature(scope),
+              "Sesión o alcance divergente")
+        sessions.add(sid)
+        profiles.add(scope["fixed_inputs"]["dialogue_profile"])
+        count = 3 if mask & 4 else 0
+        duration = close["elapsed_s"]
+        check(close["variant"] == variant and close["development_only"] is True
+              and close["campaign_authorized"] is False and close["top10_verified"] is True
+              and close["recoveries"] == count and close["new_inferences"] == 0
+              and close["osm"] is bool(mask & 1) and type(close["visual_batch"]) is bool
+              and (mask & 2 or not close["visual_batch"]) and close["released"] > 0
+              and type(duration) in (float, int) and isfinite(duration) and duration > 0,
+              "Cierre incompatible con el presupuesto")
+        times[variant] = duration
+        releases += close["released"]
+        missing += int(bool(mask & 2) and not close["visual_batch"])
+        answers = progress["runner_metrics"]["receipts"]
+        check(len(answers) == count, "Falta una respuesta")
+        for i, receipt in enumerate(answers, 1):
+            elapsed = receipt["exchange_s"]
+            check(receipt["round"] == i and receipt["cached"] is True and receipt["generated"] is True
+                  and re.fullmatch("[a-f0-9]{64}", receipt["sha256"]) and receipt["sha256"] not in receipts
+                  and type(elapsed) in (float, int) and isfinite(elapsed) and 0 <= elapsed <= duration,
+                  "Recuperación incompatible o duplicada")
+            receipts.add(receipt["sha256"])
+            cached.append(elapsed)
+        check(sum(item["exchange_s"] for item in answers) <= duration, "Intercambios fuera del cierre")
+        stages = ["E0", "E1", "E2", "E3"] if count else ["E0"]
+        rows.append(dict(variant=variant, stages=stages + [k for bit, k in ((1, "osm"), (2, "vlm")) if mask & bit]))
+    summary = sealed(directory / "resumen-desarrollo.json")
+    check(len(profiles) == 1 and re.fullmatch("[0-9a-f]{64}", next(iter(profiles)))
+          and summary["runs"] == 1 and summary["rows"] == rows
+          and summary["releases"] == releases and summary["recoveries"] == len(receipts) == 12
+          and summary["development_only"] is True and summary["campaign_authorized"] is False,
+          "El resumen de la exportación no corresponde a la serie")
+    measured = sum(times.values())
+    independent = measured - sum(cached) + 4 * sum(fresh)
+    visual = baseline["observed_visual_seconds"]
+    extra = missing * sum(visual.values()) / len(visual)
+    margin = baseline["margin"]
+    return dict(observed_seconds=times, measured_service_seconds=measured, cached_exchange_seconds=sum(cached),
+                releases=releases, recoveries=len(receipts), estimated_seconds_with_fresh_answers=independent,
+                missing_visual_batches=missing, assumed_visual_supplement_seconds=extra,
+                hours_50_blocks_observed_mix=independent * 50 / 3600,
+                hours_50_blocks_all_batches_with_margin=(independent + extra) * 50 / 3600 * (1 + margin),
+                margin=margin, maximum_new_answers=600, quota_wait_hours=None,
+                official_runs=0, launch_authorized=False)
+
+
 def planning():
     """Costes por operación del 15 de diciembre. Solo aritmética, sin leer sesiones."""
     # Agregados de prevision.json. Los tiempos incluyen la preparación y el cierre observados.
@@ -386,9 +476,15 @@ if __name__=="__main__":
     inputs.add_argument("--development", type=Path)
     inputs.add_argument("--interactive-audit", type=Path, help="Auditoría verificada del 8080 sin cancelaciones")
     inputs.add_argument("--planning", action="store_true", help="Previsión por etapa sin activos privados")
+    inputs.add_argument("--protected-block", type=Path, help="Continuidad de una sola orden de ocho cierres exportados")
     args = parser.parse_args()
     if args.planning:
         data = planning()
+    elif args.protected_block:
+        try:
+            data = protected_block(args.protected_block)
+        except (ValueError, KeyError, TypeError, OSError):
+            parser.exit(1, "Bloque protegido incompleto o incompatible. No se proyectan horas.\n")
     elif args.interactive_audit:
         data = interactive_budget(read(args.interactive_audit))
     else:

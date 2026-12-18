@@ -218,6 +218,25 @@ python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py \
 
 Para cotejar también el material recibido, añadir `--archivos "$LISTA_PRIVADA"` a la orden anterior. La lista local contiene exclusivamente las rutas a los archivos designados, una por línea, sin repetir la política común de exclusión. Se comprueban por SHA-256 los originales, lecturas, controles reservados y exclusiones de la hoja sin duplicar archivos. Se rechazan enlaces, sustituciones, huellas ajenas y repeticiones. La salida informa de totales. No incluir rutas, originales ni coordenadas en Git. La [prueba del lote](tests/test_separacion_calibracion.py) usa 19 archivos artificiales. El balance de la hoja disponible (evidencia local) sigue en cero posiciones acreditables.
 
+##### Recepción de dos registros conjuntos
+
+El [formato agrupado aprobado](../../../docs/DECISIONS.md#2026-12-18--recepción-de-dos-registros-conjuntos) permite recibir una sola vez el registro de medidas y otro de control independiente. Conservar la plantilla original. En la copia de `tomas.csv`, repetir en las seis filas el SHA-256 del primer archivo en `lecturas_sha256` y el del segundo en `control_reservado_sha256`. Las fotos mantienen sus seis huellas distintas. Con una política de exclusión común, la lista de archivos tiene nueve rutas distintas. La modalidad individual sigue vigente.
+
+Los originales agrupados son dos CSV UTF-8 con cabecera única, seis filas en cualquier orden y hasta 1.000.000 de bytes por registro en este lector. Los dos deben identificar la toma mediante `id_opaco`, `fecha_con_zona` de la captura y `foto_sha256`. Conservar los valores de la hoja, incluidos decimales y zona horaria. Mantener el instante del control separado del de la captura.
+
+| Registro | Columnas adicionales que se cotejan con la hoja |
+|---|---|
+| Lecturas | `sistema`, `x_o_longitud`, `y_o_latitud`, `incertidumbre_m`, `metodo`, `justificacion_cota` |
+| Control independiente | `revisor_independiente`, `cotejo_y_discrepancia` |
+
+```bash
+python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py \
+  --recepcion --registros-conjuntos --archivos "$LISTA_PRIVADA" \
+  --cobertura --referencias "$PROYECCION_RESERVADA" < "$HOJA_PRIVADA"
+```
+
+La función `huellas_extractos` permite reproducir en custodia el SHA-256 de cada extracto. Usa la lista JSON formada por el nombre del campo de huella, la huella del archivo íntegro y la fila completa, con claves ordenadas, separadores compactos y UTF-8. El informe devuelve solo el recuento y la huella de las doce huellas ordenadas y concatenadas. Cotejar el origen, el permiso, la documentación de la medida, la discrepancia y la independencia en los originales. El resultado `listo_para_cotejo` permite iniciar esa revisión. Una transcripción de una hoja de planificación carece de valor como medición.
+
 Cuando el catálogo de Madrid esté disponible, añadir `--cobertura` a la misma orden para cotejar el disco de incertidumbre con la retícula de la región declarada. Se validan los tres manifiestos y la continuidad de las dos retículas. La salida solo incluye recuentos de discos contenidos, exteriores, de borde incierto y ausentes. Un contacto exterior puntual se reserva para revisión. El diagnóstico no modifica la regla de los 100 m ni acredita ninguna posición. Plantilla pendiente (evidencia local) y pruebas (evidencia local).
 
 El campo `cruce_reservado` resume seis comparaciones por referencia, con la misma regla de 100 m. Una fila de control incompleta invalida el cálculo. Un conflicto, una separación indeterminada o una toma ausente deja el lote pendiente. El resultado depende del inventario aportado. Solo custodia puede confirmar su cobertura, el origen de las posiciones y la ausencia de coincidencias de serie o de derivados.

@@ -13,6 +13,12 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-18 · Recepción de dos registros conjuntos
+
+**ACEPTADA por el titular.** Se admite el [formato digital conjunto](../fases/05_experimentos/Calibraciones/README.md#recepción-de-dos-registros-conjuntos) además del individual. Conservar el original de medición y el de control independiente, la identificación y huella reproducible de cada extracto, las seis fotografías distintas, los permisos, las cotas y las exclusiones. La unidad de observación sigue siendo la toma. El cambio evita exigir doce archivos separados cuando ya existen dos registros completos. La [propuesta anterior](#2026-12-18--propuesta-para-una-entrega-digital-de-calibración-por-lote) se limita al formato. No acredita mediciones, cambia umbrales ni admite retrospectivamente escenas.
+
+**Alcance de la planificación.** El titular admite la ejecución independiente si falta equivalencia factorial. Presupuestar 400 sesiones diferentes y hasta 600 intercambios. Los tres resultados recuperables de desarrollo pertenecen a su expediente. Conservar el [límite del perfil v11](FACTORIAL_SIMULATED_OBSERVER.md#alcance-del-revisor-y-de-la-campaña) hasta calificar el alcance definitivo. El revisor y el mecanismo de observación de campaña siguen pendientes de acreditación.
+
 ## 2026-12-18 · Mantener la reserva y distinguir la identidad por ronda
 
 **BLOQUEADA.** La [cronología de las lecturas](EXPERIMENTS.md#contraste-de-la-telemetría-y-de-la-orden-de-desarrollo) es incoherente. Conservar el procedimiento de recuperación del supervisor y el criterio de reposo. La siguiente serie solo admite permisos nuevos tras la conciliación y el vencimiento previo. No atribuir el valor agregado al único contexto visible.

@@ -98,6 +98,14 @@ Custodia debe cotejar cada UUID, las entradas y el límite de la sesión antes d
 
 **Estado de desarrollo.** El [ensayo](EXPERIMENTS.md#permisos-por-sesión-en-el-cliente-factorial) cubre el cliente y la preparación. El supervisor y el lanzador activos siguen requiriendo el permiso concreto de la sesión. Falta demostrar el relevo efectivo de una a otra con las autorizaciones del emisor. El tope de tres respuestas de V05 corresponde a esa única sesión. Un bloque con cuatro diálogos independientes podría requerir doce. El cliente no emite permisos, cambia límites ni autoriza reutilizaciones.
 
+## Alcance del revisor y de la campaña
+
+**18 de diciembre, preparación de la ejecución independiente.** El [ejecutor fuente](../scripts/run_factorial_runtime.py) admite proponer y contrastar las 400 identidades antes de la orden. El perfil v11 instalado y el revisor local de las variantes protegidas se limitan a desarrollo. La [política del código fuente](../src/tfg_phase0/dq_recovery_policy.py) no incluye v11 entre las versiones de campaña. La función `development_dialogue` rechaza ese perfil en campaña y la [petición del revisor](../src/tfg_phase0/development_review_authority.py) declara explícitamente el alcance de desarrollo. El adaptador solo consulta directamente ese canal para v11. La [vía ordinaria](../scripts/pgx_publish_question_review.py) necesita un dictamen externo ligado a cada pregunta tras su liberación. La existencia de una ruta de publicación no demuestra que haya un productor automático autorizado que la atienda.
+
+Para congelar, comprobar en la versión candidata el mismo perfil de pregunta, referente y novedad que se calificó, el productor automático de dictámenes, la procedencia de su decisión y el enlace de los dos cierres a la sesión. Vincular el permiso específico de Atlas, la proyección independiente del observador, las concesiones y el suministro de cada etapa a la versión que se vaya a ejecutar. Acreditar la correspondencia con los refinadores protegidos. Un perfil distinto necesita comprobar las diferencias antes de atribuirle los resultados previos. Conservar los permisos originales de desarrollo sin ampliar su alcance.
+
+La proyección de campaña del [observador](../scripts/run_factorial_observer.py) entrega enunciados literales contrastados con las fuentes en custodia. Las tres abstenciones sobre fotos de desarrollo no acreditan esta proyección. Verificarla separadamente con el [cotejo de manifiestos](../fases/05_experimentos/Evaluacion_factorial/README.md#comprobación-de-las-descripciones-y-la-matriz-independiente), el par del socket, la cuota en vivo y las concesiones. La campaña independiente no depende de demostrar equivalencia para reutilizar prefijos.
+
 ## Ejecución prolongada
 
 Cuando quedan variantes y PGX devuelve un resultado de envío desconocido, un permiso divergente, un veto terminal, un fallo de liberación, de memoria, de preflight, una interrupción sin recuperación o una excepción inesperada, el [ejecutor](../src/tfg_phase0/factorial_execution.py) conserva el fallo de la fila y [detiene el despacho](EXPERIMENTS.md#parada-del-bloque-entre-variantes). La salida pública es `paused` con motivo `pgx_dispatch_stopped` y código 3. La supervisión respeta la pausa incluso si [el hijo termina entre la escritura del veto y la devolución del código](EXPERIMENTS.md#interrupción-entre-el-cierre-y-la-pausa). Tras conciliar reservas y permisos, la siguiente invocación autorizada verifica el cierre y prosigue con la fila siguiente. Una falta de cobertura acreditada conserva su tratamiento normal.
@@ -106,7 +114,7 @@ Cuando quedan variantes y PGX devuelve un resultado de envío desconocido, un pe
 
 `run` devuelve una línea JSON agregada sin los identificadores del expediente. `completed` significa que todas las filas tienen terminal, incluidos los fallos. `limit_reached` indica el límite solicitado de filas nuevas. Los dos devuelven 0. `paused` devuelve 3 y conserva el motivo público. Un contador `finished` nulo significa que la ventana o el servicio impidió llegar al recuento. El controlador propaga la pausa sin gastar reinicios. Si ya existe el último terminal, la misma orden verifica el conjunto y reconstruye los informes que falten sin solicitar otra respuesta. Para recuperar solo el informe tras caducar la autorización, usar `export-operations`.
 
-Si la autorización incluye `runner_restart_limit` entero positivo, añadir `--supervise` al mismo comando `run`. El proceso padre registra el límite de altas y los reinicios bajo `controller`. Admite la pérdida del hijo por SIGKILL sin incremento de cierres por OOM o la salida temporal 75. Un permiso sustituido, el fin de ventana, un error definitivo y una cancelación detienen la recuperación. Se conservan el directorio y las filas empezadas. La muerte del padre o el reinicio del host todavía requieren el supervisor de servicio y la conciliación de Atlas. La prueba local usó un hijo desechable.
+El bloque Bash de lanzamiento añade `--supervise` a `run` solo si la autorización incluye `runner_restart_limit` entero positivo. El ejecutor vuelve a validar el permiso. El proceso padre registra el límite de altas y los reinicios bajo `controller`. Admite la pérdida del hijo por SIGKILL sin incremento de cierres por OOM o la salida temporal 75. Un permiso sustituido, el fin de ventana, un error definitivo y una cancelación detienen la recuperación. Se conservan el directorio y las filas empezadas. La muerte del padre o el reinicio del host todavía requieren el supervisor de servicio y la conciliación de Atlas. La prueba local usó un hijo desechable.
 
 Antes de la campaña se levantan ambos procesos como servicios del host con cuentas separadas, entorno sin credenciales de Data&AI para el observador y un directorio del socket creado para compartir por grupo. Se comprueban la identidad del par, la conectividad, la autorización del observador, la cuota de la cuenta de ejecución, la autenticación guardada de ChatGPT y los permisos de entrada y salida. Los siguientes comandos son la secuencia de operación tras la calificación.
 
@@ -153,11 +161,20 @@ vacía, el bloque termina antes de invocar el ejecutor.
     "${PGX_RUNTIME_CONFIG:?Falta el manifiesto PGX}" "${APPROVAL:?Falta la autorización de campaña}" \
     "${STOP_AT:?Falta la hora de cierre autorizada en ISO 8601 con zona horaria}" \
     "${DRAIN_SECONDS:?Falta el margen de drenaje en segundos}"
+  reinicio=()
+  limite=$(python -IB -c 'import json,sys
+with open(sys.argv[1], "rb") as f:
+    permiso=json.load(f)
+n=permiso.get("runner_restart_limit", 0)
+if type(n) is not int or n < 0:
+    sys.exit("Límite de reinicio inválido")
+print(n)' "$APPROVAL")
+  if [[ "$limite" != 0 ]]; then reinicio=(--supervise); fi
   python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
     --profile-sha256 "$PROFILE_SHA" run --cohort "$COHORT" --runtime-config "$RUNTIME" \
     --protocol "$PROTOCOL" --observer-manifest "$MANIFEST" --observer-socket "$SOCKET" \
     --pgx-runtime-config "$PGX_RUNTIME_CONFIG" --approval "$APPROVAL" \
-    --stop-at "$STOP_AT" --drain-seconds "$DRAIN_SECONDS"
+    --stop-at "$STOP_AT" --drain-seconds "$DRAIN_SECONDS" "${reinicio[@]}"
 )
 ```
 

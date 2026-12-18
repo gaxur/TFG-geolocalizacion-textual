@@ -366,3 +366,76 @@ def test_factorial_export_recovers_legacy_partial_csv_and_preserves_a_conflict(t
         export_report(tmp_path, report)
     assert csv_path.read_bytes() == conflict
     assert json_path.read_bytes() == stored
+
+
+def projected_campaign(monkeypatch):
+    """Proyección artificial. Los documentos no son permisos ni credenciales."""
+    from hashlib import sha256
+    from scripts.run_factorial_runtime import VARIANT_LABELS
+    from src.tfg_phase0 import factorial_observer
+    from src.tfg_phase0.factorial_execution import plan_campaign, sealed
+
+    cohort, _ = examples.fixture()
+    for i, row in enumerate(cohort):
+        count = {"short": 25, "medium": 55, "long": 100}[row["description_length"]]
+        row["description"] = "vista " * (count - 1) + str(i)
+    monkeypatch.setattr(factorial_observer.os, "geteuid", lambda: 1000)
+    observer = sealed(dict(protocol=factorial_observer.PROTOCOL, partition="independent_evaluation",
+                           runner_uid=1000, observer_uid=995, documents=50, max_calls=600,
+                           document_bindings={r["location_id"]: sha256(r["description"].encode()).hexdigest()
+                                              for r in cohort},
+                           budget_mode="included_only", custody_only=False,
+                           projection_sha256="b"*64, session_binding_sha256="c"*64))
+    runtime = dict(observer_sha256=observer["sha256"], variant_labels=VARIANT_LABELS,
+                   pgx_batch_config_sha256="d"*64, pgx_runtime_config_sha256="a"*64)
+    manifest, _ = plan_campaign(cohort, [f"x{i}" for i in range(1671)], runtime)
+    return cohort, observer, manifest
+
+
+matrix = import_module("fases.05_experimentos.Evaluacion_factorial.prepare_factorial_matrix")
+
+
+def test_offline_literal_and_manifest_check(monkeypatch):
+    cohort, observer, manifest = projected_campaign(monkeypatch)
+    result = matrix.check_cohort(cohort, observer=observer, manifest=manifest, positions=lambda _: 300)
+    assert result == dict(descripciones=50, maximo_posiciones=300, filas_previstas=400, con_dialogo=200,
+                          maximo_respuestas_independientes=600, manifiestos_cotejados=True,
+                          acredita_referencias=False, autoriza_ejecucion=False)
+    assert not matrix.check_cohort(cohort, positions=lambda _: 21)["manifiestos_cotejados"]
+    with pytest.raises(ValueError):
+        matrix.check_cohort(cohort, positions=lambda _: 301)
+
+
+@pytest.mark.parametrize("error", ["gt", "words", "dupe", "labels", "order", "literal", "budget",
+                                  "reuse", "uid", "observed", "paid"])
+def test_offline_check_rejects_mismatch(monkeypatch, error):
+    from src.tfg_phase0.factorial_execution import digest
+    cohort, observer, manifest = projected_campaign(monkeypatch)
+    if error == "gt":
+        cohort[0]["latitude"] = 0
+    elif error == "words":
+        cohort[0]["description"] = "vista " * 46
+    elif error == "dupe":
+        cohort[0]["description"] = cohort[1]["description"]
+    elif error == "labels":
+        manifest["runtime"]["variant_labels"] = {}
+    elif error == "order":
+        manifest["jobs"].reverse()
+    elif error == "literal":
+        for job in manifest["jobs"][:8]:
+            job["description_sha256"] = "c"*64
+    elif error == "budget":
+        observer["max_calls"] = 599
+    elif error == "reuse":
+        manifest["runtime"]["prefix_reuse"] = "released-factorial-prefix/v1"
+    elif error == "uid":
+        observer["observer_uid"] = observer["runner_uid"]
+    elif error == "observed":
+        observer["document_bindings"][cohort[0]["location_id"]] = "b"*64
+    elif error == "paid":
+        observer["budget_mode"] = "credits"
+    observer["sha256"] = digest({k: v for k, v in observer.items() if k != "sha256"})
+    manifest["runtime"]["observer_sha256"] = observer["sha256"]
+    manifest["sha256"] = digest({k: v for k, v in manifest.items() if k != "sha256"})
+    with pytest.raises(ValueError):
+        matrix.check_cohort(cohort, observer=observer, manifest=manifest, positions=lambda _: 25)

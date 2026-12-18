@@ -1,15 +1,21 @@
 """Calcula en custodia los 15 pares de la hoja de seis tomas, sin exportar GT."""
 import csv
+import io
 import json
 import sys
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
+from hashlib import sha256
 from itertools import combinations, product
 
 
 BANDAS = {"corta": "25-45", "media": "55-85", "larga": "100-140"}
 CAMPOS = ("sistema", "x_o_longitud", "y_o_latitud", "incertidumbre_m")
+REGISTROS = {
+    "lecturas_sha256": (*CAMPOS, "metodo", "justificacion_cota"),
+    "control_reservado_sha256": ("revisor_independiente", "cotejo_y_discrepancia"),
+}
 
 
 def magnitud(texto):
@@ -192,7 +198,33 @@ def calcular(entrada, referencias=None, *, regiones=None):
     return resumen
 
 
-def contrastar_activos(archivos, esperados):
+def huellas_extractos(datos, tipo, tomas):
+    """Vincula cada fila al original íntegro. Las claves y los extractos quedan en custodia."""
+    sello = sha256(datos).hexdigest()
+    tabla = csv.DictReader(io.StringIO(datos.decode("utf-8-sig"), newline=""), strict=True)
+    campos = tabla.fieldnames or []
+    comunes = ("id_opaco", "foto_sha256", "fecha_con_zona", *REGISTROS[tipo])
+    if len(campos) != len(set(campos)) or not set(comunes) <= set(campos):
+        raise ValueError
+    huellas = {}
+    for fila in tabla:
+        if None in fila or None in fila.values():
+            raise ValueError
+        codigo = fila["id_opaco"].strip()
+        if not codigo or codigo in huellas or codigo not in tomas:
+            raise ValueError
+        toma = tomas[codigo]
+        if (toma[tipo].strip() != sello
+                or any(not fila[k].strip() or fila[k].strip() != toma[k].strip() for k in comunes)):
+            raise ValueError
+        extracto = json.dumps([tipo, sello, fila], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        huellas[codigo] = sha256(extracto.encode()).hexdigest()
+    if huellas.keys() != tomas.keys() or len(huellas) != 6:
+        raise ValueError
+    return huellas
+
+
+def contrastar_activos(archivos, esperados, *, registros=None, tomas=None):
     """Solo abre los archivos designados por custodia. No recorre el directorio."""
     from hashlib import file_digest
     import os
@@ -200,6 +232,7 @@ def contrastar_activos(archivos, esperados):
     import stat
 
     hallados = set()
+    extractos = []
     for nombre in archivos:
         ruta = Path(nombre.rstrip("\r\n"))
         if (len(hallados) >= len(esperados) or ruta.resolve(strict=True) != ruta.absolute()
@@ -210,17 +243,27 @@ def contrastar_activos(archivos, esperados):
             if not stat.S_ISREG(previa.st_mode) or not previa.st_size:
                 raise ValueError
             sello = file_digest(stream, "sha256").hexdigest()
+            if registros and sello in registros:
+                stream.seek(0)
+                datos = stream.read(1_000_001)
+                if len(datos) > 1_000_000 or sha256(datos).hexdigest() != sello:
+                    raise ValueError
+                extractos.extend(huellas_extractos(datos, registros[sello], tomas).values())
             final = os.fstat(stream.fileno())
             if (sello in hallados or sello not in esperados or previa.st_size != final.st_size
                     or previa.st_mtime_ns != final.st_mtime_ns or not os.path.samestat(final, ruta.lstat())):
                 raise ValueError
             hallados.add(sello)
-    return dict(cotejados=len(hallados), faltan=len(esperados - hallados))
+    resultado = dict(cotejados=len(hallados), faltan=len(esperados - hallados))
+    if registros:
+        resultado["extractos_cotejados"] = len(extractos)
+        if len(extractos) == 12:
+            resultado["extractos_sha256"] = sha256("".join(sorted(extractos)).encode()).hexdigest()
+    return resultado
 
 
-def recepcion(entrada, referencias=None, archivos=None, *, regiones=None):
+def recepcion(entrada, referencias=None, archivos=None, *, regiones=None, conjuntos=False):
     """Comprueba la hoja digital en custodia, sin emitir dictámenes de independencia."""
-    import io
     import re
     from datetime import datetime
 
@@ -237,6 +280,8 @@ def recepcion(entrada, referencias=None, archivos=None, *, regiones=None):
     vistos = set()
     evidencias = set()
     exclusiones = set()
+    registros = {}
+    tomas = {}
     completas = 0
     for fila in tabla:
         for clave in sellos:
@@ -249,6 +294,10 @@ def recepcion(entrada, referencias=None, archivos=None, *, regiones=None):
                 if clave == "exclusiones_SHA256":
                     exclusiones.add(valor)
             if valor and clave != "exclusiones_SHA256":
+                if conjuntos and clave in REGISTROS:
+                    if registros.setdefault(valor, clave) != clave:
+                        raise ValueError
+                    continue
                 if valor in vistos:
                     raise ValueError
                 vistos.add(valor)
@@ -257,11 +306,15 @@ def recepcion(entrada, referencias=None, archivos=None, *, regiones=None):
             if ("id", identificador) in vistos:
                 raise ValueError
             vistos.add(("id", identificador))
+            tomas[identificador] = fila
         fecha = fila["fecha_con_zona"].strip()
         if fecha and datetime.fromisoformat(fecha).utcoffset() is None:
             raise ValueError
         completas += all(fila[k].strip() for k in (*CAMPOS, *sellos, *trazas))
     if exclusiones & vistos:
+        raise ValueError
+    if conjuntos and (archivos is None or completas != 6 or len(registros) != 2
+                      or registros.keys() & (vistos | exclusiones)):
         raise ValueError
     externo = geometria.get("cruce_reservado")
     compatible = externo is None or externo["separados"] == 6 * externo["referencias"]
@@ -270,7 +323,7 @@ def recepcion(entrada, referencias=None, archivos=None, *, regiones=None):
         # incompatible incluso antes de la revisión. El borde exige cotejo.
         compatible = compatible and geometria["cobertura_catalogo"]["exteriores"] == 0
     if archivos is not None:
-        geometria["archivos"] = contrastar_activos(archivos, evidencias)
+        geometria["archivos"] = contrastar_activos(archivos, evidencias, registros=registros, tomas=tomas)
         compatible = compatible and geometria["archivos"]["faltan"] == 0
     return dict(**geometria, trazas_completas=completas,
                 listo_para_cotejo=completas == 6 and geometria["separados"] == 15 and compatible,
@@ -283,9 +336,13 @@ if __name__ == "__main__":
     parser.add_argument("--recepcion", action="store_true", help="Cotejar también las trazas de las seis tomas")
     parser.add_argument("--referencias", help="CSV reservado de control con solo las cuatro columnas geométricas")
     parser.add_argument("--archivos", help="Lista privada de rutas locales, una por línea, para cotejar las huellas")
+    parser.add_argument("--registros-conjuntos", action="store_true",
+                        help="Contrastar dos CSV originales de seis filas, uno de lecturas y otro de control")
     parser.add_argument("--cobertura", action="store_true", help="Comparar también el radio con el catálogo de Madrid")
     parser.add_argument("--inventario-kml", action="store_true", help="Criba aislada de posiciones públicas por stdin")
     args = parser.parse_args()
+    if args.registros_conjuntos and not (args.recepcion and args.archivos):
+        parser.error("--registros-conjuntos requiere --recepcion y --archivos")
     if args.inventario_kml:
         from pathlib import Path
         if args.recepcion or args.referencias or args.archivos or args.cobertura:
@@ -306,7 +363,8 @@ if __name__ == "__main__":
 
             control = abrir(args.referencias)
             regiones = cobertura_madrid() if args.cobertura else None
-            resultado = (recepcion(sys.stdin, control, abrir(args.archivos), regiones=regiones) if args.recepcion
+            resultado = (recepcion(sys.stdin, control, abrir(args.archivos), regiones=regiones,
+                                   conjuntos=args.registros_conjuntos) if args.recepcion
                          else calcular(sys.stdin, control, regiones=regiones))
         print(json.dumps(resultado))
     except (csv.Error, ValueError, InvalidOperation, OSError):

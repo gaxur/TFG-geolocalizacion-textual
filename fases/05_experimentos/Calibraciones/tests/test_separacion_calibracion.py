@@ -172,3 +172,88 @@ def test_criba_nominal_no_publica_ni_cuenta_dos_veces(monkeypatch):
 def test_sin_enlaces_ni_posiciones_ambiguas(data):
     with pytest.raises(ValueError):
         geo.contrastar_inventario(data, {})
+
+
+def lote_conjunto(directorio, cambio=None):
+    """Dos CSV de seis tomas artificiales. Las filas no tienen por qué llegar en orden."""
+    import csv
+    from hashlib import sha256
+
+    filas = list(csv.DictReader(StringIO(trazas())))
+    archivos = []
+
+    def guardar(texto):
+        ruta = directorio / f"privado-{len(archivos)}"
+        ruta.write_bytes(texto.encode())
+        archivos.append(str(ruta))
+        return sha256(ruta.read_bytes()).hexdigest()
+
+    def tabla(filas, campos):
+        salida = StringIO()
+        escritor = csv.DictWriter(salida, fieldnames=campos, extrasaction="ignore")
+        escritor.writeheader()
+        escritor.writerows(filas)
+        return salida.getvalue()
+
+    politica = guardar("politica")
+    for i, fila in enumerate(filas):
+        fila["foto_sha256"] = guardar(f"foto-{i}")
+        fila["exclusiones_SHA256"] = politica
+    for tipo, propios in geo.REGISTROS.items():
+        campos = ["id_opaco", "foto_sha256", "fecha_con_zona", *propios]
+        registros = [dict(f) for f in reversed(filas)]
+        if cambio and tipo == "lecturas_sha256":
+            cambio(registros)
+        sello = guardar(tabla(registros, campos))
+        for fila in filas:
+            fila[tipo] = sello
+    return tabla(filas, list(filas[0])), archivos
+
+
+def test_recepcion_conjunta_y_cruce_sin_desvelar_datos(tmp_path):
+    tabla, archivos = lote_conjunto(tmp_path)
+
+    def leer(lista, control=None):
+        return geo.recepcion(StringIO(tabla), control, iter(lista), conjuntos=True)
+
+    resultado = leer(archivos)
+    assert resultado["listo_para_cotejo"] and not resultado["acredita_camaras"]
+    assert not resultado["ratifica_independencia"] and not resultado["autentica_firmas"]
+    assert resultado["separados"] == 15
+    resumen = resultado["archivos"]
+    assert resumen["cotejados"] == 9 and resumen["extractos_cotejados"] == 12
+    assert len(resumen["extractos_sha256"]) == 64 and resultado == leer(reversed(archivos))
+    assert not any(x in json.dumps(resultado) for x in ("400000", "secreto", "testigo", "privado"))
+    assert not leer(archivos[:-1])["listo_para_cotejo"]
+    assert not leer(archivos, referencias("EPSG:25830,400000,4500000,25"))["listo_para_cotejo"]
+    with pytest.raises(ValueError):
+        geo.recepcion(StringIO(tabla), archivos=archivos)
+    with pytest.raises(ValueError):
+        geo.recepcion(StringIO(tabla), conjuntos=True)
+    with pytest.raises(ValueError):
+        leer(archivos + archivos[-1:])
+
+
+@pytest.mark.parametrize("cambio", [
+    lambda a: a.pop(), lambda a: a.append(a[0]), lambda a: a.__setitem__(0, a[1]),
+    lambda a: a[0].update(id_opaco="otra"), lambda a: a[0].update(foto_sha256=a[1]["foto_sha256"]),
+    lambda a: a[0].update(fecha_con_zona="2026-01-01T10:01:00+01:00"),
+    lambda a: a[0].update(x_o_longitud="400001"), lambda a: a[0].update(incertidumbre_m="24"),
+    lambda a: a[0].update(justificacion_cota=""),
+])
+def test_registro_incompatible_aun_con_huella_correcta(tmp_path, cambio):
+    tabla, archivos = lote_conjunto(tmp_path, cambio)
+    with pytest.raises(ValueError):
+        geo.recepcion(StringIO(tabla), archivos=archivos, conjuntos=True)
+
+
+def test_lote_no_admite_confundir_ajuste_control_foto_o_exclusion(tmp_path):
+    import csv
+    tabla, archivos = lote_conjunto(tmp_path)
+    fila = next(csv.DictReader(StringIO(tabla)))
+    for clave in ("foto_sha256", "lecturas_sha256", "exclusiones_SHA256"):
+        alterada = tabla.replace(fila["control_reservado_sha256"], fila[clave])
+        with pytest.raises(ValueError):
+            geo.recepcion(StringIO(alterada), archivos=archivos, conjuntos=True)
+    with pytest.raises(ValueError):
+        geo.recepcion(StringIO(tabla.replace("testigo,", "cambio,", 1)), archivos=archivos, conjuntos=True)

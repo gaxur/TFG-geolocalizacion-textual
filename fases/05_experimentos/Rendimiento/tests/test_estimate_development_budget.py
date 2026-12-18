@@ -196,3 +196,70 @@ def test_browser_estimate_rejects_unusable_evidence(error):
         rows[6]["recuperaciones_fisicas"] = 3
     with pytest.raises(ValueError):
         budget.interactive_budget(rows)
+
+
+def test_solo_proyecta_una_orden_exportada_con_doce_recuperaciones(tmp_path):
+    import json
+    from hashlib import sha256
+
+    def write(path, obj, seal=False):
+        data = dict(obj, sha256=budget.signature(obj)) if seal else obj
+        raw = json.dumps(data).encode()
+        path.write_bytes(raw)
+        return sha256(raw).hexdigest()
+
+    checkpoint = tmp_path / "origen" / "continuidad-1712.json"
+    checkpoint.parent.mkdir()
+    history = dict(pending=None, attempts=3, released=23, closed=[])
+    rows = []
+    for i in [7, 1, 2, 3, 4, 5, 6, 8]:
+        variant = f"V{i:02d}"
+        folder = tmp_path / f"v{i:02d}-{i:032x}"
+        folder.mkdir()
+        record = dict(v=variant, name=folder.name, run="f"*32)
+        scope = dict(session_id=str(i), development_only=True, campaign_authorized=False,
+                     fixed_inputs=dict(dialogue_profile="a"*64), variant=variant)
+        if i == 5:
+            del scope["variant"]
+            scope["contract"] = "atlas-development-reviewed-trajectory/v3"
+        record["scope.json"] = write(folder / "scope.json", scope)
+        record["permission.json"] = write(folder / "permission.json",
+                                          dict(session_id=str(i), manifest_sha256=budget.signature(scope)))
+        answers = [dict(round=k, cached=True, generated=True, exchange_s=0.25, sha256=budget.signature([i,k]))
+                   for k in range(1, 4)] if i >= 5 else []
+        record["progress.json"] = write(folder / "progress.json", dict(runner_metrics=dict(receipts=answers)))
+        close = dict(variant=variant, development_only=True, campaign_authorized=False, elapsed_s=i*100.,
+                     released=i, top10_verified=True, recoveries=len(answers), new_inferences=0,
+                     osm=i%2 == 0, visual_batch=i in (3, 4, 7))
+        record["closure.json"] = write(folder / "closure.json", close, seal=True)
+        history["closed"].append(record)
+        stages = ["E0"] if i < 5 else ["E0","E1","E2","E3"]
+        if i%2 == 0:
+            stages.append("osm")
+        if i in (3, 4, 7, 8):
+            stages.append("vlm")
+        rows.append(dict(variant=variant, stages=stages))
+    summary = folder / "resumen-desarrollo.json"
+    write(checkpoint, history, seal=True)
+    with pytest.raises(ValueError):
+        budget.protected_block(checkpoint)
+    write(summary, dict(rows=rows, development_only=True, campaign_authorized=False,
+                        runs=1, releases=36, recoveries=12), seal=True)
+    result = budget.protected_block(checkpoint)
+    assert result["measured_service_seconds"] == 3600.
+    assert result["cached_exchange_seconds"] == 3. and result["missing_visual_batches"] == 1
+    assert result["recoveries"] == 12 and result["maximum_new_answers"] == 600
+    fresh = sum(budget.planning()["protected_development"]["physical_exchange_seconds"])
+    assert result["estimated_seconds_with_fresh_answers"] == pytest.approx(3597 + fresh*4)
+    assert result["hours_50_blocks_all_batches_with_margin"] == pytest.approx(
+        (3597 + fresh*4 + 154.8403745)*50/3600*1.15)
+    assert result["quota_wait_hours"] is None and not result["launch_authorized"]
+    history["closed"][-1]["run"] = "e"*32
+    write(checkpoint, history, seal=True)
+    with pytest.raises(ValueError):
+        budget.protected_block(checkpoint)
+    history["closed"][-1]["run"] = "f"*32
+    write(checkpoint, history, seal=True)
+    (folder / "progress.json").write_text("{}")
+    with pytest.raises(ValueError):
+        budget.protected_block(checkpoint)
