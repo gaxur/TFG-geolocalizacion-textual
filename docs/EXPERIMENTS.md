@@ -1,5 +1,52 @@
 # Registro de experimentos
 
+## Cuarta apertura de V07 y bloqueo de la liberación
+
+**18 de diciembre, 10:19 CET.** El titular activó una nueva orden de 225 minutos tras cotejar los tres intentos anteriores, 68 entradas, 182 proyecciones visuales y los ocho planes de desarrollo. Atlas cotejó siete Top-10, las 73 salidas contra sus terminales, tres compromisos del emisor y el 61 % de cuota primaria restante. Continuaron los tres intentos físicos y las once entregas acumuladas.
+
+A las 10:21, después de superar la comprobación previa, Qwen E0 recibió `STOPPED_MEMORY` en la muestra 16. La presión del grupo aumentó 4.154 µs. Los contadores globales de escaneo y recuperación directa aumentaron 8.596 y 8.594 páginas en 1,065 s. No hubo intercambio del trabajador, OOM ni resultado. Terminó por señal 15. Coinciden la ejecución registrada, el PID principal cero, la identidad de la unidad y la desaparición del grupo.
+
+Las cinco lecturas de salida registraron un contexto de 170 MiB con una utilización agregada del 96 % y un 0 % de actividad de memoria. El [control de coexistencia](../scripts/personal_shared_gpu.py) exige reposo. El valor observado no identifica al proceso responsable. El supervisor mantuvo la reserva de StageLease y el ejecutor terminó antes de obtener el terminal. No contar esta operación como liberada. No se produjeron nuevas entregas, respuestas, rankings ni cierres de variante.
+
+El [procedimiento local de cierre](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) limita la intervención a la operación identificada. El control de solo lectura cotejó el expediente real. En simulación se verificaron el reposo compatible y cinco rechazos por uso, tamaño de la asignación, continuidad, registro o huella distintos. El cliente solo solicita estado y recuperación. Quedan pendientes el reposo, el recibo de liberación, la retirada del permiso y la restitución de los canales.
+
+## Cotas de tiempo de las once entregas de B-11
+
+**18 de diciembre.** Se cotejaron las once filas del [expediente único](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) con sus cinco sesiones. Para cada turno se tomó la última propuesta de DialogueVPR que precede a la revisión, el observador y la actualización de Qwen. Se verificaron los sellos de emisión y reserva, la aprobación de un solo uso, la identidad de sesión y operación, los 22 terminales nativos y sus liberaciones. Las once operaciones siguientes de Qwen tienen once referencias distintas en la posición reservada al terminal del observador.
+
+El [libro de derivación](../src/tfg_phase0/pgx_derived_ledger.py), la [secuencia de revisión](../src/tfg_phase0/pgx_reviewed_trajectory.py) y el [control de padres](../src/tfg_phase0/pgx_trajectory_scope.py) coinciden en bytes entre la revisión exterior instalada y el candidato. El orden exige cerrar el observador antes de reservar Qwen. Para las once entregas, la hora de reserva siguiente cae dentro de la vigencia de la sesión y respeta el margen de la operación. Los intervalos se expresan en segundos, con el mínimo y el máximo de cada grupo.
+
+| Entrega | Casos | Entre reservas de DialogueVPR y Qwen | Entre escritura del terminal de DialogueVPR y reserva de Qwen | Desde esa reserva hasta vencer el permiso de sesión |
+|---|---:|---:|---:|---:|
+| Generación física | 3 | 152,421–178,345 | 57,635–62,811 | 4.045,912–5.703,099 |
+| Recuperación | 8 | 134,040–142,579 | 46,575–51,464 | 614,792–6.275,441 |
+
+Estas cotas incluyen la revisión y el trabajo de coordinación. La segunda usa la fecha de modificación del terminal local. Las referencias de los padres pertenecen a los terminales de trayectoria y se distinguen de las huellas de los recibos de respuesta. El cotejo acota el orden y el tiempo del registro local. Siguen sin acreditarse de forma independiente el reloj, la hora efectiva de cada concesión, el instante de recepción del proveedor, el aislamiento histórico y el alcance de V08. Conservar el dictamen pendiente en el mismo expediente.
+
+En el [piloto de DialogueVPR](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md) también se cotejaron el formulario, la revisión y las 17 liberaciones de Centro-placa. Las rondas primera y tercera constan como preguntas propias y la segunda como selección. La atribución corresponde al caso original. Faltan 16 preguntas propias entre las 33 rondas restantes si se admite esa contribución al mínimo conjunto.
+
+## Cierre de tres intentos de V07 del 18 de diciembre
+
+**Primera apertura, 09:24 CET.** El titular activó la orden del 17. El [veto en Q1](#veto-de-memoria-durante-la-primera-pregunta-de-v07) llegó tras dos salidas de E0. A las 09:52 el relevo verificó los originales y conservó ambas salidas en custodia. Los dos vetos de estabilidad previos al primer lanzamiento no produjeron inferencias.
+
+**Segunda apertura, 09:52 CET.** Qwen E0 se detuvo en la muestra 13 por presión en el grupo de control. PSI aumentó 2.522 µs en el grupo y 2.305 µs en el host. Tanto el escaneo directo como la recuperación directa del host aumentaron 1.024 páginas. No cambió el intercambio durante las trece muestras. El supervisor detuvo al trabajador con la señal 15. La primera verificación de salida mantuvo bloqueada la reserva de recursos a pesar de que el grupo ya se había retirado.
+
+El primer intento administrativo de recuperar el cierre a las 09:57 terminó sin liberación. El siguiente, tras observar estabilidad de los contadores, acreditó el cese a las 10:05:06. Quedaron vinculados la decisión original, la nueva observación y el recibo de liberación. La lectura posterior devolvió el mismo terminal. Se mantuvo la decisión de fallo y no se ejecutó otra inferencia durante la recuperación.
+
+El ejecutor había salido con `WORKER_INTERRUPTED` antes de recibir el terminal. A las 10:13 se verificaron bajo exclusión el permiso, el despacho, la reclamación y la liberación. El emisor retiró el permiso y los procesos de la sesión terminaron. Se verificaron la retirada en los dos registros, la restitución de los canales de Atlas y la continuidad de las dos aperturas anteriores. Cuota primaria restante del 61 %, tres generaciones y once entregas. Se conservó el vencimiento de las 11:24:32 CET.
+
+**Tercera apertura, 10:14 CET.** Superado el control inicial, Qwen E0 se detuvo a las 10:15 en la muestra 12 por 76 páginas leídas de intercambio en 1,055 s, equivalentes a 304 KiB. El trabajador registró cero bytes de intercambio. No hubo variación de PSI en esa muestra, OOM ni resultado. La lectura es global y no identifica al proceso que la produjo. Se verificó que el trabajador terminó sin procesos CUDA propios, se retiró el grupo, se cerró la reserva y quedaron vacíos los buzones. Los cinco servicios de Atlas estaban activos a las 10:19, sin sustituciones de sesión. Respondieron las cuatro rutas de 8080 y coincidieron las huellas de la portada y sus dos recursos.
+
+Estas tres aperturas suman cinco liberaciones, separadas de las 73 de las siete variantes protegidas. No añadieron cierres de variante, entregas de observador ni generaciones. Se solicitó al sistema liberar páginas limpias de copias temporales y expedientes históricos inactivos del TFG. No se modificaron ficheros, límites, intercambio ni cachés globales. La estabilidad previa no garantiza que los contadores se mantengan constantes durante la inferencia.
+
+## Pruebas complementarias del candidato del 18 de diciembre
+
+El [respaldo de desarrollo](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/c90fbfc63bb76c5d188ddba6d70fbe32704847a5) reprodujo el árbol preparado. Coincidieron 2.285 entradas publicables tras aplicar 41 ajustes de publicación. La copia local incluye una configuración adicional. Dos restauraciones independientes reprodujeron las 2.286 entradas y pasaron la comprobación de estructura. La huella SHA-256 del archivo incremental local fue `59a40875259f0a64e0bb93495e527329a022f8cc0188a3cdae572e2754820859`. También se recuperaron en destinos temporales las 2.412 entradas de caché histórica y los [tres archivos de 1.254 programas en total](../fases/06_analisis_documentacion/Reproducibilidad/README.md#archivo-de-herramientas-del-18-de-diciembre). No hubo rutas duplicadas.
+
+Se reprodujeron por separado 15 de las 43 omisiones de la [batería de CPU](#regresión-y-restauración-del-candidato-del-18-de-diciembre) con los activos locales. Pasaron las 15 en 55,55 s. Para las otras 28 faltaban el acta DQ6 (3), la telemetría DQ36 (11), respuestas H28 (3) y H27 (2), un calendario de tres variantes (3), el esquema de archivos auxiliares (4), el estado de H26 o sus identificadores (1) y una ejecución histórica del segundo turno de CT2L (1).
+
+En una copia desechable del frontend, con Node 24.15 y npm 11.12, pasaron 75 pruebas. La omitida pasó aparte al incorporar el PMTiles local de Madrid y comprobar la lectura parcial y la procedencia. La compilación de Vite terminó con un aviso por el tamaño del JavaScript principal, de 1.167,59 kB minificado. Se mantuvo el despliegue existente de 8080.
+
 ## Veto de memoria durante la primera pregunta de V07
 
 **18 de diciembre, 09:24–09:30 CET.** El titular activó el paquete del 17 con `--bloque 225` tras cotejar las huellas y los ocho planes de desarrollo. Cuota primaria disponible del 62 %, tres generaciones consumidas y once entregas. Las dos primeras observaciones de estabilidad impidieron iniciar Qwen. La tercera permitió comenzar E0. Qwen y CT2L terminaron y se publicó el panel de Q1. La primera operación de DialogueVPR terminó con `STOPPED_MEMORY` y veto del emisor antes de obtener la pregunta. Ninguna nueva respuesta, concesión o generación. Se conservan las dos salidas de E0 para su conciliación.

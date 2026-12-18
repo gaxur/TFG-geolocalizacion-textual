@@ -6,7 +6,7 @@
 
 ## Actuaciones personales del titular
 
-1. **Autenticar el [relevo de V07](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) una vez.** La primera orden terminó con un veto. Mantener la nueva terminal abierta y no volver a emitir la orden si hay una interrupción.
+1. **Coordinar con PGX la lectura de utilización de GB10 y autenticar el [cierre pendiente](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) cuando se confirme el reposo.** El trabajador ya terminó. Mantener la reserva bajo control del supervisor. No repetir la orden de bloque ni interrumpir otras cargas.
 2. **Coordinar una devolución privada.** Entregar a cada responsable solo su parte del lote descrito abajo. El testigo ratifica las dos vistas y sus textos actuales. Custodia cruza las exclusiones y reúne [seis originales medidos o tomas delegadas](../fases/05_experimentos/Calibraciones/README.md#referencias-exteriores-sin-viaje-del-titular). Encargar por separado el [dictamen B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) a alguien independiente con acceso autorizado. Recoger dictámenes fechados, alcance y referencias en custodia. No hace falta desplazarse a Madrid si se cubren las seis plazas por esas vías.
 3. **Responder en 8080 tras la admisión de las escenas.** Primero las dos sesiones pendientes con tres turnos cada una. Después, nueve escenas adicionales hasta completar las doce. Conservar las respuestas anteriores. El operador no ratifica sus propias evidencias.
 

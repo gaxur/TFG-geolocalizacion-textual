@@ -332,6 +332,17 @@ printf '%s  %s\n' 5dc807ba9391a544ecc8eac210f12b8aa7a88b372de9c9041e6e535091a897
 tar -xzpf "$archivo" -C "$(mktemp -d)" --no-same-owner
 ```
 
+#### Comprobación del candidato de desarrollo del 18 de diciembre
+
+El [primer respaldo del día](../../../docs/EXPERIMENTS.md#pruebas-complementarias-del-candidato-del-18-de-diciembre) reproduce 2.286 entradas locales a partir de la base del 15 y del ajuste del 18. El restaurador (evidencia local) comprueba las huellas y retira del destino temporal los directorios vacíos que dejó el cambio de ubicación. No modifica la base. El código publicado y la copia de trabajo tienen distinto alcance por la configuración local excluida y los ajustes de privacidad. Conservar las evidencias de las sesiones y las actas de custodia por separado.
+
+```bash
+set -eu
+d=.runtime/cierre-1812
+sha256sum --strict -c "$d/SHA256SUMS"
+python3 -IB "$d/restaurar.py" "$(mktemp -d)/fuentes"
+```
+
 #### Recuperación de los cambios posteriores a la reorganización
 
 La capa incremental (evidencia local) requiere la cadena local anterior. Verifica los miembros de la base, los cambios y las 530 rutas de origen retiradas desde el corte anterior. Restaura las fuentes propias en un directorio nuevo. Los activos del despliegue y los expedientes sujetos a custodia tienen su propia procedencia.

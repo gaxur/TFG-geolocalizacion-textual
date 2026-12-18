@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-18 · Comprobar la salida de un trabajador interrumpido antes de retirar su permiso
+
+**PENDIENTE DE VALIDACIÓN.** [Recuperación tras la segunda apertura](EXPERIMENTS.md#cierre-de-tres-intentos-de-v07-del-18-de-diciembre) y [cuarta apertura pendiente](EXPERIMENTS.md#cuarta-apertura-de-v07-y-bloqueo-de-la-liberación). El cese del trabajador y la retirada del grupo son necesarios para acreditar la liberación. Hace falta además que el supervisor confirme el estado del host y publique su recibo. Conservar la decisión inicial, vincular la nueva observación y cotejar la lectura posterior. Si el ejecutor ya salió sin terminal, registrar el fallo, retirar el permiso con el emisor y comprobar los canales antes de cualquier apertura. Mantener el requisito de reposo incluso cuando coincidan el número de contextos y la asignación de memoria.
+
 ## 2026-12-18 · Separar la apertura interrumpida de la demostración del bloque
 
 **PENDIENTE DE VALIDACIÓN.** [Veto en Q1](EXPERIMENTS.md#veto-de-memoria-durante-la-primera-pregunta-de-v07). Conservar el intento fallido con sus dos salidas, el panel, el monitor y las liberaciones. Verificar los asientos contra los originales bajo exclusión antes de abrir sesiones distintas. Solo se puede conservar el saldo durante su vigencia, sin extender el plazo de ese permiso ni el límite acumulado. Para acreditar la autonomía exigir ocho cierres del mismo arranque. Mantener el veto por intercambio y la validación del observador. Exportar las operaciones de desarrollo con la referencia de cierre PGX de cada sesión, sin presentarlas como terminales de campaña.

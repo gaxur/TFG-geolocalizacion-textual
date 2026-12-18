@@ -2,22 +2,34 @@
 
 ## Punto de reanudación tras siete cierres protegidos
 
-**18 de diciembre.** Conservar V01–V06 y V08, los cuatro retiros, [las once entregas](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) y los intentos detenidos. El perfil instalado de referencia es `3d018f8869445d74907b5736c1a200baa5bd64a1a3358edaa4f10b2b48f5c962`. La orden del 17 se usó el 18 a las 09:24 CET con un saldo primario del 62 %. El [veto durante Q1](EXPERIMENTS.md#veto-de-memoria-durante-la-primera-pregunta-de-v07) obliga a conservar y conciliar la apertura. El límite de tres generaciones está consumido. No volver a usar el paquete del 17.
+**18 de diciembre.** Conservar V01–V06 y V08, [las once entregas](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente), los retiros y los intentos detenidos. El perfil instalado de referencia es `3d018f8869445d74907b5736c1a200baa5bd64a1a3358edaa4f10b2b48f5c962`. La orden del 17 y los tres relevos utilizados el 18 están consumidos. No volver a presentarlos. El límite de tres generaciones está consumido. Quedan separados los [tres primeros intentos](EXPERIMENTS.md#cierre-de-tres-intentos-de-v07-del-18-de-diciembre) y la [cuarta apertura](EXPERIMENTS.md#cuarta-apertura-de-v07-y-bloqueo-de-la-liberación).
 
 ### Próxima orden de desarrollo en PGX
 
-**Solo ante el veto exacto del 18 y sin otra orden activa.** Comprobar las huellas locales (evidencia local) y autenticar el relevo del 18 (evidencia local) desde la raíz del proyecto. Mantener abierta la terminal del titular. El control inicial es de solo lectura. El relevo conserva el permiso existente, con vencimiento a las 11:24:32 CET del 18, si todavía es válido. Solo puede emitir un sucesor tras el vencimiento y el cotejo. El plazo de desarrollo debe terminar antes del 23.
+**Solo cierre del cuarto intento.** La comprobación de salida detectó un 96 % de utilización agregada. Coordinar la revisión con administración y mantener la terminal original abierta. No se permite tomar la reserva, detener otras cargas ni cambiar los controles de admisión. Desde la raíz, verificar las huellas (evidencia local) y el estado. Esta consulta local no requiere sudo.
 
 ```bash
-sha256sum --strict -c .runtime/atlas-v07-relevo-1812/SHA256SUMS && bash .runtime/atlas-v07-relevo-1812/ventana.sh --bloque 225
+sha256sum --strict -c .runtime/atlas-v07-resguardo-1812/SHA256SUMS && bash .runtime/atlas-v07-resguardo-1812/cerrar.sh --comprobar
 ```
+
+Solo con lectura compatible, el titular puede autenticar la recuperación (evidencia local) una vez en otra terminal. El control previo vuelve a comprobar la identidad de la unidad y el reposo antes de pedir la contraseña. El cliente de UID 994 consulta el estado y solicita al supervisor la recuperación del mismo despacho.
+
+```bash
+sha256sum --strict -c .runtime/atlas-v07-resguardo-1812/SHA256SUMS && bash .runtime/atlas-v07-resguardo-1812/cerrar.sh
+```
+
+Exigir la decisión de fallo sin salida, la observación de recuperación, la identidad de la liberación y la relectura del terminal. La retirada del permiso solo procede tras ese cotejo. Los dos registros de revocación, la salida de los actores, los canales originales y la continuidad sin apertura pendiente deben concordar. Si llega una salida parcial, conservar los recibos y revisar el punto alcanzado antes de cualquier otra actuación.
+
+### Condiciones de una serie posterior
+
+Estas opciones describen el protocolo de desarrollo para una futura intervención validada. El paquete de cierre carece de opción de lanzamiento.
 
 La serie empieza por V07, con diálogo, sin OSM y con control VLM tras E3. Si procede el lote, exigir la propuesta ligada a la sesión, permiso propio, estabilidad y liberación. Si se conserva el orden previo, registrar la causa. Después se recorren V01, V02, V03, V04, V05, V06 y V08. Los siete cierres anteriores sirven de referencia. Se conservan sus originales.
 
 | Opción | Alcance y condición de admisión |
 |---|---|
 | `--comprobar` | Sin sudo ni despacho. Verifica huellas, perfil, inventario, planes, referencias y ausencia de titular de StageLease. |
-| `--bloque 225` | Única apertura admisible tras el veto especificado. Demostrar una orden exige ocho cierres del mismo identificador de ejecución. |
+| `--bloque 225` | Para acreditar una sola orden se exigen ocho cierres del mismo identificador de ejecución. |
 | `--reanudar 225` | Solo tras expirar el permiso previo y comprobar un prefijo limpio de una a siete filas, sin operación abierta. Continúa por la primera pendiente. Completar en varias órdenes no acredita el bloque autónomo. |
 
 **Antes de abrir.** Verificar otra vez identidad del par del socket, cuota, perfil, registros, custodia, servicios ordinarios, StageLease y coexistencia. El consentimiento exige terminal del titular y autenticación en menos de cuatro minutos. Un permiso sucesor conserva el tope acumulado y prohíbe gasto extra. Solo se emite tras vencer el anterior y con libros conciliados. Si faltase tiempo en una vigencia de hasta dos horas, el controlador puede esperar sin recursos experimentales y rotar dentro de la ventana autorizada. Sin margen para cerrar la rama, se detiene antes de abrirla.
