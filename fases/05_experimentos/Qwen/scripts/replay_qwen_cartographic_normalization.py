@@ -9,7 +9,7 @@ from statistics import median, quantiles
 import sys
 from time import perf_counter_ns
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 from scripts import prepare_f53_selector_qualification as local
 from src.tfg_phase0 import pgx_trajectory_scope as trajectory

@@ -1,5 +1,39 @@
 # Registro de experimentos
 
+## Veto de memoria durante la primera pregunta de V07
+
+**18 de diciembre, 09:24–09:30 CET.** El titular activó el paquete del 17 con `--bloque 225` tras cotejar las huellas y los ocho planes de desarrollo. Cuota primaria disponible del 62 %, tres generaciones consumidas y once entregas. Las dos primeras observaciones de estabilidad impidieron iniciar Qwen. La tercera permitió comenzar E0. Qwen y CT2L terminaron y se publicó el panel de Q1. La primera operación de DialogueVPR terminó con `STOPPED_MEMORY` y veto del emisor antes de obtener la pregunta. Ninguna nueva respuesta, concesión o generación. Se conservan las dos salidas de E0 para su conciliación.
+
+La muestra 9 del monitor registró 57 páginas de entrada desde intercambio en unos 1,06 s, 228 KiB con páginas de 4 KiB. No consta una muerte por falta de memoria ni se puede atribuir ese contador del host a un proyecto. Se mantuvo la parada preventiva. Las tres operaciones nativas terminaron sin procesos CUDA propios y con sus grupos de control retirados. Son tres liberaciones del intento interrumpido, separadas de las 73 que respaldan las siete variantes cerradas. Ninguna reserva pendiente. La orden interrumpida aporta cero cierres.
+
+### Conciliación de la apertura de V07
+
+El paquete de relevo (evidencia local) fija el estado de continuidad, el veto, las entradas de registro previas y las siete adicionales. El control sin despacho verificó las 68 entradas, las 182 proyecciones y las ocho configuraciones. La parte de administración ha de cotejar además los libros privados y la cuota, conservar la copia de continuidad y archivar los originales antes de admitir otra sesión. La [orden de desarrollo](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) exige una sesión nueva por variante, límite acumulado de tres generaciones y cero reintentos de cada operación.
+
+Se probaron once escenarios locales con servicios simulados, incluidos permiso aún vigente, permiso vencido, continuación, caída, cuota agotada, recuperación no acreditada, cambios en el refinamiento o en los registros, Top-10 inconsistente y reserva abierta. La relectura de ocho resultados sintéticos con el módulo instalado produjo dos veces la misma exportación de 28 etapas y rechazó un Top-10 alterado. Se sustituyeron el usuario de ejecución y el identificador de desarrollo en la prueba aislada. El resultado en PGX requiere las evidencias reales del bloque.
+
+## Regresión y restauración del candidato del 18 de diciembre
+
+En la copia pública de desarrollo con los once traslados adicionales, el [conjunto de CPU](../fases/06_analisis_documentacion/Reproducibilidad/regresion_cpu.txt) terminó en 81,53 s con 3.759 pruebas y 317 subpruebas correctas, 43 omisiones y cero fallos. Coinciden los identificadores y causas de las omisiones del corte anterior. Se comprobó la estructura antes del ensayo. CUDA se mantuvo deshabilitada y los modelos en modo local. La regresión definitiva queda condicionada al cierre de los pasos anteriores.
+
+Se cotejaron 37 programas idénticos en nueve árboles de noviembre. Se conservaron tres copias por programa y se archivaron las 222 de los otros seis árboles tras revisar consumidores, dependencias, montajes y unidades. [Dos restauraciones](../fases/06_analisis_documentacion/Reproducibilidad/README.md#archivo-de-herramientas-del-18-de-diciembre) reprodujeron bytes, tamaño, modo y fecha de modificación. El inventario agregado posterior contó 364.546 entradas y 43.812.253.696 bytes asignados en el alcance legible. Hubo un error de acceso. La clasificación de 45.944 copias por cotejar no implica que puedan eliminarse.
+
+A las 09:43 CET se verificaron cinco servicios de Atlas activos sin sustituciones de sesión del lanzador o el supervisor. En 8080 respondieron con HTTP 200 la portada, `/healthz`, `/api/v1/health/live` y `/api/v1/health/ready`. La portada y sus dos recursos coinciden con la instalación local.
+
+## Reproducción de los parches de DQ56
+
+**18 de diciembre de 2026.** Desde [76bfeb9](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/76bfeb9c18826a89c5f91387c253b17b155a028a), se trasladaron nueve parches, un diagnóstico de Linux y un programa de reproducción textual. Se cotejaron referencias en el repositorio, programas locales, unidades de Atlas, montajes y perfil instalado. El [índice](../fases/06_analisis_documentacion/Reproducibilidad/rutas.csv) identifica 1.063 traslados. Las 29 guías conservan los 21 apartados. Las 690 rutas generales locales se reducen a 689 en el respaldo sin configuración personal.
+
+Se ensayó el [preparador histórico](../fases/04_integracion_ia/DialogueVPR/scripts/prepare_dq_gb10_sequential_runtime.sh) en copias temporales de las fuentes necesarias. Las rutas por defecto y Python independiente partieron del original de `.runtime/mvp-native`. La repetición exacta y el historial compacto partieron de los dos módulos de investigación de `native-ct2l-text-dq-physical-observer-v4`. Los intentos con una revisión distinta o una selección incompleta rechazaron parches y se descartaron las copias temporales de ensayo. No se aplicaron parches en los originales.
+
+La lista ordenada de huellas de los 53 archivos producidos fue idéntica antes y después, SHA-256 `f1fe3f3d10fd954e0cd88a914a312eddb4e7374eb003cd834c1878e069db2a22`. Se comprobó la sintaxis de ambos guiones y la ayuda del programa textual en el candidato. El ensayo no ejecutó modelos.
+
+## Contraste del cierre de las 12:49 y de la devolución privada
+
+**18 de diciembre de 2026.** Verificadas las 25 piezas internas y las seis referencias externas del cierre local (evidencia local), las seis huellas del [expediente único de B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) y los originales accesibles de nueve expedientes. Los once recibos distintos corresponden a cinco entregas de Q1, tres de Q2 y tres de Q3. Sus registros de progreso son posteriores a la escritura del permiso de sesión y anteriores al vencimiento. Esta cota documental no acredita por sí sola el instante de concesión, el uso del proveedor ni el aislamiento histórico. Se mantienen los tres intentos físicos, las ocho recuperaciones y las 73 liberaciones de los siete cierres.
+
+Las [18 piezas de la devolución](INTERVENCIONES_ACREDITACION.md#una-sola-devolución-pendiente-de-custodia) coincidieron con el índice. Las seis combinaciones de región y longitud tienen campos de medición vacíos. Coincidieron las huellas del itinerario propuesto y de sus instrucciones. En el [piloto](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md) se cotejaron el balance, la cohorte, la preselección, el caso admitido y la tabla de 36 combinaciones únicas de plaza y ronda. Hay 18 por región, tres pares posteriores a respuesta y dos preguntas propias. No se incorporaron ratificaciones, cámaras ni respuestas nuevas.
+
 ## Recuperación de tres turnos con autorización independiente
 
 **17 de diciembre, 12:47 CET.** Se añadió a la [prueba de custodia](../fases/04_integracion_ia/Observador/tests/test_observer_custody_review.py) una sesión sintética con tres respuestas existentes y otros identificadores de sesión, autorización y terminal. Las tres recuperaciones autorizadas conservaron la respuesta y la huella de origen. Se rechazó cada turno ante concesión ausente, caducada, revocada o ligada a una operación anterior. En los cinco casos, la caché original permaneció idéntica y el generador de prueba no recibió nuevas peticiones. El módulo dio **56 pruebas correctas**. [Alcance del contraste de B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente).

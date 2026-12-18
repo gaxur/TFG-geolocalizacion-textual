@@ -62,7 +62,7 @@ Calcular la reducción relativa como la diferencia entre el recuento inicial y e
 
 ### Reorganización física del 16 de diciembre
 
-Este corte es reproducible en desarrollo. Quedan pendientes la acreditación física, el cierre de las rutas aún vinculadas a terceros o a sesiones y la selección de material para PR 1. Partimos de `76a29c0f44285443eac47ca37a58c8c9b7d54c79` más las modificaciones locales del corte de las 14:00. El commit aislado no reconstruye ese estado.
+El inventario se actualizó el 18 de diciembre. Las rutas que requieren el despliegue o las revisiones históricas se conservan con su componente responsable. Quedan pendientes la acreditación física y la integración definitiva. Partimos de `76a29c0f44285443eac47ca37a58c8c9b7d54c79` más las modificaciones locales del corte de las 14:00. El commit aislado no reconstruye ese estado.
 
 #### Cómo localizar un archivo
 
@@ -98,15 +98,21 @@ Se cuentan archivos y enlaces del inventario de fuentes, sin directorios, entorn
 |---|---:|---:|---|
 | `src` | 233 | 194 | Salen 39 módulos de análisis, catálogo, integración y experimentos. Se conservan las API importadas por clientes, trabajadores o validadores. |
 | `tests` | 482 | 18 | Se trasladan 464 archivos, se integra una prueba y se añade un lector compartido de historiales. |
-| `scripts` | 799 | 331 | Salen 406 programas, doce parches, dos comprobaciones del navegador y 48 enlaces. Quedan 89 entradas de despliegue, 218 con consumidores identificados y 24 por recalificar. Las unidades y los perfiles siguen usando sus entradas registradas. |
+| `scripts` | 799 | 320 | El índice registra 445 traslados y 34 enlaces retirados. Se conservan 89 rutas de despliegue, 230 con consumidores identificados y el lanzador G1 que busca sus auxiliares en el mismo directorio. |
 | `research` | 82 | 68 | Catorce módulos pasan a sus componentes. Quedan 25 rutas del despliegue y 43 con dependencias de investigación. |
 | `docs` | 40 | 27 | Ocho documentos de componente y cinco capturas se reubican. Permanecen la gobernanza, contratos y referencias de intervención. |
-| `config` | 132 | 63 | 69 archivos de configuración y diseño se ubican en sus componentes. Conservar perfiles activos, rutas leídas desde código y solicitudes con procedencia pendiente. |
-| **Seis carpetas** | **1.768** | **701** | **1.067 entradas menos, un 60,4 %**. |
-| `fases` | 238 | 1.264 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
-| **Todas las fuentes** | **2.326** | **2.286** | 1.052 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
+| `config` | 132 | 63 | 69 archivos de configuración y diseño se ubican en sus componentes. Dos rutas de despliegue, una de compatibilidad y 60 perfiles con referencia, uno exclusivamente local. |
+| **Seis carpetas** | **1.768** | **690** | **1.078 entradas menos, un 61,0 %**. |
+| `fases` | 238 | 1.275 | Incluye pruebas, herramientas, guías, análisis y evidencias reproducibles. |
+| **Todas las fuentes** | **2.326** | **2.286** | 1.063 traslados, una integración, 55 enlaces retirados y dieciséis incorporaciones. |
 
-Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. `consumidor identificado` indica una referencia de código o configuración. `entrada por recalificar`, `perfil por revisar` y `entorno por recalificar` requieren contrastar los consumidores dinámicos, la ejecución, las huellas y la recuperación antes de dar por definitiva su ubicación. El inventario funcional orienta esa revisión y no certifica por sí solo un despliegue.
+Las rutas del paquete común se importan desde la aplicación, la proyección de ejecución o las herramientas de investigación. En la entrega exterior del inventario inicial, de 307 rutas, 305 coinciden por nombre con fuentes locales y dos se generan para el perfil. El corte original de reorganización preservó las 305 sin cambiar bytes ni modo. Las revisiones operativas posteriores se cotejan por separado en el [registro de activación](../../../docs/PGX_ACTIVACION_OPERATIVA.md). Las 257 rutas de los seis directorios que pertenecen a la entrega se identifican en el CSV. Las referencias de consumo incluyen las herramientas locales de PGX y las revisiones históricas reproducibles en su árbol de origen. El respaldo público conserva 689 de las 690 rutas generales. La diferencia es la configuración de una sesión personal.
+
+#### Comprobación de las rutas compartidas el 18 de diciembre
+
+Se resolvieron las 28 clasificaciones abiertas. El [preparador de DQ56](../../04_integracion_ia/DialogueVPR/scripts/prepare_dq_gb10_sequential_runtime.sh) usa los parches de DialogueVPR y del observador desde sus componentes. El [perfil exterior](../../04_integracion_ia/Infraestructura/perfil_exterior_pgx.py) sigue leyendo el parche secuencial de `scripts/`. La sonda ATS busca el suyo junto al programa. El [diagnóstico DGX](../../04_integracion_ia/Infraestructura/scripts/check_dgx.sh) y la [relectura sin inferencia](../../05_experimentos/Qwen/scripts/replay_qwen_cartographic_normalization.py) se localizan en sus fases.
+
+El perfil AppArmor, el ajuste de systemd y el perfil interactivo mantienen sus rutas de instalación o consumo. Los scripts de preparación de Atlas y los de uso personal conservan sus llamadas desde PGX. Los lanzadores históricos que buscan un archivo vecino, verifican el propio código o figuran en los procedimientos de recuperación siguen en `scripts/`. Se preservan las entradas de instalación de terceros y de Fase 0 que identifica [AGENTS.md](../../../AGENTS.md). La [verificación de compatibilidad](../../../docs/EXPERIMENTS.md#reproducción-de-los-parches-de-dq56) cubre cuatro preparaciones de fuentes. No habilita los permisos de las sesiones históricas.
 
 Los [nueve módulos de investigación y cuatro plantillas históricas](../../../docs/EXPERIMENTS.md#módulos-de-investigación-y-plantillas-recuperadas) se contrastaron con sus huellas anteriores (evidencia local) y el registro de las cuatro recuperaciones (evidencia local). Se conservaron los hashes de las funciones experimentales. El plan antiguo de traducción identifica el corpus de `config` por su ruta y la solicitud identifica el programa de `scripts` por su contenido.
 
@@ -314,6 +320,17 @@ tar -xzpf "$d/programas-dq-2411.tar.gz" -C "$(mktemp -d)" --no-same-owner
 ```
 
 El archivo local (evidencia local) de 900 programas se verificó en dos destinos antes de retirar los archivos extraídos. Ahorro de 899 entradas y 5.664.768 bytes asignados, descontando el paquete. Los seis lotes en conjunto redujeron **16.660 entradas y 226.033.664 bytes** sin contar los informes añadidos. El recuento visible de las 22:22 CET (evidencia local) registra 364.378 entradas frente a 380.930 al inicio, incluidos los cambios de actividad. Persiste una ruta inaccesible. La etiqueta de copia por cotejar en las 46.298 restantes exige comprobar su uso individual.
+
+#### Archivo de herramientas del 18 de diciembre
+
+El índice local de 222 copias (evidencia local) identifica la ruta, huella, modo, fecha en nanosegundos, tamaño y asignación original. El acta de restauración (evidencia local) registra dos verificaciones y un ahorro de 1.417.216 bytes asignados tras descontar el paquete, sin contar informes. El archivo conserva seis copias de 37 herramientas de noviembre. Se preservaron tres árboles de referencia, las dependencias identificadas y los expedientes de sesiones. Con las 900 y las 132 copias de los dos archivos anteriores hay 1.254 programas archivados en los tres lotes. Comprobar siempre en una carpeta vacía.
+
+```bash
+set -eu
+archivo=.runtime/cierre-1812/herramientas-2411.tar.gz
+printf '%s  %s\n' 5dc807ba9391a544ecc8eac210f12b8aa7a88b372de9c9041e6e535091a897eb "$archivo" | sha256sum --strict -c -
+tar -xzpf "$archivo" -C "$(mktemp -d)" --no-same-owner
+```
 
 #### Recuperación de los cambios posteriores a la reorganización
 

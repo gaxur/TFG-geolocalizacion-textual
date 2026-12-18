@@ -13,6 +13,14 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-18 · Separar la apertura interrumpida de la demostración del bloque
+
+**PENDIENTE DE VALIDACIÓN.** [Veto en Q1](EXPERIMENTS.md#veto-de-memoria-durante-la-primera-pregunta-de-v07). Conservar el intento fallido con sus dos salidas, el panel, el monitor y las liberaciones. Verificar los asientos contra los originales bajo exclusión antes de abrir sesiones distintas. Solo se puede conservar el saldo durante su vigencia, sin extender el plazo de ese permiso ni el límite acumulado. Para acreditar la autonomía exigir ocho cierres del mismo arranque. Mantener el veto por intercambio y la validación del observador. Exportar las operaciones de desarrollo con la referencia de cierre PGX de cada sesión, sin presentarlas como terminales de campaña.
+
+## 2026-12-18 · Mantener la compatibilidad de las rutas usadas por PGX
+
+**PENDIENTE DE VALIDACIÓN.** [Revisión de los consumidores](../fases/06_analisis_documentacion/Reproducibilidad/README.md#comprobación-de-las-rutas-compartidas-el-18-de-diciembre). Conservar las rutas de publicación y de los lanzadores que dependen de su ubicación, incluidas las que se resuelven dinámicamente. Para DQ56 comparar copias preparadas desde la misma revisión de entrada y con las mismas opciones. El inventario indica el componente responsable incluso cuando una interfaz compartida debe quedarse en la raíz.
+
 ## 2026-12-17 · Reservar margen para admitir el lote visual antes de StageLease
 
 **PENDIENTE DE VALIDACIÓN.** [Veto previo al lanzamiento de V04](EXPERIMENTS.md#reserva-visual-de-v04-fuera-de-plazo-antes-del-arranque). Para el lote visual de PGX limitar la espera al menor plazo entre el vencimiento del permiso y el final de la ventana de 600 s desde la reserva, descontando el límite de ejecución y 15 s para persistir la intención y presentar el trabajo. Mantener el veto por estabilidad y la comprobación temporal del lanzador. Una intención sin identidad de ejecución requiere conciliación administrativa específica y evidencia de ausencia de arranque. No crear un terminal de trabajador si no se ejecutó.

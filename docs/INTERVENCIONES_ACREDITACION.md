@@ -1,12 +1,12 @@
 # Intervenciones pendientes para la acreditación exterior
 
-17 de diciembre de 2026 · [Orden vigente](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente)
+18 de diciembre de 2026 · [Orden vigente](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente)
 
 **Ya se han recibido los nueve pares de categorías y los cuatro dictámenes favorables. No vuelvas a completar los formularios.** Se ha conservado la confirmación del titular fuera de Git y de los montajes de inferencia. Las copias reproducen las dos huellas. El cierre motivado original y la autenticación independiente no se deducen de esa coincidencia.
 
 ## Actuaciones personales del titular
 
-1. **Reservar la próxima ventana de desarrollo y autenticar una vez la orden elegida.** La [orden de bloque](PGX_ACTIVACION_OPERATIVA.md#punto-de-reanudación-tras-siete-cierres-protegidos) empieza por V07. Mantener la terminal abierta. La sesión de contraste de la mañana ya terminó.
+1. **Autenticar el [relevo de V07](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) una vez.** La primera orden terminó con un veto. Mantener la nueva terminal abierta y no volver a emitir la orden si hay una interrupción.
 2. **Coordinar una devolución privada.** Entregar a cada responsable solo su parte del lote descrito abajo. El testigo ratifica las dos vistas y sus textos actuales. Custodia cruza las exclusiones y reúne [seis originales medidos o tomas delegadas](../fases/05_experimentos/Calibraciones/README.md#referencias-exteriores-sin-viaje-del-titular). Encargar por separado el [dictamen B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) a alguien independiente con acceso autorizado. Recoger dictámenes fechados, alcance y referencias en custodia. No hace falta desplazarse a Madrid si se cubren las seis plazas por esas vías.
 3. **Responder en 8080 tras la admisión de las escenas.** Primero las dos sesiones pendientes con tres turnos cada una. Después, nueve escenas adicionales hasta completar las doce. Conservar las respuestas anteriores. El operador no ratifica sus propias evidencias.
 

@@ -624,7 +624,7 @@ espacios ASCII consecutivos. EOS 151645 y 151643, la parada
 El mecanismo permite continuaciones sobre un referente conocido,
 incluidas propiedades nuevas, y opera sobre la salida generada.
 [Procesador](../../../scripts/dq_exact_question_repetition.py) ·
-[Integración optativa](../../../scripts/dialogue_dq_exact_question_repetition.patch).
+[Integración optativa](../../04_integracion_ia/DialogueVPR/parches/dialogue_dq_exact_question_repetition.patch).
 
 La reproducción de los 123 tokens archivados con Transformers 5.9.0
 detectó la copia en el paso 121, ID 26055 `?</`. Q1 y Q2 tokenizadas
@@ -713,7 +713,7 @@ confirmado para revisión semántica. Las paráfrasis más amplias, las
 presuposiciones y la utilidad del dato siguen requiriendo juicio.
 El mecanismo no bloquea temas ni decide el cierre voluntario.
 [Código del contexto](../../../src/tfg_phase0/dq_iterative_context.py) ·
-[Parche del runtime](../../../scripts/dialogue_dq_compact_observer_history.patch) ·
+[Parche del runtime](../../04_integracion_ia/Observador/parches/dialogue_dq_compact_observer_history.patch) ·
 Cotejo offline (evidencia local).
 
 La operación `ID_LOCAL`, plan
