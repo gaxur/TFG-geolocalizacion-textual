@@ -198,20 +198,68 @@ def calcular(entrada, referencias=None, *, regiones=None):
     return resumen
 
 
-def huellas_extractos(datos, tipo, tomas):
-    """Vincula cada fila al original íntegro. Las claves y los extractos quedan en custodia."""
-    sello = sha256(datos).hexdigest()
+def filas_registro(datos, tipo):
     tabla = csv.DictReader(io.StringIO(datos.decode("utf-8-sig"), newline=""), strict=True)
     campos = tabla.fieldnames or []
     comunes = ("id_opaco", "foto_sha256", "fecha_con_zona", *REGISTROS[tipo])
     if len(campos) != len(set(campos)) or not set(comunes) <= set(campos):
         raise ValueError
-    huellas = {}
+    vistos = set()
     for fila in tabla:
-        if None in fila or None in fila.values():
+        if None in fila or None in fila.values() or any(not fila[k].strip() for k in comunes):
             raise ValueError
         codigo = fila["id_opaco"].strip()
-        if not codigo or codigo in huellas or codigo not in tomas:
+        if codigo in vistos or len(vistos) == 6:
+            raise ValueError
+        vistos.add(codigo)
+        yield codigo, fila, comunes
+    if len(vistos) != 6:
+        raise ValueError
+
+
+def incorporar_registros(entrada, originales):
+    """Evita transcribir los dos registros. Solo combina datos en memoria y conserva cada original."""
+    tabla = csv.DictReader(entrada, strict=True)
+    campos = tabla.fieldnames or []
+    claves = ("id_opaco", "foto_sha256", "fecha_con_zona")
+    necesarios = {*claves, *REGISTROS, *REGISTROS["lecturas_sha256"], *REGISTROS["control_reservado_sha256"]}
+    if len(campos) != len(set(campos)) or not necesarios <= set(campos) or originales.keys() != REGISTROS.keys():
+        raise ValueError
+    tomas = {}
+    for fila in tabla:
+        if None in fila or None in fila.values() or any(not fila[k].strip() for k in claves):
+            raise ValueError
+        codigo = fila["id_opaco"].strip()
+        if codigo in tomas or len(tomas) == 6:
+            raise ValueError
+        tomas[codigo] = fila
+    for tipo, datos in originales.items():
+        if len(datos) > 1_000_000:
+            raise ValueError
+        sello = sha256(datos).hexdigest()
+        for codigo, fila, comunes in filas_registro(datos, tipo):
+            if codigo not in tomas:
+                raise ValueError
+            toma = tomas[codigo]
+            for nombre in (*comunes, tipo):
+                valor = sello if nombre == tipo else fila[nombre].strip()
+                if toma[nombre].strip() and toma[nombre].strip() != valor:
+                    raise ValueError
+                toma[nombre] = valor
+    salida = io.StringIO(newline="")
+    escritor = csv.DictWriter(salida, fieldnames=campos)
+    escritor.writeheader()
+    escritor.writerows(tomas.values())
+    salida.seek(0)
+    return salida
+
+
+def huellas_extractos(datos, tipo, tomas):
+    """Vincula cada fila al original íntegro. Las claves y los extractos quedan en custodia."""
+    sello = sha256(datos).hexdigest()
+    huellas = {}
+    for codigo, fila, comunes in filas_registro(datos, tipo):
+        if codigo not in tomas:
             raise ValueError
         toma = tomas[codigo]
         if (toma[tipo].strip() != sello
@@ -338,9 +386,13 @@ if __name__ == "__main__":
     parser.add_argument("--archivos", help="Lista privada de rutas locales, una por línea, para cotejar las huellas")
     parser.add_argument("--registros-conjuntos", action="store_true",
                         help="Contrastar dos CSV originales de seis filas, uno de lecturas y otro de control")
+    parser.add_argument("--incorporar-csv", nargs=2, metavar=("LECTURAS", "CONTROL"),
+                        help="Completar en memoria campos vacíos con los dos originales de la lista privada")
     parser.add_argument("--cobertura", action="store_true", help="Comparar también el radio con el catálogo de Madrid")
     parser.add_argument("--inventario-kml", action="store_true", help="Criba aislada de posiciones públicas por stdin")
     args = parser.parse_args()
+    if args.incorporar_csv and not args.registros_conjuntos:
+        parser.error("--incorporar-csv requiere --registros-conjuntos")
     if args.registros_conjuntos and not (args.recepcion and args.archivos):
         parser.error("--registros-conjuntos requiere --recepcion y --archivos")
     if args.inventario_kml:
@@ -363,7 +415,25 @@ if __name__ == "__main__":
 
             control = abrir(args.referencias)
             regiones = cobertura_madrid() if args.cobertura else None
-            resultado = (recepcion(sys.stdin, control, abrir(args.archivos), regiones=regiones,
+            hoja, lista = sys.stdin, abrir(args.archivos)
+            if args.incorporar_csv:
+                from pathlib import Path
+                import stat
+
+                nombres = lista.read(256001)
+                if len(nombres) > 256000:
+                    raise ValueError
+                lista = io.StringIO(nombres)
+                originales = {}
+                for tipo, nombre in zip(REGISTROS, args.incorporar_csv, strict=True):
+                    ruta = Path(nombre)
+                    if (nombre not in nombres.splitlines() or ruta.resolve(strict=True) != ruta.absolute()
+                            or not stat.S_ISREG(ruta.lstat().st_mode)):
+                        raise ValueError
+                    with ruta.open("rb") as stream:
+                        originales[tipo] = stream.read(1_000_001)
+                hoja = incorporar_registros(hoja, originales)
+            resultado = (recepcion(hoja, control, lista, regiones=regiones,
                                    conjuntos=args.registros_conjuntos) if args.recepcion
                          else calcular(sys.stdin, control, regiones=regiones))
         print(json.dumps(resultado))

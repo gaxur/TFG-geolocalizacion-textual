@@ -11,13 +11,14 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.tfg_phase0 import pgx_purpose as purpose
 from scripts.pgx_mount_worker import validate
 from src.tfg_phase0.pgx_derived_ledger import DerivedLedger
 from src.tfg_phase0.pgx_trajectory_scope import CONTROL_CONTRACT, REFINEMENT_CONTRACT, REVIEWED_CONTRACT
 from src.tfg_phase0.pgx_native_control_candidate import registered_packet
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes
 from src.tfg_phase0.pgx_observer_dispatch import (
-    authorize_question, fixed_file, observation_closure, observer_commitment, publish_development_budget, verify_observation,
+    authorize_question, fixed_file, observation_closure, observer_commitment, publish_observer_budget, verify_observation,
 )
 from src.tfg_phase0.pgx_operational_registry import (
     MOUNT_LIMIT, PendingEvidence, SessionIssuer, protected_directory, publish_reserved,
@@ -92,14 +93,15 @@ def advance(batch, *, custodian_uid, expected_sha256):
 
 
 def native_scope(document, issuer_sha256, configuration_sha256):
-    """Alcance de delegación opcional del operador para una sola trayectoria de desarrollo."""
+    """Alcance de delegación opcional del operador para una sola trayectoria del perfil instalado."""
     from src.tfg_phase0.pgx_supervisor_dispatch import valid_session, valid_sha
 
-    must(document["contract"] in (REVIEWED_CONTRACT, CONTROL_CONTRACT) and document["development_only"] is True
-         and document["campaign_authorized"] is False and valid_session(document["session_id"])
+    must(document["contract"] in (REVIEWED_CONTRACT, CONTROL_CONTRACT)
+         and all(document.get(k) == v and type(document.get(k)) is type(v) for k,v in purpose.FLAGS.items())
+         and valid_session(document["session_id"])
          and valid_sha(issuer_sha256) and valid_sha(configuration_sha256),
          "PGX_DERIVATION_AUTHORITY_DIVERGENT")
-    return dict(contract="atlas-pgx-native-development/v1", session_id=document["session_id"],
+    return dict(contract=purpose.NATIVE, session_id=document["session_id"],
                 issuer_sha256=issuer_sha256, configuration_sha256=configuration_sha256,
                 profile_sha256=document["fixed_inputs"]["dialogue_profile"],
                 publisher_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -330,8 +332,10 @@ def verified_native_result(issued, reserved, delivery, *, checkpoint, captured, 
             must(result["clarifications"] == [] and result["panel_sha256"] == digest(payload["panel"])
                  and projection["request_sha256"] == delivery["dq_request_sha256"], code)
             output = dict(round=index+1, question=result["main_question"], clarifications=[])
-            # Un rechazo reproducido solo permite pasar al intento siguiente. Nunca al observador.
-            if (archived and archived[0][1] < checkpoint["question_maximum_attempts"]
+            # La última negativa solo admite el cierre parcial verificado
+            # en campaña. Ningún rechazo permite consultar al observador.
+            if (archived and (archived[0][1] < checkpoint["question_maximum_attempts"]
+                              or purpose.CAMPAIGN and archived[0][1] == checkpoint["question_maximum_attempts"] == 3)
                     and checkpoint["status"] not in ("stopped", "cancelled")
                     and confirmed_structural_rejection(archived[0][2], payload, result, receipt)):
                 verdict = REJECT
@@ -437,7 +441,8 @@ def approved_visual_order(stage, ledger, mounts, inbox):
     doc, permission = ledger.document, ledger.approval
     slot = stage["id"]
     must(doc["contract"] == REFINEMENT_CONTRACT and doc["stage_order"] == [stage]
-         and stage["kind"] == "vlm" and slot in {"vlm-e0","vlm-e3"}
+         and stage["kind"] == "vlm" and slot in ({"vlm-e0", "vlm-e1", "vlm-e2", "vlm-e3"}
+                                                  if purpose.CAMPAIGN else {"vlm-e0", "vlm-e3"})
          and permission["approved"] is True and permission["session_id"] == doc["session_id"]
          and permission["manifest_sha256"] == digest(doc) and valid_session(doc["session_id"]), code)
     scope = decode(bounded_file(inbox / f"{slot}.request.json", os.geteuid()))
@@ -489,14 +494,13 @@ def verify_visual_order(issued, reserved, delivery, inbox, supervisor):
     return {**decision, "validated_decision_sha256":seal}, receipt
 
 
-def check_question_packet(state, capture, envelope, expected, history, *, slot, permission, profile):
+def check_question_packet(state, capture, envelope, expected, history, *, slot, permission, profile, fixed=None):
     """Coteja la pregunta preparada con la reserva, los turnos y los píxeles de la ronda."""
     from backend.atlas_api.dialogue_sessions import DialogueSessions
     from research.dq_pilot_real_adapters_v1 import native_dialogue_history
     from src.tfg_phase0 import dq_iterative_context
     from src.tfg_phase0.development_dialogue_profile import VERSION, verify_session
     from src.tfg_phase0.pgx_supervisor_client import verify_terminal
-    from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256
 
     code = "PGX_QUESTION_SCOPE_DIVERGENT"
     index, sid = envelope["round"], envelope["session_id"]
@@ -509,7 +513,7 @@ def check_question_packet(state, capture, envelope, expected, history, *, slot, 
          and state["status"] == "awaiting_authorization" and state["round"] == index
          and state["workers"][-1]["operation"] == envelope and digest(payload) == envelope["input_sha256"]
          and payload["original"] == state["description"] and sha256(payload["original"].encode()).hexdigest()
-         == native["description_sha256"] == PGX_DEVELOPMENT_TEXT_SHA256
+         == native["description_sha256"] == purpose.description_seal(fixed)
          and digest(payload["history"]) == digest(state["turns"]) and len(payload["history"]) == index
          and all(digest(turn) == requires[f"observer-q{i}"]["output_sha256"]
                  for i,turn in enumerate(payload["history"], 1)), code)
@@ -574,10 +578,10 @@ def read_native_result(issued, reserved, delivery, *, runner, supervisor, profil
                                   receipt=receipt, project=project, projection=projection)
 
 
-def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
+def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None, check_campaign=None):
     """Consume entregas de confianza sin delegar al runner la elección de archivos o límites."""
-    reviewed = spec["contract"] == "atlas-custodian-reviewed-session/v1"
-    control = spec["contract"] == "atlas-custodian-text-control/v1"
+    reviewed = spec["contract"] == purpose.DIALOGUE_SUPPLY
+    control = spec["contract"] == purpose.TEXT_SUPPLY
     fields = {"contract", "issuer_sha256", "config", "inputs", "observer"}
     runner = spec.get("runner_evidence")
     visual = spec["contract"] == "atlas-custodian-session/v1" and "review_client" in spec
@@ -587,6 +591,10 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
              and spec["review_client"]["supervisor_uid"] == 1000, "PGX_INVALID_PEER")
         fields.add("review_client")
     continuous = runner is not None and ("operator_work" in spec or control)
+    if purpose.CAMPAIGN:
+        must(custodian_uid == 0 and "prior_request_sha256" not in spec
+             and (visual or (continuous and (reviewed or control)))
+             and (callable(check_campaign) or revoke_sha256 is not None), "PGX_PROFILE_DISABLED")
     if "prior_request_sha256" in spec:
         from src.tfg_phase0.pgx_supervisor_dispatch import valid_sha
         must(reviewed and continuous and valid_sha(spec["prior_request_sha256"])
@@ -598,7 +606,10 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         if not control:
             fields.add("operator_work")
     if runner is not None:
-        must((reviewed or control) and "native_mounts" in spec and runner.keys() == {"runner_uid", "requests", "sessions", "assets"}
+        required = {"runner_uid", "requests", "sessions", "assets"}
+        if purpose.CAMPAIGN:
+            required.update({"campaign_channels", "campaign_manifest"})
+        must((reviewed or control) and "native_mounts" in spec and runner.keys() == required
              and runner["runner_uid"] == 994 and spec["review_client"]["supervisor_uid"] == 1000
              and custodian_uid == 0, "PGX_INVALID_PEER")
         fields.add("runner_evidence")
@@ -635,7 +646,7 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         observer = spec["observer"]
         end = min(expiry(ledger.approval["expires_at"]),
                   start + timedelta(seconds=ledger.document["limits"]["schedule_stop_after_s"]))
-        return end, publish_development_budget(
+        return end, publish_observer_budget(
             inbox, observer["grants"], fixed=ledger.document["fixed_inputs"],
             observer_sha256=observer["sha256"], deadline=end,
             timeout=ledger.document["operation_types"]["observer"]["timeout_s"])
@@ -667,7 +678,8 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             state = private_record(runner["sessions"], sid+".json", runner["runner_uid"], 32*1024**2)
             capture = private_record(runner["requests"], local+".json", runner["runner_uid"], 4*1024**2)
             check_question_packet(state, capture, order["envelope"], args["expected"], history, slot=slot,
-                                  permission=permission, profile=ledger.document["fixed_inputs"]["dialogue_profile"])
+                                  permission=permission, profile=ledger.document["fixed_inputs"]["dialogue_profile"],
+                                  fixed=ledger.document["fixed_inputs"])
         # La orden de montaje nace solo en la ranura que el libro puede derivar.
         material = dict(profile=args["profile"], input_sha256=order["envelope"]["input_sha256"],
                         plan_sha256=digest(args["plan"]), native_operation_sha256=digest(args["expected"]),
@@ -697,6 +709,8 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
         fixed_file(inbox / f"{slot}.input.json", canonical_bytes({**body, "sha256":digest(body)}) + b"\n")
 
     def materialize(stage, history, fixed):
+        if purpose.CAMPAIGN:
+            check_campaign(stage["id"])
         if reviewed and stage["id"] == "qwen-e0":
             # El libro ya validó el permiso. El runner necesita el recibo
             # para su preflight antes de suministrar el primer paquete.
@@ -764,7 +778,7 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
              and prior["material"]["plan_sha256"] == review["operation"]["native_plan_sha256"]
              and prior["slot"].endswith("-" + slot.split("-")[-1]),
              "PGX_REVIEW_DIVERGENT")
-        identifier, = manifest["document_bindings"]
+        identifier = purpose.query_for(manifest, fixed)
         request = dict(query_id=identifier, description=scope["description_initial"],
                        prior_turns=scope["previous_turns"], question=dict(
                            round=int(slot[-1]), question=scope["projection"]["main_question"], clarifications=[]))
@@ -892,8 +906,13 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
 
         base = Path(__file__).resolve().parents[1]
         seal = ledger.document["fixed_inputs"]["dialogue_profile"]
-        must(read_profile(base, expected=seal, environment=ENVIRONMENT).get("pgx_scope") == "development_only"
-             and config["packet_uid"] == 1000 and (paired or control), "PGX_PROFILE_DISABLED")
+        if purpose.CAMPAIGN:
+            from src.tfg_phase0.pgx_campaign import read_campaign_profile
+            read_campaign_profile(base, expected=seal, environment=ENVIRONMENT)
+        else:
+            must(read_profile(base, expected=seal, environment=ENVIRONMENT).get("pgx_scope") == "development_only",
+                 "PGX_PROFILE_DISABLED")
+        must(config["packet_uid"] == 1000 and (paired or control), "PGX_PROFILE_DISABLED")
         profile = ExpansionProfile(base, base/"fases/03_catalogo/perfil-madrid-20261014.json", MADRID_PROFILE_SHA256)
         project = ReleasedProjection(profile, require_cpu=True)
         if continuous:
@@ -906,6 +925,8 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
                  "PGX_DERIVATION_AUTHORITY_DIVERGENT")
 
     def send(slot, issued, reserved):
+        if purpose.CAMPAIGN:
+            check_campaign(slot)
         delivery = trusted(slot, "input")
         history = ledger._history(slot)
         must(delivery["material"] == issued["material"] and digest(history) == delivery["history_sha256"],
@@ -951,7 +972,16 @@ def supply(spec, *, custodian_uid, expected_sha256, revoke_sha256=None):
             fixed_file(inbox / f"{slot}.ready.json", canonical_bytes({
                 "reservation_sha256": reserved["sha256"], "issued_sha256": issued["sha256"]}))
 
-    result = issuer.supply(send)
+    if purpose.CAMPAIGN:
+        from time import sleep
+
+        def wait(seconds):
+            check_campaign(None)
+            sleep(seconds)
+
+        result = issuer.supply(send, wait=wait)
+    else:
+        result = issuer.supply(send)
     if paired and result["status"] == "SETTLED":
         # Solo el emisor conserva el compromiso. El informe del proceso sigue siendo agregado.
         seal = observer_commitment(ledger, inbox, spec["observer"])
@@ -1006,7 +1036,7 @@ def main():
     os.umask(0o027)
     config = decode(bounded_file(args.config, 0))
     if args.session_sha256 is not None:
-        if config["contract"] == "atlas-custodian-reviewed-session/v1":
+        if config["contract"] == purpose.DIALOGUE_SUPPLY:
             must(config["review_client"]["supervisor_uid"] == 1000, "PGX_INVALID_PEER")
         print(json.dumps(supply(config, custodian_uid=0, expected_sha256=args.session_sha256,
                                 revoke_sha256=args.revoke_sha256)))

@@ -84,7 +84,7 @@ def reviewed_text_history(checkpoint, request, ledger):
     """Confronta E0–E3 con los cierres de custodia antes de leer los activos del modelo."""
     from src.tfg_phase0.development_dialogue_profile import verify_session
     from src.tfg_phase0.pgx_trajectory_scope import child
-    from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256
+    from src.tfg_phase0.pgx_purpose import description_seal
 
     doc, permission = ledger.document, ledger.approval
     fixed = doc["fixed_inputs"]
@@ -96,7 +96,7 @@ def reviewed_text_history(checkpoint, request, ledger):
          and len(checkpoint["queries"]) == len(checkpoint["text_proposals"]) == index
          and checkpoint["id"] == doc["session_id"] == operation["session_id"]
          and request["authority_sha256"] == digest(permission)
-         and sha256(checkpoint["description"].encode()).hexdigest() == PGX_DEVELOPMENT_TEXT_SHA256, code)
+         and sha256(checkpoint["description"].encode()).hexdigest() == description_seal(fixed), code)
     verify_session(checkpoint, seal=fixed["dialogue_profile"])
     slot = f"qwen-e{index}"
     history = ledger._history(slot)
@@ -196,7 +196,7 @@ def build_retrieval_packet(checkpoint, request, *, ledger, assets, identity, qwe
     from src.tfg_phase0.development_dialogue_profile import verify_session
     from src.tfg_phase0.pgx_supervisor_client import verify_terminal
     from src.tfg_phase0.pgx_trajectory_scope import child
-    from src.tfg_phase0.refinement_pipeline import PGX_DEVELOPMENT_TEXT_SHA256
+    from src.tfg_phase0.pgx_purpose import description_seal
 
     operation = request["operation"]
     index = operation["round"]
@@ -213,7 +213,7 @@ def build_retrieval_packet(checkpoint, request, *, ledger, assets, identity, qwe
          and len(checkpoint["turns"]) == len(checkpoint["rankings"]) == checkpoint["round"] == index
          and len(checkpoint["queries"]) == len(checkpoint["text_proposals"]) == index+1
          and checkpoint["search_area"]["catalog_identity"] == identity
-         and sha256(checkpoint["description"].encode()).hexdigest() == PGX_DEVELOPMENT_TEXT_SHA256, error)
+         and sha256(checkpoint["description"].encode()).hexdigest() == description_seal(fixed), error)
     verify_session(checkpoint, seal=fixed["dialogue_profile"])
     slot = f"ct2l-e{index}"
     history = ledger._history(slot)
@@ -234,7 +234,7 @@ def build_retrieval_packet(checkpoint, request, *, ledger, assets, identity, qwe
     parents = {k:payload[k] for k in ("text_admission_sha256", "qwen_terminal_sha256",
                                      "interpretation_sha256", "description_sha256")}
     must(digest(payload) == operation["input_sha256"] and parents["qwen_terminal_sha256"] == digest(qwen_receipt)
-         and parents["description_sha256"] == PGX_DEVELOPMENT_TEXT_SHA256
+         and parents["description_sha256"] == description_seal(fixed)
          and all(valid_sha(v) for v in parents.values()), error)
     text = query["text"]
     inputs = dict(**parents, assets=assets, profile=ct.CPU_PROFILE, candidate_order_sha256=ct.MADRID_ORDER,

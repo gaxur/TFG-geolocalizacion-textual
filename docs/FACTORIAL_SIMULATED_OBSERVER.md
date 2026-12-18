@@ -100,11 +100,33 @@ Custodia debe cotejar cada UUID, las entradas y el límite de la sesión antes d
 
 ## Alcance del revisor y de la campaña
 
-**18 de diciembre, preparación de la ejecución independiente.** El [ejecutor fuente](../scripts/run_factorial_runtime.py) admite proponer y contrastar las 400 identidades antes de la orden. El perfil v11 instalado y el revisor local de las variantes protegidas se limitan a desarrollo. La [política del código fuente](../src/tfg_phase0/dq_recovery_policy.py) no incluye v11 entre las versiones de campaña. La función `development_dialogue` rechaza ese perfil en campaña y la [petición del revisor](../src/tfg_phase0/development_review_authority.py) declara explícitamente el alcance de desarrollo. El adaptador solo consulta directamente ese canal para v11. La [vía ordinaria](../scripts/pgx_publish_question_review.py) necesita un dictamen externo ligado a cada pregunta tras su liberación. La existencia de una ruta de publicación no demuestra que haya un productor automático autorizado que la atienda.
+**Candidata del 18 de diciembre, pendiente de calificación en PGX.** El [compositor](../fases/04_integracion_ia/Infraestructura/perfil_campana_pgx.py) comprueba el exterior instalado y construye una entrega aparte. Conserva DQ-Pilot v11, el panel variable, el preselector v2, el revisor local de 2B, CT2L CPU FP32 con cuatro hilos y OSM literal. La [finalidad de campaña](../fases/04_integracion_ia/Infraestructura/alcance_campana.py) queda fijada al componer la copia. El [perfil de desarrollo](../src/tfg_phase0/pgx_purpose.py) conserva su texto único y sus permisos originales. En ambas entregas el perfil por sí solo carece de autoridad de ejecución.
 
-Para congelar, comprobar en la versión candidata el mismo perfil de pregunta, referente y novedad que se calificó, el productor automático de dictámenes, la procedencia de su decisión y el enlace de los dos cierres a la sesión. Vincular el permiso específico de Atlas, la proyección independiente del observador, las concesiones y el suministro de cada etapa a la versión que se vaya a ejecutar. Acreditar la correspondencia con los refinadores protegidos. Un perfil distinto necesita comprobar las diferencias antes de atribuirle los resultados previos. Conservar los permisos originales de desarrollo sin ampliar su alcance.
+Desde el candidato de respaldo, con el exterior instalado en `BASE_V11` y un destino nuevo, se puede componer la copia sin abrir servicios.
 
-La proyección de campaña del [observador](../scripts/run_factorial_observer.py) entrega enunciados literales contrastados con las fuentes en custodia. Las tres abstenciones sobre fotos de desarrollo no acreditan esta proyección. Verificarla separadamente con el [cotejo de manifiestos](../fases/05_experimentos/Evaluacion_factorial/README.md#comprobación-de-las-descripciones-y-la-matriz-independiente), el par del socket, la cuota en vivo y las concesiones. La campaña independiente no depende de demostrar equivalencia para reutilizar prefijos.
+```bash
+python3 -IB fases/04_integracion_ia/Infraestructura/perfil_campana_pgx.py "$BASE_V11" "$DESTINO_NUEVO"
+```
+
+Para reproducir el ensayo de la entrega antes de instalar, usar el [entorno CPU](../fases/06_analisis_documentacion/Reproducibilidad/cpu.lock.txt) con las pruebas del mismo candidato. Trabajar en una copia desechable.
+
+```bash
+pruebas="$PWD/fases/04_integracion_ia/Infraestructura/tests"
+(
+  cd "$DESTINO_NUEVO" || exit 1
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -B -m pytest --rootdir="$PWD" --import-mode=importlib -p no:cacheprovider -q \
+    "$pruebas/test_pgx_campaign.py" \
+    "$pruebas/test_pgx_reviewed_trajectory.py::test_registered_review_is_read_only_and_requires_two_independent_releases"
+)
+```
+
+El compositor imprime la huella de `config/dialogue-exterior-campaign.json`. Antes de usarla, administración debe verificar la copia inmutable, los montajes de solo lectura y los roles. Usar la misma raíz para las fuentes nativas y el refinamiento. Montar los datos del perfil de Madrid bajo sus rutas relativas. El inventario exige `pool.json` con contrato `campaign-local-photo-pool/v1`, objetos locales por SHA, `exclusion.json`, las actas de exterior y listas vacías en `centro-metadata.json` y `retiro-metadata.json`. El [lector](../src/tfg_phase0/pgx_campaign.py) coteja fuentes y perfil, bloquea acceso de red a fotos y vuelve a comprobar exclusiones exactas y perceptuales al abrir la caché.
+
+En la configuración del ejecutor, fijar `dq_recovery_policy=dq-flexible-admission-v11-variable-panel`, `dq_compact_history=true`, `qwen_text_prefill_mlp_tokens=256`, `qwen_text_profile=gb10_ats_contextual`, `dq_pilot_profile=gb10_ats_sequential`, `vlm_profile=gb10_ats_joint` y `vlm_worker=joint`. Cada una de las entradas `qwen_text_runtime`, `dq_pilot_runtime` y `vlm_runtime` identifica un original por `path` y `sha256`. Custodia coteja los bytes y el contenido de los dos primeros con los inventarios nativos antes de proyectar. Los montajes en las otras cuentas son de solo lectura. El ejecutor contrasta el tercero con el canal visual.
+
+**Autorización por roles.** El [emisor de custodia](../scripts/pgx_campaign_supply.py) liga cada sesión al texto, consulta, variante y versión. Solo DQ genera Q1–Q3. El [productor](../scripts/pgx_review_producer.py) exige cierres independientes de DQ y de la revisión. Solo una pregunta admitida puede recibir una concesión del [observador](../scripts/run_factorial_observer.py). Tras tres rechazos semánticos liberados en una ronda, se coteja la continuidad de Atlas con el último ranking admitido y los recibos del libro. Se registra un diálogo parcial, con cero a dos turnos completos. Un veto de memoria o un cierre incierto impiden ese atajo. El lote VLM, cuando procede, requiere otro permiso ligado a la petición exacta del traspaso.
+
+La [prueba de software](EXPERIMENTS.md#ensayo-de-la-entrega-exterior-de-campaña) usa datos ficticios. Falta acreditar en PGX la entrega concreta, el relevo entre sesiones, los refinadores y la separación efectiva de las cuentas. La proyección de campaña contiene enunciados literales contrastados con las fuentes en custodia. Comprobarla mediante el [cotejo de manifiestos](../fases/05_experimentos/Evaluacion_factorial/README.md#comprobación-de-las-descripciones-y-la-matriz-independiente), el par del socket, la cuota en vivo y las concesiones. Las tres abstenciones sobre fotos de desarrollo pertenecen al ensayo previo. La ejecución independiente prescinde de la reutilización de prefijos.
 
 ## Ejecución prolongada
 
@@ -116,7 +138,9 @@ Cuando quedan variantes y PGX devuelve un resultado de envío desconocido, un pe
 
 El bloque Bash de lanzamiento añade `--supervise` a `run` solo si la autorización incluye `runner_restart_limit` entero positivo. El ejecutor vuelve a validar el permiso. El proceso padre registra el límite de altas y los reinicios bajo `controller`. Admite la pérdida del hijo por SIGKILL sin incremento de cierres por OOM o la salida temporal 75. Un permiso sustituido, el fin de ventana, un error definitivo y una cancelación detienen la recuperación. Se conservan el directorio y las filas empezadas. La muerte del padre o el reinicio del host todavía requieren el supervisor de servicio y la conciliación de Atlas. La prueba local usó un hijo desechable.
 
-Antes de la campaña se levantan ambos procesos como servicios del host con cuentas separadas, entorno sin credenciales de Data&AI para el observador y un directorio del socket creado para compartir por grupo. Se comprueban la identidad del par, la conectividad, la autorización del observador, la cuota de la cuenta de ejecución, la autenticación guardada de ChatGPT y los permisos de entrada y salida. Los siguientes comandos son la secuencia de operación tras la calificación.
+Antes de la campaña se levantan el observador y el ejecutor como servicios del host con cuentas separadas, entorno sin credenciales de Data&AI para el observador y un directorio del socket creado para compartir por grupo. Se comprueban la identidad del par, la conectividad, la autorización del observador, la cuota de la cuenta de ejecución, la autenticación guardada de ChatGPT y los permisos de entrada y salida. Los siguientes comandos se distribuyen entre los roles **tras calificar, congelar, integrar y admitir la cohorte**. Usar la raíz de la entrega verificada en cada servicio. El ejecutor recibe `ATLAS_CAMPAIGN_DIALOGUE_SHA256` por un canal de confianza, sin la variable del perfil de desarrollo.
+
+Custodia usa un directorio propio `CUSTODIA`, UID 0 y modo `0700`, sin GT. Conserva la plantilla `development_centre_trajectory_scope_v2.json` como `template.json`, los inventarios `control-assets.json` y `dialogue-assets.json`, `observer.manifest.json`, `observer.budget.json`, `runtime-config.json` y el borrador `channels.json`. En `parameters.json` figuran `operator_root`, `authority`, `starts_at` y `expires_at`. En `services.json` figuran las rutas absolutas privadas `supervisor`, `launcher`, `mounts`, `inboxes`, `grants` y `release_cache`. En `dialogue-assets.json`, `views` asocia la huella de cada JPEG de panel a la del original de la caché. Antes de entregarlo, custodia coteja además el identificador de imagen, el original en el inventario sellado y el dictamen de exterior. El emisor calcula los sellos desde esos originales. En el supervisor, `qwen_text_prefill_mlp_tokens` debe activar el mismo perfil de 256, el socket del intermediario debe coincidir con el del lanzador y el validador de calidad visual debe coincidir con la fuente sellada del ejecutor. El presupuesto exige constancia vigente de uso incluido, como máximo 600 generaciones, sin gasto adicional.
 
 ```bash
 # Solo después de congelar y admitir los originales. Custodia conserva su propio archivo.
@@ -128,8 +152,7 @@ observador=(python scripts/run_factorial_observer.py --archive "$ENTREGA" --code
             --projection-sha256 "$SELLO_ENTREGA" --session-grants "$GRANTS"
             --grant-publisher-uid "$PUBLISHER_UID")
 "${observador[@]}" freeze --manifest "$MANIFEST"
-# Verificar el permiso de uso incluido y la cuota antes de servir.
-"${observador[@]}" serve --socket "$SOCKET" --sha256 "$OBSERVER_SHA"
+# Transferir el manifiesto sellado a custodia y la copia pública a inferencia.
 
 # Cuenta de inferencia. Proponer identidades sin permisos ni despacho.
 python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
@@ -137,13 +160,33 @@ python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
   --runtime-config "$RUNTIME" --protocol "$PROTOCOL" --observer-manifest "$MANIFEST" \
   --pgx-runtime-config "$PGX_CHANNELS_DRAFT"
 
-# Una vez que custodia haya ligado cada permiso de sesión en PGX_RUNTIME_CONFIG.
+# Custodia coteja y recibe proposal.json. Calcula la delegación y revisa sus límites.
+python scripts/pgx_campaign_supply.py "$CUSTODIA" --inspect
+python scripts/pgx_campaign_supply.py "$CUSTODIA" --project "$SELLO_DELEGACION"
+
+# Inferencia recibe la copia de solo lectura de runtime.json con las 400 huellas.
 python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \
   --profile-sha256 "$PROFILE_SHA" prepare --cohort "$COHORT" \
   --runtime-config "$RUNTIME" --protocol "$PROTOCOL" --observer-manifest "$MANIFEST" \
   --pgx-runtime-config "$PGX_RUNTIME_CONFIG"
 
 ```
+
+El sello de los canales determina `derivation_authority_sha256` de supervisor y lanzador y `campaign_gpu_window.scope_sha256` del supervisor. Cotejar ambos servicios, con el mismo plazo y propósito `atlas_campaign`. Custodia recibe el `manifest.json` definitivo. La autoridad externa emite `approval.json` para ese manifiesto con `delegation_sha256`, `namespace_sha256`, `profile_sha256`, `starts_at` y `additional_spend_allowed=false` además de los campos de lanzamiento. Inferencia recibe únicamente una copia administrativa legible del permiso. Las huellas de delegación y aprobación se calculan sobre JSON canónico.
+
+Bajo una orden posterior específica, iniciar por separado los procesos siguientes. Primero custodia publica el presupuesto y espera el primer inicio. El operador sigue el buzón. El observador verifica la cuota antes de abrir el socket. El ejecutor puede entrar cuando los servicios estén listos.
+
+```bash
+# Custodia de operaciones, UID 0
+python scripts/pgx_campaign_supply.py "$CUSTODIA" --supply "$SELLO_APROBACION"
+# Operador, UID 1000
+python scripts/pgx_review_producer.py --config "$SUPERVISOR" --native-config "$MOUNTS" \
+  --campaign "$INBOXES" "$OPERATOR_ROOT"
+# Observador, UID 995
+"${observador[@]}" serve --socket "$SOCKET" --sha256 "$OBSERVER_SHA"
+```
+
+Reabrir con las mismas entradas y los mismos directorios. `RECONCILE_TERMINAL` exige comprobar los originales de custodia antes de continuar. La retirada de un permiso debe alcanzar tanto el registro de operaciones como las concesiones del observador.
 
 El lanzamiento requiere los valores reales de la campaña preparada y su
 autorización específica. `STOP_AT` se toma de la ventana autorizada en
@@ -180,19 +223,11 @@ print(n)' "$APPROVAL")
 
 `run` procesa secuencialmente las filas pendientes. `--maximum-new` permite acotar el tramo. El manifiesto liga la autorización al directorio de ejecución y a la huella del observador. El bloqueo del directorio se obtiene antes de abrir el almacén de sesiones. El JSON de autorización vigente fija `contract: atlas-factorial-campaign-authorization/v1`, `approved`, `scope: definitive_factorial`, `manifest_sha256`, `protocol_sha256`, `observer_sha256`, `maximum_rows: 400`, `automatic_retries: 0`, `dialogue_runtime_qualified`, `observer_transport_retries_authorized`, `vlm_worker`, `authority` y `expires_at` con zona horaria. StageLease, MemoryGuard y los presupuestos de etapas siguen siendo los del runtime ordinario. Una pausa por guarda o autorización pendiente conserva la sesión. Los fallos de una consulta se registran con su etapa y se continúa cuando las guardas lo permiten. Un error compartido de socket, identidad o presupuesto conserva la fila actual en pausa. Reanudar usa el mismo directorio y la misma sesión. Una operación interrumpida sin confirmación del worker mantiene su estado de fallo. Los 400 terminales, incluidos fallos y cobertura insuficiente, participan en el registro y en los denominadores que correspondan. El subcomando `evaluate` exporta las métricas en CSV y los resultados por fila en JSON con el sidecar autorizado.
 
-La configuración PGX que aporta `$PGX_RUNTIME_CONFIG` queda ligada
-al mismo manifiesto en `prepare` y `run`. Debe acreditar el perfil
-de CrossText2Loc CPU FP32 de cuatro hilos y los perfiles protegidos
-de F5.3 y VLM. Las huellas del manifiesto incluyen las fuentes que
-interpretan el historial, reanudan la sesión, admiten las citas de
-F5.3 y encaminan la geometría regional. Un cambio en esos archivos
-produce otra identidad de ejecución.
-La preparación del manifiesto usa el mismo bloqueo de escritor que la
-campaña. El proceso espera concesiones y vuelve a comprobar el transporte y la cuota dentro de la ventana. Una pausa al llegar al margen de cierre conserva la fila para la siguiente ventana.
-Actualizar únicamente la ventana y su autorización si han caducado.
-El directorio, runtime, cohorte, protocolo y observador deben conservar
-sus huellas. Tras el cierre, ejecutar el evaluador desde su identidad
-autorizada a leer el sidecar.
+La configuración PGX de `$PGX_RUNTIME_CONFIG` se fija en `prepare` y se vuelve a cotejar en `run`. La entrega exterior usa CrossText2Loc CPU FP32 de cuatro hilos, OSM literal local y únicamente `vlm-batch` como canal protegido de refinamiento. El manifiesto fija las fuentes nativas, el historial y la geometría regional.
+
+El ejecutor prepara el manifiesto con el mismo bloqueo de escritor que usa al reanudar. Se pueden distribuir tramos cortos mediante `--maximum-new` y `--stop-at` dentro de la vigencia concedida. Conservar directorio, runtime, cohorte, protocolo, observador, permisos y estado de custodia. Al alcanzar el margen de cierre, conservar la fila pendiente. Si caduca la delegación, detener los despachos y conciliar lo reservado. Cambiar su fecha alteraría las 400 huellas. La reanudación tras sustituir una delegación caducada queda fuera de lo verificado.
+
+Una vez cerradas las 400 filas, la cuenta de inferencia puede reconstruir el informe operativo con `export-operations` sin acceso a las referencias. Solo la cuenta de evaluación autorizada a leer el fichero de referencias puede ejecutar la evaluación geográfica.
 
 ```bash
 python scripts/run_factorial_runtime.py "$CAMPAIGN" --profile "$PROFILE" \

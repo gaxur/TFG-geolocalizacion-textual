@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
 
+from . import pgx_purpose as target
 from scripts import personal_shared_gpu as readings
 from .pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_sha
 
@@ -19,7 +20,8 @@ def policy(baseline):
         and baseline["contexts"] == 1
         and type(baseline["gpu_pct"]) is type(baseline["memory_pct"]) is int
         and readings.background(baseline), "PGX_GPU_BASELINE_INVALID")
-    return {"contract": CONTRACT, "baseline": baseline, "development_only": True,
+    return {"contract": CONTRACT, "baseline": baseline,
+            **({"purpose": target.GPU_PURPOSE} if target.CAMPAIGN else {"development_only": True}),
             "sources": {p.name: sha256(p.read_bytes()).hexdigest() for p in
                         (Path(__file__), Path(readings.__file__), Path(__file__).with_name("pgx_supervisor_broker.py"),
                          Path(__file__).with_name("pgx_compute_occupancy.py"))}}
@@ -31,7 +33,7 @@ class SharedWindow:
     def __init__(self, permission, *, scope_sha256, purpose):
         must(isinstance(permission, dict) and permission.keys() == {
             "policy", "scope_sha256", "purpose", "starts_at", "expires_at"}
-            and purpose in {"cuda_driver_probe", "atlas_development"}
+            and purpose in {"cuda_driver_probe", target.GPU_PURPOSE}
             and permission["purpose"] == purpose and valid_sha(scope_sha256)
             and permission["scope_sha256"] == scope_sha256
             and type(permission["policy"]) is dict and "baseline" in permission["policy"]

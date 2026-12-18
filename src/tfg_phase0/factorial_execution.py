@@ -148,6 +148,14 @@ def outcome_class(status, stages, runtime):
     return "complete_satisfactory"
 
 
+def _generation_limit():
+    from . import pgx_purpose
+    if pgx_purpose.CAMPAIGN:
+        from .pgx_reviewed_trajectory import LIMITS
+        return LIMITS["attempts_per_question"]
+    return MAX_GENERATIONS
+
+
 def _check_result(job, result, catalog, *, continuity=False):
     reject_ground_truth(result)
     required = {"stages", "ct2l_e0", "ct2l_terminal", "reserve_order", "final_order"}
@@ -206,7 +214,7 @@ def _check_result(job, result, catalog, *, continuity=False):
                 or metadata["stop_code"] != PARTIAL_STOP or metadata["completed_rounds"] != rounds
                 or metadata["last_ct2l_round"] != rounds or receipt["policy"] != PARTIAL_POLICY
                 or receipt["exhausted_round"] != rounds + 1 or receipt["cause"] != TECHNICAL_END
-                or [row["attempt"] for row in receipt["attempts"]] != list(range(1, MAX_GENERATIONS + 1))
+                or [row["attempt"] for row in receipt["attempts"]] != list(range(1, _generation_limit() + 1))
                 or (rounds == 0 and terminal != e0)):
             raise ValueError("El resultado parcial diverge del cierre de DialogueVPR")
     completed = rounds if partial else 3 * job["modules"]["dialogue"]
@@ -591,7 +599,7 @@ def _question_rounds(rows):
         attempts = [item for row in rows for item in (row["runtime"] or {}).get("question_attempts", [])
                     if item["round"] == number]
         by_attempt = []
-        for trial in range(1, MAX_GENERATIONS + 1):
+        for trial in range(1, _generation_limit() + 1):
             group = [row for row in attempts if row["attempt"] == trial]
             by_attempt.append({
                 "attempt": trial, "operational": len(group),

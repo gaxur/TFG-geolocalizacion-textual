@@ -43,8 +43,13 @@ def visual_preflight_deadline(key, record, *, settings_path):
     reject = "PGX_DERIVATION_RESERVATION_DIVERGENT"
     settings = decode(bounded_file(settings_path, 0))
     scope = record["scope"]
+    from src.tfg_phase0 import pgx_purpose as purpose
+    authority = settings["derivation_authority_sha256"]
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_operational_registry import campaign_permission
+        authority = campaign_permission(settings["derived_operations"], 0, authority, scope["session_id"], visual=True)
     must(key == digest(scope) and scope["profile"] == "vlm-batch"
-         and record["approval"]["authority_sha256"] == settings["derivation_authority_sha256"], reject)
+         and record["approval"]["authority_sha256"] == authority, reject)
     path = Path(settings["derived_operations"]) / (key + ".launch.json")
     bundle = decode(bounded_file(path, 0, limit=LAUNCH_RECORD_LIMIT))
     issued, reservation = bundle["issued"], bundle["reservation"]

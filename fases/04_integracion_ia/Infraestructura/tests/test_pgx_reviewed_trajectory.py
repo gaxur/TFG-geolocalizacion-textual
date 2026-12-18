@@ -556,10 +556,18 @@ def test_registered_review_is_read_only_and_requires_two_independent_releases(tm
     generation = digest(scope_dq)
     approval = dict(operation_sha256=generation, authority_sha256=authority, approved=True,
                     maximum_launches=1, expires_at=datetime.now(timezone.utc).isoformat())
-    pin = store(static / (generation + ".json"), dict(scope=scope_dq, approval=approval))
-    seal = store(static / "registry.json", dict(contract="atlas-pgx-dispatch-registry/v1", operations={generation: pin}))
+    source = ops if flow.purpose.CAMPAIGN else static
+    pin = store(source / (generation + ".json"), dict(scope=scope_dq, approval=approval))
+    seal = store(static / "registry.json", dict(contract="atlas-pgx-dispatch-registry/v1",
+                                                operations={} if flow.purpose.CAMPAIGN else {generation: pin}))
+    aggregate = authority
+    if flow.purpose.CAMPAIGN:
+        entries = {str(uuid4()): digest(["test", i]) for i in range(399)}
+        entries[sid] = authority
+        aggregate = digest(entries)
+        store(ops / (aggregate + ".campaign.json"), entries)
     registry = OperationalRegistry(dispatch.Registry(static, publisher_uid=uid, registry_sha256=seal),
-                                   ops, publisher_uid=uid, authority_sha256=authority)
+                                   ops, publisher_uid=uid, authority_sha256=aggregate)
     server = dispatch.Dispatcher(registry, state, {}, custody_only=False, custody_sha256=custody)
     dq = dict(status="SUCCEEDED", operation_sha256=generation, output_sha256=digest(5),
               terminal_sha256=digest(6), release_sha256=digest(7), reservation_sha256=digest(8))
@@ -588,6 +596,8 @@ def test_registered_review_is_read_only_and_requires_two_independent_releases(tm
     monkeypatch.setattr(cpu, "model_directory", lambda **kwargs: tmp_path)
     monkeypatch.setattr(cpu, "verified_assets", lambda _: {"model": digest("fixture")})
     monkeypatch.setattr(cpu.StageLease, "for_host", lambda: cpu.StageLease(lease))
+    if flow.purpose.CAMPAIGN:
+        monkeypatch.setattr(cpu.StageLease, "for_provisioned_host", lambda path: cpu.StageLease(lease))
     expected, files, _ = cpu.prepare_review(work, session="dq-iterative-" + sid,
                                             scope_hash=digest(context), worker=worker)
     plan = cpu.build_plan(expected, files=files, image_id=cpu.IMAGE)
@@ -630,6 +640,10 @@ def test_registered_review_is_read_only_and_requires_two_independent_releases(tm
     args = dict(inbox=inbox, slot=slot, work=work, worker=worker, outbox=outbox,
                 profile=PROFILE, approval_sha256=auth_sha, live=lambda: None,
                 deadline=datetime.now(timezone.utc)+timedelta(minutes=11))
+    if flow.purpose.CAMPAIGN:
+        args["session_id"] = sid
+        with pytest.raises(Denied):
+            producer.consume_reserved_review(server, **dict(args, session_id=str(uuid4())))
     for changed in (dict(approved=False), dict(maximum_launches=2), dict(maximum_launches=True),
                     dict(mode="historical"), dict(plan_sha256=digest("other")),
                     dict(expires_at=(args["deadline"]+timedelta(seconds=1)).isoformat())):

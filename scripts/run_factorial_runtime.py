@@ -17,9 +17,10 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src import tfg_phase0
+from src.tfg_phase0 import pgx_purpose as purpose
 
 SOURCE = ROOT.with_name(f"{ROOT.name}-maplibre-pgx")
-if not SOURCE.is_dir():
+if purpose.CAMPAIGN or not SOURCE.is_dir():
     SOURCE = ROOT
 tfg_phase0.__path__.append(str(SOURCE / "src" / "tfg_phase0"))
 
@@ -62,6 +63,12 @@ def development_dialogue(environment, *, development, protected):
     """Liga el perfil del ejecutor exterior al manifiesto antes de abrir sesiones."""
     from src.tfg_phase0.development_dialogue_profile import VERSION, read_profile
 
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_campaign import campaign_dialogue
+
+        if development or environment.get("ATLAS_DQ_RECOVERY_POLICY") != VERSION:
+            raise ValueError("La entrega de campaña exige v11 y las 400 sesiones independientes")
+        return campaign_dialogue(ROOT, environment, protected=protected)
     if environment.get("ATLAS_DQ_RECOVERY_POLICY") != VERSION:
         return {}
     seal = os.environ.get("ATLAS_DEVELOPMENT_DIALOGUE_SHA256")
@@ -78,6 +85,13 @@ def development_dialogue(environment, *, development, protected):
                 or catalogue.resolve(strict=True) != catalogue or checksum(catalogue) != EXTERIOR_SHA256):
             raise ValueError("El panel de desarrollo requiere caché cerrada, exclusiones y actas verificadas")
     return {"dialogue_development_profile": profile, "dialogue_development_sha256": seal}
+
+
+def exterior_keys():
+    if purpose.CAMPAIGN:
+        return ("dialogue_campaign_profile", "dialogue_campaign_sha256",
+                "closed_photo_pool_sha256", "photo_exclusion_sha256")
+    return ("dialogue_development_profile", "dialogue_development_sha256")
 
 
 def native_environment(config, directory, profile):
@@ -310,11 +324,26 @@ def runtime_identity(config, environment, profile, protocol, observer, directory
     }
 
 
+def read_approval(path):
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode
+        return decode(bounded_file(path, 0))
+    return read(path)
+
+
 def verify_authorization(approval, manifest, config):
     development = manifest.get("contract") == DEVELOPMENT_BLOCK
     contract = "atlas-factorial-development-authorization/v1" if development else "atlas-factorial-campaign-authorization/v1"
     scope = "development_factorial_block" if development else "definitive_factorial"
     qualification = "development_runtime_authorized" if development else "dialogue_runtime_qualified"
+    if purpose.CAMPAIGN:
+        if (development or manifest["contract"] != "factorial-inference/v1"
+                or not valid_sha(approval.get("delegation_sha256"))
+                or datetime.fromisoformat(approval["starts_at"]) > datetime.now(timezone.utc)
+                or approval.get("profile_sha256") != manifest["runtime"]["dialogue_campaign_sha256"]
+                or approval.get("namespace_sha256") != session_namespace(manifest)
+                or approval.get("additional_spend_allowed") is not False):
+            raise ValueError("Falta la delegación acotada para la campaña exterior")
     if (approval["contract"] != contract
             or approval["approved"] is not True or approval["scope"] != scope
             or approval["manifest_sha256"] != manifest["sha256"]
@@ -460,9 +489,9 @@ def pgx_ports(config, profile, directory, observer_socket, manifest, *, literal_
     from backend.atlas_api.dialogue_pgx import PGXQuestionBinding, PGXWorkerPort, build_pgx_worker
     from src.tfg_phase0.pgx_observer_session import SessionObserverClient
     if literal_osm:
-        if (manifest.get("partition") != "development_fixture" or "vlm_assets" not in config
+        if (manifest.get("partition") != purpose.PARTITION or "vlm_assets" not in config
                 or set(config.get("refinement_profiles", ())) != {"vlm-batch"}):
-            raise ValueError("Canales ajenos al desarrollo con OSM literal")
+            raise ValueError("Canales ajenos al perfil con OSM literal")
     elif set(config.get("refinement_profiles", ())) != set(PGXWorkerPort.refinement_stages.values()):
         raise ValueError("El factorial requiere los puertos protegidos de F5.3 y VLM")
     worker = build_pgx_worker(config, profile, directory / "native" / "pgx-submissions")
@@ -533,7 +562,7 @@ def supervise_window(args, manifest, window, invoke, *, wait=sleep, kills=memory
             raise ValueError("Ventana de recuperación divergente")
         count = len(list(folder.glob("restart-*.json")))
         while window.admits_stage():
-            if read(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
+            if read_approval(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
                 raise ValueError("Permiso o manifiesto sustituido durante la ventana")
             verify_authorization(args.verified_approval, manifest, args.verified_config)
             previous = started()
@@ -654,19 +683,28 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
     os.environ.update(environment)
     exterior = development_dialogue(environment, development=args.development_block
                                      and manifest["contract"] == DEVELOPMENT_BLOCK, protected=pgx_worker is not None)
-    if exterior != {k: v for k, v in manifest["runtime"].items() if k.startswith("dialogue_development_")}:
+    if exterior != {k: v for k, v in manifest["runtime"].items() if k in exterior_keys()}:
         raise ValueError("El perfil de diálogo cambió después de la autorización")
     if exterior or getattr(pgx_worker, "session_authorities", None) is not None:
         pgx_worker.capture_requests = True
     options = {}
     if literal_channels is not None:
         identity = manifest["runtime"]
-        if (exterior.get("dialogue_development_profile", {}).get("pgx_scope") != "development_only"
-                or session_config_sha256(literal_channels) != identity.get("pgx_session_config_sha256")
+        profile_key = exterior_keys()[0]
+        scope = "definitive_factorial" if purpose.CAMPAIGN else "development_only"
+        config_key = "pgx_batch_config_sha256" if purpose.CAMPAIGN else "pgx_session_config_sha256"
+        if (exterior.get(profile_key, {}).get("pgx_scope") != scope
+                or session_config_sha256(literal_channels) != identity.get(config_key)
                 or literal_channels["authority_sha256"] != pgx_worker.authority_sha256
                 or development_refiners(literal_channels, profile, environment) != identity.get("literal_osm_sha256")):
             raise ValueError("Perfil de refinamiento distinto del plan de desarrollo")
         options["pgx_literal_assets"] = literal_channels["vlm_assets"]
+        if purpose.CAMPAIGN:
+            from src.tfg_phase0.pgx_campaign import load_pool
+            verify_session_permissions(manifest, literal_channels)
+            load_pool(identity, Path(environment["ATLAS_EXPANSION_RUNTIME"]) / "photos")
+    elif purpose.CAMPAIGN:
+        raise ValueError("Faltan los canales literales y visuales de campaña")
     app = create_app(poll_dialogue_approvals=False, pgx_worker=pgx_worker, **options)
     async with app.router.lifespan_context(app):
         store = app.state.dialogue.expanded
@@ -680,7 +718,7 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
             if exterior:
                 store.development_review_client = pgx_worker.client
                 store.development_review = dict(review_client=pgx_worker.client,
-                                                profile_sha256=exterior["dialogue_development_sha256"],
+                                                profile_sha256=exterior[exterior_keys()[1]],
                                                 authority_for=pgx_worker.authority_for)
         adapter = FactorialSessionAdapter(
             store, profile, campaign_sha=manifest["sha256"], observer=observer,
@@ -706,7 +744,7 @@ async def execute(args, manifest, cohort, profile, environment, observer, window
                 observer.check(cohort)
 
         def authorize():
-            if read(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
+            if read_approval(args.approval) != args.verified_approval or read(args.directory / "manifest.json") != manifest:
                 raise ValueError("Permiso o manifiesto sustituido durante la ventana")
             verify_authorization(args.verified_approval, manifest, args.verified_config)
 
@@ -807,6 +845,11 @@ def main():
         if (observer_manifest.get("budget_mode") != "included_only"
                 or not valid_sha(observer_manifest.get("projection_sha256"))):
             raise ValueError("Se requiere la proyección textual y el uso incluido de la cuenta")
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_campaign import check_observer
+        check_observer(observer_manifest)
+        if config.get("reuse_admitted_prefixes", False) is not False:
+            raise ValueError("La campaña exterior independiente no admite prefijos heredados")
     runtime = runtime_identity(config, environment, profile, args.protocol, observer_manifest, args.directory)
     runtime.update(development_dialogue(environment, development=args.development_block,
                                         protected=args.pgx_runtime_config is not None))
@@ -826,7 +869,12 @@ def main():
             runtime["pgx_runtime_config_sha256"] = sha256(raw).hexdigest()
         else:
             pgx_config, runtime["pgx_runtime_config_sha256"] = load_pgx_runtime(args.pgx_runtime_config, observer_manifest)
-        if runtime.get("dialogue_development_profile", {}).get("pgx_scope") == "development_only":
+        if purpose.CAMPAIGN:
+            if not proposing and "session_authorities" not in pgx_config:
+                raise ValueError("Se necesita el mapa completo de permisos individuales")
+            runtime["pgx_batch_config_sha256"] = session_config_sha256(pgx_config)
+            runtime["literal_osm_sha256"] = development_refiners(pgx_config, profile, environment)
+        elif runtime.get("dialogue_development_profile", {}).get("pgx_scope") == "development_only":
             runtime["pgx_session_config_sha256"] = session_config_sha256(pgx_config)
             runtime["literal_osm_sha256"] = development_refiners(pgx_config, profile, environment)
         elif not args.development_block and (proposing or "session_authorities" in pgx_config):
@@ -849,6 +897,8 @@ def main():
         proposal = propose_sessions(manifest)
         with checkpoint_writer_lock(args.directory / "campaign"):
             finalize_json_atomic(output_path=args.directory / "sessions.json", document=proposal)
+            if purpose.CAMPAIGN:
+                finalize_json_atomic(output_path=args.directory / "proposal.json", document=manifest)
         print(proposal["namespace_sha256"])
         return
     if pgx_config is not None and "session_authorities" in pgx_config:
@@ -877,7 +927,7 @@ def main():
             and environment["ATLAS_DQ_PILOT_PROFILE"] == "gb10_ats_sequential"
             and runtime.get("dialogue_continuation_policy") == PARTIAL_POLICY):
         raise ValueError("La ejecución factorial exige el filtro global sellado, DQ-Pilot secuencial y la política de continuidad")
-    approval = read(args.approval)
+    approval = read_approval(args.approval)
     verify_authorization(approval, manifest, config)
     args.verified_approval, args.verified_config = approval, config
     window = ExecutionWindow(args.stop_at, args.drain_seconds)

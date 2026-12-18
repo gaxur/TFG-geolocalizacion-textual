@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Productor CPU de las revisiones reservadas en una trayectoria de desarrollo de Atlas."""
+"""Productor CPU de las revisiones reservadas en una trayectoria protegida de Atlas."""
 
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
@@ -15,6 +15,7 @@ if __name__ == "__main__":
 from research.dq_pilot_stage_lease_v1 import StageLease
 from scripts import personal_review_runtime as cpu
 from src.tfg_phase0.append_jsonl_checkpoint import checkpoint_writer_lock
+from src.tfg_phase0 import pgx_purpose as purpose
 from src.tfg_phase0.pgx_operational_registry import _permit_live, protected_directory
 from src.tfg_phase0.pgx_reviewed_trajectory import REVIEW, review_approval
 from src.tfg_phase0.pgx_supervisor_dispatch import bounded_file, decode, digest, expiry, must, valid_sha
@@ -28,10 +29,15 @@ def review_window(config, permission, *, reconcile=False):
     from src.tfg_phase0.pgx_shared_gpu import SharedWindow
     from src.tfg_phase0.pgx_supervisor_broker import ScopedHostTelemetry
 
-    must(config is not None and config.get("continuous_stability") is True
-         and config["derivation_authority_sha256"] == digest(permission), "PGX_GPU_PERMISSION_DIVERGENT")
-    shared = SharedWindow(config.get("development_gpu_window"), scope_sha256=digest(permission),
-                          purpose="atlas_development")
+    must(config is not None and config.get("continuous_stability") is True, "PGX_GPU_PERMISSION_DIVERGENT")
+    authority = config["derivation_authority_sha256"]
+    expected = authority
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_operational_registry import campaign_permission
+        expected = campaign_permission(config["derived_operations"], 0, authority, permission["session_id"])
+    must(expected == digest(permission), "PGX_GPU_PERMISSION_DIVERGENT")
+    shared = SharedWindow(config.get(purpose.GPU_WINDOW), scope_sha256=authority,
+                          purpose=purpose.GPU_PURPOSE)
     must(shared.end == expiry(permission["expires_at"]), "PGX_GPU_PERMISSION_DIVERGENT")
     if not reconcile:
         shared.check_time(REVIEW["timeout_s"])
@@ -51,7 +57,7 @@ def review_window(config, permission, *, reconcile=False):
 
 
 def consume_reserved_review(dispatcher, *, inbox, slot, work, worker, outbox, profile,
-                            approval_sha256, live, deadline):
+                            approval_sha256, live, deadline, session_id=None):
     """Deposita una sola vez el permiso de custodia. El adaptador verifica el plan antes de ejecutar."""
     import re
     from src.tfg_phase0.development_review_authority import review_request
@@ -66,6 +72,19 @@ def consume_reserved_review(dispatcher, *, inbox, slot, work, worker, outbox, pr
          and not work.stat().st_mode & 0o077, "PGX_UNTRUSTED_ARTIFACT")
     with checkpoint_writer_lock(work / "review-delivery"):
         delivery = decode(bounded_file(source / f"{slot}.input.json", uid))
+        if purpose.CAMPAIGN:
+            must(delivery["record"]["operation"]["session_id"] == session_id, "PGX_REVIEW_DIVERGENT")
+            authority = registry.authority_for(session_id)
+            # El revisor v11 recibe exactamente una autoridad y solo puede consultar su sesión.
+            from types import SimpleNamespace
+
+            def lookup(query):
+                must(query["session_id"] == session_id and query["action"] == "status", "PGX_REVIEW_STATUS_ONLY")
+                return registry.get(query)
+
+            scoped = SimpleNamespace(publisher_uid=uid, root=registry.root, authority_sha256=authority, get=lookup)
+            dispatcher = SimpleNamespace(registry=scoped, handle=dispatcher.handle,
+                                         state=dispatcher.state, custody_sha256=dispatcher.custody_sha256)
         must(delivery["permission_sha256"] == authority and delivery["slot"] == slot
              and delivery.get("review_approval_sha256") == approval_sha256
              and digest({k:v for k,v in delivery.items() if k != "sha256"}) == delivery["sha256"],
@@ -105,6 +124,8 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
     refinement = document["contract"] == REFINEMENT_CONTRACT and mounts is not None
     control = document["contract"] == CONTROL_CONTRACT and mounts is not None
     authority = digest(permission) if refinement else registry.authority_sha256
+    if purpose.CAMPAIGN:
+        authority = registry.authority_for(document["session_id"], visual=refinement)
     source = protected_directory(inbox, registry.publisher_uid)
     fixed = document["fixed_inputs"]
     must((refinement or control or document["contract"] == REVIEWED_CONTRACT) and document["status"] == "SEALED_FOR_APPROVAL"
@@ -120,6 +141,9 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
     rounds = set()
 
     def current():
+        if purpose.CAMPAIGN:
+            _permit_live(registry.root, registry.authority_sha256)
+            _permit_live(registry.root, registry.authority_for(document["session_id"]))
         _permit_live(registry.root, authority)
         must(datetime.now(timezone.utc) < deadline, "PGX_TRAJECTORY_WINDOW_EXPIRED")
 
@@ -180,7 +204,7 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
             # Una reapertura puede conciliar un terminal tras vencimiento. El permiso
             # y su vigencia se vuelven a comprobar antes de iniciar trabajo nuevo.
             guard = nullcontext()
-            if "operator_work" in fixed or config and "development_gpu_window" in config:
+            if "operator_work" in fixed or config and purpose.GPU_WINDOW in config:
                 # Si ya hay intención se permite releer el cierre tras caducar.
                 key = delivery["review_approval"]["operation_sha256"]
                 must(valid_sha(key), "PGX_REVIEW_DIVERGENT")
@@ -188,7 +212,8 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
             with guard:
                 result = consume_reserved_review(dispatcher, inbox=source, slot=slot, work=work, worker=worker,
                                                  outbox=outbox, profile=fixed["dialogue_profile"],
-                                                 approval_sha256=pin, live=current, deadline=deadline)
+                                                 approval_sha256=pin, live=current, deadline=deadline,
+                                                 session_id=document["session_id"])
             pending.remove(slot)
             completed += 1
             if result["status"] != "SUCCEEDED":
@@ -199,11 +224,18 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
         if not refinement and os.path.lexists(source / "handoff.ready.json"):
             marker = decode(bounded_file(source / "handoff.ready.json", registry.publisher_uid))
             final = decode(bounded_file(source / "handoff.input.json", registry.publisher_uid))
+            expected = {"1", "2", "3"}
+            if purpose.CAMPAIGN and not control:
+                count = final["completed_rounds"]
+                must(type(count) is int and count in range(4), "PGX_REVIEW_DIVERGENT")
+                expected = {str(n) for n in range(1, count + 1)}
+                # La ronda agotada puede contener solo rechazos de estructura, sin revisión.
+                must(rounds <= expected | {str(count + 1)}, "PGX_REVIEW_DIVERGENT")
             must(final["slot"] == "handoff" and final["permission_sha256"] == authority
                  and digest({k: v for k, v in final.items() if k != "sha256"}) == final["sha256"]
                  and set(marker) == {"reservation_sha256", "issued_sha256"}
                  and all(valid_sha(value) for value in marker.values())
-                 and (not native and not rounds if control else rounds == {"1", "2", "3"}),
+                 and (not native and not rounds if control else expected <= rounds),
                  "PGX_REVIEW_DIVERGENT")
             break
         remaining = (deadline - datetime.now(timezone.utc)).total_seconds()
@@ -212,6 +244,67 @@ def consume_session(dispatcher, *, document, permission, inbox, work_root, worke
         current()
         wait(min(remaining, 2.0))
     return {"reviews": completed, "status": "CONTROL_PUBLISHED" if control else "REVIEWS_CLOSED"}
+
+
+def follow_campaign(dispatcher, queue, work_root, *, worker, outbox, mounts, config, wait):
+    """Sigue el orden sellado de custodia. Una fila conciliada nunca abre otro trabajador."""
+    from src.tfg_phase0.pgx_supervisor_dispatch import valid_session
+
+    error = "PGX_DERIVATION_AUTHORITY_DIVERGENT"
+    must(purpose.CAMPAIGN and mounts is not None, error)
+    registry = dispatcher.registry
+    protected_directory(queue, registry.publisher_uid)
+    end = expiry(config[purpose.GPU_WINDOW]["expires_at"])
+    seen = set()
+
+    def read(path):
+        return decode(bounded_file(path, registry.publisher_uid))
+
+    def pending():
+        _permit_live(registry.root, registry.authority_sha256)
+        if datetime.now(timezone.utc) >= end:
+            return False
+        wait(1)
+        return True
+
+    for index in range(400):
+        marker = queue / f"{index:03d}.json"
+        while not os.path.lexists(marker):
+            if not pending():
+                return dict(status="WINDOW_CLOSED", settled=index)
+        row = read(marker)
+        sid = row["session_id"]
+        must(valid_session(sid) and sid not in seen and row["permission"] == registry.authority_for(sid), error)
+        seen.add(sid)
+        inbox = protected_directory(queue / sid, registry.publisher_uid)
+        done = inbox / "settled.json"
+        if os.path.lexists(done):
+            must(read(done)["permission"] == row["permission"], error)
+            continue
+        work = work_root / sid
+        work.mkdir(mode=0o700, exist_ok=True)
+        must(work.resolve(strict=True) == work and work.is_dir()
+             and work.stat().st_uid == os.geteuid() and not work.stat().st_mode & 0o077, error)
+        for prefix in ("", "visual."):
+            if prefix:
+                while not os.path.lexists(done) and not os.path.lexists(inbox / "visual.permission.json"):
+                    if not pending():
+                        return dict(status="WINDOW_CLOSED", settled=index)
+                if os.path.lexists(done):
+                    break
+            document = read(inbox / (prefix + "scope.json"))
+            permission = read(inbox / (prefix + "permission.json"))
+            must(document["session_id"] == sid and expiry(permission["expires_at"]) == end, error)
+            result = consume_session(dispatcher, document=document, permission=permission, inbox=inbox,
+                                     work_root=work, worker=worker, outbox=outbox, wait=wait, mounts=mounts,
+                                     config=config)
+            if result["status"] not in {"REVIEWS_CLOSED", "CONTROL_PUBLISHED", "MOUNT_PUBLISHED"}:
+                return dict(status=result["status"], settled=index)
+        while not os.path.lexists(done):
+            if not pending():
+                return dict(status="WINDOW_CLOSED", settled=index)
+        must(read(done)["permission"] == row["permission"], error)
+    return dict(status="SETTLED", settled=len(seen))
 
 
 def main():
@@ -228,6 +321,7 @@ def main():
     action.add_argument("--check-config", action="store_true")
     action.add_argument("--consume", type=Path, nargs=4,
                         metavar=("MANIFIESTO", "PERMISO", "ENTRADAS", "TRABAJO"))
+    action.add_argument("--campaign", type=Path, nargs=2, metavar=("ENTRADAS", "TRABAJO"))
     args = parser.parse_args()
     os.umask(0o077)
     must(os.getuid() == os.geteuid() == 1000, "PGX_REVIEW_IDENTITY_REQUIRED")
@@ -257,7 +351,8 @@ def main():
     if args.check_config:
         print(json.dumps({"configuration_valid": True, "issued_permissions": 0, "model_calls": 0}))
         return
-    document, permission, inbox, work_root = args.consume
+    must(purpose.CAMPAIGN == (args.campaign is not None), "PGX_PROFILE_DISABLED")
+    work_root = (args.campaign or args.consume)[-1]
     must(worker.stat().st_uid == 0 and Path(__file__).stat().st_uid == 0, "PGX_UNTRUSTED_ARTIFACT")
     must(work_root.resolve(strict=True) == work_root and work_root.is_dir()
          and work_root.stat().st_uid == os.geteuid() and not work_root.stat().st_mode & 0o077,
@@ -270,11 +365,16 @@ def main():
         pin = sha256(bounded_file(args.native_config, 0, limit=2*MOUNT_LIMIT)).hexdigest()
         mounts = OperationMounts(args.native_config, pin, publisher_uid=0, packet_uid=os.geteuid())
         must(mounts.packets == Path(config["packets"]), "PGX_MOUNT_CONFIGURATION_DIVERGENT")
-    result = consume_session(dispatcher, document=decode(bounded_file(document, 0)), mounts=mounts,
-                             permission=decode(bounded_file(permission, 0)), inbox=inbox,
-                             work_root=work_root, worker=worker, outbox=outbox, wait=sleep, config=config)
+    if args.campaign:
+        result = follow_campaign(dispatcher, *args.campaign, worker=worker, outbox=outbox, mounts=mounts,
+                                 config=config, wait=sleep)
+    else:
+        document, permission, inbox, work_root = args.consume
+        result = consume_session(dispatcher, document=decode(bounded_file(document, 0)), mounts=mounts,
+                                 permission=decode(bounded_file(permission, 0)), inbox=inbox,
+                                 work_root=work_root, worker=worker, outbox=outbox, wait=sleep, config=config)
     print(json.dumps(result, sort_keys=True))
-    if result["status"] not in {"REVIEWS_CLOSED", "CONTROL_PUBLISHED", "MOUNT_PUBLISHED"}:
+    if result["status"] not in {"REVIEWS_CLOSED", "CONTROL_PUBLISHED", "MOUNT_PUBLISHED", "SETTLED"}:
         sys.exit(1)
 
 

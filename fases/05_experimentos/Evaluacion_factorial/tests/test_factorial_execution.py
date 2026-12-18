@@ -86,7 +86,10 @@ def test_factorial_fixture_resumes_and_scores_all_rows(tmp_path):
         evaluate_campaign(tmp_path, catalog=catalog, load_references=lambda: pytest.fail("GT leído con datos alterados"))
 
 
-def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_path):
+@pytest.mark.parametrize("campaign, attempts", [(False, 2), (True, 3)])
+def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_path, monkeypatch, campaign, attempts):
+    from src.tfg_phase0 import pgx_purpose
+    monkeypatch.setattr(pgx_purpose, "CAMPAIGN", campaign)
     from src.tfg_phase0.dialogue_continuity import PARTIAL_OUTCOME, PARTIAL_POLICY, PARTIAL_STOP
     from src.tfg_phase0.factorial_execution import CampaignUnsuccessful, outcome_class
     from src.tfg_phase0.dq_recovery_policy import TECHNICAL_END
@@ -109,7 +112,7 @@ def test_factorial_scores_partial_top10_and_keeps_failures_in_denominators(tmp_p
             runtime["stage_top10"] = {"E0": catalog[:10], "E1": result["reserve_order"][:10]}
             runtime.update(stop_code=PARTIAL_STOP, last_ct2l_round=completed_rounds, dialogue_continuation={
                 "policy": PARTIAL_POLICY, "cause": TECHNICAL_END, "completed_rounds": completed_rounds,
-                "exhausted_round": 2, "attempts": [{"attempt": 1}, {"attempt": 2}],
+                "exhausted_round": 2, "attempts": [{"attempt": n + 1} for n in range(attempts)],
             })
         runtime.update(outcome=outcome, completed_rounds=completed_rounds,
                        outcome_class=outcome_class(outcome, result["stages"], runtime))

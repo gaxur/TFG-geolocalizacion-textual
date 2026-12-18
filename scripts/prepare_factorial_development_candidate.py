@@ -34,7 +34,7 @@ SUPPORT = ("scripts/run_pgx_session_observer.py", "scripts/run_development_scene
            "src/tfg_phase0/development_trajectory_receipts.py", "src/tfg_phase0/factorial_observer_receipts.py",
            "src/tfg_phase0/development_dialogue_profile.py", "src/tfg_phase0/factorial_observer.py",
            "src/tfg_phase0/factorial_execution.py", "src/tfg_phase0/refinement_pipeline.py",
-           "src/tfg_phase0/pgx_observer_session.py",
+           "src/tfg_phase0/pgx_observer_session.py", "src/tfg_phase0/pgx_purpose.py",
            "src/tfg_phase0/observer_custody_review.py", "src/tfg_phase0/development_continuity.py")
 
 

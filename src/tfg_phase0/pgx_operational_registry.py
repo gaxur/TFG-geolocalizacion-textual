@@ -13,6 +13,7 @@ from .pgx_supervisor_dispatch import (
     REFINEMENT_DISPATCH_PROFILES, Denied, Registry, bounded_file, checked_refinement_profiles, decode, digest, expiry,
     must, request, valid_session, valid_sha,
 )
+from . import pgx_purpose as purpose
 from .pgx_trajectory_scope import CONTROL_CONTRACT, ORDINARY_CONTRACTS, REFINEMENT_CONTRACT, REVIEWED_CONTRACT, terminal
 
 
@@ -207,6 +208,27 @@ class SessionIssuer:
             return None
 
 
+def campaign_permission(root, publisher, aggregate, sid, *, visual=False):
+    """El resumen de los 400 permisos nunca sirve de permiso individual."""
+    from .pgx_supervisor_dispatch import valid_session
+
+    error = "PGX_DERIVATION_AUTHORITY_DIVERGENT"
+    must(purpose.CAMPAIGN and valid_session(sid) and valid_sha(aggregate), error)
+    directory = protected_directory(root, publisher)
+    table = decode(bounded_file(directory / f"{aggregate}.campaign.json", publisher))
+    must(isinstance(table, dict) and len(table) == 400 and sid in table and digest(table) == aggregate
+         and all(valid_session(k) and valid_sha(v) for k, v in table.items())
+         and len(set(table.values())) == 400 and aggregate not in table.values(), error)
+    primary = table[sid]
+    if not visual:
+        return primary
+    binding = decode(bounded_file(directory / f"{primary}.visual.json", publisher))
+    must(binding.keys() == {"primary", "session_id", "visual"} and binding["primary"] == primary
+         and binding["session_id"] == sid and valid_sha(binding["visual"])
+         and binding["visual"] not in table.values() and binding["visual"] != aggregate, error)
+    return binding["visual"]
+
+
 class OperationalRegistry:
     """Conserva el registro estático y lee las operaciones derivadas del custodio."""
 
@@ -219,9 +241,16 @@ class OperationalRegistry:
         self.authority_sha256 = authority_sha256
         self.refinement_profiles = checked_refinement_profiles([] if refinement_profiles is None else refinement_profiles)
 
+    def authority_for(self, sid, *, visual=False):
+        if purpose.CAMPAIGN:
+            return campaign_permission(self.root, self.publisher_uid, self.authority_sha256, sid, visual=visual)
+        return self.authority_sha256
+
     def get(self, value):
         value = request(value)
         key = value["operation_sha256"]
+        if purpose.CAMPAIGN:
+            must(key not in self.static.operations, "PGX_PROFILE_DISABLED")
         if key in self.static.operations:
             record = self.static.get(value)
             must(record["scope"]["profile"] not in REFINEMENT_DISPATCH_PROFILES, "PGX_REFINEMENT_RESERVATION_REQUIRED")
@@ -234,9 +263,18 @@ class OperationalRegistry:
             must(value["action"] == "status", "PGX_REVIEW_STATUS_ONLY")
             from .pgx_reviewed_trajectory import validate_review_status
             return validate_review_status(decode(bounded_file(review, self.publisher_uid)),
-                                          value, self.authority_sha256)
+                                          value, self.authority_for(value["session_id"]))
         must(os.path.lexists(path), "PGX_OPERATION_UNKNOWN")
         record = Registry.validate(value, decode(bounded_file(path, self.publisher_uid)))
+        if purpose.CAMPAIGN:
+            sid = record["scope"]["session_id"]
+            primary = self.authority_for(sid)
+            visual = record["scope"]["profile"] == "vlm-batch"
+            must(record["approval"]["authority_sha256"] == (self.authority_for(sid, visual=True) if visual else primary),
+                 "PGX_DERIVATION_AUTHORITY_DIVERGENT")
+            if value["action"] in {"submit", "preflight"}:
+                _permit_live(self.root, self.authority_sha256)
+                _permit_live(self.root, primary)
         if value["action"] in {"submit", "preflight"}:
             _permit_live(self.root, record["approval"]["authority_sha256"])
         profile = record["scope"]["profile"]
@@ -245,7 +283,7 @@ class OperationalRegistry:
             must(profile in self.refinement_profiles, "PGX_PROFILE_DISABLED")
             must(os.path.lexists(self.root / f"{key}.launch.json"), "PGX_REFINEMENT_RESERVATION_REQUIRED")
         else:
-            must(profile != "custody-probe" and record["approval"]["authority_sha256"] == self.authority_sha256,
+            must(profile != "custody-probe" and record["approval"]["authority_sha256"] == self.authority_for(record["scope"]["session_id"]),
                  "PGX_DERIVATION_AUTHORITY_DIVERGENT")
         return record
 

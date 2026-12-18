@@ -257,3 +257,42 @@ def test_lote_no_admite_confundir_ajuste_control_foto_o_exclusion(tmp_path):
             geo.recepcion(StringIO(alterada), archivos=archivos, conjuntos=True)
     with pytest.raises(ValueError):
         geo.recepcion(StringIO(tabla.replace("testigo,", "cambio,", 1)), archivos=archivos, conjuntos=True)
+
+
+def test_incorporar_dos_originales_sin_retranscribir_ni_corregir_discrepancias(tmp_path):
+    import csv
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    tabla, archivos = lote_conjunto(tmp_path)
+    originales = {tipo: Path(ruta).read_bytes() for tipo, ruta in zip(geo.REGISTROS, archivos[-2:], strict=True)}
+    filas = list(csv.DictReader(StringIO(tabla)))
+    for fila in filas:
+        for sello, propios in geo.REGISTROS.items():
+            for nombre in (sello, *propios):
+                fila[nombre] = ""
+
+    def hoja_parcial(**cambio):
+        copia = StringIO()
+        escritor = csv.DictWriter(copia, fieldnames=filas[0].keys())
+        escritor.writeheader()
+        escritor.writerows([dict(filas[0], **cambio), *filas[1:]])
+        copia.seek(0)
+        return copia
+
+    previsto = geo.recepcion(StringIO(tabla), archivos=archivos, conjuntos=True)
+    assert geo.recepcion(geo.incorporar_registros(hoja_parcial(), originales),
+                         archivos=archivos, conjuntos=True) == previsto
+    assert previsto["archivos"]["extractos_cotejados"] == 12
+    lista = tmp_path / "lista"
+    lista.write_text("\n".join(archivos))
+    orden = [sys.executable, "-IB", geo.__file__, "--recepcion", "--registros-conjuntos", "--archivos",
+             str(lista), "--incorporar-csv", *archivos[-2:]]
+    previo = subprocess.run(orden, input=hoja_parcial().getvalue(), capture_output=True, text=True, check=True)
+    assert json.loads(previo.stdout) == previsto and not previo.stderr
+    for campo, valor in (("lecturas_sha256", "b"*64), ("foto_sha256", "c"*64), ("fecha_con_zona", ""),
+                         ("revisor_independiente", "otro"), ("id_opaco", "otro"), ("x_o_longitud", "0")):
+        with pytest.raises(ValueError):
+            geo.incorporar_registros(hoja_parcial(**{campo: valor}), originales)
+    assert all(Path(ruta).read_bytes() == originales[tipo] for tipo, ruta in zip(geo.REGISTROS, archivos[-2:]))

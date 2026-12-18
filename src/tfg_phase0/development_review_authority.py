@@ -1,4 +1,4 @@
-"""Verificación de dos cierres en la copia de desarrollo del ejecutor factorial.
+"""Verificación de dos cierres en la entrega sellada del ejecutor factorial.
 
 Consulta estado y proyecta solo salidas liberadas. Este módulo no registra operaciones,
 no concede autorizaciones y no ofrece un cliente predeterminado.
@@ -13,8 +13,7 @@ from .development_dialogue_profile import REVIEWER, VERSION
 from .pgx_supervisor_dispatch import bounded_file, decode, digest, valid_sha
 from .pgx_supervisor_client import verify_terminal
 
-REQUEST = "development-automatic-question-review-request/v1"
-OUTPUT = "development-automatic-question-review-output/v1"
+from .pgx_purpose import FLAGS, OUTPUT, REQUEST
 
 
 def require(ok, message):
@@ -54,7 +53,7 @@ def review_request(record, scope, profile):
             "question_input_sha256":op["input_sha256"], "question_receipt_sha256":dq["sha256"],
             "authority_sha256":telemetry["pgx_authority_sha256"], "reviewer":REVIEWER,
             "profile_sha256":profile, "scope_sha256":digest(scope), "ground_truth_used":False,
-            "development_only":True, "campaign_authorized":False}
+            **FLAGS}
 
 
 def fetch(client, record, scope, profile):

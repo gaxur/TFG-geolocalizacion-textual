@@ -328,7 +328,7 @@ def prepare(output):
         "backend/atlas_api/dialogue_ordinary.py", "backend/atlas_api/dialogue_sessions.py",
         "backend/atlas_api/dialogue_native.py", "backend/atlas_api/dialogue_handoff.py",
         "backend/atlas_api/dialogue_pgx_projection.py", "backend/atlas_api/dialogue_panel.py",
-        "src/tfg_phase0/pgx_trajectory_scope.py",
+        "src/tfg_phase0/pgx_trajectory_scope.py", "src/tfg_phase0/pgx_purpose.py",
     ))
     code.update(NATIVE / "scripts" / name for name in (
         "prepare_dq_pilot53_worker.py", "prepare_dq_pilot52_visual.py", "check_dq_pilot53_processor.py",

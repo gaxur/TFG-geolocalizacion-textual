@@ -6,6 +6,7 @@ from pathlib import Path
 from select import poll
 from time import monotonic, monotonic_ns, sleep
 
+from . import pgx_purpose as purpose
 from .dq56_ordinary_gate import bind_worker, cgroup_path
 from .pgx_container_inventory import pipeline_absent
 from .pgx_launcher_client import LauncherClient
@@ -196,7 +197,7 @@ class BrokeredPort(RestrictedHostPort):
             self.scoped_telemetry.unregister(identity)
 
 
-def brokered_port_factory(configuration, host, scoped_telemetry):
+def brokered_port_factory(configuration, host, scoped_telemetry, *, registry=None):
     keys = {"launcher_socket", "inventory_socket", "launcher_uid", "inventory_uid"}
     must(isinstance(configuration, dict) and configuration.keys() == keys,
          "PGX_INVALID_BROKER_CONFIG")
@@ -211,9 +212,14 @@ def brokered_port_factory(configuration, host, scoped_telemetry):
             pass
 
         scope = record["scope"]
-        if scoped_telemetry.shared is not None:
-            must(record["approval"]["authority_sha256"] == scoped_telemetry.shared.scope_sha256,
+        window = scoped_telemetry.shared
+        if purpose.CAMPAIGN:
+            must(window is not None and registry is not None and registry.authority_sha256 == window.scope_sha256,
                  "PGX_GPU_PERMISSION_DIVERGENT")
+            expected = registry.authority_for(scope["session_id"], visual=scope["profile"] == "vlm-batch")
+            must(record["approval"]["authority_sha256"] == expected, "PGX_GPU_PERMISSION_DIVERGENT")
+        elif window is not None:
+            must(record["approval"]["authority_sha256"] == window.scope_sha256, "PGX_GPU_PERMISSION_DIVERGENT")
         native = digest(native_expected)
         bound_native_session(scope["profile"], native_expected, scope["session_id"])
         must(key == digest(scope) and native == scope["native_operation_sha256"], "PGX_LAUNCH_PACKET_DIVERGENT")

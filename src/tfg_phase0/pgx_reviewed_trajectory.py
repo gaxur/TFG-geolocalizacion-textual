@@ -1,7 +1,9 @@
-"""Trayectoria exterior de desarrollo. Calcula la rama a partir de cierres, sin emitir permisos."""
+"""Trayectoria exterior con revisión. Calcula la rama a partir de cierres, sin emitir permisos."""
 from collections import Counter
 from copy import deepcopy
+from hashlib import sha256
 
+from . import pgx_purpose as purpose
 from .development_dialogue_profile import REVIEWER, VERSION
 from .pgx_supervisor_dispatch import digest, must, valid_sha
 from .pgx_trajectory_scope import REVIEWED_CONTRACT as CONTRACT, reviewed_variant
@@ -44,7 +46,7 @@ def propose(template, profile_sha256):
         else:
             order.append(dict(id=row["id"], kind=row["kind"], requires=list(row["requires"])))
     return dict(contract=CONTRACT, status="DRAFT", session_id=template["session_id"],
-                source_sha256=digest(template), development_only=True, campaign_authorized=False,
+                source_sha256=digest(template), **purpose.FLAGS,
                 fixed_inputs={**template["fixed_inputs"], "dialogue_profile":profile_sha256},
                 operation_types=kinds, limits=dict(LIMITS), stage_order=order)
 
@@ -52,7 +54,7 @@ def propose(template, profile_sha256):
 def validate(document):
     reviewed_variant(document)
     stages, kinds = document["stage_order"], document["operation_types"]
-    must(document["development_only"] is True and document["campaign_authorized"] is False
+    must(all(document.get(k) == v and type(document.get(k)) is type(v) for k, v in purpose.FLAGS.items())
          and valid_sha(document["source_sha256"]) and valid_sha(document["fixed_inputs"]["dialogue_profile"])
          and digest(document["limits"]) == digest(LIMITS) and kinds.keys() == COUNTS.keys()
          and all(kinds[key]["executor"] == "supervisor_gb10" for key in ("qwen","ct2l","dq_pilot"))
@@ -112,7 +114,7 @@ def follows(document, status):
         n = slot[-1]
         parents = list(row["requires"])
         if kind == "panel":
-            previous, stops = None, 0
+            previous, stops, rejected = None, 0, []
         if kind in ("dq_pilot", "review") and n in selected:
             continue
         if kind == "dq_pilot" and previous:
@@ -120,6 +122,13 @@ def follows(document, status):
         if kind == "review" and (not eligible or previous != parents[0]):
             continue
         if kind == "observer":
+            if purpose.CAMPAIGN and n not in selected and not stops and len(rejected) == LIMITS["attempts_per_question"]:
+                # El último ranking válido y los tres rechazos liberados son
+                # los únicos padres posibles. Nunca se deriva un turno ficticio.
+                k = int(n) - 1
+                yield dict(id="handoff", kind="handoff",
+                           requires=[f"ct2l-e{k}", f"qwen-e{k}", f"panel-q{n}", *rejected])
+                return
             must(n in selected, "PGX_QUESTION_ATTEMPTS_EXHAUSTED")
             parents[parents.index(f"dq-q{n}")] = selected[n]
             parents.append(previous)
@@ -132,6 +141,7 @@ def follows(document, status):
             must(kind == "dq_pilot" and stops == 1, "PGX_MEMORY_RECOVERY_EXHAUSTED")
         elif result == REJECT:
             must(kind in ("dq_pilot", "review"), "PGX_TERMINAL_VETO_OR_DIVERGENCE")
+            rejected.append(slot)
         else:
             must(result == ADMIT, "PGX_TERMINAL_VETO_OR_DIVERGENCE")
             if kind == "review":
@@ -173,6 +183,9 @@ def review_input(delivery, history, fixed):
     record, scope = delivery["record"], delivery["scope"]
     dq = record["terminal"]["telemetry"]["supervisor_terminal"]
     request = review_request(record, scope, fixed["dialogue_profile"])
+    if purpose.CAMPAIGN:
+        must(sha256(scope["description_initial"].encode()).hexdigest() == purpose.description_seal(fixed),
+             "PGX_QUESTION_SCOPE_DIVERGENT")
     public = dict(round=int(op["slot_id"][-1]), question=scope["projection"]["main_question"], clarifications=[])
     observed = [row["terminal"]["output_sha256"] for row in history
                 if row["operation"]["slot_id"].startswith("observer-q")]
@@ -225,12 +238,12 @@ def validate_review_status(descriptor, value, authority_sha256):
     fields = {"authority_sha256", "profile_sha256", "question_input_sha256",
               "question_receipt_sha256", "scope_sha256"}
     must(isinstance(request, dict) and request.keys() == fields | {"contract", "session_id",
-         "question_operation_id", "reviewer", "ground_truth_used", "development_only", "campaign_authorized"}
+         "question_operation_id", "reviewer", "ground_truth_used", *purpose.FLAGS}
          and all(valid_sha(request[k]) for k in fields) and request["authority_sha256"] == authority_sha256
          and request["contract"] == REQUEST and request["reviewer"] == REVIEWER
          and request["session_id"] == value["session_id"] and valid_session(request["question_operation_id"])
-         and request["ground_truth_used"] is False and request["development_only"] is True
-         and request["campaign_authorized"] is False and digest(request) == value["operation_sha256"]
+         and request["ground_truth_used"] is False and all(request[k] == v and type(request[k]) is type(v)
+             for k, v in purpose.FLAGS.items()) and digest(request) == value["operation_sha256"]
          and descriptor["generation_sha256"] != value["operation_sha256"], "PGX_REVIEW_DIVERGENT")
     return descriptor
 

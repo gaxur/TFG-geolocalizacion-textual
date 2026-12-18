@@ -14,6 +14,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import pgx_mount_worker
+from src.tfg_phase0 import pgx_purpose as purpose
 from src.tfg_phase0.pgx_supervisor_dispatch import (
     Denied, Dispatcher, Registry, bounded_file, checked_refinement_profiles, digest, must, publish, serve, valid_sha,
 )
@@ -122,12 +123,14 @@ def main():
     refinement_profiles = frozenset()
     if not args.custody_only:
         keys.update({"broker", "derived_operations", "derivation_authority_sha256"})
-        if "development_gpu_window" in settings:
+        if purpose.CAMPAIGN:
+            must(purpose.GPU_WINDOW in settings, "PGX_GPU_PERMISSION_DIVERGENT")
+        if purpose.GPU_WINDOW in settings:
             from src.tfg_phase0.pgx_shared_gpu import SharedWindow
 
-            keys.add("development_gpu_window")
+            keys.add(purpose.GPU_WINDOW)
             must(settings.get("continuous_stability") is True, "PGX_INVALID_CONFIG")
-            shared = SharedWindow(settings["development_gpu_window"], purpose="atlas_development",
+            shared = SharedWindow(settings[purpose.GPU_WINDOW], purpose=purpose.GPU_PURPOSE,
                                   scope_sha256=settings["derivation_authority_sha256"])
         if "custody_probe_packets" in settings:
             probe_root = Path(settings["custody_probe_packets"])
@@ -201,7 +204,7 @@ def main():
         broker = settings["broker"]
         occupancy = ComputeOccupancy()
         telemetry = ScopedHostTelemetry(host, broker["inventory_socket"], broker["inventory_uid"], occupancy, shared=shared)
-        factory = brokered_port_factory(broker, host, telemetry)
+        factory = brokered_port_factory(broker, host, telemetry, registry=registry)
         adapter_args = (settings["packets"], settings["native_state"], settings["lease_root"], settings["outbox"])
         adapters.update({profile: adapter(*adapter_args, port_factory=factory) for profile, adapter in (
             ("qwen-text", Qwen), ("ct2l-text", CT2L), ("dq-question", DQPilot))})

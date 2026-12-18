@@ -1,4 +1,4 @@
-"""Entradas del emisor para la sesión exterior protegida de desarrollo.
+"""Entradas del emisor para la sesión exterior protegida.
 
 Custodia comprueba el panel y el cierre. El operador prepara DQ y revisión en su
 directorio. Ninguno de estos documentos es un permiso de despacho por sí solo.
@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from src.tfg_phase0.append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock
+from src.tfg_phase0 import pgx_purpose as purpose
 from src.tfg_phase0.development_dialogue_profile import BUDGET, VERSION, verify_session
 from src.tfg_phase0.literal_refinement_evidence import POLICY as LITERAL_POLICY
 from src.tfg_phase0.pgx_observer_dispatch import fixed_file
@@ -51,6 +52,9 @@ def checkpoint(runner, ledger):
     state = decode(raw)
     fixed = ledger.document["fixed_inputs"]
     verify_session(state, seal=fixed["dialogue_profile"])
+    if purpose.CAMPAIGN:
+        must(sha256(state["description"].encode()).hexdigest() == purpose.description_seal(fixed),
+             "PGX_TEXT_HISTORY_DIVERGENT")
     control = ledger.document["contract"] == CONTROL_CONTRACT
     modules = (CONTROL_MODULES[ledger.document["variant"]] if control else
                DIALOGUE_MODULES[reviewed_variant(ledger.document)])
@@ -94,6 +98,9 @@ def panel_images(runner, panel, inbox, slot):
     media = Path(panel["media_directory"])
     root = Path(runner["sessions"]).parent / "operations" / "panels"
     must(media.parent == root and valid_sha(media.name), PANEL)
+    if purpose.CAMPAIGN and panel["images"]:
+        from src.tfg_phase0.pgx_campaign import check_panel_sources
+        check_panel_sources(runner["campaign_manifest"], panel["images"])
     allowed = runner["assets"]["views"]
     seen = set()
     for row in panel["images"]:
@@ -108,7 +115,14 @@ def panel_images(runner, panel, inbox, slot):
         seen.add(pin)
 
 
-def verify_transfer(state, *, dialogue):
+def transfer_reason(state, dialogue):
+    if purpose.CAMPAIGN and dialogue and "dialogue_continuation" in state:
+        from src.tfg_phase0.dialogue_continuity import PARTIAL_STOP
+        return PARTIAL_STOP
+    return "MAX_ROUNDS" if dialogue else "DIALOGUE_DISABLED"
+
+
+def verify_transfer(state, *, dialogue, rounds=3):
     """Contrasta lo que recibirá el refinador con las entradas ya liberadas."""
     handoff = state["refinement_handoff"]
     origin, result = handoff["provenance"], handoff["refinement_result"]
@@ -116,11 +130,11 @@ def verify_transfer(state, *, dialogue):
     latest = stages[-1]
     must(origin["session_id"] == state["id"] and origin["ground_truth_used"] is False
          and origin["dialogue_enabled"] is dialogue
-         and origin["stop_code"] == ("MAX_ROUNDS" if dialogue else "DIALOGUE_DISABLED")
+         and origin["stop_code"] == transfer_reason(state, dialogue)
          and origin["catalog_size"] == 1671 and origin["reserve_size"] == 50
          and origin["gallery_id"] == latest["ranking"]["gallery_id"]
          and result["original_description"] == state["description"]
-         and result["final_stage"] == ("E3" if dialogue else "E0")
+         and result["final_stage"] == (f"E{rounds}" if dialogue else "E0")
          and result["human_questions"] == [t["question"] for t in turns]
          and result["human_answers"] == [t["answer"] for t in turns]
          and all(t["clarifications"] == [] for t in turns)
@@ -186,7 +200,7 @@ def local_ranking(state, modules, index, output, *, osm, vlm=None):
             row["visual_score"] = vlm["scores"][cid]["visual_score"]
         rows.append(row)
     must(state["status"] == "completed" and not state.get("pending") and not stored.get("released_failures")
-         and state["stop_code"] == ("MAX_ROUNDS" if index else "DIALOGUE_DISABLED")
+         and state["stop_code"] == transfer_reason(state, modules["dialogue"])
          and stored["modules"] == modules and digest(stored["osm"]) == digest(osm)
          and digest(stored["vlm"]) == digest(vlm) and stored["final_order"] == order
          and stored["visible_top10"] == order[:10] and final["round"] == index and final["final"] is True
@@ -202,6 +216,9 @@ def visual_pool(state, runner, profile, directory):
     from src.tfg_phase0.private_photo_exclusion import PhotoExclusion
 
     must(runner and runner["runner_uid"] == 994, END)
+    if purpose.CAMPAIGN:
+        from src.tfg_phase0.pgx_campaign import campaign_visual_pool
+        return campaign_visual_pool(state, runner, profile, directory)
     job = Path(runner["sessions"]).parent
     root = job.parent / "runner"
     must(root.is_absolute() and root.resolve(strict=True) == root and root.stat().st_uid == 0
@@ -270,7 +287,10 @@ def replay_visual(state, operation, payload, *, runner=None, batch=None, prepare
         must(runner is not None and not cancelled.is_set(), END)
         if prepare is not None:
             inbox, pending = prepare
-            channels = load(Path(runner["sessions"]).parent.parent / "runner", "runtime.json")
+            if purpose.CAMPAIGN:
+                channels = decode(bounded_file(runner["campaign_channels"], 0))
+            else:
+                channels = load(Path(runner["sessions"]).parent.parent / "runner", "runtime.json")
             stage_visual_views(directory, parent, views, claims, handoff_sha256,
                                channels=channels, pending=pending, inbox=inbox)
             raise StagePending("awaiting_authorization", None, stage="vlm", approval_scope=worker_scope)
@@ -447,8 +467,49 @@ def checked_submission(worker, requests, uid, authority):
     return pending
 
 
+def partial_rounds(state, history):
+    """Cotejar el recibo de Atlas con los cierres de DQ y, si intervino, del revisor."""
+    from backend.atlas_api.dialogue_sessions import partial_dialogue_receipt
+    from src.tfg_phase0.pgx_reviewed_trajectory import LIMITS, REJECT, VERSION
+
+    k = state["round"]
+    receipt = state["dialogue_continuation"]
+    must(purpose.CAMPAIGN and type(k) is int and k in range(3)
+         and state["question_policy"] == VERSION
+         and state["question_maximum_attempts"] == LIMITS["attempts_per_question"]
+         and receipt is not None and receipt == partial_dialogue_receipt(state)
+         and receipt == state["refinement_handoff"]["provenance"]["dialogue_continuation"], END)
+    panel = dict(state["panels"][k])
+    must(panel.pop("round") == k, END)
+    endings = {r["operation"]["slot_id"]: r for r in history}
+    released = endings[f"panel-q{k+1}"]["terminal"]
+    must(released["status"] == ADMIT and released["output_sha256"] == digest(panel)
+         and f"observer-q{k+1}" not in endings, END)
+    for i, rejected in enumerate(state["question_recoveries"][str(k)], 1):
+        suffix = f"a{i}-q{k+1}"
+        generation = endings["dq-" + suffix]
+        dq = generation["terminal"]
+        record = rejected["attempt"]
+        native = record["terminal"]["telemetry"]["supervisor_terminal"]
+        must(rejected["category"] == "semantic" and rejected["code"] == "INVALID_QUESTION"
+             and record["question_admission"]["level"] == "C"
+             and record["operation"]["input_sha256"] == generation["operation"]["input_sha256"]
+             and native["terminal_sha256"] == dq["native_terminal_sha256"]
+             and native["release_sha256"] == dq["release_sha256"], END)
+        review = endings.get("review-" + suffix)
+        if review is None:
+            must(dq["status"] == REJECT, END)
+        else:
+            assessment = record["question_admission"]
+            must(dq["status"] == ADMIT and review["terminal"]["status"] == REJECT
+                 and record["question_review"]["status"] == "REJECTED"
+                 and valid_sha(record["question_review"]["release_pair_sha256"])
+                 and review["terminal"]["validated_decision_sha256"] == digest(assessment), END)
+    return k
+
+
 def completed_handoff(state, history, variant="V05", *, runner=None):
-    """Distingue el cierre en E3, el cálculo local y la petición de una etapa nativa."""
+    """Verifica el último ranking admitido antes del cálculo local o de la petición nativa."""
     must(variant in DIALOGUE_MODULES, END)
     modules = DIALOGUE_MODULES[variant]
     refining = variant != "V05"
@@ -460,10 +521,13 @@ def completed_handoff(state, history, variant="V05", *, runner=None):
         raise PendingEvidence
     must(digest(state["interactive_modules"]) == digest(modules), END)
     outcomes = {r["operation"]["slot_id"]: r["terminal"] for r in history}
-    must((refining or state["stop_code"] == "MAX_ROUNDS") and state["round"] == len(state["turns"]) == 3
-         and len(state["queries"]) == len(state["rankings"]) == 4 and len(state["panels"]) == 3
-         and state["reserve_size"] == 50 and "dialogue_continuation" not in state
-         and "prefix_reuse" not in state, END)
+    partial = "dialogue_continuation" in state
+    rounds = partial_rounds(state, history) if partial else 3
+    must((refining or state["stop_code"] == transfer_reason(state, True))
+         and state["round"] == len(state["turns"]) == rounds
+         and len(state["queries"]) == len(state["rankings"]) == rounds + 1
+         and len(state["panels"]) == rounds + int(partial)
+         and state["reserve_size"] == 50 and "prefix_reuse" not in state, END)
     for k, stage in enumerate(state["rankings"]):
         for slot, pin in ((f"ct2l-e{k}", digest(stage)), (f"qwen-e{k}", state["queries"][k]["state_sha256"])):
             must(outcomes[slot]["status"] == ADMIT and outcomes[slot]["output_sha256"] == pin, END)
@@ -476,7 +540,7 @@ def completed_handoff(state, history, variant="V05", *, runner=None):
             must(turn["round"] == k and observer["status"] == ADMIT and observer["output_sha256"] == digest(turn)
                  and panel.pop("round") == k-1 and released["status"] == ADMIT
                  and released["output_sha256"] == digest(panel), END)
-    verify_transfer(state, dialogue=True)
+    verify_transfer(state, dialogue=True, rounds=rounds)
     last = state["rankings"][-1]
     reserve = last["reserve"]
     ids = [row["candidate_id"] for row in reserve]
@@ -484,17 +548,21 @@ def completed_handoff(state, history, variant="V05", *, runner=None):
          and reserve == last["ranking"]["results"][:50], END)
     output = dict(session_id=state["id"], top50=reserve, refinement_sha256=digest(state["refinement_handoff"]),
                   turns_sha256=digest(state["turns"]))
+    if partial:
+        output.update(completed_rounds=rounds, continuation_sha256=digest(state["dialogue_continuation"]))
     if literal:
-        return literal_transfer(state, modules, 3, dict(output, variant=variant), runner=runner)
+        return literal_transfer(state, modules, rounds, dict(output, variant=variant), runner=runner)
     if modules["vlm"] and not modules["osm"]:
-        return visual_transfer(state, modules, 3, dict(output, variant=variant), runner=runner)
+        return visual_transfer(state, modules, rounds, dict(output, variant=variant), runner=runner)
     if refining:
-        return dict(output, variant=variant, **pending_refinement(state, modules, 3))
+        return dict(output, variant=variant, **pending_refinement(state, modules, rounds))
     final = state["final_ranking"]
-    must(final["round"] == 3 and final["final"] is True
+    must(final["round"] == rounds and final["final"] is True
          and state["refinement"]["visible_top10"] == ids[:10]
          and digest(final["results"]) == digest([dict(row, ct2l_rank=row["rank"]) for row in reserve[:10]])
          and final["text"] == last["query"]["text"] and final["gallery_id"] == last["ranking"]["gallery_id"], END)
+    if purpose.CAMPAIGN:
+        output["variant"] = variant
     return dict(output, top10=final["results"])
 
 
@@ -572,6 +640,8 @@ def cpu_entry(stage, history, ledger, runner, inbox):
     material = dict(profile=ledger.profiles[stage["kind"]][0], input_sha256=digest(payload), plan_sha256=digest(plan))
     body = dict(slot=slot, permission_sha256=digest(ledger.approval), history_sha256=digest(history),
                 material=material, output_sha256=digest(output), source_sha256=source)
+    if purpose.CAMPAIGN and slot == "handoff" and ledger.document["contract"] != CONTROL_CONTRACT:
+        body["completed_rounds"] = len(state["turns"])
     return signed(body), output
 
 
@@ -588,7 +658,8 @@ def finish_cpu(issued, reserved, delivery, stage, history, ledger, runner, inbox
     if slot == "handoff":
         target = "top10.json"
         if "pending_refinement" in output:
-            target = "e0.json" if ledger.document["contract"] == CONTROL_CONTRACT else "e3.json"
+            default_round = 0 if ledger.document["contract"] == CONTROL_CONTRACT else 3
+            target = f"e{output.get('completed_rounds', default_round)}.json"
         put(ledger.state / target, output, limit=MOUNT_LIMIT)
     # Estas dos huellas son del paso CPU. Nunca se presentan como una liberación CUDA.
     release = dict(contract="atlas-cpu-publication/v1", slot=slot, source_sha256=current["source_sha256"],
@@ -662,7 +733,7 @@ def released_visual(state, output, pending, *, runner, supervisor, bindings, aut
 
 
 def next_refinement(ledger, runner, *, supervisor=None, bindings=None, inbox=None):
-    """Recupera la propuesta de E0 o E3 y, si ya se ejecutó, su resultado. No expide permisos."""
+    """Recupera la propuesta del último ranking admitido y, si ya se ejecutó, su resultado. No expide permisos."""
     from src.tfg_phase0.pgx_trajectory_scope import refinement_scope
 
     doc = ledger.document
@@ -679,7 +750,7 @@ def next_refinement(ledger, runner, *, supervisor=None, bindings=None, inbox=Non
     output = check(state, history, variant, runner=runner)
     evidence = closed["terminal"]
     release = decode(bounded_file(ledger.state / "handoff.cpu.json", os.geteuid()))
-    target = ("e0.json" if control else "e3.json") if "pending_refinement" in output else "top10.json"
+    target = f"e{state['round']}.json" if "pending_refinement" in output else "top10.json"
     saved = decode(bounded_file(ledger.state / target, os.geteuid(), limit=MOUNT_LIMIT))
     must(digest(saved) == digest(output) == evidence["output_sha256"] == evidence["native_terminal_sha256"]
          and evidence["status"] == ADMIT and evidence["child_sha256"] == digest(issued["operation"])
@@ -757,7 +828,7 @@ def stage_proposal(stage, history, ledger, runner, inbox, mounts, work_root):
          and expected["operation_id"] == op["operation_id"] and expected["mode"] == "real"
          and expected["ground_truth_used"] is False, DQ)
     check_question_packet(state, capture, op, expected, history, slot=slot, permission=permission,
-                          profile=ledger.document["fixed_inputs"]["dialogue_profile"])
+                          profile=ledger.document["fixed_inputs"]["dialogue_profile"], fixed=ledger.document["fixed_inputs"])
     body = dict(slot=slot, permission_sha256=permission, history_sha256=digest(history),
                 profile="dq-question", envelope=op, configuration_sha256=mounts.configuration_sha256,
                 native_operation_sha256=key, plan_sha256=digest(plan))

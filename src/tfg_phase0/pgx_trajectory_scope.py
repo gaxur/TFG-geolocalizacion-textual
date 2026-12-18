@@ -3,11 +3,11 @@
 from collections import Counter
 from datetime import datetime, timezone
 
+from . import pgx_purpose as purpose
 from .pgx_supervisor_dispatch import digest, expiry, must, valid_session, valid_sha
 
-
-REVIEWED_CONTRACT = "atlas-development-reviewed-trajectory/v3"
-CONTROL_CONTRACT = "atlas-development-text-control/v1"
+REVIEWED_CONTRACT = purpose.REVIEWED
+CONTROL_CONTRACT = purpose.CONTROL
 CONTROL_MODULES = {
     "V01": dict(dialogue=False, osm=False, vlm=False),
     "V02": dict(dialogue=False, osm=True, vlm=False),
@@ -53,7 +53,7 @@ def control_scope(variant, sid, fixed, *, status="DRAFT"):
     """Solo Qwen y CT2L en E0. Los refinadores conservan su propio permiso de una etapa."""
     must(variant in CONTROL_MODULES and status in ("DRAFT", "SEALED_FOR_APPROVAL")
          and valid_session(sid) and fixed.keys() == {"scene_seal", "custody_receipt", "native_scope",
-             "dialogue_profile", "native_assets", "namespace", "catalogue"}
+             "dialogue_profile", "native_assets", "namespace", "catalogue", *purpose.FIXED}
          and all(valid_sha(v) for v in fixed.values()), "PGX_PROFILE_DISABLED")
     kinds = dict(
         qwen=dict(context_tokens=40960, executor="supervisor_gb10", memory_bytes=32 * 2**30,
@@ -68,7 +68,7 @@ def control_scope(variant, sid, fixed, *, status="DRAFT"):
                   reviewer_calls=0, calls_per_slot=1, rounds=0, retries=0, downloads=0,
                   model_cpu_fallback=False, stage_watchdogs_sum_s=540, schedule_stop_after_s=600)
     return dict(contract=CONTROL_CONTRACT, status=status, variant=variant, session_id=sid,
-                source_sha256=CONTROL_TEMPLATE, development_only=True, campaign_authorized=False,
+                source_sha256=CONTROL_TEMPLATE, **purpose.FLAGS,
                 fixed_inputs=dict(fixed), operation_types=kinds, limits=limits, stage_order=stages)
 
 
@@ -117,6 +117,11 @@ def stages_for(document, status):
 
 
 def validate_budget(document):
+    if purpose.CAMPAIGN and document["contract"] in (REVIEWED_CONTRACT, CONTROL_CONTRACT):
+        purpose.description_seal(document["fixed_inputs"])
+        must(document["source_sha256"] == CONTROL_TEMPLATE and valid_session(document["session_id"])
+             and document["status"] in ("DRAFT", "SEALED_FOR_APPROVAL")
+             and all(valid_sha(v) for v in document["fixed_inputs"].values()), "PGX_PROFILE_DISABLED")
     if document["contract"] == CONTROL_CONTRACT:
         expected = control_scope(document["variant"], document["session_id"], document["fixed_inputs"],
                                  status=document["status"])
@@ -201,6 +206,9 @@ def child(document, approval, commits, fixed, *, stage_id, input_sha256, plan_sh
          and approval["approved"] is True and approval["manifest_sha256"] == root_sha
          and valid_sha(approval["authority_sha256"]) and approval["session_id"] == session_id
          and current_time < expiry(approval["expires_at"]), "PGX_TRAJECTORY_NOT_AUTHORIZED")
+    if purpose.CAMPAIGN and document["contract"] in (REVIEWED_CONTRACT, CONTROL_CONTRACT):
+        must(approval["authority_sha256"] == document["fixed_inputs"]["delegation_sha256"],
+             "PGX_TRAJECTORY_NOT_AUTHORIZED")
     must(fixed == document["fixed_inputs"] and all(valid_sha(value) for value in fixed.values()),
          "PGX_FIXED_INPUTS_DIVERGENT")
     must(valid_sha(input_sha256) and valid_sha(plan_sha256), "PGX_CHILD_INPUT_UNSEALED")

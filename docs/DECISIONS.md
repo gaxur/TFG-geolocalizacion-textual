@@ -13,6 +13,10 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-18 · Perfil exterior y permisos de las sesiones independientes
+
+**PENDIENTE DE VALIDACIÓN.** [Separar las entregas de desarrollo y campaña](FACTORIAL_SIMULATED_OBSERVER.md#alcance-del-revisor-y-de-la-campaña). Conservar la política v11, el revisor automático y los cierres individuales. Fijar primero las 400 identidades, luego el mapa de huellas y por último la autorización externa sobre el manifiesto completo. Un permiso visual se deriva exclusivamente del traspaso comprobado. El [ensayo sin inferencia](EXPERIMENTS.md#ensayo-de-la-entrega-exterior-de-campaña) deja pendiente acreditar esta combinación en el host, con las identidades y montajes definitivos.
+
 ## 2026-12-18 · Recepción de dos registros conjuntos
 
 **ACEPTADA por el titular.** Se admite el [formato digital conjunto](../fases/05_experimentos/Calibraciones/README.md#recepción-de-dos-registros-conjuntos) además del individual. Conservar el original de medición y el de control independiente, la identificación y huella reproducible de cada extracto, las seis fotografías distintas, los permisos, las cotas y las exclusiones. La unidad de observación sigue siendo la toma. El cambio evita exigir doce archivos separados cuando ya existen dos registros completos. La [propuesta anterior](#2026-12-18--propuesta-para-una-entrega-digital-de-calibración-por-lote) se limita al formato. No acredita mediciones, cambia umbrales ni admite retrospectivamente escenas.

@@ -47,6 +47,10 @@ El piloto de tres forma parte de las doce escenas. Las seis mediciones de calibr
 
 ## Devolución digital agrupada
 
+El complemento `$HOME/.local/share/tfg-custodia/apoyo-1812/` conserva el lote anterior. Entregar únicamente `medicion.zip` al responsable de las lecturas, `control.zip` al control independiente y `B11.zip` al responsable autorizado del dictamen. Este último conserva la hoja única del expediente y añade las cotas temporales. El testigo usa solo `devolucion-1612/testigo/`. Custodia usa sus dos carpetas y realiza el cruce reservado. Conservar los originales y comprobar `SHA256SUMS` antes de trabajar en copias independientes.
+
+El titular conserva `respuesta-local/piloto/A.html` y `B.html` junto a sus archivos de imagen y texto para responder en 8080 después de la admisión. `ampliacion-condicionada/04.html` a `12.html` se reservan para después del piloto válido. Las fichas carecen de preguntas y respuestas preescritas. Mantener privada la raíz del lote y conservar las nueve valoraciones y los cuatro dictámenes previos.
+
 El [contraste interno de las doce escenas](EXPERIMENTS.md#contraste-interno-de-las-doce-escenas-de-desarrollo) cubre el material accesible. Para completar la devolución, usar copias de las plantillas del mismo lote. Las piezas reservadas vuelven directamente a custodia.
 
 | Responsable | Datos que faltan y formato | Qué se puede agrupar a distancia |

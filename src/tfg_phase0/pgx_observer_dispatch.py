@@ -5,6 +5,7 @@ from pathlib import Path
 import stat
 import tempfile
 
+from . import pgx_purpose as purpose
 from .append_jsonl_checkpoint import canonical_bytes, checkpoint_writer_lock
 from .factorial_observer import ACCOUNT_QUOTA_CHECK_SECONDS, PROTOCOL, observer_work_timeout, read_observer_json
 from .pgx_observer_session import included_budget_sha256, operation_sha256
@@ -12,7 +13,14 @@ from .pgx_supervisor_dispatch import Denied, bounded_file, digest, expiry, must,
 
 
 def publish_development_budget(inbox, grants, *, fixed, observer_sha256, deadline, timeout):
-    """Publica solo el recibo aportado por custodia y sellado en la trayectoria v3."""
+    """Entrada histórica, reservada al contrato de desarrollo."""
+    must(not purpose.CAMPAIGN, "PGX_PROFILE_DISABLED")
+    return publish_observer_budget(inbox, grants, fixed=fixed, observer_sha256=observer_sha256,
+                                   deadline=deadline, timeout=timeout)
+
+
+def publish_observer_budget(inbox, grants, *, fixed, observer_sha256, deadline, timeout):
+    """El mismo permiso de cuenta cubre varias sesiones. Cada pregunta exige su concesión."""
     from .pgx_operational_registry import protected_directory
 
     uid = os.geteuid()
@@ -23,13 +31,17 @@ def publish_development_budget(inbox, grants, *, fixed, observer_sha256, deadlin
         parent = manifest["parent_sha256"]
         calls = manifest["max_calls"]
         expected = included_budget_sha256(receipt, parent_sha256=parent, max_calls=calls)
+        if purpose.CAMPAIGN:
+            from .pgx_campaign import check_observer
+            check_observer(manifest)
+            purpose.query_for(manifest, fixed)
         valid = (
             valid_sha(parent) and manifest["protocol"] == PROTOCOL and manifest["custody_only"] is False
-            and manifest["partition"] == "development_fixture" and type(manifest["documents"]) is int
-            and manifest["documents"] == len(manifest["document_bindings"]) == 1
+            and manifest["partition"] == purpose.PARTITION and type(manifest["documents"]) is int
+            and manifest["documents"] == len(manifest["document_bindings"]) == (50 if purpose.CAMPAIGN else 1)
             and type(manifest["grant_publisher_uid"]) is int and manifest["grant_publisher_uid"] == uid
             and manifest["runner_uid"] == 994 and manifest["observer_uid"] == 995
-            and type(calls) is int and 3 <= calls <= 6
+            and type(calls) is int and (calls == 600 if purpose.CAMPAIGN else 3 <= calls <= 6)
             and manifest["quota_check_timeout_seconds"] == ACCOUNT_QUOTA_CHECK_SECONDS
             and observer_work_timeout(manifest) <= timeout
             and digest({k: v for k, v in manifest.items() if k != "sha256"})
@@ -90,9 +102,14 @@ def _checked_observation(inbox, observer, operation, history, request, trajector
     manifest = read_observer_json(bounded_file(inbox / "observer.manifest.json", os.geteuid()))
     must(manifest["sha256"] == observer["sha256"] and manifest["runner_uid"] == 994
          and manifest["observer_uid"] == 995 and manifest["grant_publisher_uid"] == os.geteuid()
-         and manifest["partition"] == "development_fixture" and valid_sha(manifest["parent_sha256"])
+         and manifest["partition"] == purpose.PARTITION and valid_sha(manifest["parent_sha256"])
          and valid_session(operation["session_id"]) and operation["slot_id"] in
          {"observer-q1", "observer-q2", "observer-q3"}, "PGX_OBSERVER_RECEIPT_DIVERGENT")
+    if purpose.CAMPAIGN:
+        from .pgx_campaign import check_observer
+        check_observer(manifest)
+        must(request["query_id"] == purpose.query_for(manifest, trajectory["fixed_inputs"]),
+             "PGX_OBSERVER_RECEIPT_DIVERGENT")
     envelope = question_envelope(operation, history[-2]["terminal"], request)
     key = operation_sha256(envelope)
     grants = protected_directory(observer["grants"], os.geteuid())
@@ -160,9 +177,20 @@ def observer_commitment(ledger, inbox, observer):
         must(envelope == exchange["envelope"]
              and terminal(operation, **closure["evidence"]) == row["terminal"], denied)
         exchanges.append(exchange)
-    must(len(exchanges) == 3, denied)
-    # La variante de cada recibo se ha cotejado con el alcance autorizado.
-    variant = exchanges[0]["receipt"]["variant"]
+    if purpose.CAMPAIGN:
+        from .pgx_trajectory_scope import DIALOGUE_MODULES, reviewed_variant
+
+        count = len(exchanges)
+        # El libro determina las dependencias del traspaso, incluso cuando
+        # tres rechazos dejan la sesión sin ninguna pregunta al observador.
+        stage = next(s for s in ledger.stages() if s["id"] == "handoff")
+        must(count <= 3 and stage["requires"][:2] == [f"ct2l-e{count}", f"qwen-e{count}"]
+             and (count == 3 or len(stage["requires"]) == 6), denied)
+        modules = DIALOGUE_MODULES[reviewed_variant(ledger.document)]
+        variant = f"D1-O{int(modules['osm'])}-V{int(modules['vlm'])}"
+    else:
+        must(len(exchanges) == 3, denied)
+        variant = exchanges[0]["receipt"]["variant"]
     return digest(dict(observer_sha256=observer["sha256"], variant=variant, exchanges=exchanges))
 
 
