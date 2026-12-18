@@ -491,6 +491,14 @@ La [instalación aislada](../../../docs/EXPERIMENTS.md#regresión-del-respaldo-y
 
 **Tras las cinco pruebas del 17 de diciembre.** Se cotejaron las 272 entradas con el índice de rutas actualizado. Ahora 156 se encuentran en su ruta directa, 57 mediante traslado y cuatro por relación anterior. Se conservan 52 referencias documentales históricas y tres bajas. Los cinco módulos trasladados coinciden por contenido y modo con los de `1b70247`. En el conjunto de pruebas de la solicitud, `test_factorial_execution.py` pasa a Evaluación factorial. El cotejo de rutas no sustituye la regresión del candidato definitivo.
 
+### Cierre de la reorganización y candidato de integración
+
+**18 de diciembre.** Se cierra la reorganización con seis fases, 29 guías de 21 apartados, 1.063 traslados y 690 rutas generales locales. En la copia pública hay 689 por exclusión de una configuración de sesión. Se conserva la separación entre la implementación de la fase 4 y los experimentos de la fase 5. No se autorizó una migración del despliegue. Los 29 archivos de la proyección de CT2L coinciden por SHA-256 con el inventario y los 29 enlaces de lectura del supervisor coinciden por origen y destino. El contenedor de 8080 conserva sus cinco montajes de solo lectura.
+
+El directorio inaccesible se localizó bajo la salida de rasterización de Carto del 28 de noviembre. Pertenece a `root`, modo 0700, con el prefijo del [directorio temporal del generador](../../../scripts/render_f4_osm_images.py). El resultado de Centro identifica otro directorio y 1.120 imágenes. El archivo de resultado de Retiro está vacío y el monitor registró recuperación de memoria sin presupuesto. Estos hechos no identifican el contenido del temporal. No figura por nombre en los dos índices, el perfil o las seis unidades consultadas. Conservarlo junto con las copias de procedencia incierta. No se justifica otra retirada. Mantener los [archivos recuperables](#archivo-de-herramientas-del-18-de-diciembre) y sus índices.
+
+En [`f4772d5`](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/f4772d5dc111fd8191f4aceaae1a082d7ac64c5a), el inventario de 272 entradas queda en 155 rutas directas, 58 traslados, cuatro relaciones anteriores, 52 referencias documentales históricas y tres bajas. Para las 52 de PR 1 permanecen 12 coincidencias exactas, 36 evolucionadas y cuatro nombres ausentes explicados arriba. Las dos muestras OSM de pruebas y las cinco capturas son traslados idénticos. Se mantienen los 32 espacios de contexto de parches y siete avisos de línea final ya registrados. La [comprobación en copia](../../../docs/EXPERIMENTS.md#preparación-del-candidato-de-integración-del-18-de-diciembre) deja preparado un candidato de desarrollo. La solicitud histórica sigue cerrada y sin fusionar.
+
 ### Artefactos y secuencia de PR 1
 
 - Conservar localmente los tres `source.osm`, índices regionales,

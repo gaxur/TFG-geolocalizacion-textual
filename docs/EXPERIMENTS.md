@@ -1,5 +1,47 @@
 # Registro de experimentos
 
+## Contraste de la telemetría y de la orden de desarrollo
+
+**18 de diciembre, desde las 10:36 CET.** El estado de las 10:32 (evidencia local) coincide con la [revisión de respaldo](https://github.com/gaxur/TFG-geolocalizacion-textual/commit/f4772d5dc111fd8191f4aceaae1a082d7ac64c5a). Se validaron los índices del cierre y del resguardo. El diagnóstico original termina con código 0 e informa de reposo pendiente. La unidad de Qwen sigue en estado de salida, con PID principal cero, señal 15 y grupo retirado. No hay recibo de liberación de esta operación. Se conservan las dos sustituciones de servicio y StageLease. Las siete variantes cerradas mantienen 73 liberaciones y los tres primeros intentos de V07 suman cinco aparte.
+
+El único contexto observado ocupaba 170 MiB. El muestreo por proceso no proporcionó un porcentaje atribuible. Dos lecturas de NVML (evidencia local) separadas por 16,035 s del reloj monotónico devolvieron 71 muestras cada una al 96 % de GPU y 0 % de memoria. En los extremos coincidieron los contadores de intercambio, escaneo directo, recuperación directa, muertes por falta de memoria y presión de memoria. La última marca de las muestras retrocedió entre ambas lecturas.
+
+Se hizo un contraste continuo (evidencia local) con la misma conexión NVML, controlador 580.196.07, entre las 10:45:07 y las 10:45:25 CET. En las diez consultas, con ventanas solapadas, el mínimo y el máximo de uso fueron 96 %. Entre dos lecturas separadas por 2,007 s, el último sello pasó de 324827892489 a 324731505954 µs, un retroceso de 96,387 s. Hay una anomalía en la cronología de la telemetría. La utilización comunicada persiste desde el veto. Sigue sin poder fecharse la actividad de cómputo, atribuirla a otro proyecto ni dar por libre la GPU. El filtro del registro de núcleo para incidencias Xid desde las 10:18 no devolvió entradas. No se modificaron el controlador, las cargas ni los umbrales.
+
+La [orden de la siguiente franja](PGX_ACTIVACION_OPERATIVA.md#intervención-única-para-la-franja-estable) verificó las cuatro identidades de apertura y los justificantes de cinco liberaciones. En lectura sin despacho (evidencia local) se comprobaron la instalación, 68 entradas, 182 proyecciones visuales y los ocho planes antes del veto de StageLease. El control de la orden (evidencia local) devolvió 10. Cero intervenciones administrativas, operaciones nuevas o llamadas al observador.
+
+En el ensayo aislado (evidencia local) se sustituyeron el reloj, los servicios, la lectura del archivo de recuperación y la exportación. La primera prueba de reexportación necesitó incorporar al doble la lectura del perfil. El controlador rechazó la falta de retirada, una vigencia anterior activa, una copia alterada y una respuesta sin recuperación. Una caída interna conservó la apertura pendiente y bloqueó el relanzamiento. Una orden sintética completó ocho filas con dos vigencias y doce recuperaciones. La segunda entrada a la exportación conservó los ocho cierres sin abrir operaciones. La [doble relectura de las 28 etapas](#conciliación-de-la-apertura-de-v07) se había probado por separado. Faltan la recuperación real de la cuarta apertura y la ejecución física de esta serie.
+
+## Contraste de las once entregas con los procesos nativos
+
+**18 de diciembre.** Se comprobó el índice del [expediente de B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) y la correspondencia de sus once recibos con los cinco progresos. Para cada uno de los [22 terminales](#cotas-de-tiempo-de-las-once-entregas-de-b-11) se contrastaron la decisión nativa, el resultado y su huella canónica, la liberación, el grupo retirado y la identidad de la invocación. Esta huella de resultado se distingue de la huella del archivo de entrega del supervisor. En el diario de usuario se localizaron dos eventos de unidad por invocación, entre la reserva y la escritura del terminal. Los 22 identificadores son distintos. Los eventos pertenecen a los trabajadores. El diario consultable del servicio del observador no mostró entradas entre las 20:00 del 16 y las 13:00 del 17 CET.
+
+Las cinco sesiones usaron cinco revisiones exteriores. Coincidieron por contenido siete módulos de observación, servicio, despacho, recibos, registro y alcance. Coincidieron siete referencias fijas de catálogo, fotos, custodia, runtime DQ, observador, exclusiones y escena. Las tres sesiones de V05 tenían una versión previa del validador de trayectorias sin la llamada a `reviewed_variant`. Se verificaron los cinco ámbitos con el validador vigente. En los tres contrastes privados se verificaron los acumulados de 5, 8 y 11 entregas, con tres generaciones en cada corte.
+
+| Ronda | Entregas | Generaciones | Recuperaciones | Valores distintos por campo dentro de la ronda |
+|---|---:|---:|---:|---:|
+| Q1 | 5 | 1 | 4 | 1 |
+| Q2 | 3 | 1 | 2 | 1 |
+| Q3 | 3 | 1 | 2 | 1 |
+
+El contraste por ronda (evidencia local) cubre pregunta, panel, revisiones de ambos modelos y huellas de descripción, instrucción, transcripción, salida bruta y texto de Qwen. Las tres preguntas difieren entre sí. Esta coincidencia respalda la comparación de las respuestas previas en la misma ronda. Para V07 se debe volver a cotejar la solicitud completa y la concesión nueva. Continúan pendientes el dictamen independiente y la vigencia histórica de las concesiones.
+
+La [prueba de percepción del 16](#activación-de-terra-en-pgx) queda fuera de las once entregas. Se enlazaron la referencia del acta del titular y la del instalador archivado, que exigía la respuesta correcta y la abstención. El programa actual y el archivado tienen el mismo árbol sintáctico. La comprobación sin generación (evidencia local) validó la configuración. El resultado original bajo UID 995 permanece reservado. La prueba documenta la elección de las tres figuras verdes cuadradas y la abstención sobre el material en una lámina sintética. Las tres abstenciones físicas en el exterior solo acreditan el comportamiento conservador en esas preguntas.
+
+## Contraste interno de las doce escenas de desarrollo
+
+**18 de diciembre.** Se comprobaron los 18 archivos del lote del 16, el índice de preselección, las dos parejas de imágenes y literales del testigo, los originales de desarrollo de Centro-placa y las nueve plazas condicionadas, cuatro de Centro y cinco de Retiro. Las doce plazas prospectivas tienen doce huellas distintas de foto, doce de píxeles orientados y doce de relato. Hay seis por región. Las nueve referencias de procedencia de la ampliación son distintas. Se preservan las cancelaciones anteriores fuera de este cotejo prospectivo.
+
+Se compararon los 66 pares (evidencia local) con las [huellas de luminancia y recortes](../src/tfg_phase0/private_photo_exclusion.py). La distancia de Hamming mínima fue 41 frente al umbral de alerta de 6. La propuesta inactiva cubre las doce fotos tanto por huella SHA-256 como por huella perceptual. El cotejo interno no descarta otras tomas de la misma serie, coincidencia espacial o solapamiento con particiones reservadas. Sin activar la propuesta ni abrir conjuntos oficiales.
+
+La recepción de las seis calibraciones (evidencia local) con control de cobertura halló cero posiciones declaradas y quince pares sin datos. Las hojas originales de testigo y custodia conservan sus campos de devolución vacíos. Permanecen 1/3 diálogos, 3/9 pares nativos posteriores, 1/12 escenas y 0/6 calibraciones. [Responsables y devolución](INTERVENCIONES_ACREDITACION.md#devolución-digital-agrupada).
+
+## Preparación del candidato de integración del 18 de diciembre
+
+Se comprobó que `76a29c0` es ancestro de `f4772d5`. El cálculo de fusión sin modificar ramas produjo el mismo árbol del respaldo. Se contrastaron [las rutas de PR 1](../fases/06_analisis_documentacion/Reproducibilidad/README.md#cierre-de-la-reorganización-y-candidato-de-integración) y los montajes de lectura (evidencia local). En una instalación aislada con Python 3.12.3, el bloqueo de 44 paquetes se resolvió sin red y pasó la comprobación de compatibilidad. 202 pruebas dirigidas (evidencia local) de separación, revisión de custodia y recibos del observador superadas. Se conserva el balance de las [28 omisiones históricas](#pruebas-complementarias-del-candidato-del-18-de-diciembre).
+
+Con Node 24.15.0, npm 11.12.1 y el PMTiles local de Madrid, pasaron 76 pruebas (evidencia local) sin omisiones en una copia externa. El inventario de compilación (evidencia local) reprodujo byte a byte el de la mañana. Persiste el aviso de Vite sobre el tamaño del JavaScript principal. En 8080 (evidencia local) respondieron cuatro rutas y coincidieron la portada, JavaScript y CSS con la instalación en servicio. No se sustituyó el despliegue. La regresión final y la congelación siguen condicionadas a las acreditaciones.
+
 ## Cuarta apertura de V07 y bloqueo de la liberación
 
 **18 de diciembre, 10:19 CET.** El titular activó una nueva orden de 225 minutos tras cotejar los tres intentos anteriores, 68 entradas, 182 proyecciones visuales y los ocho planes de desarrollo. Atlas cotejó siete Top-10, las 73 salidas contra sus terminales, tres compromisos del emisor y el 61 % de cuota primaria restante. Continuaron los tres intentos físicos y las once entregas acumuladas.

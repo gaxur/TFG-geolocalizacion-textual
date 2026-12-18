@@ -13,6 +13,16 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-18 · Mantener la reserva y distinguir la identidad por ronda
+
+**BLOQUEADA.** La [cronología de las lecturas](EXPERIMENTS.md#contraste-de-la-telemetría-y-de-la-orden-de-desarrollo) es incoherente. Conservar el procedimiento de recuperación del supervisor y el criterio de reposo. La siguiente serie solo admite permisos nuevos tras la conciliación y el vencimiento previo. No atribuir el valor agregado al único contexto visible.
+
+**PENDIENTE DE VALIDACIÓN.** [Coincidencias por ronda en cinco revisiones](EXPERIMENTS.md#contraste-de-las-once-entregas-con-los-procesos-nativos). La igualdad observada no acredita identidad de todos los perfiles ni sustituye la comparación de la petición completa o el dictamen de custodia. Mantener el límite de tres generaciones y la separación entre la prueba sintética y las respuestas de desarrollo.
+
+## 2026-12-18 · Propuesta para una entrega digital de calibración por lote
+
+**PROPUESTA.** El [control de recepción](../fases/05_experimentos/Calibraciones/validar_separacion.py) exige huellas distintas para las lecturas y los controles de cada toma. Si la fuente legítima entrega un registro conjunto de medición, conservar su original con huella y cotejar cada fila mediante su identificador, instante y huella de extracto reproducible. Aplicar el mismo criterio a un segundo registro independiente de control. La separación por archivo por sí sola no acredita independencia. Esta opción mantiene seis originales distintos, seis mediciones individualizables, incertidumbre, separación, exclusiones y control independiente del ajuste. Exigir la aprobación metodológica previa del titular y documentar con custodia el enlace entre cada extracto y su original antes de cambiar la admisión. El protocolo y el validador permanecen vigentes.
+
 ## 2026-12-18 · Comprobar la salida de un trabajador interrumpido antes de retirar su permiso
 
 **PENDIENTE DE VALIDACIÓN.** [Recuperación tras la segunda apertura](EXPERIMENTS.md#cierre-de-tres-intentos-de-v07-del-18-de-diciembre) y [cuarta apertura pendiente](EXPERIMENTS.md#cuarta-apertura-de-v07-y-bloqueo-de-la-liberación). El cese del trabajador y la retirada del grupo son necesarios para acreditar la liberación. Hace falta además que el supervisor confirme el estado del host y publique su recibo. Conservar la decisión inicial, vincular la nueva observación y cotejar la lectura posterior. Si el ejecutor ya salió sin terminal, registrar el fallo, retirar el permiso con el emisor y comprobar los canales antes de cualquier apertura. Mantener el requisito de reposo incluso cuando coincidan el número de contextos y la asignación de memoria.

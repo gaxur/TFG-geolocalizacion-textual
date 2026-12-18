@@ -20,9 +20,31 @@ sha256sum --strict -c .runtime/atlas-v07-resguardo-1812/SHA256SUMS && bash .runt
 
 Exigir la decisión de fallo sin salida, la observación de recuperación, la identidad de la liberación y la relectura del terminal. La retirada del permiso solo procede tras ese cotejo. Los dos registros de revocación, la salida de los actores, los canales originales y la continuidad sin apertura pendiente deben concordar. Si llega una salida parcial, conservar los recibos y revisar el punto alcanzado antes de cualquier otra actuación.
 
+### Intervención única para la franja estable
+
+**En espera de administración de PGX.** El [muestreo de las 10:45](EXPERIMENTS.md#contraste-de-la-telemetría-y-de-la-orden-de-desarrollo) registró un retroceso de 96,387 s del último sello NVML y utilización agregada persistente del 96 %. Pedir a administración que contraste la cronología de GB10 con su telemetría y la ocupación prevista. Reservar 225 minutos estables para una estimación de 152 minutos de desarrollo, además del tiempo de cierre si sigue pendiente. Los vetos previos fueron dos lecturas de intercambio global y dos episodios de presión en el grupo de Qwen. No deducir reposo solo de la memoria disponible. Mantener las protecciones y todos los procesos ajenos.
+
+El paquete local (evidencia local) está separado de las cuatro órdenes consumidas. Solo el titular puede activar la nueva orden en una terminal de PGX. El primer control es de lectura. Con reserva pendiente llama al diagnóstico del resguardo original y devuelve código 10. En ese caso prevalece el mensaje del diagnóstico. Si informa de reposo pendiente, detenerse aquí aunque el diagnóstico original devuelva cero. La orden conjunta solo continúa si el diagnóstico de esa reserva concluye expresamente que el cotejo es compatible.
+
+```bash
+d=.runtime/atlas-v07-franja-1812
+sha256sum --strict -c "$d/SHA256SUMS" && bash "$d/ventana.sh" --comprobar
+```
+
+**Solo después de resolver el contraste con PGX**, con reposo compatible, franja confirmada y una vez vencida la vigencia anterior (desde el 18 a las 11:24:33 CET), ejecutar una vez desde la raíz. Si solo se dispone de reposo para el cierre, usar el procedimiento anterior y reservar esta orden para la franja completa.
+
+```bash
+d=.runtime/atlas-v07-franja-1812
+sha256sum --strict -c "$d/SHA256SUMS" && bash "$d/ventana.sh" --bloque 225
+```
+
+Si continúa la reserva, la orden coteja las huellas y el reposo y llama una vez al `cerrar.sh` original. Si el cierre ya está acreditado, pasa a cotejar los justificantes. Exige la copia de continuidad, terminal y liberación, retirada del permiso, canales restituidos y comprobaciones privadas antes del bloque. No se solicita retirar StageLease a mano. La autenticación se realiza en la terminal, nunca por chat. El plazo del bloque se calcula después del posible cierre. El controlador rechaza una orden que rebase el 22 de diciembre a las 23:00 UTC.
+
+El primer arranque exige cero filas y cuatro aperturas conciliadas. Tras un veto con reserva o apertura pendiente, conservar el diario, el monitor y los recibos y detenerse. Una pausa limpia admite `--reanudar 225` tras vencer la autorización anterior. Si el fallo ocurre después del octavo cierre, `--exportar` solo coteja y reconstruye la exportación desde los cierres, sin emisión de permisos ni inferencias. Verificar de nuevo el índice antes de cualquier modo. Las simulaciones de continuidad se distinguen de la prueba física pendiente.
+
 ### Condiciones de una serie posterior
 
-Estas opciones describen el protocolo de desarrollo para una futura intervención validada. El paquete de cierre carece de opción de lanzamiento.
+Estas opciones corresponden a la nueva orden de desarrollo. El resguardo original sigue limitado al cierre.
 
 La serie empieza por V07, con diálogo, sin OSM y con control VLM tras E3. Si procede el lote, exigir la propuesta ligada a la sesión, permiso propio, estabilidad y liberación. Si se conserva el orden previo, registrar la causa. Después se recorren V01, V02, V03, V04, V05, V06 y V08. Los siete cierres anteriores sirven de referencia. Se conservan sus originales.
 
