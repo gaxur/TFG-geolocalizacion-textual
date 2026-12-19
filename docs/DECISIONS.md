@@ -13,6 +13,12 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Criba de fotografías abiertas
+
+**ACEPTADA por encargo del titular.** La selección definitiva y la revisión de cada nuevo texto corresponden al titular. Usar originales exteriores autorizados. En la evidencia del observador solo caben hechos físicos comprobables en la vista, incluidos rótulos, placas y señales legibles. Mantener fuera del contexto los archivos originales, nombres identificativos, coordenadas, atribuciones, etiquetas de mapas y resultados del recuperador. Solo DQ-Pilot puede redactar las preguntas durante las ejecuciones.
+
+**PROPUESTA.** Priorizar originales de Wikimedia Commons con coordenada de cámara y documentación de precisión. Conservar Panoramax como fuente complementaria. Las [comprobaciones de la preselección](EXPERIMENTS.md#preselección-de-fotografías-exteriores-abiertas) usan la coincidencia de autor y fecha como indicio de serie. La plataforma de publicación no garantiza independencia. La estimación EXIF requiere contraste. Permanecen pendientes el dictamen por toma, el cruce reservado y el sello.
+
 ## 2026-12-19 · Procedencia y asistencia de redacción
 
 **ACEPTADA por encargo del titular.** Registrar la asistencia de ChatGPT sobre una foto y la revisión personal declarada, vinculadas a la versión de cada texto. Diferenciarla de la redacción sin asistencia y de las respuestas simuladas. El relato inicial puede omitir atributos visibles. Custodia verifica los hechos adicionales exclusivamente en la vista autorizada, antes de conocer preguntas. Mantener el literal del titular sin cambios salvo consulta. [Protocolo de admisión](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#admisión-de-referencias-y-descripciones-del-titular).

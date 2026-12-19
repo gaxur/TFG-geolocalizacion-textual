@@ -18,6 +18,8 @@
 
 ## Próxima tarea recomendada
 
+**19 de diciembre · [Preselección privada de fotografías abiertas](EXPERIMENTS.md#preselección-de-fotografías-exteriores-abiertas).** Guía con 25 propuestas por región en bandas 8/9/8 y seis alternativas. Cinco en pausa por nueve pares próximos. El titular puede marcar preferencias y rehacer el primer relato solo sobre la nueva perspectiva elegida. Faltan cámaras acreditadas, permisos de tratamiento, revisión de perspectivas y cruce reservado. Continúa el paso 8 con 0/50 selladas y 0/400 ejecuciones oficiales.
+
 **19 de diciembre · [Primera revisión](EXPERIMENTS.md#primera-revisión-de-la-recogida-personal).** Una propuesta revisada, fuente descartada, 0/50 selladas. La [guía](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) separa el enlace de orientación, la medición de cámara, la procedencia y la asistencia de redacción. Sustituir la toma y comprobar el literal antes de preparar evidencias. Continúa pendiente el cruce reservado.
 
 **Durante el bloqueo**, recibir solo candidatas privadas y devoluciones autorizadas. Se puede cribar una posición antes de obtener la foto. Resolver las dudas de derechos, exclusiones y huecos de retícula antes del sello. [Clasificación de acreditaciones y simplificaciones propuestas](INTERVENCIONES_ACREDITACION.md#qué-impide-el-cierre-y-qué-se-puede-agrupar). No se elimina ninguna acreditación.

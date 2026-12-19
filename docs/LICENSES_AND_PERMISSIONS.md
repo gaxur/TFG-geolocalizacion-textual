@@ -1,5 +1,13 @@
 # Licencias y permisos de software y datos
 
+## Fotografías abiertas para la preselección
+
+**19 de diciembre de 2026 · Revisión privada.** Conservar en custodia autor, procedencia, versión, original, atribución, licencia, cambios y alcance autorizado. Las licencias abiertas cubren la copia y el uso conforme a sus términos. La [guía de Creative Commons sobre IA](https://creativecommons.org/cc-license-guidance/) explica su alcance en materia de derechos de autor. Revisar por separado derechos de terceros, privacidad, acceso, tratamiento por el proveedor y publicación. La revisión de miniaturas públicas no habilita automáticamente la transferencia de originales.
+
+- [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia). Usar la ficha y licencia exactas y respetar las [pautas de la API](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_API_Usage_Guidelines). Se conservan atribuciones también para CC0. Respetar los avisos y el crédito de CC BY y CC BY-SA e indicar modificaciones. La distribución de adaptaciones bajo CC BY-SA exige respetar CompartirIgual.
+- [Panoramax](https://docs.panoramax.fr/how-to-contribute/use-panoramax/) y [OSM España](https://openstreetmap.es/blog/2026/panoramax-espana/). Verificar por registro la instancia, productor, secuencia, licencia y transformaciones de la versión pública. En las tomas examinadas figura [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Comprobar posibles cargas cruzadas.
+- [KartaView](https://kartaview.org/terms). Las condiciones para imágenes remiten a CC BY-SA 4.0 y al crédito «© Grab and KartaView Contributors». No se incorporaron imágenes ante la restricción del acceso consultado.
+
 ## Recepción remota de referencias del 19 de diciembre de 2026
 
 La [guía privada de recogida](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) separa autorización para el TFG, tratamiento con el proveedor y publicación. Conservar autor, archivo y versión, fecha, origen, licencia o permiso, atribución, cambios y alcance. Revisar privacidad de terceros antes del tratamiento. Para colaboradores se proporciona un texto de solicitud que requiere contestación efectiva. La selección de una opción en el libro no acredita derechos de terceros.

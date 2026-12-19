@@ -1,5 +1,26 @@
 # Registro de experimentos
 
+## Preselección de fotografías exteriores abiertas
+
+**19 de diciembre de 2026 · CPU · Respaldo de partida `2f57c64`.** Exploración documental y visual para la [recogida privada](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md). Sin consultas a los recuperadores, preguntas de evaluación, inferencias oficiales ni cambios en el libro. Los originales, los identificadores, las propuestas descartadas y las decisiones del titular quedan fuera de Git.
+
+| Recuento observado | Centro | Interior del parque del Retiro |
+|---|---:|---:|
+| Commons, coordenada primaria de tipo cámara | 10.717 | 1.755 |
+| De ellas, títulos con Mapillary | 315 | 306 |
+| Panoramax federado | 317 | 7 |
+| Instancia española incluida en el federado | 299 | 0 |
+| Propuestas de Commons por banda | 8 / 9 / 8 | 8 / 9 / 8 |
+| GPS legible en el original | 21 | 14 |
+| Error horizontal declarado positivo de hasta 25 m | 5 | 5 |
+| Subconjunto con 150 m entre todos los puntos declarados | 25 | 20 |
+
+Se usaron las ventanas del marco y el contorno del parque en EPSG:25830. Se subdividieron las consultas de Commons con 500 archivos y se unificaron los identificadores. Se revisaron metadatos de 400 y 1.175 fichas en muestras sucesivas. El índice incluye interiores y coordenadas sin validar. En Panoramax se observaron diez y cuatro secuencias en cada región. KartaView devolvió acceso restringido en ambas ventanas. Véanse las [condiciones por fuente](LICENSES_AND_PERMISSIONS.md#fotografías-abiertas-para-la-preselección).
+
+La guía privada conserva 50 propuestas, seis opciones fuera de cuota y dos vistas apartadas por proximidad a una marca de calibración. Se contrastaron miniaturas y originales con sus fichas. Se verificaron tamaño y huella de archivo de Commons y se registraron huellas de custodia. De 1.225 pares internos, nueve necesitan justificar radios más pequeños o sustituir tomas. Cinco propuestas en pausa cubren esos pares. Las 50 posiciones nominales distan al menos 150 m de las seis marcas previstas y de 14 posiciones públicas de desarrollo, contando las dos sustituciones. Estas posiciones no certifican las cámaras reales.
+
+Se evitaron coincidencias de autor normalizado y fecha entre las 50 y con desarrollo. Se contrastaron las exclusiones provisionales, 71 fotos locales de Mapillary en 52 secuencias y 41 archivos de otras cachés. No hubo coincidencias exactas o perceptuales con los controles aplicados. En las seis vistas a 50 m o menos de la galería local se apreciaron encuadres distintos. Se buscaron solapamientos de tiempo y posición entre registros de las fuentes observadas. Sigue pendiente el control independiente de series, perspectivas, privacidad, derechos, cámaras medidas y particiones definitivas. Sin admisiones, sellos ni cambios de campaña.
+
 ## Primera revisión de la recogida personal
 
 **19 de diciembre de 2026. CPU, base de respaldo `bd8bcb8`.** Un borrador con asistencia de ChatGPT y revisión personal declaradas superó los controles de banda y CLIP sin truncar. La revisión de procedencia descartó la imagen asociada. Se preservaron el archivo y el literal. La comprobación inicial de duplicados precedió a la detección de la atribución visible. El material queda fuera de las evidencias del observador. Ninguna pregunta, admisión, ejecución ni evaluación humana.
