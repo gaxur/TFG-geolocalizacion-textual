@@ -1,6 +1,6 @@
 # Tus 50 escenas de Madrid
 
-**Puedes elegir los lugares y trabajar sin viajar.** Abre `Referencias.xlsx` en Excel o Calc local. Cada código fija la región y el número de palabras. Los puntos de la guía son sugerencias. Puedes usar una ubicación distinta incluso en una fila con «Pausa». Ese aviso de la columna D corresponde exclusivamente a la propuesta antigua.
+**Elige personalmente las 50 ubicaciones y las fotografías.** Abre `Referencias.xlsx` en Excel o Calc local. Cada código fija únicamente la región y la banda de palabras. La columna D queda vacía y oculta para conservar las demás columnas.
 
 | Región | Cortas · 25–45 palabras | Medias · 55–85 palabras | Largas · 100–140 palabras |
 |---|---|---|---|
@@ -9,9 +9,9 @@
 
 **Cuatro aportaciones por fila** en la carpeta privada `candidatas-50`.
 
-1. **Foto.** Guarda un original autorizado en `fotos/C01/` o en la carpeta de su código. Evita capturas, reenvíos comprimidos y personas identificables.
-2. **Descripción.** En E describe en español parte de lo que ves en esa toma. Revisa cada detalle y deja otros atributos visibles para el diálogo. F y G cuentan las palabras y señalan la banda. Si te ayudó ChatGPT, anota en L «ChatGPT con la foto, revisión personal». Puedes declararlo una vez por tanda si se aplica a todos los textos de esa tanda.
-3. **Cámara.** En I indica desde dónde se hizo la foto y hacia dónde mirabas. Puedes incluir un enlace de Maps. Si faltan los datos en el original, usa J para la fecha con hora y zona, el método y la precisión acreditada en metros. Guarda el registro de la toma en la carpeta de apoyos. Nunca inventes precisión.
+1. **Foto.** Guarda un original autorizado en `fotos/C01/` o en la carpeta de su código. Busca una perspectiva exterior natural, a pie y con buena visibilidad. Evita etiquetas de mapa, elementos añadidos, capturas, reenvíos comprimidos y personas identificables.
+2. **Descripción.** En E describe en español parte de lo que ves en esa toma. Revisa cada detalle y deja otros atributos visibles para el diálogo. F y G cuentan las palabras y señalan la banda. En L anota «ChatGPT con la foto, revisión personal» cuando corresponda y deja constancia de la asistencia real en cada versión.
+3. **Cámara.** En I escribe la latitud y longitud de la cámara, la dirección de la mirada si la conoces y el enlace geográfico. En J indica fecha, hora, zona, método y precisión acreditada en metros si faltan en el original. Guarda el registro de la toma en la carpeta de apoyos. Nunca inventes precisión.
 4. **Procedencia.** En H elige «Propia · autorizo» u «Otra · revisar». Usa «Propia» solo si hiciste la toma con tu cámara o móvil. En ese caso K puede quedar vacía. Para una foto ajena, pon en K el autor y el enlace o justificante del permiso. Conserva las pruebas disponibles en `apoyos/C01/`. Si un permiso es dudoso, deja H en «Pendiente» y espera antes de copiar la imagen.
 
 Puedes entregar una tanda pequeña. Guarda y cierra el libro y di **«Revisa en custodia la primera tanda de candidatas-50»**. Conserva las columnas, códigos y carpetas. No pegues originales, textos ni coordenadas en el chat.
@@ -22,11 +22,13 @@ Puedes pegar en I un enlace como ayuda. Si quieres señalar el punto exacto que 
 
 Para el relato usa la foto autorizada sin el enlace ni el mapa. Si hay asistencia con ChatGPT, exige primero permiso para ese tratamiento y usa una copia sin datos personales ni metadatos de ubicación. Verifica los detalles desde el punto de vista de la cámara. Distingue la posición en la imagen de la posición relativa entre dos objetos.
 
-No hace falta que redactes preguntas o respuestas. Una nota en L es una pista para revisión. Custodia prepara los hechos adicionales desde la imagen autorizada antes de recibir preguntas. Identificar un uso, una estación o un servicio requiere una señal visible inequívoca. Ante duda, se describe solo la forma visible. Si cambias de toma, aparta la anterior y vuelve a comprobar todo el relato con la nueva foto.
+En L puedes indicar qué información complementaria aportas en `apoyos/C01/`. Antes de la campaña, custodia comprobará cada hecho para DialogueVPR. Si la foto principal resulta insuficiente, hará falta otra evidencia autorizada y verificable desde la misma perspectiva o posición, compatible con la fecha y el protocolo. Una nota por sí sola no acredita un hecho.
+
+Limita los hechos a lo que el usuario podría conocer desde allí. Puedes incluir rótulos físicos visibles y pertinentes. Excluye del relato y de los hechos para el diálogo las coordenadas, los identificadores, las etiquetas cartográficas y los resultados de búsqueda. Conserva los justificantes y las mediciones por separado. Si cambias de toma, vuelve a comprobar todo el relato y sus apoyos.
 
 ## Cómo elegir una ubicación
 
-Elige una toma peatonal desde un exterior público dentro del sector de Centro o del Parque del Retiro. La ventana de Retiro incluye calles ajenas al parque. Si sigues una propuesta con aviso, espera a resolverlo o usa otra ubicación de la misma región y banda. Las coordenadas del croquis son orientativas. La posición que se evalúa es la de la cámara.
+En [Atlas](http://127.0.0.1:8080/#dialogue), usa **Restablecer cámara en Madrid** para ver los dos rectángulos negros en 2D o 3D. Delimitan los ámbitos de búsqueda del proyecto. En Centro elige un exterior público dentro del rectángulo. En Retiro la cámara debe estar dentro del rectángulo **y** del parque. El botón **Retiro** centra el parque y puede recortar el marco. Usa la vista general para comprobar los límites.
 
 Se necesitan 50 escenas independientes. Evita repetir fachadas, series, encuadres o relatos. Deja **150 m entre cámaras si puedes**. El mínimo real es 100 m después de restar los dos radios, cada uno de hasta 25 m. Custodia calcula la distancia. Un radio menor puede permitir menos de 150 m.
 

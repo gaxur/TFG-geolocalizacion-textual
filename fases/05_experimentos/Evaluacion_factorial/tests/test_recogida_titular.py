@@ -6,7 +6,6 @@ from importlib import import_module
 import pytest
 
 openpyxl = pytest.importorskip("openpyxl")
-pytest.importorskip("markdown_it")
 r = import_module("fases.05_experimentos.Evaluacion_factorial.recogida_titular")
 
 
@@ -20,7 +19,8 @@ def lote(tmp_path):
             lo, hi = r.custodia.matrix.WORDS[banda]
             filas.append(dict(codigo=f"{region[0].upper()}{i:02}", region=region, avisos=[], xy=(0, 0), parque=None,
                               lat=0, lon=0, banda=banda, rango=f"{r.BANDAS[banda]} · {lo}–{hi}"))
-    r.crear(destino, filas, [], dict(centro=[], retiro=[]))
+    filas[0]["avisos"] = ["Pausa · fuera de retícula"]
+    r.crear(destino, filas)
     return destino, filas
 
 
@@ -30,12 +30,20 @@ def test_vacio_privado_y_sin_sobrescrituras(lote):
     original = ruta.read_bytes()
     assert r.revisar(destino, filas) == dict(iniciadas=0, pendientes=50, avisos={}, admitidas=0, configuraciones=0)
     with pytest.raises(FileExistsError):
-        r.crear(destino, filas, [], {})
+        r.crear(destino, filas)
     assert ruta.read_bytes() == original
-    assert len(list((destino / "fotos").iterdir())) == 50
-    html = (destino / "GUIA.html").read_text()
-    assert html.count("<article ") == 50 and "<script" not in html and "<img" not in html
-    assert 'href="#R25"' in html and 'id="R25"' in html and "default-src 'none'" in html
+    assert {p.name for p in destino.iterdir()} == {r.LIBRO, "fotos", "apoyos"}
+    for grupo in ("fotos", "apoyos"):
+        carpetas = list((destino / grupo).iterdir())
+        assert len(carpetas) == 50 and all(not any(p.iterdir()) for p in carpetas)
+    hoja = openpyxl.load_workbook(ruta).active
+    assert hoja.column_dimensions["D"].hidden
+    for fila, valores in zip(filas, hoja.iter_rows(min_row=6, values_only=True), strict=True):
+        assert valores[:3] == (fila["codigo"], fila["region"].capitalize(), fila["rango"])
+        assert all(v is None for v in (*valores[3:5], *valores[7:]))
+        assert all(formula.startswith("=IF(") for formula in valores[5:7])
+    permiso, = hoja.data_validations.dataValidation
+    assert str(permiso.sqref) == "H6:H55" and permiso.formula1 == '"' + ",".join(r.OPCIONES) + '"'
 
 
 def test_control_parcial_no_publica_literales_ni_huellas(lote):
@@ -59,7 +67,7 @@ def test_control_parcial_no_publica_literales_ni_huellas(lote):
             "revisar_derechos"} <= set(resumen["avisos"]["C03"])
 
 
-@pytest.mark.parametrize("campo,valor", [("A6", "C02"), ("C6", "larga"), ("E6", "=1+2"), ("K6", "=1")])
+@pytest.mark.parametrize("campo,valor", [("A6", "C02"), ("C6", "larga"), ("D6", "Pausa"), ("E6", "=1+2"), ("K6", "=1")])
 def test_identidad_y_formulas(lote, campo, valor):
     destino, filas = lote
     libro = openpyxl.load_workbook(destino / r.LIBRO)
@@ -269,6 +277,10 @@ def test_descarte_por_huella_y_enlace_solo_geografico(lote):
                               "pendiente_cruce_geografico"}
         return alertas
 
+    assert "original_descartado_en_custodia" in revisar()
+    respaldo = destino.with_name("candidatas-respaldo")
+    respaldo.mkdir(mode=0o700)
+    lista.rename(respaldo / lista.name)
     assert "original_descartado_en_custodia" in revisar()
     imagen.write_bytes(ruido(123))
     assert "original_descartado_en_custodia" not in revisar()

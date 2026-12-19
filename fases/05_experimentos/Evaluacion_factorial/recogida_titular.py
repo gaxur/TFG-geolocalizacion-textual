@@ -194,8 +194,8 @@ def plan():
 
 
 def fijos(fila):
-    return [fila["codigo"], fila["region"].capitalize(), fila["rango"],
-            " · ".join(fila["avisos"]) or "Verificar en campo"]
+    # D queda vacía para conservar las columnas y fórmulas del cuaderno.
+    return [fila["codigo"], fila["region"].capitalize(), fila["rango"], None]
 
 
 def plantilla(ruta, filas):
@@ -212,6 +212,7 @@ def plantilla(ruta, filas):
     hoja.freeze_panes = "D6"
     for col, ancho in zip("ABCDEFGHIJKL", [11, 12, 21, 25, 68, 13, 14, 23, 38, 35, 44, 31]):
         hoja.column_dimensions[col].width = ancho
+    hoja.column_dimensions["D"].hidden = True
 
     def color(valor):
         return PatternFill("solid", fgColor=valor)
@@ -225,9 +226,9 @@ def plantilla(ruta, filas):
 
     for i, frase in enumerate((
         "MADRID    /    50 escenas exteriores     ·     Cuaderno privado del titular",
-        "01    Consulta GUIA.html y comprueba el acceso. La columna D solo se aplica al punto sugerido.",
-        "02    Escribe en E y H–I. Completa J–L solo si procede. Las columnas F y G son automáticas.",
-        "03    Guarda el original en fotos/CÓDIGO y las lecturas en apoyos/CÓDIGO. Sin sellar.",
+        "01    Elige una vista exterior. Guarda el original en fotos/CÓDIGO y las pruebas en apoyos/CÓDIGO.",
+        "02    Escribe en E. F y G son automáticas. En H indica el origen y en I la cámara, la mirada y el enlace.",
+        "03    J · Fecha y precisión. K · Autor, fuente y licencia. L · Asistencia de ChatGPT, revisión personal y notas.",
     ), 1):
         hoja.merge_cells(start_row=i, start_column=1, end_row=i, end_column=7)
         hoja.row_dimensions[i].height = 36 if i == 1 else 23
@@ -254,8 +255,6 @@ def plantilla(ruta, filas):
             fondo = "F0F4F7" if i % 2 == 0 else "E6EEF2"
             if j in (5, 8, 9, 10, 11, 12):
                 fondo = "FFFFFF" if i % 2 == 0 else "F3FAF8"
-            if j == 4 and fila["avisos"]:
-                fondo = "FFE8D1" if "Pausa" in valor else "FFF3D7"
             celda = escribir(i, j, valor, fondo, negrita=j in (1, 7))
             if valor is None:
                 celda.number_format = "@"
@@ -281,6 +280,7 @@ def plano(fila, trazos):
 
 
 def guia(ruta, filas, reservas, mapas):
+    """Reproducción histórica de la planificación, fuera de la recogida manual."""
     from markdown_it import MarkdownIt
 
     md = MarkdownIt("commonmark", {"html": False}).enable("table")
@@ -327,12 +327,13 @@ details[open] summary{background:#08675e;color:white}details[open]{margin-bottom
         html.append(f'<h3>{zona.capitalize()}</h3><div class="indice">')
         for f in filas:
             if f["region"] == zona:
-                clase = "aviso" if "Pausa" in fijos(f)[3] else ""
+                clase = "aviso" if any("Pausa" in a for a in f["avisos"]) else ""
                 html.append(f'<a href="#{f["codigo"]}" class="{clase}">{f["codigo"]}</a>')
         html.append("</div>")
     html.append("<section>")
     for f in filas:
-        codigo, region, banda, aviso = fijos(f)
+        codigo, region, banda, _ = fijos(f)
+        aviso = " · ".join(f["avisos"]) or "Verificar en campo"
         html.append(f'<article id="{codigo}"><h3>{codigo} · {region} · {banda}</h3>'
                     f'<p class="{"aviso" if f["avisos"] else ""}">{escape(aviso)}</p>'
                     + plano(f, mapas[f["region"]])
@@ -367,7 +368,7 @@ def privado(ruta, *, carpeta=False):
         exigir(stat.S_ISREG(modo.st_mode) and modo.st_nlink == 1)
 
 
-def crear(destino, filas, reservas, mapas):
+def crear(destino, filas):
     privado(destino.parent, carpeta=True)
     destino.mkdir(mode=0o700)
     for nombre in ("fotos", "apoyos"):
@@ -375,7 +376,6 @@ def crear(destino, filas, reservas, mapas):
         for f in filas:
             (destino / nombre / f["codigo"]).mkdir(mode=0o700)
     plantilla(destino / LIBRO, filas)
-    guia(destino / "GUIA.html", filas, reservas, mapas)
 
 
 URL = re.compile(r"https?://\S+", re.I)
@@ -461,12 +461,19 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
     privado(destino, carpeta=True)
     privado(destino / LIBRO)
     # Custodia anota solo las huellas ya descartadas. Una sustitución conserva la plaza.
-    registro = destino / "descartes.sha256"
     descartes = set()
-    if registro.exists() or registro.is_symlink():
+    registros = []
+    local = destino / "descartes.sha256"
+    if local.exists() or local.is_symlink():
+        registros.append(local)
+    respaldo = destino.with_name(destino.name + "-respaldo")
+    if respaldo.exists() or respaldo.is_symlink():
+        privado(respaldo, carpeta=True)
+        registros.append(respaldo / "descartes.sha256")
+    for registro in registros:
         privado(registro)
-        descartes = set(registro.read_text(encoding="ascii").splitlines())
-        exigir(all(re.fullmatch(r"[a-f0-9]{64}", s) for s in descartes))
+        descartes.update(registro.read_text(encoding="ascii").splitlines())
+    exigir(all(re.fullmatch(r"[a-f0-9]{64}", s) for s in descartes))
     libro = load_workbook(destino / LIBRO, read_only=True, keep_links=False, data_only=False)
     try:
         exigir(libro.sheetnames == ["Candidatas"])
@@ -499,6 +506,7 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
         puntos[codigo] = (*xy, radio)
         if "ventana" in fila:
             alertas.extend(alertas_posicion(*posicion, radio, fila))
+        # Solo cotejar el plan histórico si la cámara declarada coincide con un punto advertido.
         if fila["avisos"] and dist(fila["xy"], xy) <= radio:
             alertas.append("revisar_plan")
         return xy, radio
@@ -652,9 +660,9 @@ def main():
     exigir(bool(args.exclusiones_previas) == bool(args.sello_previas))
     destino = args.destino.expanduser().absolute()
     exigir(not destino.resolve().is_relative_to(RAIZ))
-    filas, reservas, mapas = plan()
+    filas, _, _ = plan()
     if args.modo == "crear":
-        crear(destino, filas, reservas, mapas)
+        crear(destino, filas)
     galeria = visual.galeria(*fuentes) if all(fuentes) else ()
     previas = (custodia.PhotoExclusion.load(args.exclusiones_previas, args.sello_previas)
                if args.exclusiones_previas else None)
@@ -663,10 +671,7 @@ def main():
                           python_clip=args.python_clip)
     resumen.update(vistas_galeria=len(galeria), exclusiones_previas=bool(previas),
                    referencias_aportadas=bool(args.referencias), clip_solicitado=bool(args.python_clip))
-    resumen.update(plazas=len(filas), reservas=len(reservas),
-                   pares_a_revisar=sum(dist(a["xy"], b["xy"]) < 150 for a, b in combinations(filas, 2)),
-                   fuera_del_parque=sum(f["parque"] == "fuera" for f in filas),
-                   fuera_de_reticula=sum(f["fuera"] for f in filas))
+    resumen.update(plazas=len(filas), seleccion="manual")
     print(json.dumps(resumen, sort_keys=True))
 
 

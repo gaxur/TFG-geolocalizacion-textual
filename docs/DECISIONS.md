@@ -13,6 +13,20 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Conservación de las referencias de Centro
+
+**ACEPTADA por encargo del titular.** Conservar las 25 tomas y sus textos literales, incluidas las seis elecciones previas con incidencias. Mantener la selección personal por cuotas, las 50 plazas, las ocho variantes y la evaluación humana posterior de 30 descripciones. Separar las notas de apoyo del relato. La conservación no acredita independencia ni supone autorización de campaña. [Resultado de la criba](EXPERIMENTS.md#preparación-privada-de-centro-y-plazas-vacías-del-retiro).
+
+**PENDIENTE DE VALIDACIÓN.** El protocolo vigente impide admitir series internas repetidas y exige separación y cotas acreditadas. Antes del sello, ratificar expresamente cualquier excepción por exposición previa, serie o proximidad, su alcance y cómo se calificará la evaluación principal de 50 × 8. Mantener las comprobaciones y la exclusión de las fotografías de referencia, sus derivados y sus series en DQ y VLM. Resolver derechos, ubicación de cámara e incertidumbre. No utilizar el GT para filtrar ubicaciones de búsqueda.
+
+**PROPUESTA.** Fijar antes de conocer resultados el registro de coincidencias por ID, contenido, secuencia, perspectiva, desarrollo, calibración e incertidumbre. La exposición previa puede favorecer ciertas variantes y las vistas correlacionadas reducen la independencia. La incertidumbre limita la interpretación de las métricas de distancia. Sobre las mismas salidas, repetir los contrastes emparejados de las ocho variantes solo para ubicaciones con independencia acreditada, sin excepciones ni cruces pendientes. Informar número, región, banda, motivos y diferencia frente al conjunto completo. Si el subconjunto es insuficiente, declarar la limitación. No sustituir casos ni añadir ejecuciones.
+
+## 2026-12-19 · Selección manual de las 50 referencias
+
+**ACEPTADA por encargo del titular.** Se cierra la búsqueda automática de fotografías. El titular descarta la preselección por su perspectiva y elige personalmente las 50 ubicaciones y tomas exteriores. La [criba anterior](#2026-12-19--criba-de-fotografías-abiertas) queda como antecedente. Mantener el orden de las filas, 25 casos por región, bandas 8/9/8, permisos, incertidumbre e independencia. Conservar en privado las decisiones y las huellas de descarte. Registrar la asistencia de ChatGPT y la revisión personal por versión.
+
+**ACEPTADA por encargo del titular.** Antes de la campaña, verificar cada hecho adicional para DialogueVPR. Cuando la vista principal sea insuficiente, exigir otra evidencia autorizada y verificable desde la misma perspectiva o posición de observación, compatible con el protocolo. Admitir rótulos físicos visibles y pertinentes. Excluir coordenadas, identificadores del candidato correcto, resultados, etiquetas superpuestas y datos que el usuario no pudiera conocer legítimamente. [Instrucciones de entrega](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md).
+
 ## 2026-12-19 · Criba de fotografías abiertas
 
 **ACEPTADA por encargo del titular.** La selección definitiva y la revisión de cada nuevo texto corresponden al titular. Usar originales exteriores autorizados. En la evidencia del observador solo caben hechos físicos comprobables en la vista, incluidos rótulos, placas y señales legibles. Mantener fuera del contexto los archivos originales, nombres identificativos, coordenadas, atribuciones, etiquetas de mapas y resultados del recuperador. Solo DQ-Pilot puede redactar las preguntas durante las ejecuciones.

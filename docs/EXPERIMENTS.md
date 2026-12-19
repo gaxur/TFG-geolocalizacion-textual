@@ -1,5 +1,42 @@
 # Registro de experimentos
 
+## Preparación privada de Centro y plazas vacías del Retiro
+
+**19 de diciembre de 2026 · CPU · Base local `76a29c0` con cambios previos y respaldo de partida `c452582`.** El titular entregó 25 descripciones revisadas personalmente con asistencia de ChatGPT. Se cotejaron los códigos, los literales UTF-8 y las fotografías sin sustituir tomas ni modificar textos. El [lector de recepción](../fases/05_experimentos/Evaluacion_factorial/recogida_titular.py) devolvió 25 iniciadas, 25 pendientes, cero admitidas y cero configuraciones. Las 25 filas del Retiro y sus carpetas continúan vacías. Ningún expediente está sellado.
+
+| Grupo de Centro | Casos | Palabras observadas | Posiciones CLIP | Tokens de los otros cuatro tokenizadores |
+|---|---:|---:|---:|---:|
+| Cortas | 8 | 32–37 | 63–74 | 53–67 |
+| Medias | 9 | 60–64 | 112–130 | 92–111 |
+| Largas | 8 | 114–123 | 214–240 | 175–208 |
+
+**Texto.** Se conservaron las 100 fórmulas del libro. Calc confirmó las 25 bandas. El [contador de CT2L](../fases/05_experimentos/Evaluacion_factorial/prepare_factorial_matrix.py) verificó inicio, fin y relleno sin truncar en 300 posiciones. Con `tokenizers` 0.22.2 se recuperó exactamente cada literal al decodificar con Qwen3-8B, DQ-Pilot, Qwen3-VL-2B y Qwen3-VL-8B del [perfil exterior](PERFIL_EXTERIOR_1312.md). Coincidieron los recuentos en los cuatro. Se midió el español inicial sin plantilla ni imágenes. Falta medir durante la ejecución la reformulación y los contextos acumulados.
+
+**Fotografías.** Se verificaron los [seis originales previos](#recepción-de-seis-originales-de-mapillary-en-centro) y se obtuvieron 18 originales adicionales solo para los identificadores entregados mediante el [cliente](../src/tfg_phase0/mapillary_coverage.py). Se guardaron la [atribución](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data), las fechas con zona, secuencias, versiones y huellas. Correlación RGB superior a 0,999 tras comparar los 18 encuadres a 640 × 400. En un MPO la vista principal es legible y la miniatura declarada queda fuera del archivo. Se conservó además el JPEG del mismo ID, idéntico al recibido. En el caso restante el enlace geográfico no acredita la procedencia de la foto ni la cámara. Sigue pendiente. Las 24 posiciones registradas y calculadas caen en el ámbito y la retícula. Los rumbos difieren en varios casos. Ninguna referencia tiene incertidumbre horizontal acreditada.
+
+**Independencia.** La [criba](../fases/05_experimentos/Evaluacion_factorial/independencia_visual.py) de 300 pares internos no detectó fotos repetidas. Hay dos grupos de secuencia compartida, de dos y tres tomas. Al aplicar 25 m provisionales por cámara y exigir 100 m descontando ambos radios, 265 pares superaron la criba, 11 quedaron indeterminados y 24 sin cámara suficiente. Dos distancias calculadas son inferiores a 100 m incluso antes de descontar radios. Estos resultados no certifican separación.
+
+| Contraste externo | Resultado de preparación |
+|---|---|
+| 2.881 contenidos, 41 políticas y cachés con 1.684 ID y 317 series | Dos coincidencias de ID corroboradas perceptualmente. 19 casos con serie compartida y 22 con una toma a 50 m o menos, incluidas las identidades. La caché no demuestra uso en inferencia. |
+| Galería DQ/VLM de desarrollo de 64 fotos | Sin ID idéntico. Siete casos comparten secuencia y tres requieren revisar la perspectiva por proximidad. La propuesta privada de exclusión marca cinco fotos distintas. No se activó. |
+| Calibración y verificación históricas H26–H37 | Tres casos comparten serie. Sin coincidencia de ID. |
+| Calibración exterior y desarrollo | Criba con seis marcas previstas y 14 posiciones públicas. Faltan las seis cámaras medidas, el cruce reservado y la galería definitiva. |
+
+**Observador.** Se inspeccionaron las 25 vistas. Se anotaron 217 enunciados visibles enlazados a su foto, ocho de ellos en cuarentena por falta de procedencia. Una nota del titular quedó corroborada por lectura directa. Otra permanece pendiente por su perspectiva. Un rótulo de la descripción inicial no pudo verificarse. Se conservó su literal. Se comprobaron en memoria los alias textuales sin GT ni identificadores del proveedor, la proyección de recuperación de cuatro campos y el rechazo de la cohorte parcial. Sin preguntas anticipadas, respuestas de campaña ni llamadas al servicio del observador. Falta acreditar su autonomía. [Protocolo del observador](FACTORIAL_SIMULATED_OBSERVER.md).
+
+**Evidencia.** Pasaron 90 pruebas de [recogida](../fases/05_experimentos/Evaluacion_factorial/tests/test_recogida_titular.py), [custodia de evaluación](../fases/05_experimentos/Evaluacion_factorial/tests/test_factorial_evaluation_custody.py) y [privacidad del transporte](../fases/04_integracion_ia/Observador/tests/test_observer_transport_privacy.py). También pasaron tres [pruebas con material sintético](../tests/test_observer_private_recovery.py) de respuesta con soporte, abstención sin evidencias y reanudación sin revelar el GT. Libro, informe por caso, controles, huellas, versiones, cruces y borrador de exclusión permanecen en custodia. La [propuesta metodológica](DECISIONS.md#2026-12-19--conservación-de-las-referencias-de-centro) queda pendiente antes del sello. Sin GPU, cambios de servicios ni ejecuciones oficiales.
+
+## Recepción de seis originales de Mapillary en Centro
+
+**19 de diciembre de 2026 · CPU · Base local `76a29c0` con cambios previos.** El titular eligió seis fotos para la banda de 100–140 palabras. Se consultaron únicamente esos seis identificadores mediante el [cliente del proyecto](../src/tfg_phase0/mapillary_coverage.py) y la [API de Mapillary](https://help.mapillary.com/hc/en-us/articles/360010234680-Accessing-imagery-and-data-through-the-Mapillary-API). La consulta privada incluyó `thumb_original_url` y la alternativa `thumb_2048_url`. Las seis respuestas originales fueron JPEG con dimensiones y tamaño comprobados. El ZIP privado contiene solo los seis archivos, idénticos a la descarga. Los metadatos, la [atribución](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data), las huellas y el informe individual se guardan en custodia.
+
+Ambas posiciones publicadas de cada cámara caen en la ventana y la retícula de Centro. Ninguna foto aporta una cota horizontal acreditada. Con el radio provisional de 25 m por cámara, 14 de 15 pares superan la separación exigida y uno queda indeterminado. Las seis marcas previstas de calibración y las 14 posiciones públicas de desarrollo permiten una criba preliminar. Falta la proyección reservada de cámaras medidas.
+
+La [comprobación de independencia](../fases/05_experimentos/Evaluacion_factorial/independencia_visual.py) encontró dos coincidencias de secuencia en la galería de desarrollo de 64 fotos. Al ampliar el cruce a las cachés locales, con 1.684 identificadores y 317 secuencias distintos, el total sube a cuatro de las seis tomas, incluida una con el mismo identificador. Se cotejaron 2.881 archivos de contenido distinto y 41 políticas de exclusión, incluida la provisional. Los 24 activos históricos de referencia y verificación de H26–H37 no comparten identificador ni secuencia con el lote. Sus paneles candidatos sí comparten secuencias. Las otras dos tomas requieren revisar proximidad y perspectiva. Sigue pendiente el cruce con la galería definitiva.
+
+El [lector de recepción](../fases/05_experimentos/Evaluacion_factorial/recogida_titular.py) detectó 25 carpetas de Centro con foto. Omitió la apertura de las 19 restantes por falta de declaración de origen en el libro. Se verificaron las 100 fórmulas tras completar los metadatos de seis filas y pasaron las 21 [pruebas dirigidas](../fases/05_experimentos/Evaluacion_factorial/tests/test_recogida_titular.py). Sin sustituciones, relatos nuevos, transferencia externa de fotos, admisiones ni ejecuciones oficiales.
+
 ## Preselección de fotografías exteriores abiertas
 
 **19 de diciembre de 2026 · CPU · Respaldo de partida `2f57c64`.** Exploración documental y visual para la [recogida privada](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md). Sin consultas a los recuperadores, preguntas de evaluación, inferencias oficiales ni cambios en el libro. Los originales, los identificadores, las propuestas descartadas y las decisiones del titular quedan fuera de Git.
