@@ -13,6 +13,12 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Fotografías del Retiro y alcance territorial
+
+**ACEPTADA por encargo del titular.** Conservar las 25 tomas de Mapillary elegidas por el titular con sus originales y metadatos, incluidas las afectadas por la [criba del Retiro](EXPERIMENTS.md#recepción-fotográfica-del-retiro). Dejar los textos pendientes de entrega y revisión personal. Mantener 50 plazas, ocho variantes, 400 ejecuciones y 30 descripciones para evaluación humana posterior. Sin sustituciones automáticas.
+
+**PENDIENTE DE VALIDACIÓN.** Una posición de cámara queda fuera del parque en ambas geometrías publicadas. Su conservación no modifica el perímetro ni autoriza su admisión. Resolver la discrepancia con evidencia verificable o una decisión metodológica explícita antes del sello. Mantener la [propuesta de análisis de sensibilidad](#2026-12-19--conservación-de-las-referencias-de-centro) para los solapamientos. La presencia en una caché no demuestra exposición del modelo. Los controles de exclusión siguen vigentes.
+
 ## 2026-12-19 · Conservación de las referencias de Centro
 
 **ACEPTADA por encargo del titular.** Conservar las 25 tomas y sus textos literales, incluidas las seis elecciones previas con incidencias. Mantener la selección personal por cuotas, las 50 plazas, las ocho variantes y la evaluación humana posterior de 30 descripciones. Separar las notas de apoyo del relato. La conservación no acredita independencia ni supone autorización de campaña. [Resultado de la criba](EXPERIMENTS.md#preparación-privada-de-centro-y-plazas-vacías-del-retiro).
