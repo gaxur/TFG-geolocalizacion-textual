@@ -238,3 +238,40 @@ def test_no_abrir_original_sin_procedencia_o_con_permiso_pendiente(lote, monkeyp
     for codigo, motivo in zip(("C01", "C02", "C03", "C04"),
                               ("falta_permiso", "revisar_derechos", "falta_fuente", "fuente_google_excluida")):
         assert {motivo, "revisar_separacion_interna"} <= set(avisos[codigo])
+
+
+def test_enlace_orienta_sin_asignar_camara_ni_reemplazar_exif():
+    enlace = "https://www.google.es/maps/place/ejemplo/@41.5,-3.0,12z/data=!3d41.6!4d-3.1"
+    assert r.indicios_mapa(enlace) == {(41.5, -3.0), (41.6, -3.1)}
+    assert r.indicios_mapa("https://maps.google.com/?q=41.5%2C-3.0") == {(41.5, -3.0)}
+    assert r.lectura({}, enlace, "")[0] is None
+    gps = {1: "N", 2: (41, 15, 0), 3: "W", 4: (3, 0, 0), 31: 6}
+    assert r.lectura(gps, enlace, "") == ((41.25, -3), 6, [])
+    assert r.lectura({}, enlace + " 41.25, -3.0 ± 4 m", "") == ((41.25, -3), 4, [])
+
+
+def test_descarte_por_huella_y_enlace_solo_geografico(lote):
+    destino, filas = lote
+    libro = openpyxl.load_workbook(destino / r.LIBRO)
+    libro.active["H6"] = r.OPCIONES[0]
+    libro.active["I6"] = "https://www.google.es/maps/@41.5,-3.0,14z/data=!3d41.6!4d-3.1"
+    libro.active["K6"] = "No es ajena"
+    libro.save(destino / r.LIBRO)
+    imagen = destino / "fotos/C01/prueba.png"
+    imagen.write_bytes(b"excluida")
+    lista = destino / "descartes.sha256"
+    lista.write_text(sha256(imagen.read_bytes()).hexdigest() + "\n")
+
+    def revisar():
+        alertas = set(r.revisar(destino, filas)["avisos"]["C01"])
+        assert {"enlace_sin_medicion_de_camara", "varios_puntos_en_enlace"} <= alertas
+        assert not alertas & {"fuente_google_excluida", "contrastar_autoria", "revisar_formato_o_lectura",
+                              "pendiente_cruce_geografico"}
+        return alertas
+
+    assert "original_descartado_en_custodia" in revisar()
+    imagen.write_bytes(ruido(123))
+    assert "original_descartado_en_custodia" not in revisar()
+    lista.write_text("huella inválida")
+    with pytest.raises(ValueError):
+        revisar()

@@ -1,5 +1,13 @@
 # Registro de experimentos
 
+## Primera revisión de la recogida personal
+
+**19 de diciembre de 2026. CPU, base de respaldo `bd8bcb8`.** Un borrador con asistencia de ChatGPT y revisión personal declaradas superó los controles de banda y CLIP sin truncar. La revisión de procedencia descartó la imagen asociada. Se preservaron el archivo y el literal. La comprobación inicial de duplicados precedió a la detección de la atribución visible. El material queda fuera de las evidencias del observador. Ninguna pregunta, admisión, ejecución ni evaluación humana.
+
+El componente geográfico del enlace contenía dos posiciones distintas dentro del mismo ámbito. Ninguna acredita la cámara. El cotejo con las marcas de planificación advirtió proximidad a una posible calibración. Sin proyección reservada de cámaras ni galería definitiva, la independencia sigue pendiente. La siguiente toma requiere comprobación propia.
+
+Pasaron siete [pruebas dirigidas](../fases/05_experimentos/Evaluacion_factorial/tests/test_recogida_titular.py) sobre enlaces, EXIF, descartes por contenido, reemplazo de foto, procedencia y recepción parcial. El [lector](../fases/05_experimentos/Evaluacion_factorial/recogida_titular.py) ya no toma la primera coordenada de una URL como posición manual de cámara. Custodia puede registrar los originales descartados en `descartes.sha256`, una huella por línea en el directorio privado del libro. La marca impide volver a procesar ese archivo en recepción. Los derivados y las nuevas tomas requieren revisión de procedencia.
+
 ## Recepción remota y preguntas propias de DQ-Pilot
 
 **19 de diciembre de 2026. CPU, base de respaldo `ba59e1a`.** Se conservó la plantilla original y su guía anterior. La [guía actualizada](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) contiene dos ámbitos de planificación, 50 códigos y 209 reservas opcionales. En el momento de la comprobación, cero entregas iniciadas. Las propuestas históricas incluyen cinco exteriores al parque y nueve pausas en total. No se aplicaron sustituciones.

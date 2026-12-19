@@ -2,7 +2,7 @@
 
 ## Protocolo factorial definitivo
 
-**Actualización del 19 de diciembre de 2026.** El titular elige las ubicaciones y escribe las 50 descripciones sobre fotos exteriores reales. Las respuestas automáticas del observador se identifican como simuladas. El permiso de noviembre para generar textos permanece como antecedente y no cambia la separación de las seis calibraciones. La [elección personal](../../docs/DECISIONS.md#2026-12-19--elección-personal-y-preguntas-propias-en-campaña) prevalece sobre las instrucciones históricas de selección y autoría para la cohorte oficial.
+**Actualización del 19 de diciembre de 2026.** El titular elige las ubicaciones y revisa personalmente las 50 descripciones sobre fotos exteriores reales. Se distingue la redacción sin asistencia de la asistida por ChatGPT. Las respuestas automáticas del observador se identifican como simuladas. El permiso de noviembre para generar textos permanece como antecedente y no cambia la separación de las seis calibraciones. La [elección personal](../../docs/DECISIONS.md#2026-12-19--elección-personal-y-preguntas-propias-en-campaña) prevalece sobre las instrucciones históricas de selección y autoría para la cohorte oficial.
 
 El diseño aprobado utiliza **50 descripciones de 50 ubicaciones independientes**,
 una por ubicación. Cada texto se reutiliza en las ocho variantes de un diseño
@@ -84,7 +84,8 @@ en otro directorio de informe.
    cartográficas. Se retiene como pendiente o no elegible toda referencia
    insuficiente. Las fotos complementarias deben sostener afirmaciones
    observables desde el mismo punto y en la fecha aplicable.
-3. El titular redacta el literal español a partir de la vista, sin resultados, coordenadas ni pistas del mapa. Los nombres propios solo entran por rótulos legibles. Conservar autoría, pruebas, huellas, fecha, palabras, tokens y vínculo de cada afirmación. Los enunciados adicionales del observador se preparan antes de conocer las preguntas. Separar las autorizaciones para originales, revisión, proveedor y publicación.
+3. El titular revisa el literal español a partir de la vista autorizada, sin resultados, coordenadas ni pistas del mapa. Los nombres propios solo entran por rótulos legibles en la escena. Registrar por versión la asistencia de redacción, revisión personal, autoría de foto, pruebas, huellas, fecha, palabras, tokens y soporte de cada afirmación. Declarar el posible efecto del estilo asistido. Separar las autorizaciones para originales, revisión, proveedor y publicación.
+   El relato puede describir una parte de la escena. Antes de recibir preguntas, preparar por separado hechos adicionales verificables en la misma vista y enlazarlos a la evidencia autorizada. Las notas del titular no prueban la presencia de un elemento. Conservar la incertidumbre sobre funciones o identidades sin señal concluyente. Si cambia la foto, revisar de nuevo el texto y reconstruir los hechos. DQ-Pilot formula las preguntas solo en ejecución.
 4. Las bandas son 25–45, 55–85 y 100–140 palabras, contadas por separación
    mediante espacios. Comprobar con el tokenizer real de CrossText2Loc el
    límite de 300 tokens incluidos inicio y fin, antes de sellar. Conservar
@@ -212,7 +213,7 @@ El ejecutor recibe sólo la versión global, sin coordenadas ni vínculo
 foto–consulta. El recibo completo queda privado. La comprobación de que
 ambos consumidores aplican el mismo filtro es requisito de congelación.
 Separar calibración, cohorte definitiva y activos históricos, con
-H38–H61 sellado. La cobertura, la autoría única y el observador
+H38–H61 sellado. La cobertura, el posible estilo asistido y el observador
 simulado limitan la generalización a peatones reales.
 
 El contrato `atlas-global-photo-exclusion/v1` admite listas planas de pares

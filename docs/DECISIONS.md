@@ -13,6 +13,12 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Procedencia y asistencia de redacción
+
+**ACEPTADA por encargo del titular.** Registrar la asistencia de ChatGPT sobre una foto y la revisión personal declarada, vinculadas a la versión de cada texto. Diferenciarla de la redacción sin asistencia y de las respuestas simuladas. El relato inicial puede omitir atributos visibles. Custodia verifica los hechos adicionales exclusivamente en la vista autorizada, antes de conocer preguntas. Mantener el literal del titular sin cambios salvo consulta. [Protocolo de admisión](../fases/05_experimentos/PHASE5_GEOGRAPHIC_EVALUATION.md#admisión-de-referencias-y-descripciones-del-titular).
+
+**ACEPTADA por encargo del titular.** Los [enlaces geográficos](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md#cómo-usar-maps-y-dejar-detalles-para-el-diálogo) sirven de orientación. Exigir aparte posición efectiva, incertidumbre, fecha y procedencia. La captura de una pantalla no convierte al titular en autor de la toma subyacente. Se mantiene la exclusión de vistas de Street View y de textos derivados de ellas.
+
 ## 2026-12-19 · Elección personal y preguntas propias en campaña
 
 **ACEPTADA por encargo del titular.** El titular puede elegir ubicaciones distintas de las propuestas, sin desplazamiento obligatorio, antes de consultar resultados. Se mantienen los 25 casos por región y 8/9/8 por banda, exteriores, independencia, precisión, control de derechos y separación de desarrollo y calibración. La semilla 20261129 reproduce las propuestas y reservas históricas. Las elecciones personales se identifican en custodia y se informan como muestra por cuotas. Esta instrucción sustituye la obligación anterior de seguir el orden geográfico para esas plazas. Mantener los descartes, banda, región y orden de las filas.

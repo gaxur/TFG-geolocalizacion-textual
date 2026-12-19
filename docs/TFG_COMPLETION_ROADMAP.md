@@ -18,6 +18,8 @@
 
 ## Próxima tarea recomendada
 
+**19 de diciembre · [Primera revisión](EXPERIMENTS.md#primera-revisión-de-la-recogida-personal).** Una propuesta revisada, fuente descartada, 0/50 selladas. La [guía](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) separa el enlace de orientación, la medición de cámara, la procedencia y la asistencia de redacción. Sustituir la toma y comprobar el literal antes de preparar evidencias. Continúa pendiente el cruce reservado.
+
 **Durante el bloqueo**, recibir solo candidatas privadas y devoluciones autorizadas. Se puede cribar una posición antes de obtener la foto. Resolver las dudas de derechos, exclusiones y huecos de retícula antes del sello. [Clasificación de acreditaciones y simplificaciones propuestas](INTERVENCIONES_ACREDITACION.md#qué-impide-el-cierre-y-qué-se-puede-agrupar). No se elimina ninguna acreditación.
 
 **Tras recuperar GB10**, conciliar E0 y cerrar V07, acreditar la serie autónoma de ocho y validar el observador con el [perfil exclusivo de DQ-Pilot](FACTORIAL_SIMULATED_OBSERVER.md#preguntas-exclusivas-y-contraste-positivo-de-desarrollo). Tramitar B-11 en paralelo y resolverlo junto con las acreditaciones científicas antes de calificar la campaña. Completar regresión, congelación e integración antes de sellar o generar configuraciones. La intervención administrativa, la franja de desarrollo y el lanzamiento requieren autorizaciones diferenciadas.

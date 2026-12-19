@@ -10,11 +10,19 @@
 **Cuatro aportaciones por fila** en la carpeta privada `candidatas-50`.
 
 1. **Foto.** Guarda un original autorizado en `fotos/C01/` o en la carpeta de su código. Evita capturas, reenvíos comprimidos y personas identificables.
-2. **Descripción.** En E escribe una vez, en español, solo lo que ves en esa toma. F y G cuentan las palabras y señalan la banda.
-3. **Cámara.** En I sitúa el punto desde el que se hizo la foto y la mirada. Puedes escribir `latitud, longitud ± radio m` con punto decimal y añadir una referencia fija. Si los datos ya están en el original, basta esa referencia. J sirve para completar la medida o la fecha si faltan. Nunca inventes precisión.
-4. **Procedencia.** En H elige «Propia · autorizo» u «Otra · revisar». Para una foto ajena, pon en K el autor y el enlace o justificante del permiso. Conserva las pruebas disponibles en `apoyos/C01/`. Si un permiso es dudoso, deja H en «Pendiente» y espera antes de copiar la imagen.
+2. **Descripción.** En E describe en español parte de lo que ves en esa toma. Revisa cada detalle y deja otros atributos visibles para el diálogo. F y G cuentan las palabras y señalan la banda. Si te ayudó ChatGPT, anota en L «ChatGPT con la foto, revisión personal». Puedes declararlo una vez por tanda si se aplica a todos los textos de esa tanda.
+3. **Cámara.** En I indica desde dónde se hizo la foto y hacia dónde mirabas. Puedes incluir un enlace de Maps. Si faltan los datos en el original, usa J para la fecha con hora y zona, el método y la precisión acreditada en metros. Guarda el registro de la toma en la carpeta de apoyos. Nunca inventes precisión.
+4. **Procedencia.** En H elige «Propia · autorizo» u «Otra · revisar». Usa «Propia» solo si hiciste la toma con tu cámara o móvil. En ese caso K puede quedar vacía. Para una foto ajena, pon en K el autor y el enlace o justificante del permiso. Conserva las pruebas disponibles en `apoyos/C01/`. Si un permiso es dudoso, deja H en «Pendiente» y espera antes de copiar la imagen.
 
 Puedes entregar una tanda pequeña. Guarda y cierra el libro y di **«Revisa en custodia la primera tanda de candidatas-50»**. Conserva las columnas, códigos y carpetas. No pegues originales, textos ni coordenadas en el chat.
+
+## Cómo usar Maps y dejar detalles para el diálogo
+
+Puedes pegar en I un enlace como ayuda. Si quieres señalar el punto exacto que recuerdas, usa [clic derecho sobre el lugar de la cámara](https://support.google.com/maps/answer/18539?hl=es) y copia la latitud y longitud junto al enlace. Aclara si es un pin aproximado. Una URL puede incluir centro del mapa, punto buscado y [panorámica](https://developers.google.com/maps/documentation/urls/get-started?hl=es-419) distintos. Custodia usa esos datos solo para comprobar el ámbito. Necesitamos además la posición de toma con incertidumbre justificable de hasta 25 m. Una captura de Street View sigue excluida aunque tú hayas hecho la captura.
+
+Para el relato usa la foto autorizada sin el enlace ni el mapa. Si hay asistencia con ChatGPT, exige primero permiso para ese tratamiento y usa una copia sin datos personales ni metadatos de ubicación. Verifica los detalles desde el punto de vista de la cámara. Distingue la posición en la imagen de la posición relativa entre dos objetos.
+
+No hace falta que redactes preguntas o respuestas. Una nota en L es una pista para revisión. Custodia prepara los hechos adicionales desde la imagen autorizada antes de recibir preguntas. Identificar un uso, una estación o un servicio requiere una señal visible inequívoca. Ante duda, se describe solo la forma visible. Si cambias de toma, aparta la anterior y vuelve a comprobar todo el relato con la nueva foto.
 
 ## Cómo elegir una ubicación
 
@@ -35,7 +43,7 @@ Para una toma nueva conviene guardar en el momento la lectura original del recep
 ## Fuentes y permisos
 
 - **Propia.** «Propia · autorizo» cubre el uso privado del TFG descrito en la petición al colaborador. Respeta las restricciones del lugar y los derechos de terceros. Publicación, memoria y defensa pública requieren su propia revisión.
-- **Colaborador.** Conserva autor, fecha y alcance de su autorización. La descripción sigue siendo tuya.
+- **Colaborador.** Conserva autor, fecha y alcance de su autorización. Conserva por separado la autoría de la foto y la asistencia de redacción.
 - **Wikimedia Commons.** Usa la [ficha del archivo](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) y la versión concreta. Prioriza originales con [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.es) o [CC BY](https://creativecommons.org/licenses/by/4.0/deed.es) cuando sean compatibles. Custodia comprueba origen, versión, atribución, licencia, cambios y posibles derechos adicionales.
 - **Mapillary.** Antes de obtener la foto confirma que la vía de acceso y el uso están permitidos. La [licencia de imagen](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data) remite a [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Las [condiciones de acceso](https://www.mapillary.com/terms) requieren comprobación separada. Si ya hay permiso, conserva el enlace de imagen con `pKey`, el autor y, si consta, `secuencia=…`. Custodia busca la secuencia en los datos autorizados y comprueba derivados y perspectiva. Si no puede descartarse solapamiento, la foto queda pendiente.
 - **Google Street View.** Queda excluido de la recogida. No uses capturas, exportaciones o relatos basados en sus vistas. Véanse las [directrices de Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) y la [política de la API](https://developers.google.com/maps/documentation/streetview/policies).
@@ -52,4 +60,4 @@ Usa el original JPEG o PNG si lo tienes. Si solo tienes HEIC o RAW, conserva el 
 
 Custodia contrasta cámara, permisos, vista exterior y literal. Comprueba los 1.225 pares internos y los cruces reservados, la galería común de DQ y VLM, versiones, identificadores, secuencias, huellas y semejanza de perspectiva. Solo te pedirá aclaraciones concretas y el visto bueno final. Las alertas de cobertura se documentan sin desplazar el punto ni cambiarlo para facilitar la búsqueda.
 
-Las fotografías elegidas personalmente forman una muestra por cuotas. Se deja constancia de cómo se eligieron y de las limitaciones de autor único. Tras congelar e integrar se podrán sellar las 50 referencias y generar las ocho configuraciones por texto. El lanzamiento requiere autorización posterior. La acreditación del observador sigue pendiente.
+Las fotografías elegidas personalmente forman una muestra por cuotas. Se deja constancia de cómo se eligieron y de la asistencia de redacción y las limitaciones de un único revisor. Tras congelar e integrar se podrán sellar las 50 referencias y generar las ocho configuraciones por texto. El lanzamiento requiere autorización posterior. La acreditación del observador sigue pendiente.

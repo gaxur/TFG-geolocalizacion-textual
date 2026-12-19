@@ -15,6 +15,7 @@ import re
 import stat
 import subprocess
 import sys
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -377,6 +378,23 @@ def crear(destino, filas, reservas, mapas):
     guia(destino / "GUIA.html", filas, reservas, mapas)
 
 
+URL = re.compile(r"https?://\S+", re.I)
+PAR = r"(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\b"
+
+
+def indicios_mapa(punto):
+    """Solo criba de ámbito. Un centro de mapa, un pin y una panorámica pueden diferir."""
+    puntos = set()
+    for url in URL.findall(punto or ""):
+        enlace = unquote(url)
+        for patron in (r"(?:@|[?&](?:q|query|center|viewpoint)=)" + PAR,
+                       r"!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)\b"):
+            for lat, lon in re.findall(patron, enlace, re.I):
+                if abs(float(lat)) <= 90 and abs(float(lon)) <= 180:
+                    puntos.add((float(lat), float(lon)))
+    return puntos
+
+
 def lectura(gps, punto, medida):
     """La cota se usa solo para cribar. No se convierte una etiqueta GPS en certificación."""
     def grados(dms, signo, hemisferios):
@@ -389,8 +407,8 @@ def lectura(gps, punto, medida):
     exif = None
     if all(gps.get(k) for k in (1, 2, 3, 4)):
         exif = (grados(gps[2], gps[1], ("N", "S")), grados(gps[4], gps[3], ("E", "W")))
-    texto = " ".join((punto or "", medida or ""))
-    manual = re.search(r"(?<![\d.])(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)\b", texto)
+    texto = URL.sub(" ", " ".join((punto or "", medida or "")))
+    manual = re.search(r"(?<![\d.])" + PAR, texto)
     posicion = tuple(map(float, manual.groups())) if manual else exif
     estimacion = re.search(r"(?:±|\+/-|radio|precisi[oó]n)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*m\b", texto, re.I)
     radios = []
@@ -442,6 +460,13 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
 
     privado(destino, carpeta=True)
     privado(destino / LIBRO)
+    # Custodia anota solo las huellas ya descartadas. Una sustitución conserva la plaza.
+    registro = destino / "descartes.sha256"
+    descartes = set()
+    if registro.exists() or registro.is_symlink():
+        privado(registro)
+        descartes = set(registro.read_text(encoding="ascii").splitlines())
+        exigir(all(re.fullmatch(r"[a-f0-9]{64}", s) for s in descartes))
     libro = load_workbook(destino / LIBRO, read_only=True, keep_links=False, data_only=False)
     try:
         exigir(libro.sheetnames == ["Candidatas"])
@@ -459,6 +484,15 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
         alertas = avisos[codigo]
         posicion, radio, faltas = lectura(gps, punto, medida)
         alertas.extend(faltas)
+        if URL.search(punto or ""):
+            indicios = indicios_mapa(punto)
+            if not posicion:
+                alertas.append("enlace_sin_medicion_de_camara")
+            if len(indicios) > 1:
+                alertas.append("varios_puntos_en_enlace")
+            if "ventana" in fila:
+                for indicio in indicios:
+                    alertas.extend("enlace_" + aviso for aviso in alertas_posicion(*indicio, 0, fila))
         if not posicion:
             return None, radio
         xy = wgs84_to_epsg25830(*posicion)
@@ -491,7 +525,7 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
         alertas = avisos[codigo] = []
         ids, series, origen = visual.procedencia(fuente)
         alertas.extend(origen)
-        if permiso == OPCIONES[0] and fuente and fuente.strip():
+        if permiso == OPCIONES[0] and (fuente or "").strip().casefold() not in ("", "no es ajena"):
             alertas.append("contrastar_autoria")
         if permiso not in OPCIONES:
             alertas.append("falta_permiso")
@@ -535,6 +569,11 @@ def revisar(destino, filas, *, galeria=(), previas=None, referencias=None, pytho
             continue
         with foto.open("rb") as entrada:
             sello = file_digest(entrada, "sha256").hexdigest()
+        if sello in descartes:
+            alertas.append("original_descartado_en_custodia")
+            if punto or medida:
+                registrar_posicion(fila, punto, medida, {})
+            continue
         if sello in fotos:
             alertas.append("foto_repetida")
             avisos[fotos[sello]].append("foto_repetida")
