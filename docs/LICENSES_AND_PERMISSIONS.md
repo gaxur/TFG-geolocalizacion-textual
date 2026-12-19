@@ -1,5 +1,11 @@
 # Licencias y permisos de software y datos
 
+## Recepción remota de referencias del 19 de diciembre de 2026
+
+La [guía privada de recogida](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) separa autorización para el TFG, tratamiento con el proveedor y publicación. Conservar autor, archivo y versión, fecha, origen, licencia o permiso, atribución, cambios y alcance. Revisar privacidad de terceros antes del tratamiento. Para colaboradores se proporciona un texto de solicitud que requiere contestación efectiva. La selección de una opción en el libro no acredita derechos de terceros.
+
+[Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) exige comprobar el archivo concreto. La [ayuda de Mapillary](https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data) enlaza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es). Su [página de términos](https://www.mapillary.com/terms) pidió autenticación. La confirmación del piloto previo no concede por sí sola el nuevo uso. No se descargaron imágenes. Las [directrices de Google](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) y la [política de la API](https://developers.google.com/maps/documentation/streetview/policies) fundamentan la exclusión de Street View de esta recogida. La detección por cadenas es una alerta auxiliar. Custodia debe revisar la procedencia real.
+
 ## Matriz de auditoría (actualizada: 19 de octubre de 2026)
 
 Esta matriz distingue usar, modificar, almacenar, generar derivados, publicar

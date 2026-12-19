@@ -5,6 +5,8 @@ import argparse
 from hashlib import sha256
 import json
 import os
+import re
+import unicodedata
 from pathlib import Path
 import sys
 
@@ -24,10 +26,36 @@ from scripts.run_pgx_session_observer import (
 PROJECTION = "atlas-observer-text-projection/v1"
 
 
+PRIVATE_MARKERS = re.compile(
+    r"\b(?:[CR]\d{2,3}|[VI]0?\d{1,2}|eval[-_](?:centro|retiro)[-_][\w-]+|top[-_ ]?\d+|"
+    r"id\s*[:#-]?\s*\d+|pkey|mapillary|wikimedia|street\s*view)\b", re.I,
+)
+
+
+def campaign_text(text):
+    """Aplica la criba a todo literal que puede llegar al selector, también al reabrir."""
+    clean = unicodedata.normalize("NFKC", public_text(text))
+    if PRIVATE_MARKERS.search(clean) or any(unicodedata.category(c) == "Cf" for c in clean):
+        raise ValueError("Revisar el literal de campaña en custodia")
+    return text
+
+
+def check_visual_support(document):
+    campaign_text(document["description"])
+    visual = {item["id"] for item in document["evidence"]
+              if item["kind"] in {"photo", "panorama"} and item["authorized_for_codex"] is True}
+    for row in document["statements"]:
+        campaign_text(row["literal"])
+        if not visual.intersection(row["evidence_ids"]):
+            raise ValueError("Enunciado sin vínculo con una vista autorizada")
+
+
 def project(source, destination):
     """En custodia, después de validar fotos, identidades, posiciones y cotas de los originales."""
     if not source.production or destination.resolve().is_relative_to(source.root):
         raise ValueError("Se requiere una entrega separada de la custodia de evaluación")
+    for document in source.documents.values():
+        check_visual_support(document)
     destination.mkdir(mode=0o700)
     (destination / "dossiers").mkdir(mode=0o700)
     (destination / "records").mkdir(mode=0o700)
@@ -35,7 +63,6 @@ def project(source, destination):
     index = {}
     for identifier, document in source.documents.items():
         statements = document["statements"]
-        public_text(document["description"])
         evidence = []
         for i, item in enumerate(document["evidence"], 1):
             # Custodia conserva la correspondencia con los originales. Un registro
@@ -84,13 +111,13 @@ class CampaignTextArchive(ObservationArchive):
 
     def _validate_dossier(self, doc, identifier):
         fields(doc, {"query_id", "description", "orientation_degrees", "statements", "evidence"})
-        public_text(doc["description"])
+        campaign_text(doc["description"])
         if doc["query_id"] != identifier or not 1 <= len(doc["statements"]) <= 64:
             raise ValueError("Expediente textual incompatible")
         links = set()
         for row in doc["statements"]:
             fields(row, {"id", "literal", "evidence_ids", "verified_by"})
-            public_text(row["literal"])
+            campaign_text(row["literal"])
             if not row["evidence_ids"] or row["verified_by"] != PROJECTION:
                 raise ValueError("Falta el soporte de custodia")
             links.update(row["evidence_ids"])
@@ -105,6 +132,15 @@ class CampaignTextArchive(ObservationArchive):
             supported = [row["literal"] for row in doc["statements"] if item["id"] in row["evidence_ids"]]
             if data != canonical_bytes({"statements": supported, "date": item["date"]}):
                 raise ValueError("Referencias textuales divergentes")
+
+    def answer(self, request, *, recheck_grant=None):
+        for turn in [*request["prior_turns"], request["question"]]:
+            campaign_text(turn["question"])
+            for part in turn["clarifications"]:
+                campaign_text(part)
+            if "answer" in turn:
+                campaign_text(turn["answer"])
+        return super().answer(request, recheck_grant=recheck_grant)
 
     def check_budget(self, *, required=None):
         """Exige la constancia de uso incluido, el límite local y las ventanas reales."""

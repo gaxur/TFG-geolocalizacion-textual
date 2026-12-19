@@ -249,6 +249,19 @@ def confirmed_structural_rejection(entry, payload, result, receipt):
                                round_sha256=digest(projection), source="question_structure"))
 
 
+def require_generated_question(payload, record):
+    """La revisión puede estar pendiente. La atribución final todavía puede no existir."""
+    from src.tfg_phase0.development_dialogue_profile import VERSION
+
+    recovery = payload.get("question_recovery")
+    must(isinstance(recovery, dict) and recovery.get("version") == VERSION
+         and "contingency" not in recovery
+         and ("question_origin" not in record or record["question_origin"] in ("dq_generated", "dq_generated_guided"))
+         and "selection_candidates" not in record and not record.get("fallback")
+         and not record.get("terminal", {}).get("telemetry", {}).get("literal_main_recovery"),
+         "PGX_QUESTION_ORIGIN_DIVERGENT")
+
+
 def verified_native_result(issued, reserved, delivery, *, checkpoint, captured, receipt, project, projection):
     """Reconstruye la salida científica con la entrada capturada y la proyección liberada."""
     from backend.atlas_api.dialogue_sessions import DialogueSessions
@@ -329,6 +342,8 @@ def verified_native_result(issued, reserved, delivery, *, checkpoint, captured, 
                      and digest(output) == digest(checkpoint["rankings"][index]), code)
                 verdict = ADMIT
         else:
+            if purpose.CAMPAIGN:
+                require_generated_question(payload, record)
             must(result["clarifications"] == [] and result["panel_sha256"] == digest(payload["panel"])
                  and projection["request_sha256"] == delivery["dq_request_sha256"], code)
             output = dict(round=index+1, question=result["main_question"], clarifications=[])
@@ -506,6 +521,8 @@ def check_question_packet(state, capture, envelope, expected, history, *, slot, 
     index, sid = envelope["round"], envelope["session_id"]
     payload, native = capture["payload"], expected["input"]
     verify_session(state, seal=profile)
+    if purpose.CAMPAIGN:
+        require_generated_question(payload, state["workers"][-1])
     requires = {entry["operation"]["slot_id"]:entry["terminal"] for entry in history}
     must(type(index) is int and 0 <= index < 3 and state["id"] == sid == native["pgx_session_id"]
          and slot == f"dq-a{1+len(state.get('question_recoveries',{}).get(str(index),[]))}-q{index+1}"

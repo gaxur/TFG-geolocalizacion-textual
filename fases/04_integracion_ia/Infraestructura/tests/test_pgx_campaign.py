@@ -857,3 +857,66 @@ def test_exterior_panel_requires_the_current_pool_and_receipt(campaign, tmp_path
     catalogue.write_bytes(b"{}")
     with pytest.raises(ValueError):
         publish(image)
+
+
+def test_campaign_rejects_catalogue_fallback_or_reconstructed_question(campaign):
+    payload = {"question_recovery": {"version": trajectory.VERSION, "retry": "semantic"}}
+    check = publisher.require_generated_question
+    for record in ({}, {"question_origin": "dq_generated"}, {"question_origin": "dq_generated_guided"}):
+        check(payload, record)
+    for record in ({"question_origin": "dq_selected"}, {"question_origin": "deterministic_fallback"},
+                   {"selection_candidates": {}}, {"fallback": True},
+                   {"terminal": {"telemetry": {"literal_main_recovery": {"projection": "x"}}}}):
+        with pytest.raises(Denied, match="ORIGIN"):
+            check(payload, record)
+    for recovery in ({}, dict(payload["question_recovery"], contingency=True)):
+        with pytest.raises(Denied, match="ORIGIN"):
+            check({"question_recovery": recovery}, {})
+
+
+def test_third_campaign_attempt_still_calls_generator():
+    # Ejercitar el controlador ya materializado. El árbol fuente conserva el de desarrollo.
+    if not purpose.CAMPAIGN:
+        pytest.skip("Ejecutar sobre la copia materializada de campaña")
+    from backend.atlas_api.dialogue_sessions import DialogueSessions
+
+    captured = []
+
+    def validated(session, event, request):
+        captured.append(request["question_recovery"])
+        return "¿De qué color es el muro?", []
+
+    runner = SimpleNamespace(validated_question=validated)
+    rejections = [dict(category="semantic", attempt={}) for _ in range(2)]
+    state = dict(question_policy=trajectory.VERSION, question_maximum_attempts=3, round=0,
+                 question_recoveries={"0": rejections}, workers=[{}])
+    DialogueSessions.generate_question(runner, state, None, dict(original="Veo un muro.", history=[]))
+    assert len(captured) == 1 and "contingency" not in captured[0]
+    assert state["workers"][-1]["question_origin"] == "dq_generated_guided"
+
+
+@pytest.mark.parametrize("text", ["C01", "R25", "eval-centro-short-01", "Top-10", "ID: 82", "V08",
+                                  "I2", "Mapillary", "Ｃ０１", "C\u200b01", "40.41234"])
+def test_no_identifiers_in_campaign_text(text):
+    from scripts import run_factorial_observer as service
+
+    with pytest.raises(ValueError):
+        service.campaign_text("Veo " + text)
+    archive = service.CampaignTextArchive.__new__(service.CampaignTextArchive)
+    with pytest.raises(ValueError):
+        archive.answer(dict(prior_turns=[], question=dict(question=text, clarifications=[])))
+
+
+def test_only_statements_bound_to_authorized_views_are_projected(tmp_path):
+    from scripts import run_factorial_observer as service
+
+    doc = dict(description="Veo un muro.", evidence=[
+        dict(id="a", kind="photo", authorized_for_codex=True), dict(id="b", kind="field_record")],
+        statements=[dict(literal="Veo una puerta azul.", evidence_ids=["a"])])
+    service.check_visual_support(doc)
+    source = SimpleNamespace(production=True, root=tmp_path / "source", documents={"sample": doc})
+    for change in (dict(evidence_ids=["b"]), dict(evidence_ids=["unlinked"]), dict(literal="Top 10")):
+        doc["statements"][0] = dict(literal="Veo una puerta azul.", evidence_ids=["a"]) | change
+        with pytest.raises(ValueError):
+            service.project(source, tmp_path / "out")
+        assert not (tmp_path / "out").exists()

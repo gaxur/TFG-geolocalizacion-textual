@@ -4,9 +4,21 @@
 
 **Ya se han recibido los nueve pares de categorías y los cuatro dictámenes favorables. No vuelvas a completar los formularios.** Se ha conservado la confirmación del titular fuera de Git y de los montajes de inferencia. Las copias reproducen las dos huellas. El cierre motivado original y la autenticación independiente no se deducen de esa coincidencia.
 
+## Qué impide el cierre y qué se puede agrupar
+
+| Categoría | Evidencia necesaria para cerrar |
+|---|---|
+| Validez científica | Referencias exteriores autorizadas, 25 por región y 8/9/8 por longitud, cámara y error defendibles, separación y ausencia de contaminación. Documentar la elección personal, los descartes y la dificultad antes de observar resultados. Mantener el mismo relato y galería en las ocho variantes. GT solo en custodia y evaluación posterior. Congelar parámetros, métricas, denominadores, fallos y análisis pareado por referencia. |
+| Validez del diálogo | DQ-Pilot redacta la pregunta. El revisor decide si procede publicarla. El observador usa soporte visual verificado de la misma escena. Acreditar referente, pertinencia, respuesta positiva ante un dato nuevo visible y abstención ante lo indeterminado. Sin claves ni resultados de otras variantes. Conservar también los vetos y el origen de cada turno. Una respuesta de formato correcto puede ser irrelevante. |
+| Compromisos científicos vigentes | Ratificar dos perspectivas y sus exclusiones. Completar 3/3 y nueve pares nativos posteriores antes de ampliar a 12, con el umbral 18/36 del piloto y seis calibraciones independientes. Son criterios fijados para este TFG. La pregunta elegida del catálogo en el piloto conserva su etiqueta histórica. No se computa como propia ni se traslada a la campaña. |
+| Garantías operativas obligatorias | Autorización y conciliación de StageLease, V07 y ocho cierres autónomos bajo una orden. B-11 con dictamen independiente, control de identidades, permisos, aislamiento y recuperación. Calificar el revisor, suministro, perfil y cuota incluida. Probar interrupción y reanudación sin duplicar, exportación y persistencia. Cerrar regresión, congelación, PR e integración. Verificar los 400 planes, sin lanzarlos. |
+| Comprobaciones internas agrupables, previa aprobación | Una devolución del titular sobre las 50 con subsanación por discrepancia. Usar una misma ejecución válida de desarrollo para comprobar respuesta positiva, recibos y recuperación cuando coincidan versión, alcance y permisos. Conservar el contraste diferenciado por prueba. Sustituir solo las comprobaciones repetidas de componentes idénticos por sus recibos y huellas, justificando que no cambió ninguna dependencia. No omitir la regresión final ni sustituir testigo, control de calibración o dictamen B-11. |
+
+El dictamen B-11 abarca también el aislamiento de la evidencia científica. La reutilización de prefijos, la residencia conjunta y el objetivo de 600 s ya están fuera del camino necesario. No se exige otra valoración de los nueve pares o de los cuatro dictámenes previos. La evaluación humana posterior continúa cerrada.
+
 ## Actuaciones personales del titular
 
-1. **Ahora, repartir las cinco entregas por rol.** La lectura administrativa ya está hecha. Dejar el [mantenimiento de PGX](MANTENIMIENTO_PGX_1912.md) para una decisión posterior de administración y custodia. No se requiere repetir el lector ni el muestreo.
+1. **Ahora, elegir las [50 escenas](../fases/05_experimentos/Evaluacion_factorial/RECOGIDA_TITULAR.md) y repartir o delegar las cinco entregas por rol.** La lectura administrativa ya está hecha. Dejar el [mantenimiento de PGX](MANTENIMIENTO_PGX_1912.md) para una decisión posterior de administración y custodia. No se requiere repetir el lector ni el muestreo.
 2. **Una vez autorizada la recuperación**, autenticar el cierre de E0 y la franja de desarrollo según el arranque. Tras admitir ambas vistas, responder en 8080. No adelantar la ampliación de nueve diálogos.
 3. **Antes del sello**, revisar personalmente las referencias y los textos. La evaluación humana posterior sigue sin iniciar.
 

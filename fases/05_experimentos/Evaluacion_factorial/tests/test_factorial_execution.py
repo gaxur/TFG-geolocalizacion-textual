@@ -516,6 +516,9 @@ def test_intake_order_and_reviews_stay_in_custody(monkeypatch):
         return intake.hoja(frame, buf)
 
     assert read_rows() == rows
+    assert len(read_rows(orden_marco="personal", motivo_sustitucion="elección previa del titular")) == 50
+    with pytest.raises(ValueError):
+        read_rows(orden_marco="personal")
     for changes in (dict(revision_titular=""), dict(banda="long"), dict(orden_marco=2),
                     dict(orden_marco=26), dict(acta_independencia="")):
         with pytest.raises(ValueError):

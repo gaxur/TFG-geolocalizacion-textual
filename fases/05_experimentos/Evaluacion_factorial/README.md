@@ -114,6 +114,24 @@ Conservar el [marco y las reservas](../PHASE5_GEOGRAPHIC_EVALUATION.md#admisión
 | Retiro | 8 | 9 | 8 | 25 | 200 |
 | Total | 16 | 18 | 16 | 50 | 400 |
 
+#### Recogida personal antes de la congelación
+
+Las filas de la [guía del titular](RECOGIDA_TITULAR.md) fijan región y banda. El punto sugerido es opcional. En la carpeta privada `candidatas-50`, el titular aporta foto, texto, cámara y procedencia por tandas. Se puede cribar una posición escrita en I incluso sin foto. El titular elige antes de ver predicciones. La elección personal se declara como muestreo por cuotas, con los sesgos posibles de autor, acceso y disponibilidad. Custodia conserva los descartes y la composición por origen.
+
+El [lector](recogida_titular.py) usa Python 3.12, Pillow y openpyxl, además de markdown-it-py para crear la guía en un directorio nuevo. Los insumos de planificación privados son el marco, el cotejo de acceso y la vinculación provisional. Se comprueban por huella junto con la cartografía y las dos retículas. El directorio de planificación se puede configurar con `TFG_MARCO_PRIVADO`. El lector omite el original si falta H, el permiso está pendiente, falta la fuente de una foto ajena o hay indicios de Street View. La posición escrita puede comprobarse por separado.
+
+Para reproducir las [pruebas locales de recogida](tests/test_recogida_titular.py), usar `python3 -B -m pytest -p no:cacheprovider fases/05_experimentos/Evaluacion_factorial/tests/test_recogida_titular.py` con las dependencias del lector. En custodia se puede ejecutar la revisión completa con los ficheros autorizados.
+
+```bash
+python3 -IB fases/05_experimentos/Evaluacion_factorial/recogida_titular.py revisar "$CARPETA_PRIVADA" \
+  --python-clip "$PYTHON_CT2L" --galeria "$INDICE" --objetos "$BLOBS" --sello-galeria "$SHA_INDICE" \
+  --exclusiones-previas "$PREVIAS" --sello-previas "$SELLO_PREVIAS" --referencias "$PROYECCION_RESERVADA"
+```
+
+Para una revisión parcial omitir los grupos no disponibles y conservar los pendientes. `PREVIAS` incluye solo las exclusiones autorizadas de las demás particiones. La revisión no abre repositorios reservados por descubrimiento. El informe local señala códigos, carencias, conflictos y alcance. No crea expedientes, asigna GT ni determina permisos. La lectura EXIF y la cota anotada son indicios. Sin cota utilizable se criba provisionalmente con 25 m y se mantiene la incidencia.
+
+La [criba visual](independencia_visual.py) contrasta el índice por SHA-256 de archivo y verifica cada objeto independientemente. Usa ID, secuencia, bytes, píxeles orientados y huellas de luminancia de imagen y recortes, con distancia de Hamming ≤6. Una cámara candidata a ≤25 m más la incertidumbre de la referencia activa revisión de encuadre, incluso sin rumbo. Es una alerta de proximidad. Para descartar perspectivas casi idénticas comparar también campo visual, primer plano, alineaciones, paralaje, secuencias y posibles reencuadres. La posición publicada de un candidato puede contener error. Ante duda mantener pendiente. No seleccionar, excluir ni reordenar ubicaciones de la galería a partir del GT.
+
 #### Hoja de custodia de las 50 plazas
 
 [Preparar expedientes](preparar_expedientes.py) trabaja en custodia. Solo la plantilla vacía se puede crear ahora. El marco conservado tiene huella canónica `b2c9487e4ae840d33b4dd7130a44ee461606560f6026af52f052910cd0a3b838`, semilla 20261129, 166 propuestas espaciadas en Centro y 93 en Retiro. Son posiciones de planificación. La plantilla contiene plazas y bandas, sin coordenadas, textos, identificadores oficiales ni asignaciones de cámara.
@@ -123,15 +141,20 @@ control="fases/05_experimentos/Evaluacion_factorial/preparar_expedientes.py"
 python3 -IB "$control" --marco "$MARCO" --plantilla "$PLANTILLA_NUEVA"
 ```
 
-**Después de la congelación y la integración verificadas**, mantener el orden y documentar en cada plaza el ID opaco, dificultad previa, ordinal del marco regional desde uno, referencias de procedencia, exterior y cámara, independencia y revisión del titular. Justificar cada reserva. Conservar las actas, los descartes y la correspondencia con los originales. El [archivo de observación](../../../src/tfg_phase0/factorial_observer.py) aporta el texto, posición, incertidumbre, fecha, fuente, orientación, evidencias originales y soporte de enunciados. Emplear la cuenta privada de originales y su directorio protegido, separado de las cuentas de inferencia. El lector del archivo inicializa su directorio local de caché. Usar la [proyección geométrica reservada](../Calibraciones/README.md#recepción-de-dos-registros-conjuntos) de las demás particiones y la política global autenticada.
+**Después de la congelación y la integración verificadas**, mantener el orden y documentar en cada plaza el ID opaco, dificultad previa, ordinal del marco regional desde uno o la palabra `personal` para otra ubicación, referencias de procedencia, exterior y cámara, independencia y revisión del titular. Custodia anota en `motivo_sustitucion` la elección personal previa o la causa de la reserva. Conservar las actas, los descartes y la correspondencia con los originales. El [archivo de observación](../../../src/tfg_phase0/factorial_observer.py) aporta el texto, posición, incertidumbre, fecha, fuente, orientación, evidencias originales y soporte de enunciados. Emplear la cuenta privada de originales y su directorio protegido, separado de las cuentas de inferencia. El lector del archivo inicializa su directorio local de caché. Usar la [proyección geométrica reservada](../Calibraciones/README.md#recepción-de-dos-registros-conjuntos) de las demás particiones y la política global autenticada.
 
 ```bash
 "$PYTHON_CT2L" -IB "$control" --marco "$MARCO" --hoja "$HOJA_PRIVADA" \
   --originales "$ORIGINALES" --referencias "$PROYECCION_RESERVADA" \
-  --exclusiones "$EXCLUSIONES" --sello-exclusiones "$SELLO_EXCLUSIONES"
+  --exclusiones "$EXCLUSIONES" --sello-exclusiones "$SELLO_EXCLUSIONES" \
+  --galeria "$INDICE_CAMPANA" --objetos "$BLOBS" --sello-galeria "$SHA_INDICE"
 ```
 
 El resumen conserva 1.225 comparaciones internas y 50 por referencia externa. La separación exige 100 m descontando ambos radios. Se comprueban cobertura regional, SHA y huellas perceptuales de fotos frente a la exclusión, literal, palabras y CLIP. Un fallo geométrico impide producir la proyección. Investigar además alertas perceptuales, imágenes sin huella, bordes, permisos, recortes y series en custodia. Una coincidencia perceptual requiere revisión. La ausencia de alertas no demuestra independencia. La integridad de las particiones, los dictámenes y el orden de sustitución los verifica custodia.
+
+Para exportar es imprescindible el índice cerrado de campaña, ligado a la misma política de exclusión. En `evidence[].source` de Mapillary registrar la URL con `pKey` y `secuencia=…`. Ambos deben figurar en las exclusiones. Se bloquean identidad o serie compartida, duplicado, semejanza perceptual no resuelta, falta de huella o incompatibilidad geométrica. No sustituir por conveniencia una cámara fuera de retícula. Resolver la regla de los huecos antes del sello.
+
+Las alertas de proximidad o borde generan en custodia un vínculo con el expediente, el índice y las incidencias. Solo tras una revisión favorable documentada, terminar la referencia de `acta_independencia` con `#` y el valor de `vinculo`. El valor técnico cambia con los insumos. No firma ni sustituye el acta. Si se confirma la misma perspectiva o persiste la duda, la referencia sigue fuera de la entrega.
 
 Tras resolver esos controles y admitir las 50 plazas, añadir `--cohorte "$COHORT"` con un fichero nuevo. Exporta únicamente ID, región, banda y literal. Conservar el original y su índice. Seguir el [cotejo de manifiestos](#comprobación-de-las-descripciones-y-la-matriz-independiente) y la [proyección textual del observador](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#ejecución-prolongada). La hoja privada y los originales quedan fuera de ambos destinos. La herramienta carece de órdenes de ejecución, evaluación o firma.
 

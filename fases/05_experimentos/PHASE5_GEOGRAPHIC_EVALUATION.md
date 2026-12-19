@@ -2,13 +2,7 @@
 
 ## Protocolo factorial definitivo
 
-**Evaluación de geolocalización textual mediante descripciones sintéticas
-fundamentadas en evidencias visuales reales y un observador simulado.**
-La autorización del titular del 30 de noviembre de 2026 abarca tanto
-las seis ubicaciones independientes de calibración como las 50 definitivas.
-La descripción y las respuestas de Codex se registran como sintéticas.
-Los procedimientos anteriores de recogida humana y doble revisión se
-conservan como antecedentes. La admisión vigente se rige por este apartado.
+**Actualización del 19 de diciembre de 2026.** El titular elige las ubicaciones y escribe las 50 descripciones sobre fotos exteriores reales. Las respuestas automáticas del observador se identifican como simuladas. El permiso de noviembre para generar textos permanece como antecedente y no cambia la separación de las seis calibraciones. La [elección personal](../../docs/DECISIONS.md#2026-12-19--elección-personal-y-preguntas-propias-en-campaña) prevalece sobre las instrucciones históricas de selección y autoría para la cohorte oficial.
 
 El diseño aprobado utiliza **50 descripciones de 50 ubicaciones independientes**,
 una por ubicación. Cada texto se reutiliza en las ocho variantes de un diseño
@@ -76,18 +70,11 @@ descriptivos en la cohorte. Para calcularlos a partir de una campaña
 ya evaluada, conservar su cierre sellado y generar la versión ampliada
 en otro directorio de informe.
 
-### Admisión de referencias y textos sintéticos
+<a id="admisión-de-referencias-y-textos-sintéticos"></a>
 
-1. El custodio usa el marco sellado, semilla 20261129 y reservas en el
-   orden existente. Una fuente remota aporta evidencia cuando corresponde
-   al punto observado y a la región. Se guardan causas de exclusión y
-   sustitución sin consultar rankings. La separación se comprueba sobre
-   posiciones de cámara acreditadas, con el mínimo de 100 m entre
-   observaciones y respecto al desarrollo y a la otra partición. Una
-   selección basada en disponibilidad fotográfica o el desplazamiento
-   sistemático a cámaras cercanas exigirían una enmienda predeclarada y
-   autorizada. Introducirían sesgo hacia lugares fotografiados y con
-   metadatos aprovechables.
+### Admisión de referencias y descripciones del titular
+
+1. Conservar el marco y sus reservas con semilla 20261129 como propuestas. El titular puede elegir otro lugar dentro del ámbito y de la banda fijada. Registrar el origen y los descartes antes de ver resultados. La selección personal por cuotas puede favorecer lugares fotografiados y con metadatos aprovechables. No atribuirle representatividad aleatoria. Exigir exterior peatonal, procedencia autorizada, perspectiva independiente y 100 m tras restar ambos radios entre cámaras y respecto al desarrollo y la calibración. Mantener el GT fuera de la inferencia.
 2. Se conservan URL o identificador original, autor, licencia, fecha,
    posición de cámara, orientación si consta, metadatos originales, hash
    SHA-256 por activo y procedencia. La posición objetivo es la de la
@@ -97,14 +84,7 @@ en otro directorio de informe.
    cartográficas. Se retiene como pendiente o no elegible toda referencia
    insuficiente. Las fotos complementarias deben sostener afirmaciones
    observables desde el mismo punto y en la fecha aplicable.
-3. Las vistas saneadas para Codex conservan los píxeles y la orientación de
-   presentación. El generador recibe la banda y las instrucciones, con
-   nombres de archivos opacos. El contexto excluye nombres, coordenadas,
-   metadatos de geolocalización, mapas con el GT y resultados de inferencia.
-   El texto es natural, en español y limitado a lo visible. Los nombres
-   propios solo entran por rótulos legibles. Conservar instrucciones, modelo
-   y versión, evidencias de entrada con sus huellas, texto exacto, fecha,
-   palabras, tokens y vínculo de cada afirmación con una evidencia.
+3. El titular redacta el literal español a partir de la vista, sin resultados, coordenadas ni pistas del mapa. Los nombres propios solo entran por rótulos legibles. Conservar autoría, pruebas, huellas, fecha, palabras, tokens y vínculo de cada afirmación. Los enunciados adicionales del observador se preparan antes de conocer las preguntas. Separar las autorizaciones para originales, revisión, proveedor y publicación.
 4. Las bandas son 25–45, 55–85 y 100–140 palabras, contadas por separación
    mediante espacios. Comprobar con el tokenizer real de CrossText2Loc el
    límite de 300 tokens incluidos inicio y fin, antes de sellar. Conservar
@@ -211,7 +191,7 @@ cada expediente que vaya a admitirse.
 
 **Primera entrega del custodio.** Dentro de la cuenta de custodia, asignar dos IDs opacos y una lista de reservas por región en orden fijo, comprobar la separación de 100 m de las particiones previas, la licencia de la vista independiente, la fecha y el acceso al punto. Registrar las huellas antes de la visita. Emitir dos instrucciones privadas, una con los puntos de visita para TESTIGO-01 y otra con los activos independientes para GABINETE-01. Reservar la clave de correspondencia hasta cerrar las revisiones. El permiso del piloto cubre la preparación de estos dos pares. El testigo, los aislamientos de acceso y la revisión requieren confirmación efectiva.
 
-**Opción remota para las 50 plazas.** La cohorte puede construirse con las descripciones sintéticas que el protocolo ya contempla y revisión humana posterior si cada cámara cuenta con referencia independiente de hasta 25 m, la vista corresponde al punto y fecha, y se excluyen las fotos y derivados del recuperador. La evaluación deberá identificar las entradas como descripciones de escenas fotográficas generadas por Codex. Sigue pendiente aprobar la ampliación del método de acreditación remota de pose tras el piloto. Las 33 oportunidades archivadas de Centro y las 21 de Retiro con cámara a 25 m o menos solo acreditan proximidad nominal. Hace falta localizar otras fuentes o visitas de excepción en Retiro para cubrir 25. La posición de una fachada conocida o la resolución nominal de una ortofoto resultan insuficientes para certificar la pose del fotógrafo.
+**Opción remota para las 50 plazas.** El titular puede describir una foto propia, cedida o con licencia compatible. Cada toma requiere procedencia, identidad de cámara y fecha contrastadas, incertidumbre justificada de hasta 25 m y separación de la galería. Una foto con medición de campo acreditada puede recibirse a distancia. Reconstruir la posición solo en gabinete es un procedimiento diferente. Sigue pendiente aprobar su ampliación tras el piloto. Las 33 oportunidades archivadas de Centro y las 21 de Retiro con cámara a 25 m o menos solo acreditan proximidad nominal. Hace falta localizar otras fuentes o visitas de excepción en Retiro para cubrir 25. La posición de una fachada conocida o la resolución nominal de una ortofoto resultan insuficientes para certificar la pose del fotógrafo.
 
 Las dos visitas de esta primera comparación aportan la referencia de campo independiente con la que se contrastará la reconstrucción remota. Una toma previa independiente que conserve **la misma información de campo**, incluida la incertidumbre, podría proponerse como sustitución ante custodia. La ampliación exige decisión separada tras los dos pares, con criterios de abstención para oclusión, cambios de escena y geometría insuficiente. Se conserva el reparto 8/9/8 en cada región y se declaran rendimiento y exclusiones completos. El PNOA anual permite contrastar geometría en una fecha compatible. Los levantamientos municipales aportan control planimétrico en EPSG:25830 en las zonas cubiertas. [Ortofotos anuales del IGN](https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-anuales) · [Levantamientos del Ayuntamiento de Madrid](https://geoportal.madrid.es/IDEAM_WBGEOPORTAL/dataset.iam?id=ID_LOCAL).
 
@@ -232,7 +212,7 @@ El ejecutor recibe sólo la versión global, sin coordenadas ni vínculo
 foto–consulta. El recibo completo queda privado. La comprobación de que
 ambos consumidores aplican el mismo filtro es requisito de congelación.
 Separar calibración, cohorte definitiva y activos históricos, con
-H38–H61 sellado. La cobertura, el estilo sintético y el observador
+H38–H61 sellado. La cobertura, la autoría única y el observador
 simulado limitan la generalización a peatones reales.
 
 El contrato `atlas-global-photo-exclusion/v1` admite listas planas de pares
@@ -1058,6 +1038,8 @@ catálogo ampliado. Las siete observaciones cotejadas siguen siendo
 development.
 
 ### Procedimiento de selección y recepción de la cohorte definitiva
+
+**Alcance histórico del orden OSM.** El orden de abajo reproduce las propuestas. Para las 50 definitivas rige la [admisión actualizada](#admisión-de-referencias-y-textos-sintéticos). Las elecciones personales se conservan identificadas por separado y mantienen el resto de las condiciones.
 
 El reparto confirmado por el usuario es **25 ubicaciones de Centro
 y 25 de Retiro**, con **8 descripciones cortas, 9 medias y 8 largas**

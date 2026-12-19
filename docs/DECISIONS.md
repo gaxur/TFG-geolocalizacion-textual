@@ -13,6 +13,16 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Elección personal y preguntas propias en campaña
+
+**ACEPTADA por encargo del titular.** El titular puede elegir ubicaciones distintas de las propuestas, sin desplazamiento obligatorio, antes de consultar resultados. Se mantienen los 25 casos por región y 8/9/8 por banda, exteriores, independencia, precisión, control de derechos y separación de desarrollo y calibración. La semilla 20261129 reproduce las propuestas y reservas históricas. Las elecciones personales se identifican en custodia y se informan como muestra por cuotas. Esta instrucción sustituye la obligación anterior de seguir el orden geográfico para esas plazas. Mantener los descartes, banda, región y orden de las filas.
+
+**ACEPTADA por encargo del titular.** Solo preguntas redactadas por DQ-Pilot, incluso en el tercer intento. El revisor puede vetar, sin introducir una alternativa. Codex responderá con evidencia visual autorizada a través de enunciados verificados y se abstendrá si falta soporte. Solo cuota incluida de ChatGPT Pro. La [entrega candidata](FACTORIAL_SIMULATED_OBSERVER.md#preguntas-exclusivas-y-contraste-positivo-de-desarrollo) cambia de huella y requiere calificación propia. No se modifica la atribución de los turnos de desarrollo.
+
+**PENDIENTE DE VALIDACIÓN.** La proximidad respecto de las cámaras de la galería sirve para revisar perspectiva. No certifica identidad ni independencia. Conservar dudas, permisos y actas en custodia. Se mantiene la decisión pendiente sobre huecos de retícula dentro del ámbito. No descartar por cobertura ni trasladar el punto.
+
+**PROPUESTA.** [Agrupar controles internos](INTERVENCIONES_ACREDITACION.md#qué-impide-el-cierre-y-qué-se-puede-agrupar) cuando se pueda demostrar que cubren exactamente la misma revisión y el mismo permiso. Sin reducción de las doce escenas, las seis calibraciones ni las obligaciones de revisión independiente.
+
 ## 2026-12-19 · Continuidad sin intervenir en GB10
 
 **BLOQUEADA.** La [lectura administrativa](MANTENIMIENTO_PGX_1912.md#resultado-del-segundo-lector-administrativo) no identifica un consumidor que el TFG pueda liberar con garantías. Conservar el arranque y la reserva. No repetir mediciones, alterar MemoryGuard ni aplicar el procedimiento de mantenimiento sin autorización posterior. El paquete preparado y el ensayo de conciliación en copias se mantienen separados del servicio.

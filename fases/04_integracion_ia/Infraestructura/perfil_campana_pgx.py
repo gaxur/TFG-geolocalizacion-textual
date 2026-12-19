@@ -29,8 +29,8 @@ def build(base, destination, *, source=ROOT):
         return sha256(raw).hexdigest()
 
     put(campaign.ORIGIN, (base / "config/dialogue-exterior-development.json").read_bytes())
-    # Solo se cambia la variable que vincula la sesión al perfil y el nombre
-    # del contrato de fotos. El selector, la preselección y los vetos se conservan.
+    # El tercer intento de campaña también pide redacción libre a DQ-Pilot.
+    # El catálogo del piloto permanece únicamente en la entrega de desarrollo.
     adaptations = {
         "backend/atlas_api/dialogue_sessions.py": (b"ATLAS_DEVELOPMENT_DIALOGUE_SHA256", campaign.VARIABLE.encode()),
         "scripts/pgx_exterior.py": (b"development-local-photo-pool/v1", b"campaign-local-photo-pool/v1"),
@@ -50,6 +50,12 @@ def build(base, destination, *, source=ROOT):
                 if raw.count(before) != 1:
                     raise ValueError(f"Adaptación ambigua en {name}")
                 raw = raw.replace(before, after)
+            if name == "backend/atlas_api/dialogue_sessions.py":
+                selection = (b'            if maximum == 3 and len(previous) == 2:\n'
+                             b'                recovery["contingency"] = True\n')
+                if raw.count(selection) != 1:
+                    raise ValueError("No se reconoce la selección de catálogo del perfil padre")
+                raw = raw.replace(selection, b"")
         files[name] = put(name, raw)
     for name, pin in {**parent["pgx_dq_files"], **parent["pgx_osm_files"],
                       "config/visual_quality_gate_v1.json": file_sha(source / "config/visual_quality_gate_v1.json")}.items():
