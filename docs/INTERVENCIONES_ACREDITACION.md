@@ -1,14 +1,47 @@
 # Intervenciones pendientes para la acreditación exterior
 
-18 de diciembre de 2026 · [Orden vigente](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente)
+19 de diciembre de 2026 · [Orden vigente](TFG_COMPLETION_ROADMAP.md#cierre-simplificado-y-orden-vigente)
 
 **Ya se han recibido los nueve pares de categorías y los cuatro dictámenes favorables. No vuelvas a completar los formularios.** Se ha conservado la confirmación del titular fuera de Git y de los montajes de inferencia. Las copias reproducen las dos huellas. El cierre motivado original y la autenticación independiente no se deducen de esa coincidencia.
 
 ## Actuaciones personales del titular
 
-1. **Coordinar con PGX la lectura de utilización de GB10 y autenticar el [cierre pendiente](PGX_ACTIVACION_OPERATIVA.md#próxima-orden-de-desarrollo-en-pgx) cuando se confirme el reposo.** El trabajador ya terminó. Mantener la reserva bajo control del supervisor. No repetir la orden de bloque ni interrumpir otras cargas.
-2. **Coordinar una devolución privada.** Entregar a cada responsable solo su parte del lote descrito abajo. El testigo ratifica las dos vistas y sus textos actuales. Custodia cruza las exclusiones y reúne [seis originales medidos o tomas delegadas](../fases/05_experimentos/Calibraciones/README.md#referencias-exteriores-sin-viaje-del-titular). Encargar por separado el [dictamen B-11](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente) a alguien independiente con acceso autorizado. Recoger dictámenes fechados, alcance y referencias en custodia. No hace falta desplazarse a Madrid si se cubren las seis plazas por esas vías.
-3. **Responder en 8080 tras la admisión de las escenas.** Primero las dos sesiones pendientes con tres turnos cada una. Después, nueve escenas adicionales hasta completar las doce. Conservar las respuestas anteriores. El operador no ratifica sus propias evidencias.
+1. **Ahora, repartir las cinco entregas por rol.** La lectura administrativa ya está hecha. Dejar el [mantenimiento de PGX](MANTENIMIENTO_PGX_1912.md) para una decisión posterior de administración y custodia. No se requiere repetir el lector ni el muestreo.
+2. **Una vez autorizada la recuperación**, autenticar el cierre de E0 y la franja de desarrollo según el arranque. Tras admitir ambas vistas, responder en 8080. No adelantar la ampliación de nueve diálogos.
+3. **Antes del sello**, revisar personalmente las referencias y los textos. La evaluación humana posterior sigue sin iniciar.
+
+## Entrega privada del 19 de diciembre
+
+**Una coordinación de 15–25 minutos.** En PGX, abrir `$HOME/.local/share/tfg-custodia/recepcion-1912/`. Conservar los originales. Entregar por canal privado autorizado solo el ZIP de cada responsable. Pedir la devolución de las copias cumplimentadas a custodia, con fecha y referencia verificable. Los cinco paquetes están preparados y sin enviar. No enviar el directorio completo ni los resultados de inferencia. Las estimaciones son de dedicación, sin esperas de terceros.
+
+| Qué falta y qué archivo completar dentro del ZIP | ¿Puede hacerlo el titular? | Qué puede hacer Codex | Independencia, modalidad y tiempo orientativo |
+|---|---|---|---|
+| `testigo.zip` · `perspectiva.csv`. A y B con los PNG y TXT incluidos. Confirmar exterior, perspectiva, sustento del literal y dudas. | No sustituye al testigo. | Cotejar las dos versiones y reunir los dictámenes. | Testigo independiente del relato y del ajuste. Remoto, 10–20 min. |
+| `custodia.zip` · `cotejo.csv`. Identidad, no pertenencia y solapamiento entre particiones, reservas, derivados y series. Preparar `REFERENCIAS.csv` con los cuatro campos geométricos de los controles autorizados. | Sí como custodio habilitado, con fuentes y actas válidas. Abstenerse cuando haya conflicto. | Comprobar huellas y distancias en el ámbito accesible. No puede abrir particiones reservadas ni autenticar actas ajenas. | Custodia con acceso legítimo y revisión ajena al ajuste. Remoto, 30–60 min si ya existen los inventarios. |
+| `medicion.zip` · `medicion.csv`. Seis originales, uno por banda y región. Usar `plazas.csv`. Aportar fecha con zona, permiso, método, vínculo al objetivo, EPSG:25830 e incertidumbre justificada ≤25 m. | Puede aportar originales o tomar fotos. Puede delegarlo todo. | Preparar códigos, aritmética y recepción. No puede medir una cámara ausente. | No exige que capture un tercero si el control es independiente. 45–90 min a distancia con originales medidos. Si faltan, una salida delegada estimada en 3–5 h, sujeta a acceso y visibilidad. |
+| `control.zip` · `control.csv`. Registrar revisor, referencia al control independiente, discrepancia, cota y límites. Cotejar primero sin conocer el ajuste. | No puede validar su propia toma o ajuste. | Unir por código, fecha y huella. Comprobar los 15 pares y cruces externos, con separación mínima de 100 m tras restar ambos radios. | Revisor independiente de captura y ajuste. Remoto si la evidencia lo permite, 45–90 min. |
+| `custodia.zip` · `tomas.csv`. Enlazar códigos, fecha, huella de foto, procedencia, permisos, exclusiones, revisión y reservas. | Sí. Conservar su revisión previa al sello. | Incorporar las dos hojas sin transcribir las seis mediciones ni los controles. | Coordinar con el cruce anterior. Remoto, 20–40 min una vez recibidos los originales. |
+| `B11.zip` · una copia de `DICTAMEN.md`. Acreditar identidad, independencia, fuentes, vigencia efectiva, permisos, aislamiento, custodia, equivalencia de ocho recuperaciones, alcance de V08 y decisión motivada. | Solo gestionar el acceso y la devolución. | Facilitar las cotas y recibos. Carece de autoridad para firmar o atribuir horas ausentes. | Responsable independiente autorizado, con originales. Remoto con acceso reservado, 60–120 min. Cabe aplazar o rechazar. |
+| Desarrollo en 8080. Abrir en `apoyo-1812/respuesta-local/` las fichas `piloto/A.html` y `piloto/B.html`, después `ampliacion-condicionada/04.html` a `12.html`. | Sí, tras admisión y permiso, seis respuestas y luego 27. | Preparar fichas y contrastar el registro. Las respuestas automáticas de la campaña tienen otro protocolo. | Remoto. Dos sesiones de 44–60 min en total, luego 196–269 min para las nueve. Tiempo transcurrido, incluye espera del sistema. |
+| Revisión de las 50 plazas tras congelación e integración. `$HOME/.local/share/tfg-custodia/plazas-1912.csv` y originales privados. | Sí, revisar personalmente referencia y texto antes de sellar. | Preparar borradores con fuentes autorizadas, cotejar literal, CLIP, cobertura y exclusiones. | Remoto con referencias válidas. Estimar 3–6 min por plaza para la revisión final. Una segunda lectura humana de las 50 no es requisito del protocolo actual. |
+
+El titular no necesita viajar si se reúnen los originales medidos o se delegan las visitas pendientes. La recepción conjunta ya está aprobada. No agrupar captura y control en la misma persona. No trasladar un dictamen a una vista o un literal distinto. Las nueve valoraciones y los cuatro dictámenes previos se conservan sin nueva solicitud. Las seis calibraciones quedan fuera de las doce escenas y de la cohorte oficial.
+
+### Recepción en custodia
+
+Conservar la fecha de revisión en formato AAAA-MM-DD en las dos hojas de A y B. Cumplimentar cada juicio con «sí», «no» o «indeterminado». Para verificar la primera devolución usar el [lector de desarrollo](../fases/05_experimentos/DialogueVPR/recepcion_piloto.py). Sin las dos opciones finales lee las plantillas originales y mantiene las plazas pendientes. `RONDAS` es una copia del registro de 36 filas. Para calibración, `LISTA` enumera las rutas reales de seis originales, los dos CSV recibidos y la política común de exclusiones. Las rutas de ambos CSV deben coincidir literalmente con la lista.
+
+```bash
+lote="$HOME/.local/share/tfg-custodia/recepcion-1912"
+(cd "$lote" && sha256sum --strict -c SHA256SUMS)
+python3 -IB fases/05_experimentos/DialogueVPR/recepcion_piloto.py \
+  --lote "$lote" --rondas "$RONDAS" --testigo "$PERSPECTIVA" --custodia "$COTEJO"
+python3 -IB fases/05_experimentos/Calibraciones/validar_separacion.py \
+  --recepcion --registros-conjuntos --incorporar-csv "$MEDICION" "$CONTROL" \
+  --archivos "$LISTA" --cobertura --referencias "$REFERENCIAS" < "$TOMAS"
+```
+
+El lector devuelve declaraciones y recuentos. El acceso a los originales, el alcance de las exclusiones y la firma se resuelven en custodia. Conservar separadas las dos hojas, los soportes del control y las fechas de toma y revisión. Si falta un vínculo o queda una duda, retener solo las plazas afectadas. [Criterios del piloto](../fases/05_experimentos/DialogueVPR/PILOTO_HIBRIDO_GB10_PUNTO_4.md) · [Control de las seis cámaras](../fases/05_experimentos/Calibraciones/README.md#recepción-de-dos-registros-conjuntos).
 
 ## Una sola devolución pendiente de custodia
 
@@ -47,11 +80,11 @@ El piloto de tres forma parte de las doce escenas. Las seis mediciones de calibr
 
 ## Devolución digital agrupada
 
-El complemento `$HOME/.local/share/tfg-custodia/apoyo-1812/` conserva el lote anterior. Entregar únicamente `medicion.zip` al responsable de las lecturas, `control.zip` al control independiente y `B11.zip` al responsable autorizado del dictamen. Este último conserva la hoja única del expediente y añade las cotas temporales. El testigo usa solo `devolucion-1612/testigo/`. Custodia usa sus dos carpetas y realiza el cruce reservado. Conservar los originales y comprobar `SHA256SUMS` antes de trabajar en copias independientes.
+La [entrega del día 19](#entrega-privada-del-19-de-diciembre) conserva las evidencias del 16 y del 18. Usar sus cinco ZIP y verificar `SHA256SUMS` antes de rellenar copias. Las fichas del titular permanecen en `$HOME/.local/share/tfg-custodia/apoyo-1812/`.
 
 El titular conserva `respuesta-local/piloto/A.html` y `B.html` junto a sus archivos de imagen y texto para responder en 8080 después de la admisión. `ampliacion-condicionada/04.html` a `12.html` se reservan para después del piloto válido. Las fichas carecen de preguntas y respuestas preescritas. Mantener privada la raíz del lote y conservar las nueve valoraciones y los cuatro dictámenes previos.
 
-El [contraste interno de las doce escenas](EXPERIMENTS.md#contraste-interno-de-las-doce-escenas-de-desarrollo) cubre el material accesible. Para completar la devolución, usar copias de las plantillas del mismo lote. Las piezas reservadas vuelven directamente a custodia.
+El [contraste interno de las doce escenas](EXPERIMENTS.md#contraste-interno-de-las-doce-escenas-de-desarrollo) cubre el material accesible. Para completar la devolución, usar las [copias del día 19](#entrega-privada-del-19-de-diciembre). Las piezas reservadas vuelven directamente a custodia.
 
 | Responsable | Datos que faltan y formato | Qué se puede agrupar a distancia |
 |---|---|---|

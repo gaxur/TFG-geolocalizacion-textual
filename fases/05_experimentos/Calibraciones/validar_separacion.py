@@ -54,7 +54,7 @@ def posicion(fila, *, referencia=False):
     return x, y, r
 
 
-def cruce(puntos, referencias):
+def cruce(puntos, referencias, *, plazas=6):
     """Compara solo las proyecciones aportadas por custodia. No recorre el archivo."""
     tabla = csv.DictReader(referencias, strict=True)
     campos = tabla.fieldnames or []
@@ -70,7 +70,7 @@ def cruce(puntos, referencias):
         pares.update(comparar(p, otro) for p in puntos)
     if not cantidad:
         raise ValueError
-    return dict(referencias=cantidad, sin_datos=6*cantidad-pares.total(),
+    return dict(referencias=cantidad, sin_datos=plazas*cantidad-pares.total(),
                 separados=pares["separados"], conflictos=pares["conflictos"],
                 indeterminados=pares["indeterminados"])
 

@@ -23,6 +23,7 @@ OVERLAY = (
     "scripts/pgx_session_supply.py", "scripts/prepare_pgx_text_scope.py",
     "src/tfg_phase0/pgx_operational_registry.py", "scripts/pgx_native_qwen.py",
     "scripts/pgx_supervisor_service.py", "scripts/pgx_campaign_supply.py",
+    "src/tfg_phase0/pgx_observer_session.py", "src/tfg_phase0/observer_custody_review.py",
     "src/tfg_phase0/pgx_campaign.py", "src/tfg_phase0/pgx_observer_dispatch.py",
     "src/tfg_phase0/pgx_reviewed_trajectory.py", "src/tfg_phase0/pgx_trajectory_scope.py",
     "src/tfg_phase0/pgx_shared_gpu.py", "src/tfg_phase0/development_review_authority.py",

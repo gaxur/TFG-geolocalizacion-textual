@@ -37,16 +37,62 @@ def _verify_grant_projection(grant, key, manifest):
     # acreditar que la concesión era vigente cuando se recibió la solicitud.
 
 
+def verify_campaign_check(proof, grant):
+    """Primera comprobación local del permiso. No prueba la hora de generación."""
+    fields(proof, {"operation_sha256", "grant_sha256", "checked_at", "sha256"})
+    checked = datetime.fromisoformat(proof["checked_at"])
+    _check(proof["sha256"] == digest({k: v for k, v in proof.items() if k != "sha256"})
+           and proof["operation_sha256"] == grant["operation_sha256"]
+           and proof["grant_sha256"] == grant["sha256"]
+           and checked.tzinfo is not None and checked < datetime.fromisoformat(grant["expires_at"]))
+
+
+def campaign_commitment(observer_sha256, variant, entries, *, session_id, permission_sha256):
+    # Incluso el diálogo sin turnos pertenece a una única sesión y permiso.
+    return digest(dict(observer_sha256=observer_sha256, variant=variant, exchanges=entries,
+                       session_id=session_id, permission_sha256=permission_sha256))
+
+
+def review_campaign_exchanges(archive, manifest, entries, *, variant, expected_sha256,
+                              session_id, permission_sha256, completed_rounds):
+    """Recibe el número de turnos del traspaso conciliado por el emisor, nunca de la caché."""
+    from .pgx_campaign import check_observer
+    from .pgx_supervisor_dispatch import valid_session, valid_sha
+    from .factorial_observer import private_read
+
+    check_observer(manifest)
+    _check(type(completed_rounds) is int and 0 <= completed_rounds <= 3
+           and variant in ("D1-O0-V0", "D1-O1-V0", "D1-O0-V1", "D1-O1-V1")
+           and valid_session(session_id) and valid_sha(permission_sha256)
+           and isinstance(entries, list) and len(entries) == completed_rounds
+           and campaign_commitment(manifest["sha256"], variant, entries, session_id=session_id,
+                                   permission_sha256=permission_sha256) == expected_sha256)
+    exchanges = []
+    for item in entries:
+        fields(item, {"envelope", "grant", "receipt", "check"})
+        envelope = item["envelope"]
+        _check(envelope["session_id"] == session_id and envelope["authorization_sha256"] == permission_sha256)
+        key = session.operation_sha256(envelope)
+        verify_campaign_check(item["check"], item["grant"])
+        _check(private_read(archive.cache / (key + ".checked.json")) == item["check"])
+        exchanges.append({k: item[k] for k in ("envelope", "grant", "receipt")})
+    return _review(archive, manifest, exchanges, variant, completed_rounds)
+
+
 def review_in_custody(archive, manifest, entries, *, variant, expected_sha256):
     """Verifica el compromiso conjunto ya recibido por un canal de custodia.
 
     La salida no incluye preguntas, respuestas, documentos, huellas por caso
     ni datos de identidad. Ante un fallo no se expone el registro privado.
     """
+    _check(isinstance(entries, list) and len(entries) == 3)
+    _check(digest({"observer_sha256": manifest["sha256"], "variant": variant,
+                   "exchanges": entries}) == expected_sha256)
+    return _review(archive, manifest, entries, variant, 3)
+
+
+def _review(archive, manifest, entries, variant, count):
     try:
-        _check(isinstance(entries, list) and len(entries) == 3)
-        _check(digest({"observer_sha256": manifest["sha256"], "variant": variant,
-                       "exchanges": entries}) == expected_sha256)
         _check_manifest(archive, manifest)
         history, original = [], None
         seen = {"operation": set(), "terminal": set(), "receipt": set(), "grant": set()}
@@ -76,10 +122,10 @@ def review_in_custody(archive, manifest, entries, *, variant, expected_sha256):
                               "operation_sha256": operation, "session_id": envelope["session_id"]})
             history.append({**request["question"], "answer": checked["answer"]})
             abstentions += int(checked["answer"] == UNKNOWN)
-        _check(all(len(group) == 3 for group in seen.values()))
+        _check(all(len(group) == count for group in seen.values()))
     except (ValueError, KeyError, TypeError, OSError, ObserverFailure, OverflowError):
         raise ValueError("No se pudo conciliar el historial del observador") from None
-    return dict(matched=3, complete_abstentions=abstentions, grants_checked=3,
+    return dict(matched=count, complete_abstentions=abstentions, grants_checked=count,
                 model_calls=0, issued_authorizations=0, dispatch_allowed=False,
                 authenticates_grant_time=False, certifies_custody=False, certifies_b11=False)
 

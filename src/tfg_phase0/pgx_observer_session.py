@@ -112,10 +112,24 @@ class SessionBoundArchive:
         fields(approval, GRANT)
         fingerprint = approval.pop("sha256")
         expiry = datetime.fromisoformat(approval["expires_at"])
+        checked = datetime.now(timezone.utc)
         if (digest(approval) != fingerprint or approval["operation_sha256"] != operation
                 or approval["observer_sha256"] != self.manifest["sha256"]
-                or expiry.tzinfo is None or expiry <= datetime.now(timezone.utc)):
+                or expiry.tzinfo is None or expiry <= checked):
             raise ValueError("Permiso de sesión ajeno o vencido")
+        if "projection_sha256" in self.manifest:
+            # PhotoSession serializa los intercambios. Se conserva la primera
+            # comprobación incluso al reabrir el mismo sobre después de una caída.
+            from .factorial_observer import private_read, private_write
+            path = self.archive.cache / (operation + ".checked.json")
+            evidence = dict(operation_sha256=operation, grant_sha256=fingerprint)
+            if path.exists():
+                prior = private_read(path)
+                fields(prior, {*evidence, "checked_at", "sha256"})
+                if any(prior[k] != v for k, v in evidence.items()):
+                    raise ValueError("La concesión no corresponde a la primera comprobación")
+            else:
+                private_write(path, dict(**evidence, checked_at=checked.isoformat()))
         return fingerprint
 
 

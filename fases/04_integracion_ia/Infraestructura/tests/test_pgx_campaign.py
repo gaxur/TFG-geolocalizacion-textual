@@ -543,11 +543,20 @@ def test_text_projection_grant_replay_and_revocation(campaign, tmp_path, monkeyp
             first = released_envelope(authorize())
             value = client.respond(first)
             assert value["answer"] == "La puerta es azul." and value["cached"] is False
+            first_check = archive.cache / (session.operation_sha256(first) + ".checked.json")
+            original_check = first_check.read_bytes()
             assert client.respond(first)["cached"] is True
+            assert first_check.read_bytes() == original_check
             with pytest.raises(witness.ObserverFailure, match="NOT_AUTHORIZED"):
                 client.respond(dict(first, session_id=str(uuid4())))
             second = released_envelope(authorize())
             assert client.respond(second)["cached"] is True and len(calls) == 1
+            from src.tfg_phase0.observer_custody_review import verify_campaign_check
+            for exchange in (first, second):
+                key = session.operation_sha256(exchange)
+                proof = witness.private_read(archive.cache / (key + ".checked.json"))
+                verify_campaign_check(proof, witness.private_read(box / (key + ".json")))
+            assert len(list(archive.cache.glob("*.checked.json"))) == 2
             (box / (second["authorization_sha256"] + ".revoked")).touch()
             with pytest.raises(witness.ObserverFailure, match="NOT_AUTHORIZED"):
                 client.respond(second)

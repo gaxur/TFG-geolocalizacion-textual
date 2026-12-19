@@ -442,3 +442,84 @@ def test_offline_check_rejects_mismatch(monkeypatch, error):
     manifest["sha256"] = digest({k: v for k, v in manifest.items() if k != "sha256"})
     with pytest.raises(ValueError):
         matrix.check_cohort(cohort, observer=observer, manifest=manifest, positions=lambda _: 25)
+
+
+def test_private_intake_reuses_matrix_and_checks_all_pairs(monkeypatch):
+    from io import StringIO
+    from types import SimpleNamespace
+    from src.tfg_phase0.crs import epsg25830_to_wgs84
+    from src.tfg_phase0.factorial_observer import digest
+
+    intake = import_module("fases.05_experimentos.Evaluacion_factorial.preparar_expedientes")
+    cohort, _, _ = projected_campaign(monkeypatch)
+    docs, slots = {}, []
+    for i, row in enumerate(cohort):
+        key = row["location_id"]
+        lat, lon = epsg25830_to_wgs84(400000 + i * 160, 4500000)
+        docs[key] = dict(description=row["description"], observer_reference=dict(latitude=lat, longitude=lon,
+                         accuracy_m=25), evidence=[dict(kind="photo", sha256=digest(i), path=str(i))])
+        slots.append(dict(id_opaco=key, region=row["region"], banda=row["description_length"]))
+    source = SimpleNamespace(production=True, documents=docs, config={"max_image_bytes": 100},
+                             _asset=lambda path, sha, limit: path)
+    codes = {str(i): int(digest(i)[:32], 16) for i in range(50)}
+    policy = SimpleNamespace(hashes={digest(i) for i in range(50)}, fingerprints=set(codes.values()))
+    monkeypatch.setattr(intake, "photo_fingerprints", lambda p: {format(codes[p], "032x")})
+    regions = {name: (399900, 410000, 4499900, 4500100) for name in ("Centro", "Retiro")}
+
+    def check(x=500000):
+        ref = StringIO(",".join(intake.geo.CAMPOS) + f"\nEPSG:25830,{x},4500000,25\n")
+        return intake.cotejar(slots, source, ref, policy, regions, posiciones=lambda _: 120)
+
+    result, projected = check()
+    assert projected == cohort and result["pares_internos"] == {"separados": 1225}
+    assert result["cruce_reservado"]["separados"] == 50 and result["cruce_reservado"]["sin_datos"] == 0
+    assert result["compatibilidad_geometrica"] and result["pares_visuales_a_revisar"] == 0
+    assert not result["acredita_independencia"] and not result["autoriza_ejecucion"]
+    assert not check(400000)[0]["compatibilidad_geometrica"]
+    codes["1"] = codes["0"]
+    assert check()[0]["pares_visuales_a_revisar"] == 1
+    policy.fingerprints.remove(codes["0"])
+    with pytest.raises(ValueError, match="perceptuales"):
+        check()
+    policy.fingerprints.add(codes["0"])
+    first, second = list(docs.values())[:2]
+    first["observer_reference"] = second["observer_reference"]
+    assert not check()[0]["compatibilidad_geometrica"]
+    first["evidence"] = second["evidence"]
+    with pytest.raises(ValueError, match="fotografías"):
+        check()
+
+
+def test_intake_order_and_reviews_stay_in_custody(monkeypatch):
+    import csv
+    from io import StringIO
+    from src.tfg_phase0.factorial_observer import digest
+
+    intake = import_module("fases.05_experimentos.Evaluacion_factorial.preparar_expedientes")
+    cohort, _ = examples.fixture()
+    frame = dict(seed=20261129, minimum_distance_m=100, regions={
+        zone: dict(spacing_preview=list(range(30)), planned_slots=[
+            dict(planned_query_id=row["location_id"], description_length=row["description_length"])
+            for row in cohort if row["region"] == zone]) for zone in ("centro", "retiro")})
+    frame["sha256"] = digest(frame)
+    monkeypatch.setattr(intake, "MARCO", frame["sha256"])
+    rows = [dict(row, id_opaco=f"case-{i}", dificultad="media", orden_marco=str(i % 25 + 1),
+                 acta_procedencia="a", acta_exterior_y_camara="b", acta_independencia="c",
+                 revision_titular="sí", motivo_sustitucion="") for i, row in enumerate(intake.plazas(frame))]
+
+    def read_rows(**changes):
+        buf = StringIO()
+        out = csv.DictWriter(buf, fieldnames=intake.CAMPOS)
+        out.writeheader()
+        out.writerows([dict(rows[0], **changes), *rows[1:]])
+        buf.seek(0)
+        return intake.hoja(frame, buf)
+
+    assert read_rows() == rows
+    for changes in (dict(revision_titular=""), dict(banda="long"), dict(orden_marco=2),
+                    dict(orden_marco=26), dict(acta_independencia="")):
+        with pytest.raises(ValueError):
+            read_rows(**changes)
+    assert len(read_rows(orden_marco=26, motivo_sustitucion="sin acceso")) == 50
+    with pytest.raises(ValueError):
+        intake.plazas(dict(frame, seed=1))

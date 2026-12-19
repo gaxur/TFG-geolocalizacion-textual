@@ -136,7 +136,16 @@ def _checked_observation(inbox, observer, operation, history, request, trajector
                     validated_decision_sha256=receipt["sha256"], native_terminal_sha256=result["receipt_sha256"],
                     release_sha256=release["sha256"])
     closure = dict(observer_result=result, evidence=evidence, dispatch_receipt=None)
-    return closure, dict(envelope=envelope, grant=grant, receipt=receipt)
+    exchange = dict(envelope=envelope, grant=grant, receipt=receipt)
+    if purpose.CAMPAIGN:
+        from .observer_custody_review import verify_campaign_check
+        proof = _role_receipt(cache, key + ".checked.json", manifest["observer_uid"])
+        try:
+            verify_campaign_check(proof, grant)
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise Denied("PGX_OBSERVER_RECEIPT_DIVERGENT") from error
+        exchange["check"] = proof
+    return closure, exchange
 
 
 def observation_closure(inbox, observer, operation, history, request, *, trajectory):
@@ -188,9 +197,11 @@ def observer_commitment(ledger, inbox, observer):
              and (count == 3 or len(stage["requires"]) == 6), denied)
         modules = DIALOGUE_MODULES[reviewed_variant(ledger.document)]
         variant = f"D1-O{int(modules['osm'])}-V{int(modules['vlm'])}"
-    else:
-        must(len(exchanges) == 3, denied)
-        variant = exchanges[0]["receipt"]["variant"]
+        from .observer_custody_review import campaign_commitment
+        return campaign_commitment(observer["sha256"], variant, exchanges,
+                                   session_id=ledger.document["session_id"], permission_sha256=digest(ledger.approval))
+    must(len(exchanges) == 3, denied)
+    variant = exchanges[0]["receipt"]["variant"]
     return digest(dict(observer_sha256=observer["sha256"], variant=variant, exchanges=exchanges))
 
 

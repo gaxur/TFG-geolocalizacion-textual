@@ -28,6 +28,10 @@ El registro de 36 rondas previstas (evidencia local) conserva seis plazas por re
 
 Con las dos preguntas propias del caso conservado se requieren al menos **16 propias legítimas adicionales** de 33 rondas pendientes para alcanzar 18/36. Un veto de recursos conserva la ronda en el denominador. Una pregunta rechazada, seleccionada del catálogo o de respaldo aporta cero al numerador. Una abstención válida se registra aparte de la autoría. El cotejo (evidencia local) evita atribuir al perfil nuevo una generación del anterior. El 26/54 de las series repetidas queda fuera de este cálculo.
 
+### Recuento de la devolución de desarrollo
+
+El [lector de las dos hojas](recepcion_piloto.py) comprueba las versiones A y B y resume el registro ya conservado. Usar la [entrega privada por roles](../../../docs/INTERVENCIONES_ACREDITACION.md#recepción-en-custodia). No sustituir las filas de Centro-placa ni las dos cancelaciones históricas. Mantener las 36 filas y, al disponer de evidencia, anotar por turno el estado `admitido`, `vetado` o `cancelado`, el origen de la pregunta publicada, los rechazos y los indicadores de respaldo, bloqueo, autoría legítima y par nativo posterior (0 o 1). Registrar aparte abstenciones, perfil y recibos originales. Para las preguntas propias se exige `dq_generated` y admisión sin respaldo ni bloqueo. Una selección `dq_selected` suma cero. El lector conserva los dos cómputos de autoría y rechaza el inicio de la ampliación con la terna incompleta. La validación científica y los permisos permanecen en sus respectivos expedientes.
+
 ## Resultados observados
 
 1/3 diálogos completos, 2 falsas admisiones y 4/4 respuestas con Qwen y CT2L nativos verificados.

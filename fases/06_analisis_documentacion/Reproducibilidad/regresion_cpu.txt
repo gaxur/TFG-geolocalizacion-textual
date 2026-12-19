@@ -157,3 +157,4 @@ fases/03_catalogo/Mapillary/tests/test_commons_provider.py
 fases/04_integracion_ia/CT2L/tests/test_ct2l_supervisor_v2.py
 fases/05_experimentos/DialogueVPR/tests/test_dq_dev643_v9b.py
 fases/05_experimentos/Qwen/tests/test_dialogue_fidelity_equivalence.py
+fases/05_experimentos/DialogueVPR/tests/test_recepcion_piloto.py

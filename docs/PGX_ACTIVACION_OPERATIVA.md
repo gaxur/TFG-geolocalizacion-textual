@@ -1,5 +1,7 @@
 # Preparación de la activación operativa Atlas
 
+**19 de diciembre.** La [lectura administrativa y el plan de continuidad](MANTENIMIENTO_PGX_1912.md) dejan la reserva intacta. Las órdenes siguientes solo se aplican al arranque original. No repetir el muestreo ni autenticar un cierre hasta acreditar el reposo. Tras un cambio autorizado de arranque se requiere el procedimiento específico bajo custodia.
+
 ## Punto de reanudación tras siete cierres protegidos
 
 **18 de diciembre.** Conservar V01–V06 y V08, [las once entregas](FACTORIAL_SIMULATED_OBSERVER.md#expediente-único-para-el-dictamen-independiente), los retiros y los intentos detenidos. El perfil instalado de referencia es `3d018f8869445d74907b5736c1a200baa5bd64a1a3358edaa4f10b2b48f5c962`. La orden del 17 y los tres relevos utilizados el 18 están consumidos. No volver a presentarlos. El límite de tres generaciones está consumido. Quedan separados los [tres primeros intentos](EXPERIMENTS.md#cierre-de-tres-intentos-de-v07-del-18-de-diciembre) y la [cuarta apertura](EXPERIMENTS.md#cuarta-apertura-de-v07-y-bloqueo-de-la-liberación).

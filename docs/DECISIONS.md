@@ -13,6 +13,14 @@ Una recomendación no pasa a `ACEPTADA` hasta que el responsable del TFG la
 apruebe expresamente o sea consecuencia inequívoca de una decisión ya aceptada.
 
 
+## 2026-12-19 · Continuidad sin intervenir en GB10
+
+**BLOQUEADA.** La [lectura administrativa](MANTENIMIENTO_PGX_1912.md#resultado-del-segundo-lector-administrativo) no identifica un consumidor que el TFG pueda liberar con garantías. Conservar el arranque y la reserva. No repetir mediciones, alterar MemoryGuard ni aplicar el procedimiento de mantenimiento sin autorización posterior. El paquete preparado y el ensayo de conciliación en copias se mantienen separados del servicio.
+
+**PENDIENTE DE VALIDACIÓN.** [Registrar la primera comprobación del permiso por operación](FACTORIAL_SIMULATED_OBSERVER.md#comprobación-de-concesiones-y-diálogos-parciales) y vincular el compromiso de campaña a la sesión y el permiso, incluso si hay cero turnos. El emisor admite un traspaso parcial tras los vetos contemplados y la revisión de custodia debe cotejar exactamente ese número de entregas. Conservar el requisito histórico de tres intercambios para B-11. No reconstruir tiempos ausentes a partir del sistema de archivos ni convertir una abstención en evidencia positiva.
+
+**PENDIENTE DE VALIDACIÓN.** La [recepción de las 50 plazas](../fases/05_experimentos/Evaluacion_factorial/README.md#hoja-de-custodia-de-las-50-plazas) reutiliza el marco, las bandas y la política de exclusión. Las referencias y las actas privadas se quedan en custodia. Una comprobación aritmética no autentica el origen ni ratifica la independencia. Se mantiene la condición de congelar e integrar antes de formar la cohorte.
+
 ## 2026-12-18 · Perfil exterior y permisos de las sesiones independientes
 
 **PENDIENTE DE VALIDACIÓN.** [Separar las entregas de desarrollo y campaña](FACTORIAL_SIMULATED_OBSERVER.md#alcance-del-revisor-y-de-la-campaña). Conservar la política v11, el revisor automático y los cierres individuales. Fijar primero las 400 identidades, luego el mapa de huellas y por último la autorización externa sobre el manifiesto completo. Un permiso visual se deriva exclusivamente del traspaso comprobado. El [ensayo sin inferencia](EXPERIMENTS.md#ensayo-de-la-entrega-exterior-de-campaña) deja pendiente acreditar esta combinación en el host, con las identidades y montajes definitivos.

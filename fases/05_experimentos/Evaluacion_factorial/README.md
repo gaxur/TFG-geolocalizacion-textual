@@ -114,6 +114,27 @@ Conservar el [marco y las reservas](../PHASE5_GEOGRAPHIC_EVALUATION.md#admisión
 | Retiro | 8 | 9 | 8 | 25 | 200 |
 | Total | 16 | 18 | 16 | 50 | 400 |
 
+#### Hoja de custodia de las 50 plazas
+
+[Preparar expedientes](preparar_expedientes.py) trabaja en custodia. Solo la plantilla vacía se puede crear ahora. El marco conservado tiene huella canónica `b2c9487e4ae840d33b4dd7130a44ee461606560f6026af52f052910cd0a3b838`, semilla 20261129, 166 propuestas espaciadas en Centro y 93 en Retiro. Son posiciones de planificación. La plantilla contiene plazas y bandas, sin coordenadas, textos, identificadores oficiales ni asignaciones de cámara.
+
+```bash
+control="fases/05_experimentos/Evaluacion_factorial/preparar_expedientes.py"
+python3 -IB "$control" --marco "$MARCO" --plantilla "$PLANTILLA_NUEVA"
+```
+
+**Después de la congelación y la integración verificadas**, mantener el orden y documentar en cada plaza el ID opaco, dificultad previa, ordinal del marco regional desde uno, referencias de procedencia, exterior y cámara, independencia y revisión del titular. Justificar cada reserva. Conservar las actas, los descartes y la correspondencia con los originales. El [archivo de observación](../../../src/tfg_phase0/factorial_observer.py) aporta el texto, posición, incertidumbre, fecha, fuente, orientación, evidencias originales y soporte de enunciados. Emplear la cuenta privada de originales y su directorio protegido, separado de las cuentas de inferencia. El lector del archivo inicializa su directorio local de caché. Usar la [proyección geométrica reservada](../Calibraciones/README.md#recepción-de-dos-registros-conjuntos) de las demás particiones y la política global autenticada.
+
+```bash
+"$PYTHON_CT2L" -IB "$control" --marco "$MARCO" --hoja "$HOJA_PRIVADA" \
+  --originales "$ORIGINALES" --referencias "$PROYECCION_RESERVADA" \
+  --exclusiones "$EXCLUSIONES" --sello-exclusiones "$SELLO_EXCLUSIONES"
+```
+
+El resumen conserva 1.225 comparaciones internas y 50 por referencia externa. La separación exige 100 m descontando ambos radios. Se comprueban cobertura regional, SHA y huellas perceptuales de fotos frente a la exclusión, literal, palabras y CLIP. Un fallo geométrico impide producir la proyección. Investigar además alertas perceptuales, imágenes sin huella, bordes, permisos, recortes y series en custodia. Una coincidencia perceptual requiere revisión. La ausencia de alertas no demuestra independencia. La integridad de las particiones, los dictámenes y el orden de sustitución los verifica custodia.
+
+Tras resolver esos controles y admitir las 50 plazas, añadir `--cohorte "$COHORT"` con un fichero nuevo. Exporta únicamente ID, región, banda y literal. Conservar el original y su índice. Seguir el [cotejo de manifiestos](#comprobación-de-las-descripciones-y-la-matriz-independiente) y la [proyección textual del observador](../../../docs/FACTORIAL_SIMULATED_OBSERVER.md#ejecución-prolongada). La hoja privada y los originales quedan fuera de ambos destinos. La herramienta carece de órdenes de ejecución, evaluación o firma.
+
 #### Comprobación de las descripciones y la matriz independiente
 
 Después de congelar e integrar, ejecutar el [mismo preparador](prepare_factorial_matrix.py) con el intérprete aislado de CT2L. Recibe solo la proyección de inferencia, un JSON de 50 filas con `location_id`, `region`, `description_length` y `description`. Usa `centro` y `retiro`, con ocho `short`, nueve `medium` y ocho `long` por región. Comprueba el literal sin reescribirlo, las palabras separadas por espacios y las 300 posiciones de CLIP con inicio y fin, sin truncar ni cargar pesos. Los textos cartográficos de cada etapa se comprueban de nuevo cuando existan.

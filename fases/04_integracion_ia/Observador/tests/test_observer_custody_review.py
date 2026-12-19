@@ -269,3 +269,50 @@ def test_cached_turns_require_independent_grants(tmp_path, monkeypatch, event):
                 service.answer(envelope)
     assert len(calls) == 3
     assert before == {p.name: p.read_bytes() for p in archive.cache.glob("*.json")}
+
+
+@pytest.mark.parametrize("rounds", range(4))
+def test_campaign_reconciles_exact_handoff_count_even_when_empty(tmp_path, monkeypatch, rounds):
+    from src.tfg_phase0 import pgx_campaign, observer_custody_review as review
+    archive, manifest, rows, calls = example(tmp_path)
+    # Esta prueba aísla el cotejo. El perfil completo y las cuentas se prueban en test_pgx_campaign.
+    monkeypatch.setattr(pgx_campaign, "check_observer", lambda given: assert_manifest(given))
+
+    def assert_manifest(given):
+        assert given == manifest
+
+    sid = rows[0]["envelope"]["session_id"]
+    permission = rows[0]["envelope"]["authorization_sha256"]
+    entries = rows[:rounds]
+    for entry in entries:
+        grant = entry["grant"]
+        key = grant["operation_sha256"]
+        entry["check"] = private_write(archive.cache / (key + ".checked.json"),
+                                       dict(operation_sha256=key, grant_sha256=grant["sha256"],
+                                            checked_at="2025-01-01T09:59:58+00:00"))
+
+    def anchor():
+        return review.campaign_commitment(manifest["sha256"], VARIANT, entries,
+                                          session_id=sid, permission_sha256=permission)
+
+    args = dict(variant=VARIANT, expected_sha256=anchor(), session_id=sid,
+                permission_sha256=permission, completed_rounds=rounds)
+    result = review.review_campaign_exchanges(archive, manifest, entries, **args)
+    assert result["matched"] == result["grants_checked"] == rounds
+    assert not result["certifies_b11"] and not result["authenticates_grant_time"]
+    assert len(calls) == 3
+    for change in (dict(session_id=str(uuid4())), dict(permission_sha256=digest(4)),
+                   dict(completed_rounds=(rounds+1)%4), dict(completed_rounds=True)):
+        with pytest.raises(ValueError):
+            review.review_campaign_exchanges(archive, manifest, entries, **{**args, **change})
+    if rounds < 3:
+        with pytest.raises(ValueError):
+            verify(archive, manifest, entries)
+    if entries:
+        proof = entries[0]["check"]
+        proof["checked_at"] = entries[0]["grant"]["expires_at"]
+        seal(proof)
+        with pytest.raises(ValueError):
+            review.verify_campaign_check(proof, entries[0]["grant"])
+        with pytest.raises(ValueError):
+            review.review_campaign_exchanges(archive, manifest, entries, **dict(args, expected_sha256=anchor()))
